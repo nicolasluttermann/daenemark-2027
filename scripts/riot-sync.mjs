@@ -69,47 +69,55 @@ const fun = await getDoc('fun');
 const old = await getDoc('stats');
 // vor der LAN reicht alle 6 Stunden
 if (phase === 'pre' && old.updatedAt && now - old.updatedAt < 6 * 3600e3 && process.env.GITHUB_EVENT_NAME === 'schedule') { console.log('Vor der LAN: letzter Abgleich ist jünger als 6 h.'); process.exit(0); }
-const riotIds = Object.fromEntries(Object.entries(fun.riot || {}).filter(([, v]) => v && v.includes('#')));
-const puuid = old.puuid || {}, base = old.base || {}, matches = old.matches || {}, players = {};
+const ok = (v) => typeof v === 'string' && v.includes('#');
+const accts = []; // [Name, Riot-ID, Hauptaccount?]
+for (const [name, rid] of Object.entries(fun.riot || {})) if (ok(rid)) accts.push([name, rid, true]);
+for (const [name, list] of Object.entries(fun.alts || {})) for (const rid of list || []) if (ok(rid) && !accts.some((x) => x[1] === rid)) accts.push([name, rid, false]);
+// Caches sind nach Riot-ID geschlüsselt
+const puuid = old.puuid || {}, base = old.base || {}, matches = old.matches || {}, accounts = {}, players = {};
 if (old.phase === 'pre' && phase === 'lan') console.log('LAN beginnt: Basiswerte werden eingefroren.');
 
-for (const [name, rid] of Object.entries(riotIds)) {
+for (const [name, rid, isMain] of accts) {
   try {
     const [gn, tag] = rid.split('#');
-    let pu = puuid[name];
-    if (!pu || pu.id !== rid) {
+    let pu = puuid[rid];
+    if (!pu) {
       const acc = await riot(REGIONAL, `/riot/account/v1/accounts/by-riot-id/${encodeURIComponent(gn)}/${encodeURIComponent(tag)}`);
-      if (!acc) { console.log(name, ': Riot-ID nicht gefunden', rid); players[name] = { error: 'Riot-ID nicht gefunden' }; continue; }
-      pu = puuid[name] = { id: rid, p: acc.puuid };
+      if (!acc) { console.log(name, ': Riot-ID nicht gefunden', rid); accounts[rid] = { owner: name, main: isMain, error: 'Riot-ID nicht gefunden' }; continue; }
+      pu = puuid[rid] = acc.puuid;
     }
-    const entries = await riot(PLATFORM, `/lol/league/v4/entries/by-puuid/${pu.p}`) || [];
+    const entries = await riot(PLATFORM, `/lol/league/v4/entries/by-puuid/${pu}`) || [];
     const pick = (q) => { const e = entries.find((x) => x.queueType === q); return e ? { tier: e.tier, rank: e.rank, lp: e.leaguePoints, w: e.wins, l: e.losses } : null; };
     const solo = pick('RANKED_SOLO_5x5'), flex = pick('RANKED_FLEX_SR');
-    // Basis: vor der LAN laufend aktualisiert, ab LAN-Start eingefroren (neue Spieler bekommen ihren ersten Wert)
-    if (phase === 'pre' || !base[name]) base[name] = { solo: val(solo), flex: val(flex) };
-    // Spiele
+    // Basis: vor der LAN laufend aktualisiert, ab LAN-Start eingefroren (neue Accounts bekommen ihren ersten Wert)
+    if (phase === 'pre' || !base[rid]) base[rid] = { solo: val(solo), flex: val(flex) };
     const q = phase === 'lan' ? `startTime=${Math.floor(LAN_START / 1000)}&type=ranked&count=100` : 'type=ranked&count=20';
-    const ids = await riot(REGIONAL, `/lol/match/v5/matches/by-puuid/${pu.p}/ids?${q}`) || [];
-    const mine = phase === 'lan' ? Object.fromEntries(Object.entries(matches[name] || {}).filter(([, m]) => m[6] >= LAN_START)) : {};
-    if (phase === 'pre') for (const id of ids) if (matches[name] && matches[name][id]) mine[id] = matches[name][id];
+    const ids = await riot(REGIONAL, `/lol/match/v5/matches/by-puuid/${pu}/ids?${q}`) || [];
+    const prev = matches[rid] || {}, mine = {};
+    if (phase === 'lan') for (const [id, m] of Object.entries(prev)) if (m[6] >= LAN_START) mine[id] = m;
     for (const id of ids) {
       if (mine[id]) continue;
+      if (prev[id]) { mine[id] = prev[id]; continue; }
       const m = await riot(REGIONAL, `/lol/match/v5/matches/${id}`); if (!m) continue;
       if (m.info.gameDuration < 300) continue; // Remakes ignorieren
-      const p = m.info.participants.find((x) => x.puuid === pu.p); if (!p) continue;
+      const p = m.info.participants.find((x) => x.puuid === pu); if (!p) continue;
       mine[id] = [p.championName, p.win ? 1 : 0, p.kills, p.deaths, p.assists, m.info.queueId, m.info.gameStartTimestamp];
     }
-    matches[name] = mine;
+    matches[rid] = mine;
     const champs = {};
     for (const [c, w, k, d, a] of Object.values(mine)) { const x = champs[c] || (champs[c] = { g: 0, w: 0, k: 0, d: 0, a: 0 }); x.g++; x.w += w; x.k += k; x.d += d; x.a += a; }
-    const diff = (now, b) => (now != null && b != null ? now - b : 0);
-    players[name] = { riot: rid, solo, flex, champs, gainSolo: phase === 'lan' ? diff(val(solo), base[name].solo) : 0, gainFlex: phase === 'lan' ? diff(val(flex), base[name].flex) : 0 };
-    console.log(name, rid, solo ? `${solo.tier} ${solo.rank} ${solo.lp}` : 'unranked', Object.keys(mine).length, 'Spiele');
+    const diff = (n, b) => (n != null && b != null ? n - b : 0);
+    accounts[rid] = { owner: name, main: isMain, riot: rid, solo, flex, champs, gainSolo: phase === 'lan' ? diff(val(solo), base[rid].solo) : 0, gainFlex: phase === 'lan' ? diff(val(flex), base[rid].flex) : 0 };
+    console.log(name, rid, isMain ? '(Haupt)' : '(Zweit)', solo ? `${solo.tier} ${solo.rank} ${solo.lp}` : 'unranked', Object.keys(mine).length, 'Spiele');
   } catch (e) {
     if (/ungültig/.test(e.message)) throw e;
-    console.log(name, 'Fehler:', e.message); players[name] = { error: e.message };
+    console.log(name, rid, 'Fehler:', e.message); accounts[rid] = { owner: name, main: isMain, error: e.message };
   }
 }
-for (const n of Object.keys(puuid)) if (!riotIds[n]) { delete puuid[n]; delete matches[n]; }
-await putDoc('stats', { updatedAt: Date.now(), phase, players, base, puuid, matches });
+for (const [name, rid, isMain] of accts) if (isMain && accounts[rid]) players[name] = accounts[rid];
+const live = new Set(accts.map((x) => x[1]));
+for (const k of Object.keys(puuid)) if (!live.has(k)) { delete puuid[k]; delete matches[k]; delete base[k]; }
+for (const k of Object.keys(matches)) if (!live.has(k)) delete matches[k];
+for (const k of Object.keys(base)) if (!live.has(k)) delete base[k];
+await putDoc('stats', { updatedAt: Date.now(), phase, players, accounts, base, puuid, matches });
 console.log('Fertig,', calls, 'Riot-Anfragen.');

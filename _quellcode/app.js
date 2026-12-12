@@ -535,42 +535,14 @@ function seatPos(layout, n = NAMES.length) {
   return P;
 }
 function viewFuture(v) {
-  const layout = S.fun.layout === 'quad' ? 'quad' : 'u';
-  const ss = seats(); const P = seatPos(layout);
   v.innerHTML = `
   <section class="page-head"><h1>Blick in die Zukunft</h1>
-    <p class="muted">Ostern 2027, 23:41 Uhr, Gemeinschaftsraum in Houstrup. Die Tische stehen, 14 Rechner laufen, Runde 37 im Clash startet gleich. Tippe zwei Plätze an, um sie zu tauschen. Der Sitzplan gilt für alle.</p>
-    <div class="seg">${[['u', 'U-Form'], ['quad', 'Viereck']].map(([k, t]) => `<button type="button" data-lay="${k}" class="${layout === k ? 'on' : ''}">${t}</button>`).join('')}</div></section>
+    <p class="muted">Ostern 2027, kurz vor Mitternacht, Gemeinschaftsraum in Houstrup. Die Tische stehen, die Rechner laufen, Runde 37 im Clash startet gleich.</p></section>
   <figure class="vision">
     <a href="img/zukunft-2027.jpg" target="_blank" rel="noopener"><img src="img/zukunft-2027.jpg" alt="KI-Bild: der Gemeinschaftsraum bei Nacht, Gaming-PCs im U, League of Legends auf allen Bildschirmen" loading="lazy"></a>
-    <figcaption>So könnte es aussehen: KI-Vision aus dem Raumfoto und unserem LAN-Foto von 2026.</figcaption>
-  </figure>
-  <h2 class="vision-h">Sitzplan</h2>
-  <section class="future">
-    <img src="img/raum-nacht.jpg" alt="Der Gemeinschaftsraum des Hauses bei Nacht">
-    <div class="holo-wrap"><div class="holo ${layout}">
-      ${layout === 'quad' ? '<div class="tbl" style="left:10%;top:8%;width:80%;height:12%"></div><div class="tbl" style="left:10%;top:80%;width:80%;height:12%"></div><div class="tbl" style="left:4%;top:20%;width:12%;height:60%"></div><div class="tbl" style="left:84%;top:20%;width:12%;height:60%"></div>'
-        : '<div class="tbl" style="left:4%;top:4%;width:12%;height:92%"></div><div class="tbl" style="left:16%;top:4%;width:68%;height:12%"></div><div class="tbl" style="left:84%;top:4%;width:12%;height:92%"></div>'}
-      <div class="rift"></div>
-      ${P.map(([x, y, r], i) => `<div class="pc" style="left:${x}%;top:${y}%;--r:${r}deg;--c:${colorOf(ss[i])}"><i></i></div>`).join('')}
-    </div></div>
-    <div class="labels">${P.map(([x, y], i) => `<button type="button" class="seat ${S.seatSel === i ? 'sel' : ''} ${ss[i] === S.me ? 'me' : ''}" data-seat="${i}" style="--x:${x};--y:${y};--c:${colorOf(ss[i])}">${ava(ss[i], 'ava sm')}<span>${esc(ss[i])}</span></button>`).join('')}</div>
-    <div class="glow"></div>
-  </section>
-  <p class="muted small">Der Sitzplan ist eine Hextech-Vision im echten Raum und gilt für alle.</p>`;
-  v.onclick = async (e) => {
-    const l = e.target.closest('[data-lay]'); if (l) { await S.store.setFun({ layout: l.dataset.lay }); S.fun.layout = l.dataset.lay; return render(); }
-    const st = e.target.closest('[data-seat]'); if (!st) return;
-    const i = +st.dataset.seat;
-    if (S.seatSel == null) { S.seatSel = i; return render(); }
-    if (S.seatSel === i) { S.seatSel = null; return render(); }
-    const arr = seats(); [arr[i], arr[S.seatSel]] = [arr[S.seatSel], arr[i]];
-    S.seatSel = null; S.fun.seats = arr; render();
-    try { await S.store.setFun({ seats: arr }); toast('Plätze getauscht.'); } catch { toast('Konnte Sitzplan nicht speichern.', true); }
-  };
-  // Beschriftungen an die 3D-Position der Plätze heften
-  requestAnimationFrame(placeLabels);
-  window.removeEventListener('resize', placeLabels); window.addEventListener('resize', placeLabels);
+    <figcaption>So könnte es aussehen: KI-Vision aus dem Raumfoto und unserem LAN-Foto von 2026. Eine feste Sitzordnung gibt es noch nicht.</figcaption>
+  </figure>`;
+  v.onclick = null;
 }
 function placeLabels() {
   const wrap = $('.future'); if (!wrap) return;
@@ -819,12 +791,18 @@ const ugg = (id) => `https://u.gg/lol/profile/${REGION() === 'euw' ? 'euw1' : RE
 const sign = (x) => (x > 0 ? '+' + x : x < 0 ? '−' + Math.abs(x) : '±0');
 const pct = (w, g) => (g ? Math.round(w / g * 100) : 0);
 const kdaOf = (k, d, a) => (d ? ((k + a) / d).toFixed(2) : (k + a ? 'Perfekt' : '–'));
-function playerStats(n) {
-  const p = (S.stats && S.stats.players && S.stats.players[n]) || null;
-  if (!p || p.error) return p && p.error ? { error: p.error, champs: [], tot: { g: 0 }, gain: 0 } : null;
+function statsFrom(p) {
+  if (!p) return null;
+  if (p.error) return { error: p.error, champs: [], tot: { g: 0 }, gain: 0 };
   const champs = Object.entries(p.champs || {}).map(([c, x]) => ({ c, g: x.g || 0, w: x.w || 0, k: x.k || 0, d: x.d || 0, a: x.a || 0 })).sort((a, b) => b.g - a.g || b.w - a.w);
   const tot = champs.reduce((s, x) => ({ g: s.g + x.g, w: s.w + x.w, k: s.k + x.k, d: s.d + x.d, a: s.a + x.a }), { g: 0, w: 0, k: 0, d: 0, a: 0 });
   return { ...p, champs, tot, gain: (p.gainSolo || 0) + (p.gainFlex || 0) };
+}
+const altsOf = (n) => (S.fun.alts && Array.isArray(S.fun.alts[n]) ? S.fun.alts[n].filter(Boolean) : []);
+function acctStats(id) { const a = S.stats && S.stats.accounts && S.stats.accounts[id]; return statsFrom(a); }
+function playerStats(n) {
+  const id = riotOf(n);
+  return (id && acctStats(id)) || statsFrom(S.stats && S.stats.players && S.stats.players[n]);
 }
 function viewRank(v) {
   const st = S.stats; const lan = st && st.phase === 'lan';
@@ -836,10 +814,10 @@ function viewRank(v) {
     <p class="muted small">${st && st.updatedAt ? `Daten von Riot, aktualisiert ${ago(st.updatedAt)}` : 'Noch keine Daten von Riot. Sobald der API-Key hinterlegt ist, wird die Tabelle automatisch stündlich gefüllt.'}${missing ? ` · ${missing} ${missing === 1 ? 'Person hat' : 'Personen haben'} noch keine Riot-ID.` : ''}</p></section>
   <div class="rank-tools"><button type="button" class="btn ghost sm" id="rAdd">${ICON.plus} Person hinzufügen</button></div>
   <div class="rank">${rows.map((r, i) => rankRow(r, i, lan)).join('')}</div>
-  <p class="muted small">Tippe auf eine Zeile für alle Champions. Riot-IDs kann jeder eintragen oder korrigieren, Server: ${REGION().toUpperCase()}.</p>`;
+  <p class="muted small">Tippe auf eine Zeile für alle Champions und Zweitaccounts, auf einen Namen für dessen Accounts. Riot-IDs kann jeder eintragen oder korrigieren, Server: ${REGION().toUpperCase()}.</p>`;
   $('#rAdd').onclick = () => addPersonDlg(() => render());
   v.onclick = (e) => {
-    const rid = e.target.closest('[data-riot]'); if (rid) { e.stopPropagation(); return riotForm(rid.dataset.riot); }
+    const ac = e.target.closest('[data-acc]'); if (ac) { e.stopPropagation(); return accountsDlg(ac.dataset.acc); }
     if (e.target.closest('a')) return;
     const row = e.target.closest('[data-row]'); if (row) { S.open[row.dataset.row] = !S.open[row.dataset.row]; render(); }
   };
@@ -851,17 +829,63 @@ function rankRow({ n, id, p }, i, lan) {
   return `<article class="rr ${open ? 'open' : ''}" style="--c:${colorOf(n)}">
     <div class="rr-main" data-row="${esc(n)}">
       <span class="pl">${i + 1}</span>
-      <div class="who">${ava(n, 'ava')}<div><b>${esc(n)}</b>${id ? `<span class="rid">${esc(id)} <a href="${opgg(id)}" target="_blank" rel="noopener">op.gg</a> <a href="${ugg(id)}" target="_blank" rel="noopener">u.gg</a></span>` : ''}
+      <div class="who">${ava(n, 'ava')}<div><button type="button" class="pname" data-acc="${esc(n)}">${esc(n)}</button>${altsOf(n).length ? `<small class="alt-badge">+${altsOf(n).length} ${altsOf(n).length === 1 ? 'Account' : 'Accounts'}</small>` : ''}${id ? `<span class="rid">${esc(id)} <a href="${opgg(id)}" target="_blank" rel="noopener">op.gg</a> <a href="${ugg(id)}" target="_blank" rel="noopener">u.gg</a></span>` : ''}
 ${p && p.error ? `<span class="err small">${esc(p.error)}</span>` : ''}
-        <button type="button" class="link sm" data-riot="${esc(n)}">${id ? 'ändern' : 'Riot-ID eintragen'}</button></div></div>
+        ${id ? '' : `<button type="button" class="link sm" data-acc="${esc(n)}">Riot-ID eintragen</button>`}</div></div>
       <div class="qs"><div><small class="ql">Solo/Duo</small>${q(p && p.solo, p && p.gainSolo)}</div><div><small class="ql">Flex</small>${q(p && p.flex, p && p.gainFlex)}</div></div>
       <div class="nums">${p && p.tot.g ? `<span><b>${pct(p.tot.w, p.tot.g)} %</b><small>WR · ${p.tot.g} Sp.</small></span><span><b>${kdaOf(p.tot.k, p.tot.d, p.tot.a)}</b><small>KDA</small></span>` : '<span class="muted small">keine Spiele</span>'}</div>
       <div class="top3">${top.map((c) => `<span class="tc">${champIcon(c.c)}<small>${c.g} · ${pct(c.w, c.g)} %</small></span>`).join('')}</div>
     </div>
-    ${open ? `<div class="rr-more">${p && p.champs.length ? `<table class="ct"><thead><tr><th>Champion</th><th>Spiele</th><th>Winrate</th><th>KDA</th><th>Ø K / D / A</th></tr></thead><tbody>
-      ${p.champs.map((c) => `<tr><td>${champIcon(c.c, 'ci sm')} ${esc(champName(c.c))}</td><td>${c.g}</td><td><span class="wr" style="--w:${pct(c.w, c.g)}%">${pct(c.w, c.g)} %</span></td><td>${kdaOf(c.k, c.d, c.a)}</td><td>${(c.k / c.g).toFixed(1)} / ${(c.d / c.g).toFixed(1)} / ${(c.a / c.g).toFixed(1)}</td></tr>`).join('')}
-      </tbody></table>` : `<p class="muted">${id ? 'Noch keine Ranked-Spiele erfasst.' : 'Ohne Riot-ID keine Daten.'}</p>`}</div>` : ''}
+    ${open ? `<div class="rr-more">${champTable(p, id)}${altsOf(n).map((a) => altBlock(a, lan)).join('')}</div>` : ''}
   </article>`;
+}
+function champTable(p, id) {
+  return p && p.champs && p.champs.length ? `<table class="ct"><thead><tr><th>Champion</th><th>Spiele</th><th>Winrate</th><th>KDA</th><th>Ø K / D / A</th></tr></thead><tbody>
+      ${p.champs.map((c) => `<tr><td>${champIcon(c.c, 'ci sm')} ${esc(champName(c.c))}</td><td>${c.g}</td><td><span class="wr" style="--w:${pct(c.w, c.g)}%">${pct(c.w, c.g)} %</span></td><td>${kdaOf(c.k, c.d, c.a)}</td><td>${(c.k / c.g).toFixed(1)} / ${(c.d / c.g).toFixed(1)} / ${(c.a / c.g).toFixed(1)}</td></tr>`).join('')}
+      </tbody></table>` : `<p class="muted">${id ? (p && p.error ? esc(p.error) : 'Noch keine Ranked-Spiele erfasst.') : 'Ohne Riot-ID keine Daten.'}</p>`;
+}
+function altBlock(id, lan) {
+  const p = acctStats(id);
+  const q = (lbl, r, g) => `<span><small class="ql">${lbl}</small><span class="tier" style="--tc:${TIER_C[(r || {}).tier] || '#5c5b57'}">${esc(rankTxt(r))}</span>${lan && p ? ` <b class="gain ${g > 0 ? 'pos' : g < 0 ? 'neg' : ''}">${sign(g || 0)} LP</b>` : ''}</span>`;
+  return `<section class="alt"><h3>Zweitaccount <span class="rid">${esc(id)} <a href="${opgg(id)}" target="_blank" rel="noopener">op.gg</a> <a href="${ugg(id)}" target="_blank" rel="noopener">u.gg</a></span></h3>
+    <div class="alt-sum">${q('Solo/Duo', p && p.solo, p && p.gainSolo)}${q('Flex', p && p.flex, p && p.gainFlex)}${p && p.tot && p.tot.g ? `<span><small class="ql">Winrate</small><b>${pct(p.tot.w, p.tot.g)} %</b> · ${p.tot.g} Sp.</span><span><small class="ql">KDA</small><b>${kdaOf(p.tot.k, p.tot.d, p.tot.a)}</b></span>` : ''}</div>
+    ${champTable(p, id)}</section>`;
+}
+function accountsDlg(n) {
+  const main = riotOf(n), alts = altsOf(n);
+  openDlg(`<form class="dlg-form" id="aForm">
+    <button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
+    <div class="prof-top">${ava(n, 'ava lg')}<div><h2>${esc(n)}</h2><p class="muted">League-Accounts · Server ${REGION().toUpperCase()}</p></div></div>
+    <label for="aMain">Hauptaccount (zählt für die Rangliste)</label><input id="aMain" maxlength="40" placeholder="Name#Tag" value="${esc(main)}" autocomplete="off">
+    <label>Weitere Accounts <span class="muted small">(werden einzeln angezeigt, zählen nicht in die Rangliste)</span></label>
+    <ul class="alts">${alts.map((a, i) => `<li><span>${esc(a)}</span><a href="${opgg(a)}" target="_blank" rel="noopener">op.gg</a><button type="button" class="ico" data-rm="${i}" aria-label="Account entfernen">${ICON.x}</button></li>`).join('') || '<li class="muted">noch keine</li>'}</ul>
+    <div class="row-add"><input id="aAlt" maxlength="40" placeholder="Zweitaccount#Tag" autocomplete="off"><button type="button" class="btn ghost" id="aAdd">${ICON.plus} Hinzufügen</button></div>
+    <p class="err" id="aErr" role="alert"></p>
+    <div class="dlg-actions"><span class="sp"></span><button class="btn gold" type="submit">Speichern</button></div></form>`);
+  $('#dlgBody [data-close]').onclick = closeDlg;
+  const ok = (id) => /^[^#]{3,16}#[^#]{2,5}$/.test(id);
+  const norm = (x) => x.trim().replace(/\s*#\s*/, '#');
+  const save = async (nm, na) => {
+    await S.store.setFunLogged({ riot: { [n]: nm }, alts: { [n]: na } }, { who: S.me, action: 'riot', name: n, before: [main, ...alts].filter(Boolean).join(', '), after: [nm, ...na].filter(Boolean).join(', ') });
+    S.fun.riot = { ...(S.fun.riot || {}), [n]: nm }; S.fun.alts = { ...(S.fun.alts || {}), [n]: na };
+  };
+  $('#aAdd').onclick = async () => {
+    const a = norm($('#aAlt').value); if (!a) return;
+    if (!ok(a)) { $('#aErr').textContent = 'Format: Name#Tag'; return; }
+    if (a === main || alts.includes(a)) { $('#aErr').textContent = 'Den Account gibt es schon.'; return; }
+    try { await save(main, [...alts, a]); accountsDlg(n); render(); } catch { $('#aErr').textContent = 'Konnte nicht speichern.'; }
+  };
+  $('#dlgBody .alts').onclick = async (e) => {
+    const b = e.target.closest('[data-rm]'); if (!b) return;
+    try { await save(main, alts.filter((_, i) => i !== +b.dataset.rm)); accountsDlg(n); render(); } catch { toast('Nicht gespeichert.', true); }
+  };
+  $('#aForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const m = norm($('#aMain').value);
+    if (m && !ok(m)) { $('#aErr').textContent = 'Format: Name#Tag, z. B. Faker#KR1'; return; }
+    try { await save(m, alts.filter((a) => a !== m)); closeDlg(); render(); toast('Gespeichert. Die Werte kommen mit dem nächsten Abgleich.'); }
+    catch { $('#aErr').textContent = 'Konnte nicht speichern.'; }
+  };
 }
 function riotForm(n) {
   const cur = riotOf(n);

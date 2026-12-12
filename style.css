@@ -349,3 +349,14 @@ dialog::backdrop{background:rgba(1,10,19,.78);backdrop-filter:blur(3px)}
 .saved h2{font-size:18px;color:var(--gold)}.saved h2 small{font-family:Inter,sans-serif;font-size:12px;color:var(--muted)}
 .cooks{display:flex;flex-wrap:wrap;gap:4px 12px}.ck{white-space:nowrap}
 #nav a{flex:none}
+.pname{background:none;border:0;padding:0;color:var(--gold2);font-weight:700;font-size:16px;text-decoration:underline dotted rgba(200,170,110,.5);text-underline-offset:3px;cursor:pointer}
+.pname:hover{color:#fff}
+.alt-badge{margin-left:8px;font-size:11px;color:var(--blue);border:1px solid rgba(10,200,185,.4);padding:1px 6px}
+.alt{margin-top:16px;padding-top:12px;border-top:1px dashed var(--goldd)}
+.alt h3{font-size:15px;display:flex;flex-wrap:wrap;gap:8px;align-items:baseline}
+.alt-sum{display:flex;flex-wrap:wrap;gap:8px 24px;margin:4px 0 10px;font-size:14px}
+.alt-sum>span{display:grid}.alt-sum b{color:var(--gold2)}
+.alts{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:6px}
+.alts li{display:flex;align-items:center;gap:10px;padding:6px 8px;border:1px solid var(--line)}
+.alts li span{flex:1;color:var(--gold2)}.alts a{color:var(--blue);font-size:13px}
+.row-add{display:flex;gap:8px}.row-add .btn{flex:none}
