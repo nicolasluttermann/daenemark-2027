@@ -1,9 +1,11 @@
 // Holt Ranglisten-Daten von der Riot-API und schreibt sie nach Firestore (lan/<KEY>/meta/stats).
-// Läuft als GitHub Action. Benötigte Secrets: RIOT_KEY, LAN_KEY. FB_PROJECT/FB_API_KEY kommen aus config.js.
+// Läuft als GitHub Action. Benötigte Secrets: RIOT_KEY und LAN_PASSWORD (das Gruppenpasswort). FB_PROJECT/FB_API_KEY kommen aus config.js.
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 
-const RIOT = process.env.RIOT_KEY, KEY = process.env.LAN_KEY;
-if (!RIOT || !KEY) { console.log('RIOT_KEY oder LAN_KEY fehlt, nichts zu tun.'); process.exit(0); }
+const RIOT = process.env.RIOT_KEY;
+const KEY = process.env.LAN_KEY || (process.env.LAN_PASSWORD ? createHash('sha256').update('dk27|' + process.env.LAN_PASSWORD.trim()).digest('hex') : '');
+if (!RIOT || !KEY) { console.log('RIOT_KEY oder LAN_PASSWORD fehlt, nichts zu tun.'); process.exit(0); }
 const cfgTxt = readFileSync(new URL('../config.js', import.meta.url), 'utf8');
 const PROJECT = cfgTxt.match(/projectId:\s*"([^"]+)"/)[1];
 const FBKEY = cfgTxt.match(/apiKey:\s*"([^"]+)"/)[1];

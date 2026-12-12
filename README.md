@@ -11,5 +11,5 @@ League of Legends und alle Champion-Bilder gehören Riot Games. Diese Seite ist 
 ## Rangliste (Riot-Daten)
 - `scripts/riot-sync.mjs` holt Rang, LP und Ranked-Spiele von der Riot-API und schreibt sie nach Firestore (`meta/stats`).
 - `.github/workflows/riot.yml` startet das stündlich (vor der LAN effektiv alle 6 Stunden).
-- Benötigte Repo-Secrets: `RIOT_KEY` (Personal API Key von developer.riotgames.com) und `LAN_KEY` (Datenschlüssel aus dem Gruppenpasswort).
+- Benötigte Repo-Secrets: `RIOT_KEY` (Personal API Key von developer.riotgames.com) und `LAN_PASSWORD` (das Gruppenpasswort; bei Passwortwechsel mitändern).
 - Riot-IDs trägt jeder selbst auf der Seite unter „Rangliste“ ein.

@@ -16,4 +16,4 @@ jobs:
       - run: node scripts/riot-sync.mjs
         env:
           RIOT_KEY: ${{ secrets.RIOT_KEY }}
-          LAN_KEY: ${{ secrets.LAN_KEY }}
+          LAN_PASSWORD: ${{ secrets.LAN_PASSWORD }}
