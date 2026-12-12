@@ -1,0 +1,113 @@
+// Holt Ranglisten-Daten von der Riot-API und schreibt sie nach Firestore (lan/<KEY>/meta/stats).
+// Läuft als GitHub Action. Benötigte Secrets: RIOT_KEY, LAN_KEY. FB_PROJECT/FB_API_KEY kommen aus config.js.
+import { readFileSync } from 'node:fs';
+
+const RIOT = process.env.RIOT_KEY, KEY = process.env.LAN_KEY;
+if (!RIOT || !KEY) { console.log('RIOT_KEY oder LAN_KEY fehlt, nichts zu tun.'); process.exit(0); }
+const cfgTxt = readFileSync(new URL('../config.js', import.meta.url), 'utf8');
+const PROJECT = cfgTxt.match(/projectId:\s*"([^"]+)"/)[1];
+const FBKEY = cfgTxt.match(/apiKey:\s*"([^"]+)"/)[1];
+const PLATFORM = 'euw1', REGIONAL = 'europe';
+const LAN_START = Date.UTC(2027, 2, 29, 13, 0);   // 29.03.2027 15:00 dänische Zeit
+const LAN_END = Date.UTC(2027, 3, 5, 10, 0);      // 05.04.2027 12:00
+const now = Date.now();
+const phase = now >= LAN_START ? 'lan' : 'pre';
+if (now > LAN_END + 3 * 864e5) { console.log('LAN ist vorbei, keine Updates mehr.'); process.exit(0); }
+
+// ---------- Firestore REST (typisierte Werte) ----------
+const FS = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/lan/${KEY}/meta`;
+const dec = (v) => {
+  if (!v) return null;
+  if ('stringValue' in v) return v.stringValue;
+  if ('integerValue' in v) return Number(v.integerValue);
+  if ('doubleValue' in v) return v.doubleValue;
+  if ('booleanValue' in v) return v.booleanValue;
+  if ('nullValue' in v) return null;
+  if ('arrayValue' in v) return (v.arrayValue.values || []).map(dec);
+  if ('mapValue' in v) return Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k, x]) => [k, dec(x)]));
+  return null;
+};
+const enc = (x) => {
+  if (x === null || x === undefined) return { nullValue: null };
+  if (typeof x === 'string') return { stringValue: x };
+  if (typeof x === 'boolean') return { booleanValue: x };
+  if (typeof x === 'number') return Number.isInteger(x) ? { integerValue: String(x) } : { doubleValue: x };
+  if (Array.isArray(x)) return { arrayValue: { values: x.map(enc) } };
+  return { mapValue: { fields: Object.fromEntries(Object.entries(x).map(([k, v]) => [k, enc(v)])) } };
+};
+async function getDoc(id) {
+  const r = await fetch(`${FS}/${id}?key=${FBKEY}`);
+  if (r.status === 404) return {};
+  if (!r.ok) throw new Error(`Firestore ${id}: ${r.status} ${await r.text()}`);
+  const j = await r.json(); return dec({ mapValue: { fields: j.fields || {} } });
+}
+async function putDoc(id, data) {
+  const r = await fetch(`${FS}/${id}?key=${FBKEY}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ fields: enc(data).mapValue.fields }) });
+  if (!r.ok) throw new Error(`Firestore schreiben: ${r.status} ${await r.text()}`);
+}
+
+// ---------- Riot mit einfacher Drosselung (Personal Key: 100 Anfragen / 2 Min.) ----------
+let last = 0, calls = 0;
+async function riot(host, path) {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const wait = Math.max(0, last + (process.env.NO_WAIT ? 0 : 1250) - Date.now()); if (wait) await new Promise((r) => setTimeout(r, wait));
+    last = Date.now(); calls++;
+    const r = await fetch(`https://${host}.api.riotgames.com${path}`, { headers: { 'X-Riot-Token': RIOT } });
+    if (r.status === 429) { const s = +(r.headers.get('retry-after') || 10); console.log('Rate-Limit, warte', s, 's'); await new Promise((x) => setTimeout(x, s * 1000)); continue; }
+    if (r.status === 404) return null;
+    if (r.status === 401 || r.status === 403) throw new Error('Riot-Key ungültig oder abgelaufen (' + r.status + ')');
+    if (!r.ok) throw new Error(`Riot ${path}: ${r.status}`);
+    return r.json();
+  }
+  throw new Error('Riot: zu viele Rate-Limits');
+}
+const val = (q) => { if (!q || !q.tier) return null; const T = ['IRON', 'BRONZE', 'SILVER', 'GOLD', 'PLATINUM', 'EMERALD', 'DIAMOND', 'MASTER', 'GRANDMASTER', 'CHALLENGER']; const t = T.indexOf(q.tier); return t >= 7 ? 2800 + q.lp : t * 400 + ({ IV: 0, III: 1, II: 2, I: 3 }[q.rank] || 0) * 100 + q.lp; };
+
+const fun = await getDoc('fun');
+const old = await getDoc('stats');
+// vor der LAN reicht alle 6 Stunden
+if (phase === 'pre' && old.updatedAt && now - old.updatedAt < 6 * 3600e3 && process.env.GITHUB_EVENT_NAME === 'schedule') { console.log('Vor der LAN: letzter Abgleich ist jünger als 6 h.'); process.exit(0); }
+const riotIds = Object.fromEntries(Object.entries(fun.riot || {}).filter(([, v]) => v && v.includes('#')));
+const puuid = old.puuid || {}, base = old.base || {}, matches = old.matches || {}, players = {};
+if (old.phase === 'pre' && phase === 'lan') console.log('LAN beginnt: Basiswerte werden eingefroren.');
+
+for (const [name, rid] of Object.entries(riotIds)) {
+  try {
+    const [gn, tag] = rid.split('#');
+    let pu = puuid[name];
+    if (!pu || pu.id !== rid) {
+      const acc = await riot(REGIONAL, `/riot/account/v1/accounts/by-riot-id/${encodeURIComponent(gn)}/${encodeURIComponent(tag)}`);
+      if (!acc) { console.log(name, ': Riot-ID nicht gefunden', rid); players[name] = { error: 'Riot-ID nicht gefunden' }; continue; }
+      pu = puuid[name] = { id: rid, p: acc.puuid };
+    }
+    const entries = await riot(PLATFORM, `/lol/league/v4/entries/by-puuid/${pu.p}`) || [];
+    const pick = (q) => { const e = entries.find((x) => x.queueType === q); return e ? { tier: e.tier, rank: e.rank, lp: e.leaguePoints, w: e.wins, l: e.losses } : null; };
+    const solo = pick('RANKED_SOLO_5x5'), flex = pick('RANKED_FLEX_SR');
+    // Basis: vor der LAN laufend aktualisiert, ab LAN-Start eingefroren (neue Spieler bekommen ihren ersten Wert)
+    if (phase === 'pre' || !base[name]) base[name] = { solo: val(solo), flex: val(flex) };
+    // Spiele
+    const q = phase === 'lan' ? `startTime=${Math.floor(LAN_START / 1000)}&type=ranked&count=100` : 'type=ranked&count=20';
+    const ids = await riot(REGIONAL, `/lol/match/v5/matches/by-puuid/${pu.p}/ids?${q}`) || [];
+    const mine = phase === 'lan' ? Object.fromEntries(Object.entries(matches[name] || {}).filter(([, m]) => m[6] >= LAN_START)) : {};
+    if (phase === 'pre') for (const id of ids) if (matches[name] && matches[name][id]) mine[id] = matches[name][id];
+    for (const id of ids) {
+      if (mine[id]) continue;
+      const m = await riot(REGIONAL, `/lol/match/v5/matches/${id}`); if (!m) continue;
+      if (m.info.gameDuration < 300) continue; // Remakes ignorieren
+      const p = m.info.participants.find((x) => x.puuid === pu.p); if (!p) continue;
+      mine[id] = [p.championName, p.win ? 1 : 0, p.kills, p.deaths, p.assists, m.info.queueId, m.info.gameStartTimestamp];
+    }
+    matches[name] = mine;
+    const champs = {};
+    for (const [c, w, k, d, a] of Object.values(mine)) { const x = champs[c] || (champs[c] = { g: 0, w: 0, k: 0, d: 0, a: 0 }); x.g++; x.w += w; x.k += k; x.d += d; x.a += a; }
+    const diff = (now, b) => (now != null && b != null ? now - b : 0);
+    players[name] = { riot: rid, solo, flex, champs, gainSolo: phase === 'lan' ? diff(val(solo), base[name].solo) : 0, gainFlex: phase === 'lan' ? diff(val(flex), base[name].flex) : 0 };
+    console.log(name, rid, solo ? `${solo.tier} ${solo.rank} ${solo.lp}` : 'unranked', Object.keys(mine).length, 'Spiele');
+  } catch (e) {
+    if (/ungültig/.test(e.message)) throw e;
+    console.log(name, 'Fehler:', e.message); players[name] = { error: e.message };
+  }
+}
+for (const n of Object.keys(puuid)) if (!riotIds[n]) { delete puuid[n]; delete matches[n]; }
+await putDoc('stats', { updatedAt: Date.now(), phase, players, base, puuid, matches });
+console.log('Fertig,', calls, 'Riot-Anfragen.');

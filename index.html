@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Dänemark 2027 · LAN-Woche</title>
-<meta name="claude:search" content="Planungsseite für eine LAN-Woche im Ferienhaus: ein dunkler Wochenkalender im Gaming-Look, in den man Termine einträgt, mit Kommentaren, Daumen hoch und runter und einem Änderungsverlauf. Dazu eine Infoseite zum Haus und ein Sitzplan.">
+<meta name="claude:search" content="Planungsseite für eine LAN-Woche im Ferienhaus: ein dunkler Wochenkalender im Gaming-Look mit Kommentaren, Daumen und Änderungsverlauf, dazu Kochplan, Einkaufsliste, League-Rangliste, Team-Generator, Infoseite zum Haus und Sitzplan.">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#010a13">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2l3.6 9.4L29 12l-7.4 6 2.6 10L16 22.4 7.8 28l2.6-10L3 12l9.4-.6z' fill='%23c8aa6e'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <div id="bg" aria-hidden="true"></div>
@@ -21,7 +21,7 @@
   <div class="login-card">
     <p class="kicker">Houstrup · Westjütland</p>
     <h1>Dänemark <span>2027</span></h1>
-    <p class="sub">LAN-Woche · 29.03. – 05.04.2027 · 14 Beschwörer</p>
+    <p class="sub">LAN-Woche · 29.03. – 05.04.2027 · die ganze Crew</p>
     <form id="pwForm" autocomplete="on">
       <label for="pw">Gruppenpasswort</label>
       <div class="row">
@@ -47,6 +47,10 @@
     <nav id="nav">
       <a href="#kalender">Kalender</a>
       <a href="#programm">Programm</a>
+      <a href="#essen">Kochplan</a>
+      <a href="#einkauf">Einkauf</a>
+      <a href="#rangliste">Rangliste</a>
+      <a href="#teams">Teams</a>
       <a href="#verlauf">Verlauf</a>
       <a href="#haus">Haus</a>
       <a href="#zukunft">Zukunft</a>
@@ -61,7 +65,7 @@
   <div id="offline" class="demo warn" hidden>Keine Verbindung zur Datenbank. Änderungen werden nachgeholt, sobald du wieder online bist.</div>
   <main id="view"></main>
   <footer class="foot">
-    <p>Privates Planungstool für 14 Freunde. League of Legends und alle Champion-Bilder gehören Riot Games. Diese Seite ist nicht von Riot Games unterstützt und gehört nicht zu Riot Games.</p>
+    <p>Privates Planungstool für eine Gruppe Freunde. League of Legends und alle Champion-Bilder gehören Riot Games. Diese Seite ist nicht von Riot Games unterstützt und gehört nicht zu Riot Games.</p>
   </footer>
 </div>
 
@@ -69,6 +73,6 @@
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="config.js?v=1"></script>
-<script type="module" src="app.bundle.js?v=1"></script>
+<script type="module" src="app.bundle.js?v=3"></script>
 </body>
 </html>

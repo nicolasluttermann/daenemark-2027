@@ -1,11 +1,17 @@
 import { createStore, overlaps } from './store.js';
 
 const CFG = window.LAN_CONFIG || {};
-const NAMES = ['Dolze', 'Lasse', 'Menko', 'Faho', 'Jojo', 'Timmy', 'Matze', 'Mewes', 'Paul', 'Nils', 'Pascal', 'Tjorven', 'Maxi', 'Nicolas'];
+const BASE_NAMES = ['Dolze', 'Lasse', 'Menko', 'Faho', 'Jojo', 'Timmy', 'Matze', 'Mewes', 'Paul', 'Nils', 'Pascal', 'Tjorven', 'Maxi', 'Nicolas'];
 const CHAMPS = ['Ahri', 'Jinx', 'Yasuo', 'Garen', 'Lux', 'Thresh', 'LeeSin', 'Ezreal', 'Darius', 'Teemo', 'Vi', 'Ekko', 'Katarina', 'Zed',
   'Jhin', 'Akali', 'MissFortune', 'Leona', 'Morgana', 'Caitlyn', 'Kaisa', 'Sett', 'Yone', 'Viego', 'Pyke', 'Senna', 'Aphelios', 'Gwen',
   'Vex', 'Nami', 'Braum', 'Blitzcrank', 'Annie', 'Malphite', 'Amumu', 'Draven', 'Riven', 'Vayne', 'Fiora', 'Kindred', 'Aatrox', 'Sylas',
   'Seraphine', 'Jayce', 'Viktor', 'Heimerdinger', 'Singed', 'Warwick', 'Rammus', 'Nasus', 'Renekton', 'Shaco', 'Sona', 'Janna', 'Twitch', 'Kayn'];
+let NAMES = [...BASE_NAMES];
+const syncNames = () => {
+  const extra = Array.isArray(S.fun.people) ? S.fun.people.filter((n) => typeof n === 'string' && n && !BASE_NAMES.includes(n)) : [];
+  NAMES = [...new Set([...BASE_NAMES, ...extra])];
+};
+const hashN = (n) => [...String(n)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 const CHAMP_LABEL = { LeeSin: 'Lee Sin', MissFortune: 'Miss Fortune', Kaisa: "Kai'Sa" };
 const DEFAULT_MAIN = ['Darius', 'Ezreal', 'Thresh', 'Yasuo', 'Jinx', 'Teemo', 'Garen', 'Ahri', 'LeeSin', 'Zed', 'Lux', 'Ekko', 'Vi', 'Jhin'];
 const COLORS = ['#0ac8b9', '#c8aa6e', '#e84057', '#5b8cff', '#9b6bff', '#3fd17a', '#ff8a3d', '#ff5fb7', '#46d3ff', '#e8d26b', '#b0e04a', '#ff6b6b', '#7ee0c3', '#d9a0ff'];
@@ -60,9 +66,10 @@ function sha256js(str) { // Fallback, falls crypto.subtle fehlt
   return H.map((v) => (v >>> 0).toString(16).padStart(8, '0')).join('');
 }
 const sha = async (s) => { try { return [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, '0')).join(''); } catch { return sha256js(s); } };
-const colorOf = (n) => COLORS[Math.max(0, NAMES.indexOf(n)) % COLORS.length];
-const mainOf = (n) => (S.fun.mains && S.fun.mains[n]) || DEFAULT_MAIN[NAMES.indexOf(n)] || 'Teemo';
-const champName = (c) => CHAMP_LABEL[c] || c;
+const colorOf = (n) => { const i = NAMES.indexOf(n); return COLORS[(i >= 0 ? i : hashN(n)) % COLORS.length]; };
+const defMain = (n) => { const i = BASE_NAMES.indexOf(n); return i >= 0 ? DEFAULT_MAIN[i] : CHAMPS[hashN(n) % CHAMPS.length]; };
+const mainOf = (n) => (S.fun.mains && S.fun.mains[n]) || defMain(n);
+const champName = (c) => (CH_NAMES && CH_NAMES[c]) || CHAMP_LABEL[c] || c;
 const ava = (n, cls = 'ava') => `<span class="${cls}" style="--c:${colorOf(n)};background-image:url('${DD}loading/${mainOf(n)}_0.jpg')" data-i="${esc((n || '?')[0])}"></span>`;
 const ICON = {
   up: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 21h4V9H2v12zm20-11a2 2 0 0 0-2-2h-6.3l1-4.6v-.3c0-.4-.2-.8-.4-1.1L13.2 1 6.6 7.6c-.4.4-.6.9-.6 1.4v10a2 2 0 0 0 2 2h9c.8 0 1.5-.5 1.8-1.2l3-7.1c.1-.2.2-.5.2-.7v-2z" fill="currentColor"/></svg>',
@@ -80,7 +87,8 @@ function toast(msg, bad) {
 }
 
 // ---------- Zustand ----------
-const S = { me: null, key: null, store: null, events: [], comments: [], log: [], fun: {}, loaded: false,
+const S = { me: null, key: null, store: null, events: [], comments: [], log: [], fun: {}, loaded: false, shop: [], meals: [], stats: null,
+  shopFilter: 'all', team: null, open: {},
   full: lsGet('dk27-full') || false, day: null, logFilter: 'all', seatSel: null };
 
 // ---------- Login ----------
@@ -89,7 +97,7 @@ async function checkKey(key) { return (await sha('check|' + key)) === CFG.passCh
 async function boot() {
   setBg(true);
   const saved = lsGet('dk27-auth');
-  if (saved && saved.key && NAMES.includes(saved.name) && await checkKey(saved.key)) { S.key = saved.key; S.me = saved.name; return start(); }
+  if (saved && saved.key && saved.name && await checkKey(saved.key)) { S.key = saved.key; S.me = saved.name; return start(); }
   showLogin(saved && saved.key && await checkKey(saved.key) ? saved.key : null);
 }
 
@@ -100,10 +108,16 @@ function setBg(login) {
 
 function showLogin(knownKey) {
   $('#app').hidden = true; $('#login').hidden = false;
+  const tiles = () => {
+    $('#names').innerHTML = NAMES.map((n) => `<button type="button" class="name-tile" data-n="${esc(n)}" style="--c:${colorOf(n)}">
+      <span class="art" style="background-image:url('${DD}loading/${mainOf(n)}_0.jpg')"></span><span class="nm">${esc(n)}</span></button>`).join('')
+      + `<button type="button" class="name-tile new" data-new="1"><span class="plus">${ICON.plus}</span><span class="nm">Ich bin neu</span></button>`;
+  };
   const pick = () => {
     $('#pwForm').hidden = true; $('#pick').hidden = false;
-    $('#names').innerHTML = NAMES.map((n) => `<button type="button" class="name-tile" data-n="${esc(n)}" style="--c:${colorOf(n)}">
-      <span class="art" style="background-image:url('${DD}loading/${DEFAULT_MAIN[NAMES.indexOf(n)]}_0.jpg')"></span><span class="nm">${esc(n)}</span></button>`).join('');
+    ensureStore();
+    S.store.onFun((f) => { S.fun = f || {}; syncNames(); if (!$('#pick').hidden) tiles(); }, () => {});
+    tiles();
   };
   if (knownKey) { S.key = knownKey; pick(); }
   $('#pwForm').onsubmit = async (e) => {
@@ -114,6 +128,7 @@ function showLogin(knownKey) {
     S.key = key; $('#pwErr').textContent = ''; pick();
   };
   $('#names').onclick = (e) => {
+    if (e.target.closest('[data-new]')) return addPersonDlg((n) => { S.me = n; lsSet('dk27-auth', { key: S.key, name: S.me }); start(); });
     const b = e.target.closest('[data-n]'); if (!b) return;
     S.me = b.dataset.n; lsSet('dk27-auth', { key: S.key, name: S.me }); start();
   };
@@ -121,16 +136,21 @@ function showLogin(knownKey) {
 }
 
 // ---------- Start ----------
+function ensureStore() { if (!S.store) S.store = createStore(CFG.firebase, S.key); }
 function start() {
   $('#login').hidden = true; $('#app').hidden = false; setBg(false);
-  S.store = createStore(CFG.firebase, S.key);
+  ensureStore();
   $('#demoBar').hidden = S.store.mode !== 'demo';
   const fail = (err) => { console.error(err); $('#offline').hidden = false; $('#offline').textContent = 'Datenbank nicht erreichbar (' + (err.code || err.message) + '). Bitte Seite neu laden.'; };
   const loadedTimer = setTimeout(() => { if (!S.loaded) { $('#offline').hidden = false; } }, 10000);
   S.store.onEvents((l) => { S.events = l.sort((a, b) => a.s - b.s); S.loaded = true; clearTimeout(loadedTimer); $('#offline').hidden = true; render(); }, fail);
   S.store.onComments((l) => { S.comments = l.sort((a, b) => a.at - b.at); render(true); }, fail);
   S.store.onLog((l) => { S.log = l; if (route() === 'verlauf') render(); }, fail);
-  S.store.onFun((f) => { S.fun = f || {}; header(); render(true); }, fail);
+  S.store.onFun((f) => { S.fun = f || {}; syncNames(); header(); render(true); }, fail);
+  S.store.onColl('shop', (l) => { S.shop = l; if (['einkauf'].includes(route())) render(true); }, fail);
+  S.store.onColl('meals', (l) => { S.meals = l; if (['essen'].includes(route())) render(true); }, fail);
+  S.store.onDoc('meta', 'stats', (x) => { S.stats = x; if (['rangliste', 'teams'].includes(route())) render(true); }, fail);
+  loadChamps();
   header();
   window.addEventListener('hashchange', () => render());
   let w = innerWidth; window.addEventListener('resize', () => { if ((w >= 900) !== (innerWidth >= 900)) { w = innerWidth; render(); } });
@@ -152,11 +172,12 @@ const route = () => (location.hash || '#kalender').slice(1);
 function render(soft) {
   const r = route();
   document.querySelectorAll('#nav a').forEach((a) => a.classList.toggle('on', a.getAttribute('href') === '#' + r));
+  const on = $('#nav a.on'); if (on && !soft) { const nv = $('#nav'); const l = on.offsetLeft - nv.offsetLeft; if (l < nv.scrollLeft || l + on.offsetWidth > nv.scrollLeft + nv.clientWidth) nv.scrollLeft = l - 20; }
   if (soft && (r === 'haus')) return;
   const v = $('#view');
   const keepScroll = v.querySelector('.cal-scroll');
   const sc = keepScroll ? [keepScroll.scrollLeft, keepScroll.scrollTop] : null;
-  ({ kalender: viewCal, programm: viewList, verlauf: viewLog, haus: viewHouse, zukunft: viewFuture }[r] || viewCal)(v);
+  ({ kalender: viewCal, programm: viewList, essen: viewMeals, einkauf: viewShop, rangliste: viewRank, teams: viewTeams, verlauf: viewLog, haus: viewHouse, zukunft: viewFuture }[r] || viewCal)(v);
   const ns = v.querySelector('.cal-scroll'); if (ns && sc) { ns.scrollLeft = sc[0]; ns.scrollTop = sc[1]; }
   if ($('#dlg').open && $('#dlg').dataset.ev) refreshEventDlg();
 }
@@ -431,10 +452,11 @@ function eventForm(e, pre) {
 // ---------- Verlauf ----------
 function viewLog(v) {
   const f = S.logFilter;
-  const items = S.log.filter((l) => f === 'all' || (f === 'changes' ? l.action === 'edit' || l.action === 'delete' : l.action === 'comment'));
+  const grp = (a) => (a.startsWith('shop') ? 'shop' : a.startsWith('meal') ? 'meal' : a === 'comment' ? 'comment' : ['create', 'edit', 'delete'].includes(a) ? 'cal' : 'other');
+  const items = S.log.filter((l) => f === 'all' || (f === 'changes' ? /edit|del/.test(l.action) : grp(l.action) === f));
   v.innerHTML = `<section class="page-head"><h1>Verlauf</h1>
     <p class="muted">Jede Änderung wird protokolliert: wer hat was erstellt, verschoben, umbenannt oder gelöscht.</p>
-    <div class="seg">${[['all', 'Alles'], ['changes', 'Änderungen & Löschungen'], ['comment', 'Kommentare']].map(([k, t]) => `<button type="button" data-f="${k}" class="${f === k ? 'on' : ''}">${t}</button>`).join('')}</div></section>
+    <div class="seg">${[['all', 'Alles'], ['changes', 'Änderungen & Löschungen'], ['cal', 'Kalender'], ['shop', 'Einkauf'], ['meal', 'Kochplan'], ['comment', 'Kommentare']].map(([k, t]) => `<button type="button" data-f="${k}" class="${f === k ? 'on' : ''}">${t}</button>`).join('')}</div></section>
     <ol class="log">${items.length ? items.map(logItem).join('') : '<li class="muted">Noch nichts passiert.</li>'}</ol>`;
   v.onclick = async (e) => {
     const fb = e.target.closest('[data-f]'); if (fb) { S.logFilter = fb.dataset.f; return render(); }
@@ -449,6 +471,7 @@ function viewLog(v) {
   };
 }
 function logItem(l) {
+  if (!['create', 'edit', 'delete', 'comment'].includes(l.action)) return logItem2(l);
   const b = l.before, a = l.after; const exists = S.events.some((x) => x.id === l.eventId);
   const t = esc((a || b || {}).title || l.title || '');
   let head = '', body = '';
@@ -496,20 +519,18 @@ function viewHouse(v) {
 function seats() {
   const s = Array.isArray(S.fun.seats) ? S.fun.seats.filter((n) => NAMES.includes(n)) : [];
   NAMES.forEach((n) => { if (!s.includes(n)) s.push(n); });
-  return s.slice(0, 14);
+  return s;
 }
-function seatPos(layout) {
-  // Positionen in einem 100x100-Raster (Draufsicht). U: 5 links, 4 hinten, 5 rechts. Viereck: 4/3/4/3.
+function seatPos(layout, n = NAMES.length) {
+  // Positionen in einem 100x100-Raster (Draufsicht). Bei 14: U 5/4/5, Viereck 4/3/4/3.
   const P = [];
+  const line = (k, x0, y0, x1, y1, r) => { for (let i = 0; i < k; i++) { const t = k === 1 ? .5 : i / (k - 1); P.push([x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, r]); } };
   if (layout === 'quad') {
-    for (let i = 0; i < 4; i++) P.push([22 + i * 18.7, 14, 0]);
-    for (let i = 0; i < 3; i++) P.push([88, 30 + i * 20, 90]);
-    for (let i = 0; i < 4; i++) P.push([78 - i * 18.7, 88, 180]);
-    for (let i = 0; i < 3; i++) P.push([12, 70 - i * 20, 270]);
+    const a = Math.ceil(n * 4 / 14), b = Math.round(n * 3 / 14), c = Math.ceil((n - a - b) / 2 * 4 / 3.5), dd = n - a - b - Math.min(c, n - a - b);
+    line(a, 22, 14, 78, 14, 0); line(b, 88, 30, 88, 70, 90); line(Math.min(c, n - a - b), 78, 88, 22, 88, 180); line(dd, 12, 70, 12, 30, 270);
   } else {
-    for (let i = 0; i < 5; i++) P.push([12, 86 - i * 17, 270]);
-    for (let i = 0; i < 4; i++) P.push([26 + i * 16, 10, 0]);
-    for (let i = 0; i < 5; i++) P.push([88, 18 + i * 17, 90]);
+    const l = Math.ceil(n * 5 / 14), b = Math.round(n * 4 / 14), r = n - l - b;
+    line(l, 12, 86, 12, 18, 270); line(b, 26, 10, 74, 10, 0); line(r, 88, 18, 88, 86, 90);
   }
   return P;
 }
@@ -596,15 +617,377 @@ function profileDlg() {
     <button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
     <div class="prof-top">${ava(S.me, 'ava lg')}<div><h2>${esc(S.me)}</h2><p class="muted">Main: ${esc(champName(cur))}</p></div></div>
     <h3>Wähle deinen Main</h3>
-    <div class="champs">${CHAMPS.map((c) => `<button type="button" class="champ ${c === cur ? 'on' : ''}" data-c="${c}" title="${esc(champName(c))}"><span style="background-image:url('${DD}loading/${c}_0.jpg')"></span><i>${esc(champName(c))}</i></button>`).join('')}</div>
-    <div class="dlg-actions"><button type="button" class="btn ghost" id="logout">Abmelden / Name wechseln</button></div>
+    <input id="chSearch" type="search" placeholder="Champion suchen …" autocomplete="off" aria-label="Champion suchen">
+    <div class="champs">${(CH_LIST || CHAMPS.map((id) => ({ id, name: champName(id) }))).map((c) => `<button type="button" class="champ ${c.id === cur ? 'on' : ''}" data-c="${esc(c.id)}" data-q="${esc(c.name.toLowerCase())}" title="${esc(c.name)}"><img src="${DD}loading/${encodeURIComponent(c.id)}_0.jpg" alt="" loading="lazy"><i>${esc(c.name)}</i></button>`).join('')}</div>
+    <div class="dlg-actions"><button type="button" class="btn ghost" id="addP">${ICON.plus} Person hinzufügen</button><span class="sp"></span><button type="button" class="btn ghost" id="logout">Abmelden / Name wechseln</button></div>
   </div>`);
   $('#dlgBody [data-close]').onclick = closeDlg;
   $('#dlgBody .champs').onclick = async (e) => {
     const b = e.target.closest('[data-c]'); if (!b) return;
     try { await S.store.setMain(S.me, b.dataset.c); S.fun.mains = { ...(S.fun.mains || {}), [S.me]: b.dataset.c }; header(); profileDlg(); } catch { toast('Nicht gespeichert.', true); }
   };
+  $('#chSearch').oninput = (e) => { const q = e.target.value.trim().toLowerCase(); $('#dlgBody .champs').querySelectorAll('.champ').forEach((b) => (b.hidden = !!q && !b.dataset.q.includes(q))); };
+  $('#addP').onclick = () => addPersonDlg();
+  if (!CH_LIST) loadChamps().then(() => { if (dlg().open && $('#chSearch') && !$('#chSearch').value) profileDlg(); });
   $('#logout').onclick = () => { lsSet('dk27-auth', { key: S.key, name: null }); location.hash = ''; location.reload(); };
+}
+
+
+// ---------- Alle Champions (Data Dragon) ----------
+let CH_LIST = null, CH_NAMES = null, DD_VER = '15.1.1';
+async function loadChamps() {
+  if (CH_LIST) return CH_LIST;
+  try {
+    const cached = lsGet('dk27-champs');
+    if (cached && cached.t > Date.now() - 7 * 864e5) { DD_VER = cached.v; CH_LIST = cached.l; }
+    else {
+      DD_VER = (await (await fetch('https://ddragon.leagueoflegends.com/api/versions.json')).json())[0];
+      const j = await (await fetch(`https://ddragon.leagueoflegends.com/cdn/${DD_VER}/data/de_DE/champion.json`)).json();
+      CH_LIST = Object.values(j.data).map((c) => ({ id: c.id, name: c.name })).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+      lsSet('dk27-champs', { t: Date.now(), v: DD_VER, l: CH_LIST });
+    }
+  } catch { CH_LIST = CHAMPS.map((id) => ({ id, name: CHAMP_LABEL[id] || id })); }
+  CH_NAMES = Object.fromEntries(CH_LIST.map((c) => [c.id, c.name]));
+  return CH_LIST;
+}
+const champIcon = (id, cls = 'ci') => `<span class="${cls}" title="${esc(champName(id))}" style="background-image:url('https://ddragon.leagueoflegends.com/cdn/${DD_VER}/img/champion/${encodeURIComponent(id)}.png')"></span>`;
+
+// ---------- Personen ----------
+function addPersonDlg(done) {
+  openDlg(`<form class="dlg-form" id="pForm">
+    <button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
+    <h2>Neue Person</h2>
+    <p class="muted">Kommt noch jemand mit? Der Name taucht danach überall auf: Login, Sitzplan, Rangliste, Teams und Kochplan.</p>
+    <label for="pName">Name</label><input id="pName" maxlength="20" required autocomplete="off">
+    <p class="err" id="pErr" role="alert"></p>
+    <div class="dlg-actions"><button class="btn gold" type="submit">${ICON.plus} Hinzufügen</button></div></form>`);
+  $('#dlgBody [data-close]').onclick = closeDlg;
+  setTimeout(() => $('#pName').focus(), 30);
+  $('#pForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const n = $('#pName').value.trim().replace(/\s+/g, ' ');
+    if (!n) return;
+    if (NAMES.some((x) => x.toLowerCase() === n.toLowerCase())) { $('#pErr').textContent = 'Den Namen gibt es schon.'; return; }
+    try { await S.store.person(n, S.me || n, true); S.fun.people = [...new Set([...(S.fun.people || []), n])]; syncNames(); closeDlg(); toast(n + ' ist dabei.'); done && done(n); }
+    catch { $('#pErr').textContent = 'Konnte nicht speichern.'; }
+  };
+}
+
+// ---------- Einkaufsliste ----------
+const CATS = ['Getränke', 'Snacks', 'Frühstück', 'Kochen', 'Haushalt', 'Sonstiges'];
+const UNITS = ['Stück', 'Packung', 'Flasche', 'Kiste', 'Dose', 'Liter', 'kg', 'g', 'Beutel', 'Glas'];
+const shopSnap = (i) => ({ name: i.name, qty: i.qty ?? '', unit: i.unit || '', cat: i.cat, done: !!i.done });
+const qtyLabel = (i) => [i.qty, i.unit].filter((x) => x !== '' && x != null).join(' ');
+
+function viewShop(v) {
+  const f = S.shopFilter;
+  const all = S.shop.slice().sort((a, b) => (a.done - b.done) || (a.at || 0) - (b.at || 0));
+  const done = all.filter((i) => i.done).length;
+  const shown = all.filter((i) => f === 'all' || (f === 'open' ? !i.done : i.done));
+  const cats = [...CATS, ...new Set(shown.map((i) => i.cat).filter((c) => !CATS.includes(c)))];
+  v.innerHTML = `<section class="page-head"><h1>Einkaufsliste</h1>
+    <p class="muted">Eine Liste für alle. Abhaken, wenn es im Wagen liegt. Jede Änderung landet im Verlauf.</p></section>
+  <form class="shop-add panel" id="shopAdd">
+    <input id="sName" placeholder="Was fehlt? z. B. Cola Zero" maxlength="60" required autocomplete="off" aria-label="Artikel">
+    <input id="sQty" placeholder="Menge" inputmode="decimal" maxlength="8" aria-label="Menge">
+    <select id="sUnit" aria-label="Einheit"><option value="">Einheit</option>${UNITS.map((u) => `<option>${u}</option>`).join('')}</select>
+    <select id="sCat" aria-label="Kategorie">${CATS.map((c) => `<option ${c === (S.lastCat || 'Getränke') ? 'selected' : ''}>${c}</option>`).join('')}</select>
+    <button class="btn gold" type="submit">${ICON.plus}<span>Dazu</span></button>
+  </form>
+  <div class="shop-bar"><div class="seg">${[['all', 'Alles'], ['open', 'Offen'], ['done', 'Gekauft']].map(([k, t]) => `<button type="button" data-sf="${k}" class="${f === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+    <div class="prog"><span>${done} von ${all.length} gekauft</span><i><b style="width:${all.length ? done / all.length * 100 : 0}%"></b></i></div></div>
+  ${shown.length ? cats.map((c) => { const it = shown.filter((i) => (i.cat || 'Sonstiges') === c); return it.length ? `<section class="shop-cat"><h2>${esc(c)} <small>${it.length}</small></h2><ul class="shop">${it.map(shopRow).join('')}</ul></section>` : ''; }).join('')
+    : `<p class="empty-note">${all.length ? 'Nichts in dieser Ansicht.' : 'Die Liste ist noch leer. Trag oben das Erste ein.'}</p>`}`;
+  $('#shopAdd').onsubmit = async (e) => {
+    e.preventDefault();
+    const name = $('#sName').value.trim(); if (!name) return;
+    const it = { name, qty: $('#sQty').value.trim(), unit: $('#sUnit').value, cat: $('#sCat').value };
+    S.lastCat = it.cat;
+    try { await S.store.put('shop', null, { ...it, by: S.me, at: Date.now(), done: false, up: [], down: [] }, { who: S.me, action: 'shop-add', after: shopSnap(it) }, false); $('#sName').value = ''; $('#sQty').value = ''; $('#sName').focus(); }
+    catch { toast('Nicht gespeichert.', true); }
+  };
+  v.onclick = async (e) => {
+    const sf = e.target.closest('[data-sf]'); if (sf) { S.shopFilter = sf.dataset.sf; return render(); }
+    const row = e.target.closest('[data-item]'); if (!row) return;
+    const it = S.shop.find((x) => x.id === row.dataset.item); if (!it) return;
+    try {
+      if (e.target.closest('[data-done]')) {
+        const nd = !it.done;
+        await S.store.put('shop', it.id, { done: nd, doneBy: nd ? S.me : null, doneAt: nd ? Date.now() : null }, { who: S.me, action: nd ? 'shop-done' : 'shop-undone', after: shopSnap({ ...it, done: nd }) });
+      } else if (e.target.closest('[data-v]')) {
+        const dir = e.target.closest('[data-v]').dataset.v; const mine = (it[dir] || []).includes(S.me);
+        await S.store.voteIn('shop', it.id, S.me, mine ? 'none' : dir);
+      } else if (e.target.closest('[data-edit]')) shopForm(it);
+    } catch { toast('Nicht gespeichert.', true); }
+  };
+}
+function shopRow(i) {
+  const up = i.up || [], dn = i.down || [];
+  return `<li class="si ${i.done ? 'done' : ''}" data-item="${esc(i.id)}">
+    <button type="button" class="tick" data-done aria-pressed="${!!i.done}" aria-label="${i.done ? 'Als offen markieren' : 'Als gekauft abhaken'}"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <div class="si-main"><b>${esc(i.name)}</b>${qtyLabel(i) ? `<span class="qty">${esc(qtyLabel(i))}</span>` : ''}
+      <span class="si-meta">${ava(i.by, 'ava xs')} ${esc(i.by)}${i.done && i.doneBy ? ` · gekauft von ${esc(i.doneBy)}` : ''}</span></div>
+    <div class="si-act">
+      <button type="button" class="vote ${up.includes(S.me) ? 'on' : ''}" data-v="up" title="${esc(up.join(', ') || 'Daumen hoch')}">${ICON.up}<span>${up.length}</span></button>
+      <button type="button" class="vote dn ${dn.includes(S.me) ? 'on' : ''}" data-v="down" title="${esc(dn.join(', ') || 'Daumen runter')}">${ICON.down}<span>${dn.length}</span></button>
+      <button type="button" class="ico" data-edit aria-label="Bearbeiten"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
+    </div></li>`;
+}
+function shopForm(it) {
+  openDlg(`<form class="dlg-form" id="seForm">
+    <button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
+    <h2>Artikel bearbeiten</h2><p class="muted small">Eingetragen von ${esc(it.by)} · ${ago(it.at)}</p>
+    <label for="eName">Artikel</label><input id="eName" maxlength="60" required value="${esc(it.name)}">
+    <div class="grid3"><div><label for="eQty">Menge</label><input id="eQty" maxlength="8" inputmode="decimal" value="${esc(it.qty ?? '')}"></div>
+    <div><label for="eUnit">Einheit</label><select id="eUnit"><option value="">–</option>${UNITS.map((u) => `<option ${u === it.unit ? 'selected' : ''}>${u}</option>`).join('')}</select></div>
+    <div><label for="eCat">Kategorie</label><select id="eCat">${CATS.map((c) => `<option ${c === it.cat ? 'selected' : ''}>${c}</option>`).join('')}</select></div></div>
+    <div class="dlg-actions"><button type="button" class="btn danger" id="eDel">Löschen</button><span class="sp"></span><button class="btn gold" type="submit">Speichern</button></div></form>`);
+  $('#dlgBody [data-close]').onclick = closeDlg;
+  $('#seForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const nu = { name: $('#eName').value.trim(), qty: $('#eQty').value.trim(), unit: $('#eUnit').value, cat: $('#eCat').value };
+    if (!nu.name) return;
+    try { await S.store.put('shop', it.id, nu, { who: S.me, action: 'shop-edit', before: shopSnap(it), after: shopSnap({ ...it, ...nu }) }); closeDlg(); toast('Gespeichert.'); }
+    catch { toast('Nicht gespeichert.', true); }
+  };
+  $('#eDel').onclick = () => confirmDlg('Artikel löschen?', `„${esc(it.name)}“ verschwindet von der Liste. Im Verlauf bleibt es sichtbar.`, 'Löschen',
+    async () => { try { await S.store.del('shop', it.id, { who: S.me, action: 'shop-del', before: { ...shopSnap(it), by: it.by } }); closeDlg(); toast('Gelöscht.'); } catch { toast('Nicht gelöscht.', true); } },
+    () => shopForm(it));
+}
+
+// ---------- Kochplan ----------
+const MEAL_SLOTS = [['mittag', 'Mittag', '13:00'], ['abend', 'Abend', '19:00']];
+const mealDays = () => [...Array(7).keys()]; // Mo 29.03. bis So 04.04.
+const mealSnap = (m) => ({ day: m.day, slot: m.slot, dish: m.dish, cooks: m.cooks || [], time: m.time || '', note: m.note || '' });
+const mealWhen = (m) => `${dayLabel(m.day)} ${(MEAL_SLOTS.find((x) => x[0] === m.slot) || [])[1] || ''}${m.time ? ' · ' + m.time + ' Uhr' : ''}`;
+
+function viewMeals(v) {
+  const byId = Object.fromEntries(S.meals.map((m) => [m.id, m]));
+  const planned = S.meals.length, total = mealDays().length * 2 - 1;
+  v.innerHTML = `<section class="page-head"><h1>Kochplan</h1>
+    <p class="muted">Wer kocht wann was? Tippe auf einen Slot. ${planned} von ${total} Mahlzeiten geplant.</p></section>
+  <div class="meals">${mealDays().map((d) => `<section class="meal-day"><h2>${dayLabel(d, true)}</h2>
+    ${MEAL_SLOTS.map(([k, t, def]) => {
+      if (d === 0 && k === 'mittag') return `<div class="meal off"><span class="ml">${t}</span><span class="muted">Anreise, Schlüssel ab 15 Uhr</span></div>`;
+      const m = byId[d + '-' + k];
+      return m ? `<button type="button" class="meal set" data-meal="${d}-${k}"><span class="ml">${t}<small>${esc(m.time || def)}</small></span>
+          <span class="mb"><b>${esc(m.dish)}</b>${m.note ? `<span class="muted">${esc(m.note)}</span>` : ''}
+          <span class="cooks">${(m.cooks || []).map((c) => `<span class="ck">${ava(c, 'ava xs')}${esc(c)}</span>`).join('') || '<span class="muted">Koch gesucht</span>'}</span></span></button>`
+        : `<button type="button" class="meal" data-meal="${d}-${k}"><span class="ml">${t}<small>${def}</small></span><span class="muted">${ICON.plus} Eintragen</span></button>`;
+    }).join('')}</section>`).join('')}</div>`;
+  v.onclick = (e) => { const b = e.target.closest('[data-meal]'); if (b) mealForm(b.dataset.meal); };
+}
+function mealForm(id) {
+  const [d, k] = id.split('-'); const day = +d;
+  const m = S.meals.find((x) => x.id === id);
+  const cooks = new Set(m ? m.cooks || [] : [S.me]);
+  const slot = MEAL_SLOTS.find((x) => x[0] === k);
+  openDlg(`<form class="dlg-form" id="mForm">
+    <button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
+    <h2>${dayLabel(day, true)} · ${slot[1]}</h2>${m ? `<p class="muted small">Eingetragen von ${esc(m.by)} · ${ago(m.at)}</p>` : ''}
+    <label for="mDish">Was gibt es?</label><input id="mDish" maxlength="80" required placeholder="z. B. Chili con Carne" value="${esc(m ? m.dish : '')}">
+    <div class="grid3"><div><label for="mTime">Uhrzeit</label><input id="mTime" type="time" step="900" value="${esc(m && m.time ? m.time : slot[2])}"></div>
+    <div style="grid-column:span 2"><label for="mNote">Notiz (optional)</label><input id="mNote" maxlength="120" placeholder="z. B. vegetarische Variante" value="${esc(m ? m.note || '' : '')}"></div></div>
+    <label>Wer kocht?</label><div class="pick-names">${NAMES.map((n) => `<button type="button" class="pn ${cooks.has(n) ? 'on' : ''}" data-cook="${esc(n)}" aria-pressed="${cooks.has(n)}">${ava(n, 'ava xs')}${esc(n)}</button>`).join('')}</div>
+    <div class="dlg-actions">${m ? '<button type="button" class="btn danger" id="mDel">Löschen</button>' : ''}<span class="sp"></span><button class="btn gold" type="submit">Speichern</button></div></form>`);
+  $('#dlgBody [data-close]').onclick = closeDlg;
+  $('#dlgBody .pick-names').onclick = (e) => { const b = e.target.closest('[data-cook]'); if (!b) return; const n = b.dataset.cook; cooks.has(n) ? cooks.delete(n) : cooks.add(n); b.classList.toggle('on'); b.setAttribute('aria-pressed', cooks.has(n)); };
+  $('#mForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const nu = { day, slot: k, dish: $('#mDish').value.trim(), time: $('#mTime').value, note: $('#mNote').value.trim(), cooks: NAMES.filter((n) => cooks.has(n)) };
+    if (!nu.dish) return;
+    const data = m ? nu : { ...nu, by: S.me, at: Date.now() };
+    try { await S.store.put('meals', id, data, { who: S.me, action: m ? 'meal-edit' : 'meal-add', before: m ? mealSnap(m) : null, after: mealSnap(nu) }); closeDlg(); toast('Gespeichert.'); }
+    catch { toast('Nicht gespeichert.', true); }
+  };
+  if (m) $('#mDel').onclick = () => confirmDlg('Mahlzeit löschen?', `„${esc(m.dish)}“ wird aus dem Kochplan entfernt.`, 'Löschen',
+    async () => { try { await S.store.del('meals', id, { who: S.me, action: 'meal-del', before: { ...mealSnap(m), by: m.by } }); closeDlg(); toast('Gelöscht.'); } catch { toast('Nicht gelöscht.', true); } },
+    () => mealForm(id));
+}
+
+// ---------- Rangliste ----------
+const TIERS = ['IRON', 'BRONZE', 'SILVER', 'GOLD', 'PLATINUM', 'EMERALD', 'DIAMOND', 'MASTER', 'GRANDMASTER', 'CHALLENGER'];
+const TIER_DE = { IRON: 'Eisen', BRONZE: 'Bronze', SILVER: 'Silber', GOLD: 'Gold', PLATINUM: 'Platin', EMERALD: 'Smaragd', DIAMOND: 'Diamant', MASTER: 'Meister', GRANDMASTER: 'Großmeister', CHALLENGER: 'Herausforderer' };
+const TIER_C = { IRON: '#8a7f78', BRONZE: '#b0703f', SILVER: '#a8b4bd', GOLD: '#e0b54a', PLATINUM: '#3fc7b5', EMERALD: '#2fcf72', DIAMOND: '#6f8dff', MASTER: '#b85cff', GRANDMASTER: '#ff4d5e', CHALLENGER: '#f4d06f' };
+const DIVS = { IV: 0, III: 1, II: 2, I: 3 };
+const rankVal = (r) => { if (!r || !r.tier) return null; const t = TIERS.indexOf(r.tier); return t >= 7 ? 2800 + (r.lp || 0) : t * 400 + (DIVS[r.rank] || 0) * 100 + (r.lp || 0); };
+const rankTxt = (r) => (!r || !r.tier ? 'Unranked' : TIER_DE[r.tier] + (TIERS.indexOf(r.tier) >= 7 ? '' : ' ' + r.rank) + ' · ' + (r.lp || 0) + ' LP');
+const riotOf = (n) => (S.fun.riot && S.fun.riot[n]) || '';
+const REGION = () => (S.fun.region || 'euw');
+const opgg = (id) => `https://op.gg/lol/summoners/${REGION()}/${encodeURIComponent(id.replace('#', '-'))}`;
+const ugg = (id) => `https://u.gg/lol/profile/${REGION() === 'euw' ? 'euw1' : REGION()}/${encodeURIComponent(id.replace('#', '-').toLowerCase())}/overview`;
+const sign = (x) => (x > 0 ? '+' + x : x < 0 ? '−' + Math.abs(x) : '±0');
+const pct = (w, g) => (g ? Math.round(w / g * 100) : 0);
+const kdaOf = (k, d, a) => (d ? ((k + a) / d).toFixed(2) : (k + a ? 'Perfekt' : '–'));
+function playerStats(n) {
+  const p = (S.stats && S.stats.players && S.stats.players[n]) || null;
+  if (!p || p.error) return p && p.error ? { error: p.error, champs: [], tot: { g: 0 }, gain: 0 } : null;
+  const champs = Object.entries(p.champs || {}).map(([c, x]) => ({ c, g: x.g || 0, w: x.w || 0, k: x.k || 0, d: x.d || 0, a: x.a || 0 })).sort((a, b) => b.g - a.g || b.w - a.w);
+  const tot = champs.reduce((s, x) => ({ g: s.g + x.g, w: s.w + x.w, k: s.k + x.k, d: s.d + x.d, a: s.a + x.a }), { g: 0, w: 0, k: 0, d: 0, a: 0 });
+  return { ...p, champs, tot, gain: (p.gainSolo || 0) + (p.gainFlex || 0) };
+}
+function viewRank(v) {
+  const st = S.stats; const lan = st && st.phase === 'lan';
+  const rows = NAMES.map((n) => ({ n, id: riotOf(n), p: playerStats(n) }))
+    .sort((a, b) => { const k = (r) => (r.p ? (lan ? r.p.gain : rankVal(r.p.solo) ?? rankVal(r.p.flex) ?? -1) : -1e9); return k(b) - k(a) || a.n.localeCompare(b.n); });
+  const missing = NAMES.filter((n) => !riotOf(n)).length;
+  v.innerHTML = `<section class="page-head"><h1>Rangliste</h1>
+    <p class="muted">${lan ? 'LP-Gewinn in Solo/Duo und Flex seit Beginn der LAN-Woche. Winrate, KDA und Champions zählen nur Ranked-Spiele dieser Woche.' : 'Bis zur LAN zeigt die Tabelle den aktuellen Rang und eine Vorschau aus den letzten Ranked-Spielen. Ab 29.03. zählt nur noch die LAN-Woche.'}</p>
+    <p class="muted small">${st && st.updatedAt ? `Daten von Riot, aktualisiert ${ago(st.updatedAt)}` : 'Noch keine Daten von Riot. Sobald der API-Key hinterlegt ist, wird die Tabelle automatisch stündlich gefüllt.'}${missing ? ` · ${missing} ${missing === 1 ? 'Person hat' : 'Personen haben'} noch keine Riot-ID.` : ''}</p></section>
+  <div class="rank-tools"><button type="button" class="btn ghost sm" id="rAdd">${ICON.plus} Person hinzufügen</button></div>
+  <div class="rank">${rows.map((r, i) => rankRow(r, i, lan)).join('')}</div>
+  <p class="muted small">Tippe auf eine Zeile für alle Champions. Riot-IDs kann jeder eintragen oder korrigieren, Server: ${REGION().toUpperCase()}.</p>`;
+  $('#rAdd').onclick = () => addPersonDlg(() => render());
+  v.onclick = (e) => {
+    const rid = e.target.closest('[data-riot]'); if (rid) { e.stopPropagation(); return riotForm(rid.dataset.riot); }
+    if (e.target.closest('a')) return;
+    const row = e.target.closest('[data-row]'); if (row) { S.open[row.dataset.row] = !S.open[row.dataset.row]; render(); }
+  };
+}
+function rankRow({ n, id, p }, i, lan) {
+  const q = (r, g) => !p ? '<div class="q"><span class="muted">–</span></div>' : `<div class="q"><span class="tier" style="--tc:${TIER_C[(r || {}).tier] || '#5c5b57'}">${esc(rankTxt(r))}</span>${lan && p ? `<b class="gain ${g > 0 ? 'pos' : g < 0 ? 'neg' : ''}">${sign(g || 0)} LP</b>` : r && r.tier ? `<small>${r.w || 0}S ${r.l || 0}N</small>` : ''}</div>`;
+  const top = p ? p.champs.slice(0, 3) : [];
+  const open = S.open[n];
+  return `<article class="rr ${open ? 'open' : ''}" style="--c:${colorOf(n)}">
+    <div class="rr-main" data-row="${esc(n)}">
+      <span class="pl">${i + 1}</span>
+      <div class="who">${ava(n, 'ava')}<div><b>${esc(n)}</b>${id ? `<span class="rid">${esc(id)} <a href="${opgg(id)}" target="_blank" rel="noopener">op.gg</a> <a href="${ugg(id)}" target="_blank" rel="noopener">u.gg</a></span>` : ''}
+${p && p.error ? `<span class="err small">${esc(p.error)}</span>` : ''}
+        <button type="button" class="link sm" data-riot="${esc(n)}">${id ? 'ändern' : 'Riot-ID eintragen'}</button></div></div>
+      <div class="qs"><div><small class="ql">Solo/Duo</small>${q(p && p.solo, p && p.gainSolo)}</div><div><small class="ql">Flex</small>${q(p && p.flex, p && p.gainFlex)}</div></div>
+      <div class="nums">${p && p.tot.g ? `<span><b>${pct(p.tot.w, p.tot.g)} %</b><small>WR · ${p.tot.g} Sp.</small></span><span><b>${kdaOf(p.tot.k, p.tot.d, p.tot.a)}</b><small>KDA</small></span>` : '<span class="muted small">keine Spiele</span>'}</div>
+      <div class="top3">${top.map((c) => `<span class="tc">${champIcon(c.c)}<small>${c.g} · ${pct(c.w, c.g)} %</small></span>`).join('')}</div>
+    </div>
+    ${open ? `<div class="rr-more">${p && p.champs.length ? `<table class="ct"><thead><tr><th>Champion</th><th>Spiele</th><th>Winrate</th><th>KDA</th><th>Ø K / D / A</th></tr></thead><tbody>
+      ${p.champs.map((c) => `<tr><td>${champIcon(c.c, 'ci sm')} ${esc(champName(c.c))}</td><td>${c.g}</td><td><span class="wr" style="--w:${pct(c.w, c.g)}%">${pct(c.w, c.g)} %</span></td><td>${kdaOf(c.k, c.d, c.a)}</td><td>${(c.k / c.g).toFixed(1)} / ${(c.d / c.g).toFixed(1)} / ${(c.a / c.g).toFixed(1)}</td></tr>`).join('')}
+      </tbody></table>` : `<p class="muted">${id ? 'Noch keine Ranked-Spiele erfasst.' : 'Ohne Riot-ID keine Daten.'}</p>`}</div>` : ''}
+  </article>`;
+}
+function riotForm(n) {
+  const cur = riotOf(n);
+  openDlg(`<form class="dlg-form" id="rForm">
+    <button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
+    <h2>Riot-ID von ${esc(n)}</h2>
+    <p class="muted">So, wie sie im Client steht: Name und Tag, getrennt durch #. Server ist ${REGION().toUpperCase()}.</p>
+    <label for="rId">Riot-ID</label><input id="rId" maxlength="40" placeholder="Name#EUW" value="${esc(cur)}" autocomplete="off">
+    <p class="err" id="rErr" role="alert"></p>
+    <div class="dlg-actions"><button class="btn gold" type="submit">Speichern</button></div></form>`);
+  $('#dlgBody [data-close]').onclick = closeDlg;
+  $('#rForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const id = $('#rId').value.trim().replace(/\s*#\s*/, '#');
+    if (id && !/^[^#]{3,16}#[^#]{2,5}$/.test(id)) { $('#rErr').textContent = 'Format: Name#Tag, z. B. Faker#KR1'; return; }
+    try { await S.store.setFunLogged({ riot: { [n]: id } }, { who: S.me, action: 'riot', name: n, before: cur, after: id }); S.fun.riot = { ...(S.fun.riot || {}), [n]: id }; closeDlg(); render(); toast('Gespeichert. Die Werte kommen mit dem nächsten Abgleich.'); }
+    catch { $('#rErr').textContent = 'Konnte nicht speichern.'; }
+  };
+}
+
+// ---------- Team-Generator ----------
+const RANK_OPTS = [['', 'unbekannt'], ...TIERS.slice(0, 7).flatMap((t) => (['IV', 'II'].map((d) => [t + ' ' + d, TIER_DE[t] + ' ' + d]))), ['MASTER I', 'Meister+']];
+function scoreOf(n) {
+  const p = playerStats(n);
+  const v = p ? rankVal(p.solo) ?? rankVal(p.flex) : null;
+  if (v != null) return { v, src: 'riot', txt: rankTxt(p.solo && p.solo.tier ? p.solo : p.flex) };
+  const m = S.fun.rank && S.fun.rank[n];
+  if (m) { const [t, d] = m.split(' '); return { v: rankVal({ tier: t, rank: d, lp: 50 }), src: 'manual', txt: (RANK_OPTS.find((x) => x[0] === m) || [0, m])[1] }; }
+  return { v: 1250, src: 'none', txt: 'unbekannt (zählt als Silber)' };
+}
+const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function makeTeams(players, k, mode) {
+  const sizes = [...Array(k)].map((_, i) => Math.floor(players.length / k) + (i < players.length % k ? 1 : 0));
+  const split = (arr) => { const t = []; let o = 0; sizes.forEach((s) => { t.push(arr.slice(o, o + s)); o += s; }); return t; };
+  if (mode === 'random') return split(shuffle(players));
+  const sc = Object.fromEntries(players.map((n) => [n, scoreOf(n).v]));
+  const spread = (t) => { const s = t.map((x) => x.reduce((a, n) => a + sc[n], 0) / x.length); return Math.max(...s) - Math.min(...s); };
+  const sols = [];
+  for (let run = 0; run < 40; run++) {
+    let t = split(shuffle(players));
+    for (let it = 0; it < 400; it++) {
+      const a = Math.floor(Math.random() * k), b = Math.floor(Math.random() * k); if (a === b) continue;
+      const i = Math.floor(Math.random() * t[a].length), j = Math.floor(Math.random() * t[b].length);
+      const before = spread(t); [t[a][i], t[b][j]] = [t[b][j], t[a][i]];
+      if (spread(t) > before) [t[a][i], t[b][j]] = [t[b][j], t[a][i]];
+    }
+    sols.push([spread(t), t]);
+  }
+  const best = Math.min(...sols.map((s) => s[0]));
+  const good = sols.filter((s) => s[0] <= best + 40);
+  return good[Math.floor(Math.random() * good.length)][1];
+}
+function viewTeams(v) {
+  const T = S.team || (S.team = { sel: NAMES.slice(0, 10), k: 2, mode: 'fair', res: null });
+  T.sel = T.sel.filter((n) => NAMES.includes(n));
+  const saved = S.fun.teams;
+  const teamHtml = (teams, mode) => `<div class="teams">${teams.map((t, i) => { const avg = Math.round(t.reduce((a, n) => a + scoreOf(n).v, 0) / t.length);
+    return `<section class="team t${i % 4}"><h2>${['Blau', 'Rot', 'Grün', 'Lila'][i % 4]} <small>${mode === 'fair' ? 'Ø ' + valTxt(avg) : ''}</small></h2><ul>${t.map((n) => `<li>${ava(n, 'ava sm')}<b>${esc(n)}</b><small>${esc(scoreOf(n).txt)}</small></li>`).join('')}</ul></section>`; }).join('')}</div>`;
+  v.innerHTML = `<section class="page-head"><h1>Team-Generator</h1>
+    <p class="muted">Wähle, wer mitspielt. „Fair“ verteilt nach Rang (Solo/Duo, sonst Flex, sonst manuell), „Zufall“ würfelt komplett frei. Da können auch mal die fünf Besten zusammen landen.</p></section>
+  <div class="panel tg">
+    <div class="tg-row"><div class="seg">${[['fair', 'Fair nach Rang'], ['random', 'Komplett zufällig']].map(([k, t]) => `<button type="button" data-mode="${k}" class="${T.mode === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+      <label class="inl">Teams <select id="tK">${[2, 3, 4].map((k) => `<option ${k === T.k ? 'selected' : ''}>${k}</option>`).join('')}</select></label>
+      <span class="muted small">${T.sel.length} ausgewählt${T.sel.length ? ' · ' + Math.floor(T.sel.length / T.k) + (T.sel.length % T.k ? '–' + Math.ceil(T.sel.length / T.k) : '') + ' pro Team' : ''}</span>
+      <span class="sp"></span><button type="button" class="link" data-all>Alle</button><button type="button" class="link" data-none>Keiner</button></div>
+    <div class="pick-names">${NAMES.map((n) => { const s = scoreOf(n); return `<button type="button" class="pn ${T.sel.includes(n) ? 'on' : ''}" data-p="${esc(n)}" aria-pressed="${T.sel.includes(n)}">${ava(n, 'ava xs')}${esc(n)}<small>${s.src === 'none' ? '?' : esc(s.txt.split(' · ')[0])}</small></button>`; }).join('')}</div>
+    <details class="manual"><summary>Rang manuell setzen (für alle ohne Riot-Daten)</summary>
+      <div class="man-grid">${NAMES.map((n) => `<label>${esc(n)}<select data-rank="${esc(n)}">${RANK_OPTS.map(([k, t]) => `<option value="${k}" ${(S.fun.rank && S.fun.rank[n] || '') === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`).join('')}</div></details>
+    <div class="tg-go"><button type="button" class="btn gold" id="tGo" ${T.sel.length < T.k ? 'disabled' : ''}>${T.res ? 'Neu würfeln' : 'Teams bilden'}</button>
+      ${T.res ? '<button type="button" class="btn ghost" id="tSave">Für alle speichern</button>' : ''}</div>
+  </div>
+  ${T.res ? teamHtml(T.res, T.mode) : ''}
+  ${saved && saved.teams ? `<section class="saved"><h2>Zuletzt gespeichert <small>von ${esc(saved.by)} · ${ago(saved.at)} · ${saved.mode === 'fair' ? 'fair' : 'zufällig'}</small></h2>${teamHtml(saved.teams.map((t) => String(t).split('|')), saved.mode)}</section>` : ''}`;
+  v.onclick = async (e) => {
+    const m = e.target.closest('[data-mode]'); if (m) { T.mode = m.dataset.mode; T.res = null; return render(); }
+    const p = e.target.closest('[data-p]'); if (p) { const n = p.dataset.p; T.sel = T.sel.includes(n) ? T.sel.filter((x) => x !== n) : [...T.sel, n]; T.res = null; return render(); }
+    if (e.target.closest('[data-all]')) { T.sel = NAMES.slice(); T.res = null; return render(); }
+    if (e.target.closest('[data-none]')) { T.sel = []; T.res = null; return render(); }
+    if (e.target.closest('#tGo')) { T.res = makeTeams(T.sel, T.k, T.mode); return render(); }
+    if (e.target.closest('#tSave')) {
+      try { await S.store.setFunLogged({ teams: { at: Date.now(), by: S.me, mode: T.mode, teams: T.res.map((t) => t.join('|')) } }, { who: S.me, action: 'teams', mode: T.mode, teams: T.res.map((t) => t.join('|')) }); toast('Teams gespeichert.'); }
+      catch { toast('Nicht gespeichert.', true); }
+    }
+  };
+  $('#tK').onchange = (e) => { T.k = +e.target.value; T.res = null; render(); };
+  v.querySelectorAll('[data-rank]').forEach((s) => (s.onchange = async () => {
+    try { await S.store.setFunLogged({ rank: { [s.dataset.rank]: s.value } }); S.fun.rank = { ...(S.fun.rank || {}), [s.dataset.rank]: s.value }; } catch { toast('Nicht gespeichert.', true); }
+  }));
+}
+const valTxt = (v) => { if (v >= 2800) return 'Meister+'; const t = Math.min(6, Math.floor(v / 400)); const d = Math.floor((v - t * 400) / 100); return TIER_DE[TIERS[t]] + ' ' + ['IV', 'III', 'II', 'I'][Math.min(3, d)]; };
+
+function logItem2(l) {
+  const b = l.before || {}, a = l.after || {};
+  const it = (o) => `<b>„${esc(o.name)}“</b>${qtyLabel(o) ? ` <span class="muted">(${esc(qtyLabel(o))})</span>` : ''}`;
+  let head = '', body = '', cls = 'edit';
+  switch (l.action) {
+    case 'shop-add': head = `hat ${it(a)} auf die Einkaufsliste gesetzt`; body = `<p class="muted">${esc(a.cat || '')}</p>`; cls = 'create'; break;
+    case 'shop-edit': {
+      head = `hat ${it(b)} auf der Einkaufsliste geändert`;
+      const ch = [];
+      if (b.name !== a.name) ch.push(`<li>Artikel: <s>${esc(b.name)}</s> → ${esc(a.name)}</li>`);
+      if (qtyLabel(b) !== qtyLabel(a)) ch.push(`<li>Menge: <s>${esc(qtyLabel(b)) || 'leer'}</s> → ${esc(qtyLabel(a)) || 'leer'}</li>`);
+      if (b.cat !== a.cat) ch.push(`<li>Kategorie: <s>${esc(b.cat)}</s> → ${esc(a.cat)}</li>`);
+      body = `<ul class="diff">${ch.join('') || '<li>keine sichtbare Änderung</li>'}</ul>`; break;
+    }
+    case 'shop-del': head = `hat ${it(b)} von der Einkaufsliste gelöscht`; body = `<p class="muted">${esc(b.cat || '')}${b.by ? ' · eingetragen von ' + esc(b.by) : ''}${b.done ? ' · war schon gekauft' : ''}</p>`; cls = 'delete'; break;
+    case 'shop-done': head = `hat ${it(a)} als gekauft abgehakt`; cls = 'create'; break;
+    case 'shop-undone': head = `hat bei ${it(a)} den Haken entfernt`; break;
+    case 'meal-add': head = `hat <b>„${esc(a.dish)}“</b> in den Kochplan eingetragen`; body = `<p class="muted">${mealWhen(a)}${a.cooks && a.cooks.length ? ' · kocht: ' + a.cooks.map(esc).join(', ') : ''}</p>`; cls = 'create'; break;
+    case 'meal-edit': {
+      head = `hat <b>„${esc(b.dish)}“</b> im Kochplan geändert`;
+      const ch = [];
+      if (b.dish !== a.dish) ch.push(`<li>Gericht: <s>${esc(b.dish)}</s> → ${esc(a.dish)}</li>`);
+      if ((b.time || '') !== (a.time || '')) ch.push(`<li>Uhrzeit: <s>${esc(b.time) || 'leer'}</s> → ${esc(a.time) || 'leer'}</li>`);
+      if ((b.cooks || []).join() !== (a.cooks || []).join()) ch.push(`<li>Köche: <s>${(b.cooks || []).map(esc).join(', ') || 'niemand'}</s> → ${(a.cooks || []).map(esc).join(', ') || 'niemand'}</li>`);
+      if ((b.note || '') !== (a.note || '')) ch.push(`<li>Notiz: <s>${esc(b.note) || 'leer'}</s> → ${esc(a.note) || 'leer'}</li>`);
+      body = `<p class="muted">${mealWhen(a)}</p><ul class="diff">${ch.join('') || '<li>keine sichtbare Änderung</li>'}</ul>`; break;
+    }
+    case 'meal-del': head = `hat <b>„${esc(b.dish)}“</b> aus dem Kochplan gelöscht`; body = `<p class="muted">War: ${mealWhen(b)}${b.cooks && b.cooks.length ? ' · kocht: ' + b.cooks.map(esc).join(', ') : ''}</p>`; cls = 'delete'; break;
+    case 'person-add': head = `hat <b>${esc(l.name)}</b> zur Gruppe hinzugefügt`; cls = 'create'; break;
+    case 'person-del': head = `hat <b>${esc(l.name)}</b> aus der Gruppe entfernt`; cls = 'delete'; break;
+    case 'riot': head = `hat die Riot-ID von <b>${esc(l.name)}</b> ${l.before ? 'geändert' : 'eingetragen'}`; body = `<p class="muted">${l.before ? `<s>${esc(l.before)}</s> → ` : ''}${esc(l.after) || 'entfernt'}</p>`; break;
+    case 'teams': head = `hat Teams gespeichert (${l.mode === 'fair' ? 'fair' : 'zufällig'})`; body = `<p class="muted">${(l.teams || []).map((t) => String(t).split('|').map(esc).join(', ')).join(' <b>vs.</b> ')}</p>`; cls = 'create'; break;
+    default: head = esc(l.action);
+  }
+  return `<li class="li ${cls}">${ava(l.who, 'ava sm')}<div><p><b>${esc(l.who)}</b> ${head}</p>${body}<p class="ts" title="${fullTs(l.at)}">${ago(l.at)}</p></div></li>`;
 }
 
 boot();

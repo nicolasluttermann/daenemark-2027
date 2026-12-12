@@ -1,0 +1,19 @@
+name: Riot-Rangliste abgleichen
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+concurrency: riot-sync
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node scripts/riot-sync.mjs
+        env:
+          RIOT_KEY: ${{ secrets.RIOT_KEY }}
+          LAN_KEY: ${{ secrets.LAN_KEY }}

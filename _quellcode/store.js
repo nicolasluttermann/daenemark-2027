@@ -2,7 +2,7 @@
 import { initializeApp } from 'firebase/app';
 import {
   initializeFirestore, persistentLocalCache, collection, doc, onSnapshot, query, orderBy, limit,
-  runTransaction, updateDoc, setDoc, deleteDoc, arrayUnion, arrayRemove, increment, deleteField
+  runTransaction, updateDoc, setDoc, deleteDoc, arrayUnion, arrayRemove, increment, deleteField, writeBatch
 } from 'firebase/firestore';
 
 export function overlaps(slots, s, e, ignoreId) {
@@ -76,6 +76,41 @@ function firestoreStore(cfg, key) {
     stern: (who, n) => setDoc(fun, { stern: { [who]: increment(n) } }, { merge: true }),
     setMain: (who, champ) => setDoc(fun, { mains: { [who]: champ } }, { merge: true }),
     setFun: (obj) => setDoc(fun, obj, { merge: true }),
+
+    // ---- allgemeine Listen (Einkauf, Kochplan) ----
+    onColl: (n, cb, err) => onSnapshot(col(n), (s) => cb(snapList(s)), err),
+    onDoc: (n, id, cb, err) => onSnapshot(d(n, id), (s) => cb(s.exists() ? s.data() : null), err),
+    async put(n, id, data, logEntry, merge = true) {
+      id = id || rid();
+      const b = writeBatch(db);
+      b.set(d(n, id), data, { merge });
+      if (logEntry) b.set(d('log', rid()), { at: now(), ...logEntry, itemId: id });
+      await b.commit(); return id;
+    },
+    async del(n, id, logEntry) {
+      const b = writeBatch(db);
+      b.delete(d(n, id));
+      if (logEntry) b.set(d('log', rid()), { at: now(), ...logEntry, itemId: id });
+      await b.commit();
+    },
+    async voteIn(n, id, who, dir) {
+      await updateDoc(d(n, id), {
+        up: dir === 'up' ? arrayUnion(who) : arrayRemove(who),
+        down: dir === 'down' ? arrayUnion(who) : arrayRemove(who),
+      });
+    },
+    async person(name, who, add) {
+      const b = writeBatch(db);
+      b.set(fun, { people: add ? arrayUnion(name) : arrayRemove(name) }, { merge: true });
+      b.set(d('log', rid()), { at: now(), who, action: add ? 'person-add' : 'person-del', name });
+      await b.commit();
+    },
+    async setFunLogged(obj, logEntry) {
+      const b = writeBatch(db);
+      b.set(fun, obj, { merge: true });
+      if (logEntry) b.set(d('log', rid()), { at: now(), ...logEntry });
+      await b.commit();
+    },
   };
 }
 
@@ -83,8 +118,8 @@ function firestoreStore(cfg, key) {
 function demoStore() {
   const K = 'dk27-demo';
   const load = () => { try { return JSON.parse(localStorage.getItem(K)) || {}; } catch { return {}; } };
-  let st = Object.assign({ events: {}, comments: {}, log: {}, slots: {}, fun: {} }, load());
-  const subs = { events: [], comments: [], log: [], fun: [] };
+  let st = Object.assign({ events: {}, comments: {}, log: {}, slots: {}, fun: {}, shop: {}, meals: {}, meta: {} }, load());
+  const subs = { events: [], comments: [], log: [], fun: [] }; const csubs = [];
   const list = (o) => Object.entries(o).map(([id, v]) => ({ id, ...v }));
   const emit = () => {
     try { localStorage.setItem(K, JSON.stringify(st)); } catch {}
@@ -92,6 +127,7 @@ function demoStore() {
     subs.comments.forEach((f) => f(list(st.comments)));
     subs.log.forEach((f) => f(list(st.log).sort((a, b) => b.at - a.at)));
     subs.fun.forEach((f) => f(st.fun));
+    csubs.forEach(([n, id, f]) => (id ? f(st[n][id] || null) : f(list(st[n]))));
   };
   const on = (k) => (cb) => { subs[k].push(cb); setTimeout(emit, 0); return () => {}; };
   const log = (o) => { st.log[rid()] = { at: Date.now(), ...o }; };
@@ -128,6 +164,27 @@ function demoStore() {
     async stern(who, n) { st.fun.stern = st.fun.stern || {}; st.fun.stern[who] = (st.fun.stern[who] || 0) + n; emit(); },
     async setMain(who, champ) { st.fun.mains = st.fun.mains || {}; st.fun.mains[who] = champ; emit(); },
     async setFun(obj) { Object.assign(st.fun, obj); emit(); },
+    onColl: (n, cb) => { st[n] = st[n] || {}; csubs.push([n, null, cb]); setTimeout(emit, 0); return () => {}; },
+    onDoc: (n, id, cb) => { st[n] = st[n] || {}; csubs.push([n, id, cb]); setTimeout(emit, 0); return () => {}; },
+    async put(n, id, data, logEntry, merge = true) {
+      id = id || rid(); st[n] = st[n] || {};
+      st[n][id] = merge ? { ...(st[n][id] || {}), ...data } : data;
+      if (logEntry) log({ ...logEntry, itemId: id }); emit(); return id;
+    },
+    async del(n, id, logEntry) { delete st[n][id]; if (logEntry) log({ ...logEntry, itemId: id }); emit(); },
+    async voteIn(n, id, who, dir) {
+      const e = st[n][id]; if (!e) return;
+      e.up = (e.up || []).filter((x) => x !== who); e.down = (e.down || []).filter((x) => x !== who);
+      if (dir === 'up') e.up.push(who); if (dir === 'down') e.down.push(who); emit();
+    },
+    async person(name, who, add) {
+      const p = new Set(st.fun.people || []); add ? p.add(name) : p.delete(name); st.fun.people = [...p];
+      log({ who, action: add ? 'person-add' : 'person-del', name }); emit();
+    },
+    async setFunLogged(obj, logEntry) {
+      for (const [k, v] of Object.entries(obj)) st.fun[k] = v && typeof v === 'object' && !Array.isArray(v) ? { ...(st.fun[k] || {}), ...v } : v;
+      if (logEntry) log(logEntry); emit();
+    },
   };
 }
 
