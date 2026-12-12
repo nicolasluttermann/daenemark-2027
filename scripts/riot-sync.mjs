@@ -52,7 +52,7 @@ async function putDoc(id, data) {
 let last = 0, calls = 0;
 async function riot(host, path) {
   for (let attempt = 0; attempt < 5; attempt++) {
-    const wait = Math.max(0, last + (process.env.NO_WAIT ? 0 : 1250) - Date.now()); if (wait) await new Promise((r) => setTimeout(r, wait));
+    const wait = Math.max(0, last + (process.env.NO_WAIT ? 0 : 1400) - Date.now()); if (wait) await new Promise((r) => setTimeout(r, wait));
     last = Date.now(); calls++;
     const r = await fetch(`https://${host}.api.riotgames.com${path}`, { headers: { 'X-Riot-Token': RIOT } });
     if (r.status === 429) { const s = +(r.headers.get('retry-after') || 10); console.log('Rate-Limit, warte', s, 's'); await new Promise((x) => setTimeout(x, s * 1000)); continue; }

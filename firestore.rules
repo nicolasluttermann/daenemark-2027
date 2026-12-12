@@ -6,9 +6,9 @@ service cloud.firestore {
     // Das Auflisten von "lan" ist nicht erlaubt.
     match /lan/{key}/{coll}/{docId} {
       allow read, delete: if key.size() == 64
-        && coll in ['events', 'comments', 'log', 'meta', 'shop', 'meals'];
+        && coll in ['events', 'comments', 'log', 'meta', 'shop', 'meals', 'gear', 'cash'];
       allow create, update: if key.size() == 64
-        && coll in ['events', 'comments', 'log', 'meta', 'shop', 'meals']
+        && coll in ['events', 'comments', 'log', 'meta', 'shop', 'meals', 'gear', 'cash']
         && request.resource.data.size() < 20;
     }
   }

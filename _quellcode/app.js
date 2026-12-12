@@ -87,7 +87,7 @@ function toast(msg, bad) {
 }
 
 // ---------- Zustand ----------
-const S = { me: null, key: null, store: null, events: [], comments: [], log: [], fun: {}, loaded: false, shop: [], meals: [], stats: null,
+const S = { me: null, key: null, store: null, events: [], comments: [], log: [], fun: {}, loaded: false, shop: [], meals: [], stats: null, gear: [], gearLoaded: false, cash: [], live: null,
   shopFilter: 'all', team: null, open: {},
   full: lsGet('dk27-full') || false, day: null, logFilter: 'all', seatSel: null };
 
@@ -149,6 +149,10 @@ function start() {
   S.store.onFun((f) => { S.fun = f || {}; syncNames(); header(); render(true); }, fail);
   S.store.onColl('shop', (l) => { S.shop = l; if (['einkauf'].includes(route())) render(true); }, fail);
   S.store.onColl('meals', (l) => { S.meals = l; if (['essen'].includes(route())) render(true); }, fail);
+  S.store.onColl('gear', (l) => { S.gear = l; S.gearLoaded = true; if (route() === 'technik') render(true); }, fail);
+  S.store.onColl('cash', (l) => { S.cash = l; if (route() === 'kasse') render(true); }, fail);
+  S.store.onDoc('meta', 'live', (x) => { S.live = x; liveDot(); if (route() === 'rangliste') render(true); }, fail);
+  setInterval(() => { liveDot(); if (route() === 'rangliste' && !dlg().open) render(true); }, 60000);
   S.store.onDoc('meta', 'stats', (x) => { S.stats = x; if (['rangliste', 'teams'].includes(route())) render(true); }, fail);
   loadChamps();
   header();
@@ -177,7 +181,7 @@ function render(soft) {
   const v = $('#view');
   const keepScroll = v.querySelector('.cal-scroll');
   const sc = keepScroll ? [keepScroll.scrollLeft, keepScroll.scrollTop] : null;
-  ({ kalender: viewCal, programm: viewList, essen: viewMeals, einkauf: viewShop, rangliste: viewRank, teams: viewTeams, verlauf: viewLog, haus: viewHouse, zukunft: viewFuture }[r] || viewCal)(v);
+  ({ kalender: viewCal, programm: viewList, essen: viewMeals, einkauf: viewShop, technik: viewGear, kasse: viewCash, rangliste: viewRank, teams: viewTeams, verlauf: viewLog, haus: viewHouse, zukunft: viewFuture }[r] || viewCal)(v);
   const ns = v.querySelector('.cal-scroll'); if (ns && sc) { ns.scrollLeft = sc[0]; ns.scrollTop = sc[1]; }
   if ($('#dlg').open && $('#dlg').dataset.ev) refreshEventDlg();
 }
@@ -451,10 +455,10 @@ function eventForm(e, pre) {
 // ---------- Verlauf ----------
 function viewLog(v) {
   const f = S.logFilter;
-  const grp = (a) => (a.startsWith('shop') ? 'shop' : a.startsWith('meal') ? 'meal' : a === 'comment' ? 'comment' : ['create', 'edit', 'delete'].includes(a) ? 'cal' : 'other');
+  const grp = (a) => (a.startsWith('shop') ? 'shop' : a.startsWith('gear') ? 'gear' : a.startsWith('cash') ? 'cash' : a.startsWith('meal') ? 'meal' : a === 'comment' ? 'comment' : ['create', 'edit', 'delete'].includes(a) ? 'cal' : 'other');
   const items = S.log.filter((l) => f === 'all' || (f === 'changes' ? /edit|del/.test(l.action) : grp(l.action) === f));
   v.innerHTML = `<section class="page-head"><h1>Verlauf</h1>
-    <div class="seg">${[['all', 'Alles'], ['changes', 'Änderungen & Löschungen'], ['cal', 'Kalender'], ['shop', 'Einkauf'], ['meal', 'Kochplan'], ['comment', 'Kommentare']].map(([k, t]) => `<button type="button" data-f="${k}" class="${f === k ? 'on' : ''}">${t}</button>`).join('')}</div></section>
+    <div class="seg">${[['all', 'Alles'], ['changes', 'Änderungen & Löschungen'], ['cal', 'Kalender'], ['shop', 'Einkauf'], ['gear', 'Technik'], ['cash', 'Kasse'], ['meal', 'Kochplan'], ['comment', 'Kommentare']].map(([k, t]) => `<button type="button" data-f="${k}" class="${f === k ? 'on' : ''}">${t}</button>`).join('')}</div></section>
     <ol class="log">${items.length ? items.map(logItem).join('') : '<li class="muted">Noch nichts passiert.</li>'}</ol>`;
   v.onclick = async (e) => {
     const fb = e.target.closest('[data-f]'); if (fb) { S.logFilter = fb.dataset.f; return render(); }
@@ -804,7 +808,8 @@ function viewRank(v) {
     .sort((a, b) => { const k = (r) => (r.p ? (lan ? r.p.gain : rankVal(r.p.solo) ?? rankVal(r.p.flex) ?? -1) : -1e9); return k(b) - k(a) || a.n.localeCompare(b.n); });
   const missing = NAMES.filter((n) => !riotOf(n)).length;
   v.innerHTML = `<section class="page-head"><h1>Rangliste</h1>
-    <p class="muted small">${st && st.updatedAt ? `Aktualisiert ${ago(st.updatedAt)}` : ''}</p></section>
+    <p class="muted small">${st && st.updatedAt ? `Aktualisiert ${ago(st.updatedAt)}` : ''}</p>
+    ${Object.keys(liveGames()).length ? `<p class="live-now"><i></i>Gerade im Spiel: ${Object.keys(liveGames()).map(esc).join(', ')}</p>` : ''}</section>
   <div class="rank-tools"><button type="button" class="btn ghost sm" id="rAdd">${ICON.plus} Person hinzufügen</button></div>
   <div class="rank">${rows.map((r, i) => rankRow(r, i, lan)).join('')}</div>`;
   $('#rAdd').onclick = () => addPersonDlg(() => render());
@@ -821,7 +826,7 @@ function rankRow({ n, id, p }, i, lan) {
   return `<article class="rr ${open ? 'open' : ''}" style="--c:${colorOf(n)}">
     <div class="rr-main" data-row="${esc(n)}">
       <span class="pl">${i + 1}</span>
-      <div class="who">${ava(n, 'ava')}<div><button type="button" class="pname" data-acc="${esc(n)}">${esc(n)}</button>${altsOf(n).length ? `<small class="alt-badge">+${altsOf(n).length} ${altsOf(n).length === 1 ? 'Account' : 'Accounts'}</small>` : ''}${id ? `<span class="rid">${esc(id)} <a href="${opgg(id)}" target="_blank" rel="noopener">op.gg</a> <a href="${ugg(id)}" target="_blank" rel="noopener">u.gg</a></span>` : ''}
+      <div class="who">${ava(n, 'ava')}<div>${liveGames()[n] ? liveBadge(liveGames()[n]) : ''}<button type="button" class="pname" data-acc="${esc(n)}">${esc(n)}</button>${altsOf(n).length ? `<small class="alt-badge">+${altsOf(n).length} ${altsOf(n).length === 1 ? 'Account' : 'Accounts'}</small>` : ''}${id ? `<span class="rid">${esc(id)} <a href="${opgg(id)}" target="_blank" rel="noopener">op.gg</a> <a href="${ugg(id)}" target="_blank" rel="noopener">u.gg</a></span>` : ''}
 ${p && p.error ? `<span class="err small">${esc(p.error)}</span>` : ''}
         ${id ? '' : `<button type="button" class="link sm" data-acc="${esc(n)}">Riot-ID eintragen</button>`}</div></div>
       <div class="qs"><div><small class="ql">Solo/Duo</small>${q(p && p.solo, p && p.gainSolo)}</div><div><small class="ql">Flex</small>${q(p && p.flex, p && p.gainFlex)}</div></div>
@@ -996,6 +1001,22 @@ function logItem2(l) {
       body = `<p class="muted">${mealWhen(a)}</p><ul class="diff">${ch.join('') || '<li>keine sichtbare Änderung</li>'}</ul>`; break;
     }
     case 'meal-del': head = `hat <b>„${esc(b.dish)}“</b> aus dem Kochplan gelöscht`; body = `<p class="muted">War: ${mealWhen(b)}${b.cooks && b.cooks.length ? ' · kocht: ' + b.cooks.map(esc).join(', ') : ''}</p>`; cls = 'delete'; break;
+    case 'gear-add': head = `hat <b>„${esc(a.name)}“</b> zur Technikliste hinzugefügt`; cls = 'create'; break;
+    case 'gear-edit': head = `hat <b>„${esc(b.name)}“</b> auf der Technikliste geändert`; body = `<ul class="diff">${b.name !== a.name ? `<li>Gerät: <s>${esc(b.name)}</s> → ${esc(a.name)}</li>` : ''}${b.qty !== a.qty ? `<li>Anzahl: <s>${b.qty}</s> → ${a.qty}</li>` : ''}</ul>`; break;
+    case 'gear-del': head = `hat <b>„${esc(b.name)}“</b> von der Technikliste gelöscht`; cls = 'delete'; break;
+    case 'gear-bring': head = `bringt <b>„${esc(a.name)}“</b> mit`; cls = 'create'; break;
+    case 'gear-unbring': head = `bringt <b>„${esc(a.name)}“</b> doch nicht mit`; break;
+    case 'cash-add': head = a.kind === 'settle' ? `hat einen Ausgleich eingetragen: <b>${esc(a.payer)} → ${(a.for || []).map(esc).join(', ')}</b>, ${eur(a.amount)}` : `hat <b>„${esc(a.title)}“</b> über ${eur(a.amount)} in die Kasse eingetragen`; body = a.kind === 'settle' ? '' : `<p class="muted">bezahlt von ${esc(a.payer)} · für ${(a.for || []).length === NAMES.length ? 'alle' : (a.for || []).map(esc).join(', ')}</p>`; cls = 'create'; break;
+    case 'cash-edit': {
+      head = `hat <b>„${esc(b.title)}“</b> in der Kasse geändert`;
+      const ch = [];
+      if (b.title !== a.title) ch.push(`<li>Wofür: <s>${esc(b.title)}</s> → ${esc(a.title)}</li>`);
+      if (b.amount !== a.amount) ch.push(`<li>Betrag: <s>${eur(b.amount)}</s> → ${eur(a.amount)}</li>`);
+      if (b.payer !== a.payer) ch.push(`<li>Bezahlt von: <s>${esc(b.payer)}</s> → ${esc(a.payer)}</li>`);
+      if ((b.for || []).join() !== (a.for || []).join()) { const rm = (b.for || []).filter((n) => !(a.for || []).includes(n)), ad = (a.for || []).filter((n) => !(b.for || []).includes(n)); ch.push(`<li>Für wen: ${ad.length ? '+ ' + ad.map(esc).join(', ') : ''} ${rm.length ? '− ' + rm.map(esc).join(', ') : ''}</li>`); }
+      body = `<ul class="diff">${ch.join('') || '<li>keine sichtbare Änderung</li>'}</ul>`; break;
+    }
+    case 'cash-del': head = `hat <b>„${esc(b.title)}“</b> über ${eur(b.amount)} aus der Kasse gelöscht`; body = `<p class="muted">bezahlt von ${esc(b.payer)}</p>`; cls = 'delete'; break;
     case 'person-add': head = `hat <b>${esc(l.name)}</b> zur Gruppe hinzugefügt`; cls = 'create'; break;
     case 'person-del': head = `hat <b>${esc(l.name)}</b> aus der Gruppe entfernt`; cls = 'delete'; break;
     case 'riot': head = `hat die Riot-ID von <b>${esc(l.name)}</b> ${l.before ? 'geändert' : 'eingetragen'}`; body = `<p class="muted">${l.before ? `<s>${esc(l.before)}</s> → ` : ''}${esc(l.after) || 'entfernt'}</p>`; break;
@@ -1005,4 +1026,168 @@ function logItem2(l) {
   return `<li class="li ${cls}">${ava(l.who, 'ava sm')}<div><p><b>${esc(l.who)}</b> ${head}</p>${body}<p class="ts" title="${fullTs(l.at)}">${ago(l.at)}</p></div></li>`;
 }
 
+// ---------- Technikliste ----------
+const GEAR_DEFAULT = [['Kabeltrommel', 2], ['Mehrfachsteckdosen', 6], ['Langes LAN-Kabel (20 m+)', 2], ['LAN-Switch', 2], ['LAN-Kabel (kurz)', 15], ['Router / Access Point', 1], ['Verlängerungskabel', 4], ['Beamer', 1], ['Lautsprecher', 1], ['Ersatz-Headset', 1], ['Ersatz-Maus und -Tastatur', 1], ['Kabelbinder und Panzertape', 1]];
+const gearSnap = (g) => ({ name: g.name, qty: g.qty || 1, who: g.who || [] });
+let gearSeeding = false;
+function viewGear(v) {
+  if (!S.gear.length && S.gearLoaded && !gearSeeding && !S.fun.gearSeeded) {
+    gearSeeding = true;
+    S.store.setFunLogged({ gearSeeded: true }).then(() => Promise.all(GEAR_DEFAULT.map(([name, qty], i) => S.store.put('gear', null, { name, qty, who: [], by: S.me, at: Date.now() + i }, null, false)))).catch(() => {}).finally(() => { gearSeeding = false; });
+  }
+  const list = S.gear.slice().sort((a, b) => (a.at || 0) - (b.at || 0));
+  const open = list.filter((g) => (g.who || []).length < (g.qty || 1)).length;
+  v.innerHTML = `<section class="page-head"><h1>Technik</h1><p class="muted small">${list.length ? (open ? `${open} von ${list.length} noch offen` : 'Alles abgedeckt') : ''}</p></section>
+  <form class="shop-add gear-add panel" id="gAdd">
+    <input id="gName" placeholder="Gerät" maxlength="60" required autocomplete="off" aria-label="Gerät">
+    <input id="gQty" type="number" min="1" max="50" value="1" aria-label="Anzahl">
+    <button class="btn gold" type="submit">${ICON.plus}<span>Dazu</span></button>
+  </form>
+  <ul class="gear">${list.map(gearRow).join('')}</ul>`;
+  $('#gAdd').onsubmit = async (e) => {
+    e.preventDefault();
+    const name = $('#gName').value.trim(); if (!name) return;
+    const qty = Math.max(1, Math.min(50, +$('#gQty').value || 1));
+    try { await S.store.put('gear', null, { name, qty, who: [], by: S.me, at: Date.now() }, { who: S.me, action: 'gear-add', after: { name, qty, who: [] } }, false); $('#gName').value = ''; $('#gQty').value = 1; $('#gName').focus(); }
+    catch { toast('Nicht gespeichert.', true); }
+  };
+  v.onclick = async (e) => {
+    const row = e.target.closest('[data-gear]'); if (!row) return;
+    const g = S.gear.find((x) => x.id === row.dataset.gear); if (!g) return;
+    try {
+      if (e.target.closest('[data-bring]')) {
+        const who = g.who || []; const nu = who.includes(S.me) ? who.filter((x) => x !== S.me) : [...who, S.me];
+        await S.store.put('gear', g.id, { who: nu }, { who: S.me, action: who.includes(S.me) ? 'gear-unbring' : 'gear-bring', after: gearSnap({ ...g, who: nu }) });
+      } else if (e.target.closest('[data-edit]')) gearForm(g);
+    } catch { toast('Nicht gespeichert.', true); }
+  };
+}
+function gearRow(g) {
+  const who = g.who || [], need = g.qty || 1, ok = who.length >= need, mine = who.includes(S.me);
+  return `<li class="gi ${ok ? 'ok' : ''}" data-gear="${esc(g.id)}">
+    <div class="gi-main"><b>${esc(g.name)}</b><span class="cnt ${ok ? 'ok' : ''}">${who.length} / ${need}</span>
+      <span class="gi-who">${who.map((n) => `<span class="ck">${ava(n, 'ava xs')}${esc(n)}</span>`).join('') || '<span class="muted">Noch niemand</span>'}</span></div>
+    <div class="si-act"><button type="button" class="btn sm ${mine ? 'gold' : 'ghost'}" data-bring>${mine ? 'Bringe ich mit ✓' : 'Bringe ich mit'}</button>
+      <button type="button" class="ico" data-edit aria-label="Bearbeiten"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button></div></li>`;
+}
+function gearForm(g) {
+  openDlg(`<form class="dlg-form" id="geForm">
+    <button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
+    <h2>Gerät bearbeiten</h2>
+    <label for="geName">Gerät</label><input id="geName" maxlength="60" required value="${esc(g.name)}">
+    <label for="geQty">Anzahl gebraucht</label><input id="geQty" type="number" min="1" max="50" value="${esc(g.qty || 1)}">
+    <div class="dlg-actions"><button type="button" class="btn danger" id="geDel">Löschen</button><span class="sp"></span><button class="btn gold" type="submit">Speichern</button></div></form>`);
+  $('#dlgBody [data-close]').onclick = closeDlg;
+  $('#geForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const nu = { name: $('#geName').value.trim(), qty: Math.max(1, Math.min(50, +$('#geQty').value || 1)) };
+    if (!nu.name) return;
+    try { await S.store.put('gear', g.id, nu, { who: S.me, action: 'gear-edit', before: gearSnap(g), after: gearSnap({ ...g, ...nu }) }); closeDlg(); } catch { toast('Nicht gespeichert.', true); }
+  };
+  $('#geDel').onclick = () => confirmDlg('Gerät löschen?', `„${esc(g.name)}“ verschwindet von der Technikliste.`, 'Löschen',
+    async () => { try { await S.store.del('gear', g.id, { who: S.me, action: 'gear-del', before: gearSnap(g) }); closeDlg(); } catch { toast('Nicht gelöscht.', true); } }, () => gearForm(g));
+}
+
+// ---------- Kasse ----------
+const eur = (c) => (c / 100).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
+const parseEur = (s) => { const n = Number(String(s).trim().replace(/\s|€/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')); return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : null; };
+const cashSnap = (c) => ({ title: c.title, amount: c.amount, payer: c.payer, for: c.for || [], kind: c.kind || 'expense' });
+function balances() {
+  const bal = Object.fromEntries(NAMES.map((n) => [n, 0]));
+  for (const c of S.cash) {
+    const f = (c.for || []).filter(Boolean); if (!f.length || !c.amount) continue;
+    bal[c.payer] = (bal[c.payer] || 0) + c.amount;
+    const share = Math.floor(c.amount / f.length); let rest = c.amount - share * f.length;
+    f.forEach((n) => { bal[n] = (bal[n] || 0) - share - (rest-- > 0 ? 1 : 0); });
+  }
+  return bal;
+}
+function settle(bal) {
+  const deb = Object.entries(bal).filter(([, v]) => v < 0).map(([n, v]) => [n, -v]).sort((a, b) => b[1] - a[1]);
+  const cre = Object.entries(bal).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+  const out = []; let i = 0, j = 0;
+  while (i < deb.length && j < cre.length) {
+    const x = Math.min(deb[i][1], cre[j][1]);
+    if (x > 0) out.push([deb[i][0], cre[j][0], x]);
+    deb[i][1] -= x; cre[j][1] -= x;
+    if (deb[i][1] <= 0) i++; if (cre[j][1] <= 0) j++;
+  }
+  return out;
+}
+function viewCash(v) {
+  const list = S.cash.slice().sort((a, b) => (b.at || 0) - (a.at || 0));
+  const total = list.filter((c) => c.kind !== 'settle').reduce((s, c) => s + (c.amount || 0), 0);
+  const bal = balances(); const tr = settle(bal);
+  const rows = NAMES.map((n) => [n, bal[n] || 0]).filter(([n, b]) => b !== 0 || list.some((c) => c.payer === n)).sort((a, b) => b[1] - a[1]);
+  const max = Math.max(1, ...rows.map(([, b]) => Math.abs(b)));
+  v.innerHTML = `<section class="page-head"><h1>Kasse</h1><p class="muted small">${list.length ? `Ausgaben gesamt: <b>${eur(total)}</b>` : ''}</p></section>
+  <div class="cash-top"><button type="button" class="btn gold" id="cNew">${ICON.plus}<span>Ausgabe eintragen</span></button></div>
+  <section class="two cash">
+    <div class="panel"><h2>Wer zahlt wem</h2>${tr.length ? `<ul class="tr">${tr.map(([a, b, x]) => `<li>${ava(a, 'ava xs')}<b>${esc(a)}</b><span class="arr">→</span>${ava(b, 'ava xs')}<b>${esc(b)}</b><span class="amt">${eur(x)}</span><button type="button" class="btn ghost sm" data-paid="${esc(a)}|${esc(b)}|${x}">Bezahlt</button></li>`).join('')}</ul>` : `<p class="muted">${list.length ? 'Alles ausgeglichen.' : 'Noch keine Ausgaben.'}</p>`}</div>
+    <div class="panel"><h2>Kontostand</h2>${rows.length ? `<ul class="bal">${rows.map(([n, b]) => `<li>${ava(n, 'ava xs')}<span class="n">${esc(n)}</span><span class="bbar"><i class="${b < 0 ? 'neg' : 'pos'}" style="width:${Math.abs(b) / max * 50}%"></i></span><b class="${b < 0 ? 'neg' : b > 0 ? 'pos' : ''}">${b > 0 ? '+' : ''}${eur(b)}</b></li>`).join('')}</ul>` : '<p class="muted">–</p>'}</div>
+  </section>
+  ${list.length ? `<h2 class="sec-h">Einträge</h2><ul class="cash-list">${list.map(cashRow).join('')}</ul>` : ''}`;
+  $('#cNew').onclick = () => cashForm(null);
+  v.onclick = async (e) => {
+    const p = e.target.closest('[data-paid]');
+    if (p) {
+      const [a, b, x] = p.dataset.paid.split('|');
+      return confirmDlg('Als bezahlt eintragen?', `${esc(a)} hat ${esc(b)} ${eur(+x)} überwiesen.`, 'Eintragen', async () => {
+        const c = { title: 'Ausgleich', amount: +x, payer: a, for: [b], kind: 'settle' };
+        try { await S.store.put('cash', null, { ...c, by: S.me, at: Date.now() }, { who: S.me, action: 'cash-add', after: cashSnap(c) }, false); closeDlg(); toast('Eingetragen.'); } catch { toast('Nicht gespeichert.', true); }
+      });
+    }
+    const r = e.target.closest('[data-cash]'); if (r) { const c = S.cash.find((x) => x.id === r.dataset.cash); if (c) cashForm(c); }
+  };
+}
+function cashRow(c) {
+  const f = c.for || []; const all = f.length === NAMES.length;
+  const out = NAMES.filter((n) => !f.includes(n));
+  return `<li><button type="button" class="ce ${c.kind === 'settle' ? 'settle' : ''}" data-cash="${esc(c.id)}">
+    <span class="ce-amt">${eur(c.amount)}</span>
+    <span class="ce-main"><b>${esc(c.title)}</b><span class="muted small">${ava(c.payer, 'ava xs')}${esc(c.payer)} ${c.kind === 'settle' ? 'an ' + f.map(esc).join(', ') : `hat bezahlt · für ${all ? 'alle' : f.length <= 4 ? f.map(esc).join(', ') : f.length + ' Leute'}${!all && out.length && out.length <= 4 ? ` (ohne ${out.map(esc).join(', ')})` : ''}`} · ${ago(c.at)}</span></span></button></li>`;
+}
+function cashForm(c) {
+  const sel = new Set(c ? c.for || [] : NAMES);
+  const settleKind = c && c.kind === 'settle';
+  openDlg(`<form class="dlg-form" id="caForm">
+    <button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
+    <h2>${c ? (settleKind ? 'Ausgleich' : 'Ausgabe bearbeiten') : 'Ausgabe eintragen'}</h2>${c ? `<p class="muted small">Eingetragen von ${esc(c.by)} · ${ago(c.at)}</p>` : ''}
+    <div class="grid3"><div style="grid-column:span 2"><label for="caTitle">Wofür?</label><input id="caTitle" maxlength="60" required value="${esc(c ? c.title : '')}"></div>
+    <div><label for="caAmt">Betrag (€)</label><input id="caAmt" inputmode="decimal" required value="${c ? (c.amount / 100).toFixed(2).replace('.', ',') : ''}"></div></div>
+    <label for="caPayer">Bezahlt von</label><select id="caPayer">${NAMES.map((n) => `<option ${n === (c ? c.payer : S.me) ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
+    <label>${settleKind ? 'An' : 'Für wen'} <span class="sel-tools"><button type="button" class="link sm" data-all>alle</button> <button type="button" class="link sm" data-none>keiner</button></span></label>
+    <div class="pick-names">${NAMES.map((n) => `<button type="button" class="pn ${sel.has(n) ? 'on' : ''}" data-for="${esc(n)}" aria-pressed="${sel.has(n)}">${ava(n, 'ava xs')}${esc(n)}</button>`).join('')}</div>
+    <p class="muted small" id="caShare"></p><p class="err" id="caErr" role="alert"></p>
+    <div class="dlg-actions">${c ? '<button type="button" class="btn danger" id="caDel">Löschen</button>' : ''}<span class="sp"></span><button class="btn gold" type="submit">Speichern</button></div></form>`);
+  $('#dlgBody [data-close]').onclick = closeDlg;
+  const share = () => { const a = parseEur($('#caAmt').value); $('#caShare').textContent = a && sel.size ? `${sel.size} ${sel.size === 1 ? 'Person' : 'Personen'} · je ${eur(Math.round(a / sel.size))}` : ''; };
+  const paint = () => { $('#dlgBody .pick-names').querySelectorAll('[data-for]').forEach((b) => { const on = sel.has(b.dataset.for); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); share(); };
+  $('#caAmt').oninput = share; share();
+  $('#dlgBody .pick-names').onclick = (e) => { const b = e.target.closest('[data-for]'); if (!b) return; const n = b.dataset.for; sel.has(n) ? sel.delete(n) : sel.add(n); paint(); };
+  $('#dlgBody [data-all]').onclick = () => { NAMES.forEach((n) => sel.add(n)); paint(); };
+  $('#dlgBody [data-none]').onclick = () => { sel.clear(); paint(); };
+  $('#caForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const amount = parseEur($('#caAmt').value);
+    if (!amount) { $('#caErr').textContent = 'Bitte einen Betrag eingeben, z. B. 23,50'; return; }
+    if (!sel.size) { $('#caErr').textContent = 'Mindestens eine Person auswählen.'; return; }
+    const nu = { title: $('#caTitle').value.trim(), amount, payer: $('#caPayer').value, for: NAMES.filter((n) => sel.has(n)), kind: c ? c.kind || 'expense' : 'expense' };
+    if (!nu.title) return;
+    try { await S.store.put('cash', c ? c.id : null, c ? nu : { ...nu, by: S.me, at: Date.now() }, { who: S.me, action: c ? 'cash-edit' : 'cash-add', before: c ? cashSnap(c) : null, after: cashSnap(nu) }, !!c); closeDlg(); toast('Gespeichert.'); }
+    catch { toast('Nicht gespeichert.', true); }
+  };
+  if (c) $('#caDel').onclick = () => confirmDlg('Eintrag löschen?', `„${esc(c.title)}“ über ${eur(c.amount)} wird aus der Kasse entfernt.`, 'Löschen',
+    async () => { try { await S.store.del('cash', c.id, { who: S.me, action: 'cash-del', before: cashSnap(c) }); closeDlg(); } catch { toast('Nicht gelöscht.', true); } }, () => cashForm(c));
+}
+
+// ---------- Gerade im Spiel ----------
+const QUEUES = { 420: 'Solo/Duo', 440: 'Flex', 450: 'ARAM', 400: 'Normal', 430: 'Normal', 490: 'Quickplay', 480: 'Swiftplay', 700: 'Clash', 1700: 'Arena', 1900: 'URF', 900: 'ARURF', 0: 'Custom' };
+function liveGames() {
+  const L = S.live; if (!L || !L.at || Date.now() - L.at > 12 * 60000) return {};
+  return L.games || {};
+}
+const liveBadge = (g) => `<span class="live" title="${esc(g.acct || '')}"><i></i>LIVE ${g.champ ? champIcon(g.champ, 'ci xs') : ''}<span>${esc(QUEUES[g.queue] || 'Spiel')}${g.start ? ' · ' + Math.max(0, Math.round((Date.now() - g.start) / 60000)) + ' Min.' : ''}</span></span>`;
+
+function liveDot() { const a = $('#nav a[href="#rangliste"]'); if (a) a.classList.toggle('has-live', Object.keys(liveGames()).length > 0); }
 boot();

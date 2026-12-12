@@ -1,0 +1,19 @@
+name: Gerade im Spiel
+on:
+  schedule:
+    - cron: '2 * * * *'
+  workflow_dispatch:
+concurrency: riot-live
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 62
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node scripts/riot-live.mjs
+        env:
+          RIOT_KEY: ${{ secrets.RIOT_KEY }}
+          LAN_PASSWORD: ${{ secrets.LAN_PASSWORD }}

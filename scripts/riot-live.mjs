@@ -1,0 +1,60 @@
+// Prüft rund 55 Minuten lang alle 3 Minuten, wer gerade im Spiel ist, und schreibt das nach Firestore (meta/live).
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+
+const RIOT = process.env.RIOT_KEY;
+const KEY = process.env.LAN_KEY || (process.env.LAN_PASSWORD ? createHash('sha256').update('dk27|' + process.env.LAN_PASSWORD.trim()).digest('hex') : '');
+if (!RIOT || !KEY) { console.log('RIOT_KEY oder LAN_PASSWORD fehlt.'); process.exit(0); }
+const cfg = readFileSync(new URL('../config.js', import.meta.url), 'utf8');
+const PROJECT = cfg.match(/projectId:\s*"([^"]+)"/)[1], FBKEY = cfg.match(/apiKey:\s*"([^"]+)"/)[1];
+const FS = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/lan/${KEY}/meta`;
+const RUN_MS = +(process.env.RUN_MINUTES || 55) * 60000, EVERY = 3 * 60000, START = Date.now();
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const dec = (v) => {
+  if (!v) return null;
+  if ('stringValue' in v) return v.stringValue;
+  if ('integerValue' in v) return Number(v.integerValue);
+  if ('doubleValue' in v) return v.doubleValue;
+  if ('booleanValue' in v) return v.booleanValue;
+  if ('arrayValue' in v) return (v.arrayValue.values || []).map(dec);
+  if ('mapValue' in v) return Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k, x]) => [k, dec(x)]));
+  return null;
+};
+const enc = (x) => {
+  if (x === null || x === undefined) return { nullValue: null };
+  if (typeof x === 'string') return { stringValue: x };
+  if (typeof x === 'number') return Number.isInteger(x) ? { integerValue: String(x) } : { doubleValue: x };
+  if (typeof x === 'boolean') return { booleanValue: x };
+  return { mapValue: { fields: Object.fromEntries(Object.entries(x).map(([k, v]) => [k, enc(v)])) } };
+};
+const getDoc = async (id) => { const r = await fetch(`${FS}/${id}?key=${FBKEY}`); if (!r.ok) return {}; const j = await r.json(); return dec({ mapValue: { fields: j.fields || {} } }); };
+const putDoc = async (id, data) => { const r = await fetch(`${FS}/${id}?key=${FBKEY}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ fields: enc(data).mapValue.fields }) }); if (!r.ok) console.log('Firestore', r.status, await r.text()); };
+
+const ver = (await (await fetch('https://ddragon.leagueoflegends.com/api/versions.json')).json())[0];
+const champs = Object.fromEntries(Object.values((await (await fetch(`https://ddragon.leagueoflegends.com/cdn/${ver}/data/en_US/champion.json`)).json()).data).map((c) => [Number(c.key), c.id]));
+
+let last = '';
+while (Date.now() - START < RUN_MS) {
+  const t0 = Date.now();
+  const stats = await getDoc('stats');
+  const puuid = stats.puuid || {}, accts = stats.accounts || {};
+  const games = {};
+  for (const [rid, pu] of Object.entries(puuid)) {
+    const owner = accts[rid] && accts[rid].owner; if (!owner || !pu || games[owner]) continue;
+    const r = await fetch(`https://euw1.api.riotgames.com/lol/spectator/v5/active-games/by-summoner/${pu}`, { headers: { 'X-Riot-Token': RIOT } });
+    if (r.status === 429) { await sleep(+(r.headers.get('retry-after') || 10) * 1000); continue; }
+    if (r.status === 401 || r.status === 403) { console.log('Riot-Key ungültig oder abgelaufen'); process.exit(1); }
+    if (r.ok) {
+      const g = await r.json(); const p = (g.participants || []).find((x) => x.puuid === pu);
+      games[owner] = { acct: rid, queue: g.gameQueueConfigId || 0, start: g.gameStartTime || Date.now(), champ: p ? champs[p.championId] || '' : '' };
+    }
+    await sleep(700);
+  }
+  const sig = JSON.stringify(Object.keys(games).sort());
+  await putDoc('live', { at: Date.now(), games });
+  if (sig !== last) console.log(new Date().toISOString(), 'im Spiel:', Object.keys(games).join(', ') || 'niemand');
+  last = sig;
+  await sleep(Math.max(0, EVERY - (Date.now() - t0)));
+}
+await putDoc('live', { at: Date.now(), games: {} });
