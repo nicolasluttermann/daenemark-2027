@@ -240,3 +240,7 @@ dialog::backdrop{background:rgba(1,10,19,.78);backdrop-filter:blur(3px)}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 #toast.bad{border-color:var(--red)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.vision{margin:0 0 1.5rem;border:1px solid rgba(200,170,110,.45);background:#010a13;box-shadow:0 0 30px rgba(10,200,185,.12)}
+.vision img{display:block;width:100%;height:auto}
+.vision figcaption{padding:.6rem .9rem;font-size:.85rem;color:#a09b8c;border-top:1px solid rgba(200,170,110,.25)}
+.vision-h{font-family:Cinzel,serif;color:#c8aa6e;margin:0 0 .6rem;font-size:1.2rem;letter-spacing:.04em}

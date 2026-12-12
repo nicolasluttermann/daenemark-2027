@@ -520,6 +520,11 @@ function viewFuture(v) {
   <section class="page-head"><h1>Blick in die Zukunft</h1>
     <p class="muted">Ostern 2027, 23:41 Uhr, Gemeinschaftsraum in Houstrup. Die Tische stehen, 14 Rechner laufen, Runde 37 im Clash startet gleich. Tippe zwei Plätze an, um sie zu tauschen. Der Sitzplan gilt für alle.</p>
     <div class="seg">${[['u', 'U-Form'], ['quad', 'Viereck']].map(([k, t]) => `<button type="button" data-lay="${k}" class="${layout === k ? 'on' : ''}">${t}</button>`).join('')}</div></section>
+  <figure class="vision">
+    <a href="img/zukunft-2027.jpg" target="_blank" rel="noopener"><img src="img/zukunft-2027.jpg" alt="KI-Bild: der Gemeinschaftsraum bei Nacht, Gaming-PCs im U, League of Legends auf allen Bildschirmen" loading="lazy"></a>
+    <figcaption>So könnte es aussehen: KI-Vision aus dem Raumfoto und unserem LAN-Foto von 2026.</figcaption>
+  </figure>
+  <h2 class="vision-h">Sitzplan</h2>
   <section class="future">
     <img src="img/raum-nacht.jpg" alt="Der Gemeinschaftsraum des Hauses bei Nacht">
     <div class="holo-wrap"><div class="holo ${layout}">
@@ -531,7 +536,7 @@ function viewFuture(v) {
     <div class="labels">${P.map(([x, y], i) => `<button type="button" class="seat ${S.seatSel === i ? 'sel' : ''} ${ss[i] === S.me ? 'me' : ''}" data-seat="${i}" style="--x:${x};--y:${y};--c:${colorOf(ss[i])}">${ava(ss[i], 'ava sm')}<span>${esc(ss[i])}</span></button>`).join('')}</div>
     <div class="glow"></div>
   </section>
-  <p class="muted small">Ehrlich gesagt: Ein fotorealistisches Bild mit euch allen an den Rechnern lässt sich ohne Bildgenerator nicht sauber montieren. Deshalb gibt es hier eine Hextech-Vision im echten Raum, mit eurem echten Sitzplan.</p>`;
+  <p class="muted small">Der Sitzplan ist eine Hextech-Vision im echten Raum und gilt für alle.</p>`;
   v.onclick = async (e) => {
     const l = e.target.closest('[data-lay]'); if (l) { await S.store.setFun({ layout: l.dataset.lay }); S.fun.layout = l.dataset.lay; return render(); }
     const st = e.target.closest('[data-seat]'); if (!st) return;
