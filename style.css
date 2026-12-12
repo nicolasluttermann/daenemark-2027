@@ -12,14 +12,12 @@ svg{width:1em;height:1em;vertical-align:-.15em;flex:none}
 :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .scroll{overflow-x:auto;scrollbar-width:none}
 
-/* Hintergrund */
 #bg{position:fixed;inset:0;z-index:-1;overflow:hidden}
 .bg-house{position:absolute;inset:0;background:url(img/haus-raum-klein.jpg) center/cover;opacity:.14;filter:saturate(.4) blur(2px)}
 .bg-splash{position:absolute;inset:0;background:center 20%/cover no-repeat;opacity:.45;animation:drift 40s ease-in-out infinite alternate}
 .bg-shade{position:absolute;inset:0;background:radial-gradient(120% 80% at 50% 0%,rgba(1,10,19,.2),rgba(1,10,19,.92) 70%),linear-gradient(180deg,rgba(1,10,19,.3),var(--bg) 95%)}
 @keyframes drift{to{transform:scale(1.08) translateX(-2%)}}
 
-/* Buttons */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border:1px solid var(--goldd);background:#1e2328;color:var(--gold2);font-weight:600;letter-spacing:.02em;text-decoration:none;transition:.15s}
 .btn:hover{border-color:var(--gold);background:#2a2f35}
 .btn.gold{background:linear-gradient(180deg,#c8aa6e,#9a7b3c);color:#010a13;border-color:#f0e6d2}
@@ -35,7 +33,6 @@ label{display:block;font-size:14px;color:var(--gold);margin:14px 0 6px;font-weig
 .req,.opt{font-weight:400;font-size:12px;color:var(--muted);margin-left:6px}
 .err{color:var(--red);min-height:1.4em;font-size:14px}
 
-/* Login */
 #login{min-height:100vh;display:grid;place-items:center;padding:24px 16px}
 .login-card{width:min(760px,100%);text-align:center}
 .kicker{color:var(--blue);font-weight:600;letter-spacing:.04em}
@@ -52,7 +49,6 @@ label{display:block;font-size:14px;color:var(--gold);margin:14px 0 6px;font-weig
 .name-tile:hover,.name-tile:focus-visible{border-color:var(--gold);transform:translateY(-3px);box-shadow:0 0 0 1px var(--gold),0 10px 30px rgba(10,200,185,.25)}
 .name-tile:hover .art{opacity:1;transform:scale(1.05)}
 
-/* Kopf */
 .top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:8px max(16px,calc((100% - 1400px)/2));background:rgba(1,10,19,.92);border-bottom:1px solid var(--goldd);backdrop-filter:blur(8px)}
 .logo{display:flex;align-items:center;gap:8px;color:var(--gold);text-decoration:none;font-family:var(--hd);font-weight:900;font-size:20px}
 .logo svg{width:34px;height:34px}.logo b{color:var(--gold2)}
@@ -79,7 +75,6 @@ label{display:block;font-size:14px;color:var(--gold);margin:14px 0 6px;font-weig
 main{padding:20px max(16px,calc((100% - 1400px)/2)) 40px}
 .foot{padding:20px 16px 40px;text-align:center;color:#5b5a56;font-size:13px;max-width:900px;margin:0 auto}
 
-/* Kalender */
 .cal-head{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between;margin-bottom:16px}
 .cal-head p b{color:var(--blue)}
 .cal-tools{display:flex;gap:8px;flex-wrap:wrap}
@@ -116,7 +111,6 @@ main{padding:20px max(16px,calc((100% - 1400px)/2)) 40px}
 .now::before{content:"";position:absolute;left:-4px;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--red)}
 @media(max-width:899px){.cal{grid-template-columns:48px minmax(0,1fr)}.cal-scroll{max-height:none}.cal-head h1{font-size:28px}}
 
-/* Programm */
 .page-head{margin-bottom:18px}
 .next-up{display:grid;gap:2px;text-align:left;width:100%;padding:16px 20px;margin-bottom:20px;background:linear-gradient(90deg,rgba(10,200,185,.18),rgba(10,20,40,.9));border:1px solid var(--blue2);border-left:4px solid var(--blue)}
 .next-up .lbl{color:var(--blue);font-size:13px;font-weight:700}
@@ -134,7 +128,6 @@ main{padding:20px max(16px,calc((100% - 1400px)/2)) 40px}
 .empty{width:100%;padding:14px;background:transparent;border:1px dashed var(--line);color:var(--muted);text-align:left}
 .empty:hover{border-color:var(--blue);color:var(--blue)}
 
-/* Dialog */
 dialog{border:1px solid var(--gold);background:#0a1428;color:var(--ink);padding:0;width:min(620px,calc(100% - 20px));max-height:calc(100vh - 20px);box-shadow:0 0 0 4px rgba(1,10,19,.6),0 20px 80px #000}
 dialog::backdrop{background:rgba(1,10,19,.78);backdrop-filter:blur(3px)}
 #dlgBody>div,#dlgBody>form{padding:22px;position:relative}
@@ -167,7 +160,6 @@ dialog::backdrop{background:rgba(1,10,19,.78);backdrop-filter:blur(3px)}
 .check input{width:22px;height:22px;accent-color:var(--gold)}
 .check svg{color:#e8343f}
 
-/* Verlauf */
 .seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--goldd);margin-top:10px}
 .seg button{min-height:40px;padding:0 14px;background:transparent;border:0;color:var(--muted);font-weight:600;font-size:14px}
 .seg button.on{background:#1e2328;color:var(--gold2);box-shadow:inset 0 -2px var(--gold)}
@@ -181,7 +173,6 @@ dialog::backdrop{background:rgba(1,10,19,.78);backdrop-filter:blur(3px)}
 .ts{font-size:12px;color:var(--muted);margin-top:4px!important}
 .li .btn{margin-top:8px}
 
-/* Haus */
 .house-hero{position:relative;margin:0 0 18px;border:1px solid var(--goldd);overflow:hidden;min-height:300px}
 .house-hero img{display:block;width:100%;height:min(56vh,560px);object-fit:cover}
 .house-hero .cap{position:absolute;left:0;right:0;bottom:0;padding:60px 24px 20px;background:linear-gradient(transparent,rgba(1,10,19,.95))}
@@ -196,7 +187,6 @@ dialog::backdrop{background:rgba(1,10,19,.78);backdrop-filter:blur(3px)}
 .ticks li{padding-left:24px;position:relative}
 .ticks li::before{content:"";position:absolute;left:4px;top:.55em;width:9px;height:9px;transform:rotate(45deg);border:2px solid var(--blue)}
 
-/* Zukunft */
 .future{position:relative;border:1px solid var(--goldd);overflow:hidden;aspect-ratio:1366/909;max-height:78vh;margin:0 auto;background:#010a13}
 .future>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .holo-wrap{position:absolute;left:31%;top:38%;width:48%;height:40%;perspective:900px;perspective-origin:50% -40%}
@@ -216,7 +206,6 @@ dialog::backdrop{background:rgba(1,10,19,.78);backdrop-filter:blur(3px)}
 .future .glow{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 55% 70%,rgba(10,200,185,.18),transparent 55%)}
 @media(max-width:700px){.seat{font-size:10px;min-height:22px;padding:1px 5px 1px 1px}.seat .ava{width:18px;height:18px}.future{max-height:none}}
 
-/* Stern */
 .stern-top{display:flex;gap:18px;align-items:center}
 .bottle{width:64px;height:160px;filter:drop-shadow(0 0 16px rgba(200,120,30,.5));flex:none}
 .big{font-family:var(--hd);font-size:46px;color:var(--gold);line-height:1}
@@ -228,7 +217,6 @@ dialog::backdrop{background:rgba(1,10,19,.78);backdrop-filter:blur(3px)}
 .bar{height:10px;background:#1e2328}
 .bar i{display:block;height:100%;background:var(--c);box-shadow:0 0 8px var(--c)}
 
-/* Profil */
 .prof-top{display:flex;gap:16px;align-items:center;margin-bottom:12px}
 .champs{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px;max-height:46vh;overflow:auto;padding:2px}
 .champ{position:relative;aspect-ratio:3/4;padding:0;border:1px solid var(--line);background:#010a13;overflow:hidden}
@@ -244,7 +232,6 @@ dialog::backdrop{background:rgba(1,10,19,.78);backdrop-filter:blur(3px)}
 .vision img{display:block;width:100%;height:auto}
 .vision figcaption{padding:.6rem .9rem;font-size:.85rem;color:#a09b8c;border-top:1px solid rgba(200,170,110,.25)}
 .vision-h{font-family:Cinzel,serif;color:#c8aa6e;margin:0 0 .6rem;font-size:1.2rem;letter-spacing:.04em}
-/* ---- Erweiterungen ---- */
 #nav{overflow-x:auto;scrollbar-width:none}#nav a{white-space:nowrap}
 @media(min-width:900px) and (max-width:1250px){#nav a{padding:10px 8px;font-size:14px}}
 .name-tile.new{background:#0a1428;border-style:dashed;display:grid;place-items:center}
@@ -259,7 +246,6 @@ dialog::backdrop{background:rgba(1,10,19,.78);backdrop-filter:blur(3px)}
 .champs{max-height:46vh;overflow:auto}
 .champ img{width:100%;aspect-ratio:308/560;object-fit:cover;object-position:center 15%;display:block}
 .champ[hidden]{display:none}
-/* Einkauf */
 .shop-add{display:grid;grid-template-columns:minmax(0,3fr) 90px 130px 150px auto;gap:8px;padding:14px;margin-bottom:14px}
 @media(max-width:760px){.shop-add{grid-template-columns:1fr 1fr}.shop-add #sName{grid-column:1/-1}.shop-add .btn{grid-column:1/-1}}
 .shop-bar{display:flex;flex-wrap:wrap;align-items:center;gap:16px;margin-bottom:10px}
@@ -287,7 +273,6 @@ dialog::backdrop{background:rgba(1,10,19,.78);backdrop-filter:blur(3px)}
 .ico{width:34px;height:34px;display:grid;place-items:center;background:transparent;border:1px solid var(--line);color:var(--gold);padding:0}
 .ico svg{width:17px;height:17px}
 @media(max-width:520px){.si{flex-wrap:wrap}.si-act{margin-left:46px}}
-/* Kochplan */
 .meals{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
 .meal-day h2{font-size:17px;color:var(--gold);border-bottom:1px solid var(--goldd);padding-bottom:6px}
 .meal{display:flex;gap:12px;width:100%;text-align:left;align-items:center;padding:12px;margin-bottom:8px;background:rgba(10,20,40,.7);border:1px dashed var(--goldd);color:var(--ink);min-height:64px}
@@ -303,7 +288,6 @@ dialog::backdrop{background:rgba(1,10,19,.78);backdrop-filter:blur(3px)}
 .pn{display:inline-flex;align-items:center;gap:2px;min-height:36px;padding:0 10px;background:transparent;border:1px solid var(--line);color:var(--muted);font-size:14px}
 .pn small{margin-left:6px;color:var(--muted);font-size:11px}
 .pn.on{border-color:var(--gold);color:var(--gold2);background:#1e2328}
-/* Rangliste */
 .rank-tools{display:flex;justify-content:flex-end;margin:-6px 0 8px}
 .rank{display:grid;gap:8px;margin-bottom:12px}
 .rr{background:rgba(10,20,40,.9);border:1px solid var(--line);border-left:3px solid var(--c)}
@@ -331,7 +315,6 @@ dialog::backdrop{background:rgba(1,10,19,.78);backdrop-filter:blur(3px)}
 .ct td{padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
 .wr{display:inline-block;min-width:64px;padding:2px 6px;background:linear-gradient(90deg,rgba(10,200,185,.35) var(--w),transparent var(--w));border:1px solid var(--line)}
 @media(max-width:1000px){.rr-main{grid-template-columns:30px 1fr;gap:8px 12px}.qs,.nums,.top3{grid-column:2}}
-/* Teams */
 .tg{display:grid;gap:14px;margin-bottom:16px}
 .tg-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
 .tg-row .seg{margin:0}

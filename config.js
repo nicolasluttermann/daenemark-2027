@@ -1,8 +1,3 @@
-// ===== Einstellungen der LAN-Website =====
-// 1) firebase: hier die Werte aus der Firebase-Konsole einfügen (Projekteinstellungen > Deine Apps > Web-App).
-//    Solange apiKey leer ist, läuft die Seite im Demo-Modus (Daten nur im eigenen Browser).
-// 2) passCheck: Prüfwert des Gruppenpassworts. Neuen Wert erzeugen mit passwort.html (gleicher Ordner).
-//    Achtung: Passwort ändern = neuer, leerer Kalender. Also vor dem Teilen festlegen.
 window.LAN_CONFIG = {
   firebase: {
     apiKey: "AIzaSyAOZ2S_g2ldSm4wTygcwcd94B7fh8WxfKo",

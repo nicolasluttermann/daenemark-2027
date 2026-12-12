@@ -198,7 +198,7 @@ function viewCal(v) {
   <section class="cal-head">
     <div>
       <h1>Wer plant was?</h1>
-      <p class="muted">${until > 0 ? `Noch <b>${until}</b> Tage bis zur Schlüsselübergabe · ` : ''}${cnt} ${cnt === 1 ? 'Termin' : 'Termine'} eingetragen · Tippe auf einen freien Slot, um ihn zu reservieren.</p>
+      <p class="muted">${until > 0 ? `Noch <b>${until}</b> Tage bis zur Schlüsselübergabe · ` : ''}${cnt} ${cnt === 1 ? 'Termin' : 'Termine'} eingetragen</p>
     </div>
     <div class="cal-tools">
       <button class="btn gold" id="newEv" type="button">${ICON.plus}<span>Termin eintragen</span></button>
@@ -276,8 +276,7 @@ function viewList(v) {
   const n = nowM();
   const next = S.events.find((e) => e.e > n);
   v.innerHTML = `
-  <section class="page-head"><h1>Programm der Woche</h1>
-  <p class="muted">Alle Termine der Reihe nach. Ideal fürs Handy.</p></section>
+  <section class="page-head"><h1>Programm der Woche</h1></section>
   ${next ? `<button type="button" class="next-up" data-ev="${esc(next.id)}"><span class="lbl">${next.s <= n ? 'Läuft gerade' : 'Als Nächstes'}</span><b>${esc(next.title)}</b><span>${whenLabel(next.s, next.e)} · von ${esc(next.creator)}</span></button>` : ''}
   <div class="days">
   ${[...Array(NDAYS).keys()].map((d) => {
@@ -333,7 +332,7 @@ function eventHtml(e) {
     <p class="when-l">${whenLabel(e.s, e.e)}</p>
     <h2>${e.stern ? `<i class="st">${ICON.star}</i>` : ''}${esc(e.title)}</h2>
     <p class="by">${ava(e.creator, 'ava sm')} geplant von <b>${esc(e.creator)}</b>${e.updatedBy && e.updatedAt && e.updatedAt - (e.createdAt || 0) > 2000 ? ` · zuletzt geändert von ${esc(e.updatedBy)} ${ago(e.updatedAt)}` : ''}</p>
-    ${e.desc ? `<p class="desc">${esc(e.desc)}</p>` : `<p class="surprise">${ICON.gift}<span><b>Überraschung!</b> Mehr wird nicht verraten. Haltet euch den Slot frei.</span></p>`}
+    ${e.desc ? `<p class="desc">${esc(e.desc)}</p>` : `<p class="surprise">${ICON.gift}<span><b>Überraschung!</b></span></p>`}
     ${e.stern ? `<p class="stern-note">${ICON.star} Mit Stern-Marke-Runde</p>` : ''}
     <div class="vote">
       <button type="button" class="vb up ${up.includes(S.me) ? 'on' : ''}" data-vote="up">${ICON.up}<b>${up.length}</b></button>
@@ -391,9 +390,9 @@ function eventForm(e, pre) {
     <button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
     <h2>${isNew ? 'Slot reservieren' : 'Termin bearbeiten'}</h2>
     <label for="fTitle">Titel <span class="req">Pflicht</span></label>
-    <input id="fTitle" maxlength="80" required value="${esc(e ? e.title : '')}" placeholder="z. B. Spielolympiade, ARAM-Turnier, Grillen">
+    <input id="fTitle" maxlength="80" required value="${esc(e ? e.title : '')}">
     <label for="fDesc">Beschreibung <span class="opt">optional</span></label>
-    <textarea id="fDesc" maxlength="1000" rows="3" placeholder="Leer lassen, wenn es eine Überraschung bleiben soll.">${esc(e ? e.desc : '')}</textarea>
+    <textarea id="fDesc" maxlength="1000" rows="3">${esc(e ? e.desc : '')}</textarea>
     <div class="grid3">
       <div><label for="fDay">Tag</label><select id="fDay">${[...Array(NDAYS).keys()].map((i) => `<option value="${i}" ${i === d ? 'selected' : ''}>${dayLabel(i)}</option>`).join('')}</select></div>
       <div><label for="fS">Von</label><select id="fS"></select></div>
@@ -438,7 +437,7 @@ function eventForm(e, pre) {
     const btn = ev.submitter || $('#evf [type=submit]'); btn.disabled = true;
     try {
       const id = await S.store.saveEvent(data, S.me, before);
-      toast(isNew ? 'Slot reserviert. Alle wissen jetzt Bescheid.' : 'Gespeichert.');
+      toast(isNew ? 'Slot reserviert.' : 'Gespeichert.');
       S.day = dayOf(s); eventDlg(id);
     } catch (err) {
       btn.disabled = false;
@@ -455,7 +454,6 @@ function viewLog(v) {
   const grp = (a) => (a.startsWith('shop') ? 'shop' : a.startsWith('meal') ? 'meal' : a === 'comment' ? 'comment' : ['create', 'edit', 'delete'].includes(a) ? 'cal' : 'other');
   const items = S.log.filter((l) => f === 'all' || (f === 'changes' ? /edit|del/.test(l.action) : grp(l.action) === f));
   v.innerHTML = `<section class="page-head"><h1>Verlauf</h1>
-    <p class="muted">Jede Änderung wird protokolliert: wer hat was erstellt, verschoben, umbenannt oder gelöscht.</p>
     <div class="seg">${[['all', 'Alles'], ['changes', 'Änderungen & Löschungen'], ['cal', 'Kalender'], ['shop', 'Einkauf'], ['meal', 'Kochplan'], ['comment', 'Kommentare']].map(([k, t]) => `<button type="button" data-f="${k}" class="${f === k ? 'on' : ''}">${t}</button>`).join('')}</div></section>
     <ol class="log">${items.length ? items.map(logItem).join('') : '<li class="muted">Noch nichts passiert.</li>'}</ol>`;
   v.onclick = async (e) => {
@@ -511,7 +509,7 @@ function viewHouse(v) {
   </section>
   <section class="panel wide"><h2>Lage</h2>
     <p>Houstrup bei Nørre Nebel an der Westküste Jütlands, zwischen Henne Strand und dem Ringkøbing Fjord. Supermärkte und Bäcker gibt es in Nørre Nebel (3 km), einen Minimarkt auf dem Campingplatz Houstrup. In Henne Strand (ca. 4 km) gibt es Restaurants und Geschäfte. Zum Nordseestrand sind es 4 km, also unter 10 Minuten mit Auto oder Rad.</p>
-    <p class="muted">Ferienhaus Nr. 30439 bei Esmark · Baujahr 1928, renoviert 2015 · Angaben laut Inserat.</p>
+    <p class="muted">Ferienhaus Nr. 30439 bei Esmark · Baujahr 1928, renoviert 2015</p>
   </section>`;
 }
 
@@ -536,11 +534,10 @@ function seatPos(layout, n = NAMES.length) {
 }
 function viewFuture(v) {
   v.innerHTML = `
-  <section class="page-head"><h1>Blick in die Zukunft</h1>
-    <p class="muted">Ostern 2027, kurz vor Mitternacht, Gemeinschaftsraum in Houstrup. Die Tische stehen, die Rechner laufen, Runde 37 im Clash startet gleich.</p></section>
+  <section class="page-head"><h1>Blick in die Zukunft</h1></section>
   <figure class="vision">
     <a href="img/zukunft-2027.jpg" target="_blank" rel="noopener"><img src="img/zukunft-2027.jpg" alt="KI-Bild: der Gemeinschaftsraum bei Nacht, Gaming-PCs im U, League of Legends auf allen Bildschirmen" loading="lazy"></a>
-    <figcaption>So könnte es aussehen: KI-Vision aus dem Raumfoto und unserem LAN-Foto von 2026. Eine feste Sitzordnung gibt es noch nicht.</figcaption>
+    <figcaption>Ostern 2027, kurz vor Mitternacht</figcaption>
   </figure>`;
   v.onclick = null;
 }
@@ -566,14 +563,13 @@ function sternDlg() {
         <rect x="31" y="4" width="18" height="18" rx="2" fill="#c8aa6e"/><path d="M33 22h14v26c0 8 21 14 21 34v104a10 10 0 0 1-10 10H22a10 10 0 0 1-10-10V82c0-20 21-26 21-34z" fill="url(#amb)" stroke="#f0e6d2" stroke-opacity=".3"/>
         <rect x="16" y="104" width="48" height="56" rx="3" fill="#f0e6d2"/><path d="M40 112l3.3 7.6 8.2.7-6.2 5.4 1.9 8L40 129.4l-7.2 4.3 1.9-8-6.2-5.4 8.2-.7z" fill="#b8001f"/><text x="40" y="148" font-size="8" font-weight="700" text-anchor="middle" fill="#1e2328" font-family="Cinzel,serif">26 %</text></svg>
       <div><h2>Stern-Marke-Zähler</h2>
-      <p class="muted">Der Stern unter den Spirituosen, 26 % aus Flensburg. Die Gruppe steht bei</p>
+      <p class="muted">Die Gruppe steht bei</p>
       <p class="big">${tot} <small>${tot === 1 ? 'Runde' : 'Runden'}</small></p></div>
     </div>
     <div class="mine"><span>Deine Runden: <b>${Math.max(0, st[S.me] || 0)}</b></span>
       <button type="button" class="btn ghost sm" data-s="-1" ${!(st[S.me] > 0) ? 'disabled' : ''}>−1</button>
       <button type="button" class="btn gold" data-s="1">${ICON.star} Prost, +1</button></div>
     <ol class="bars">${rows.map(([n, c]) => `<li>${ava(n, 'ava sm')}<span class="n">${esc(n)}</span><span class="bar"><i style="width:${c / max * 100}%;--c:${colorOf(n)}"></i></span><b>${c}</b></li>`).join('')}</ol>
-    <p class="muted small">Nur zum Spaß und auf Vertrauensbasis. Wasser zwischendurch hilft beim Ranked.</p>
   </div>`);
   $('#dlgBody [data-close]').onclick = closeDlg;
   $('#dlgBody').querySelectorAll('[data-s]').forEach((b) => (b.onclick = async () => {
@@ -629,7 +625,6 @@ function addPersonDlg(done) {
   openDlg(`<form class="dlg-form" id="pForm">
     <button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
     <h2>Neue Person</h2>
-    <p class="muted">Kommt noch jemand mit? Der Name taucht danach überall auf: Login, Sitzplan, Rangliste, Teams und Kochplan.</p>
     <label for="pName">Name</label><input id="pName" maxlength="20" required autocomplete="off">
     <p class="err" id="pErr" role="alert"></p>
     <div class="dlg-actions"><button class="btn gold" type="submit">${ICON.plus} Hinzufügen</button></div></form>`);
@@ -657,10 +652,9 @@ function viewShop(v) {
   const done = all.filter((i) => i.done).length;
   const shown = all.filter((i) => f === 'all' || (f === 'open' ? !i.done : i.done));
   const cats = [...CATS, ...new Set(shown.map((i) => i.cat).filter((c) => !CATS.includes(c)))];
-  v.innerHTML = `<section class="page-head"><h1>Einkaufsliste</h1>
-    <p class="muted">Eine Liste für alle. Abhaken, wenn es im Wagen liegt. Jede Änderung landet im Verlauf.</p></section>
+  v.innerHTML = `<section class="page-head"><h1>Einkaufsliste</h1></section>
   <form class="shop-add panel" id="shopAdd">
-    <input id="sName" placeholder="Was fehlt? z. B. Cola Zero" maxlength="60" required autocomplete="off" aria-label="Artikel">
+    <input id="sName" placeholder="Artikel" maxlength="60" required autocomplete="off" aria-label="Artikel">
     <input id="sQty" placeholder="Menge" inputmode="decimal" maxlength="8" aria-label="Menge">
     <select id="sUnit" aria-label="Einheit"><option value="">Einheit</option>${UNITS.map((u) => `<option>${u}</option>`).join('')}</select>
     <select id="sCat" aria-label="Kategorie">${CATS.map((c) => `<option ${c === (S.lastCat || 'Getränke') ? 'selected' : ''}>${c}</option>`).join('')}</select>
@@ -737,7 +731,7 @@ function viewMeals(v) {
   const byId = Object.fromEntries(S.meals.map((m) => [m.id, m]));
   const planned = S.meals.length, total = mealDays().length * 2 - 1;
   v.innerHTML = `<section class="page-head"><h1>Kochplan</h1>
-    <p class="muted">Wer kocht wann was? Tippe auf einen Slot. ${planned} von ${total} Mahlzeiten geplant.</p></section>
+    <p class="muted">${planned} von ${total} Mahlzeiten geplant.</p></section>
   <div class="meals">${mealDays().map((d) => `<section class="meal-day"><h2>${dayLabel(d, true)}</h2>
     ${MEAL_SLOTS.map(([k, t, def]) => {
       if (d === 0 && k === 'mittag') return `<div class="meal off"><span class="ml">${t}</span><span class="muted">Anreise, Schlüssel ab 15 Uhr</span></div>`;
@@ -757,9 +751,9 @@ function mealForm(id) {
   openDlg(`<form class="dlg-form" id="mForm">
     <button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
     <h2>${dayLabel(day, true)} · ${slot[1]}</h2>${m ? `<p class="muted small">Eingetragen von ${esc(m.by)} · ${ago(m.at)}</p>` : ''}
-    <label for="mDish">Was gibt es?</label><input id="mDish" maxlength="80" required placeholder="z. B. Chili con Carne" value="${esc(m ? m.dish : '')}">
+    <label for="mDish">Was gibt es?</label><input id="mDish" maxlength="80" required value="${esc(m ? m.dish : '')}">
     <div class="grid3"><div><label for="mTime">Uhrzeit</label><input id="mTime" type="time" step="900" value="${esc(m && m.time ? m.time : slot[2])}"></div>
-    <div style="grid-column:span 2"><label for="mNote">Notiz (optional)</label><input id="mNote" maxlength="120" placeholder="z. B. vegetarische Variante" value="${esc(m ? m.note || '' : '')}"></div></div>
+    <div style="grid-column:span 2"><label for="mNote">Notiz</label><input id="mNote" maxlength="120" value="${esc(m ? m.note || '' : '')}"></div></div>
     <label>Wer kocht?</label><div class="pick-names">${NAMES.map((n) => `<button type="button" class="pn ${cooks.has(n) ? 'on' : ''}" data-cook="${esc(n)}" aria-pressed="${cooks.has(n)}">${ava(n, 'ava xs')}${esc(n)}</button>`).join('')}</div>
     <div class="dlg-actions">${m ? '<button type="button" class="btn danger" id="mDel">Löschen</button>' : ''}<span class="sp"></span><button class="btn gold" type="submit">Speichern</button></div></form>`);
   $('#dlgBody [data-close]').onclick = closeDlg;
@@ -810,11 +804,9 @@ function viewRank(v) {
     .sort((a, b) => { const k = (r) => (r.p ? (lan ? r.p.gain : rankVal(r.p.solo) ?? rankVal(r.p.flex) ?? -1) : -1e9); return k(b) - k(a) || a.n.localeCompare(b.n); });
   const missing = NAMES.filter((n) => !riotOf(n)).length;
   v.innerHTML = `<section class="page-head"><h1>Rangliste</h1>
-    <p class="muted">${lan ? 'LP-Gewinn in Solo/Duo und Flex seit Beginn der LAN-Woche. Winrate, KDA und Champions zählen nur Ranked-Spiele dieser Woche.' : 'Bis zur LAN zeigt die Tabelle den aktuellen Rang und eine Vorschau aus den letzten Ranked-Spielen. Ab 29.03. zählt nur noch die LAN-Woche.'}</p>
-    <p class="muted small">${st && st.updatedAt ? `Daten von Riot, aktualisiert ${ago(st.updatedAt)}` : 'Noch keine Daten von Riot. Sobald der API-Key hinterlegt ist, wird die Tabelle automatisch stündlich gefüllt.'}${missing ? ` · ${missing} ${missing === 1 ? 'Person hat' : 'Personen haben'} noch keine Riot-ID.` : ''}</p></section>
+    <p class="muted small">${st && st.updatedAt ? `Aktualisiert ${ago(st.updatedAt)}` : ''}</p></section>
   <div class="rank-tools"><button type="button" class="btn ghost sm" id="rAdd">${ICON.plus} Person hinzufügen</button></div>
-  <div class="rank">${rows.map((r, i) => rankRow(r, i, lan)).join('')}</div>
-  <p class="muted small">Tippe auf eine Zeile für alle Champions und Zweitaccounts, auf einen Namen für dessen Accounts. Riot-IDs kann jeder eintragen oder korrigieren, Server: ${REGION().toUpperCase()}.</p>`;
+  <div class="rank">${rows.map((r, i) => rankRow(r, i, lan)).join('')}</div>`;
   $('#rAdd').onclick = () => addPersonDlg(() => render());
   v.onclick = (e) => {
     const ac = e.target.closest('[data-acc]'); if (ac) { e.stopPropagation(); return accountsDlg(ac.dataset.acc); }
@@ -856,8 +848,8 @@ function accountsDlg(n) {
   openDlg(`<form class="dlg-form" id="aForm">
     <button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
     <div class="prof-top">${ava(n, 'ava lg')}<div><h2>${esc(n)}</h2><p class="muted">League-Accounts · Server ${REGION().toUpperCase()}</p></div></div>
-    <label for="aMain">Hauptaccount (zählt für die Rangliste)</label><input id="aMain" maxlength="40" placeholder="Name#Tag" value="${esc(main)}" autocomplete="off">
-    <label>Weitere Accounts <span class="muted small">(werden einzeln angezeigt, zählen nicht in die Rangliste)</span></label>
+    <label for="aMain">Hauptaccount</label><input id="aMain" maxlength="40" placeholder="Name#Tag" value="${esc(main)}" autocomplete="off">
+    <label>Weitere Accounts</label>
     <ul class="alts">${alts.map((a, i) => `<li><span>${esc(a)}</span><a href="${opgg(a)}" target="_blank" rel="noopener">op.gg</a><button type="button" class="ico" data-rm="${i}" aria-label="Account entfernen">${ICON.x}</button></li>`).join('') || '<li class="muted">noch keine</li>'}</ul>
     <div class="row-add"><input id="aAlt" maxlength="40" placeholder="Zweitaccount#Tag" autocomplete="off"><button type="button" class="btn ghost" id="aAdd">${ICON.plus} Hinzufügen</button></div>
     <p class="err" id="aErr" role="alert"></p>
@@ -944,8 +936,7 @@ function viewTeams(v) {
   const saved = S.fun.teams;
   const teamHtml = (teams, mode) => `<div class="teams">${teams.map((t, i) => { const avg = Math.round(t.reduce((a, n) => a + scoreOf(n).v, 0) / t.length);
     return `<section class="team t${i % 4}"><h2>${['Blau', 'Rot', 'Grün', 'Lila'][i % 4]} <small>${mode === 'fair' ? 'Ø ' + valTxt(avg) : ''}</small></h2><ul>${t.map((n) => `<li>${ava(n, 'ava sm')}<b>${esc(n)}</b><small>${esc(scoreOf(n).txt)}</small></li>`).join('')}</ul></section>`; }).join('')}</div>`;
-  v.innerHTML = `<section class="page-head"><h1>Team-Generator</h1>
-    <p class="muted">Wähle, wer mitspielt. „Fair“ verteilt nach Rang (Solo/Duo, sonst Flex, sonst manuell), „Zufall“ würfelt komplett frei. Da können auch mal die fünf Besten zusammen landen.</p></section>
+  v.innerHTML = `<section class="page-head"><h1>Team-Generator</h1></section>
   <div class="panel tg">
     <div class="tg-row"><div class="seg">${[['fair', 'Fair nach Rang'], ['random', 'Komplett zufällig']].map(([k, t]) => `<button type="button" data-mode="${k}" class="${T.mode === k ? 'on' : ''}">${t}</button>`).join('')}</div>
       <label class="inl">Teams <select id="tK">${[2, 3, 4].map((k) => `<option ${k === T.k ? 'selected' : ''}>${k}</option>`).join('')}</select></label>
