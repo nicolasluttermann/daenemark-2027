@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gruppenpasswort festlegen</title>
+<style>
+body{margin:0;background:#010a13;color:#f0e6d2;font:16px/1.5 system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;padding:16px}
+main{max-width:560px;width:100%;background:#0a1428;border:1px solid #785a28;padding:24px}
+h1{color:#c8aa6e;font-size:24px;margin:0 0 8px}
+input,button{font:inherit;font-size:16px;padding:10px 12px;width:100%;margin:8px 0;background:#010a13;color:#f0e6d2;border:1px solid #785a28}
+button{background:#1e2328;color:#c8aa6e;cursor:pointer;border-color:#c8aa6e}
+code{display:block;background:#010a13;padding:12px;word-break:break-all;color:#0ac8b9;border:1px solid #1e2328}
+p{color:#a09b8c}
+</style></head><body><main>
+<h1>Gruppenpasswort festlegen</h1>
+<p>Passwort eingeben, dann die angezeigte Zeile in <b>config.js</b> bei <b>passCheck</b> einsetzen. Das Passwort selbst landet nirgends im Code.</p>
+<input id="pw" type="text" placeholder="Neues Gruppenpasswort" autocomplete="off">
+<button id="go">Prüfwert erzeugen</button>
+<code id="out">–</code>
+</main>
+<script>
+{
+  const hex = async (s) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
+  document.getElementById('go').onclick = async () => {
+    const pw = document.getElementById('pw').value.trim();
+    if (pw.length < 6) { document.getElementById('out').textContent = 'Bitte mindestens 6 Zeichen.'; return; }
+    const key = await hex('dk27|' + pw);
+    document.getElementById('out').textContent = 'passCheck: "' + await hex('check|' + key) + '"';
+  };
+}
+</script></body></html>

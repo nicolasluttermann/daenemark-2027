@@ -1,0 +1,15 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Daten liegen unter lan/<Schlüssel aus dem Gruppenpasswort>/<Sammlung>/<Dokument>.
+    // Wer das Passwort nicht kennt, kennt den Schlüssel nicht und findet nichts:
+    // Das Auflisten von "lan" ist nicht erlaubt.
+    match /lan/{key}/{coll}/{docId} {
+      allow read, delete: if key.size() == 64
+        && coll in ['events', 'comments', 'log', 'meta'];
+      allow create, update: if key.size() == 64
+        && coll in ['events', 'comments', 'log', 'meta']
+        && request.resource.data.size() < 20;
+    }
+  }
+}
