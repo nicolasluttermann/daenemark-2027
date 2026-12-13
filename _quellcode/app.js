@@ -163,9 +163,9 @@ function start() {
   S.store.onColl('cash', (l) => { S.cash = l; if (route() === 'kasse') render(true); }, fail);
   S.store.onDoc('meta', 'pickem', (x) => { S.pickem = x || {}; if (route() === 'pickem' && !dlg().open && !S.pkDirty) render(true); }, fail);
   S.store.onDoc('meta', 'poll', (x) => { S.poll = x || {}; if (route() === 'awards' && !dlg().open && !S.awDirty) render(true); }, fail);
-  S.store.onDoc('meta', 'live', (x) => { S.live = x; liveDot(); if (['rangliste', 'heute'].includes(route())) render(true); }, fail);
+  S.store.onDoc('meta', 'live', (x) => { S.live = x; liveDot(); if (['rangliste', 'heute', 'statistik'].includes(route())) render(true); }, fail);
   setInterval(() => { liveDot(); if (route() === 'rangliste' && !dlg().open) render(true); }, 60000);
-  S.store.onDoc('meta', 'stats', (x) => { S.stats = x; if (['rangliste', 'teams', 'pickem'].includes(route()) && !S.pkDirty) render(true); }, fail);
+  S.store.onDoc('meta', 'stats', (x) => { S.stats = x; if (['rangliste', 'statistik', 'teams', 'pickem'].includes(route()) && !S.pkDirty) render(true); }, fail);
   loadChamps();
   header();
   window.addEventListener('hashchange', () => render());
@@ -295,7 +295,7 @@ function render(soft) {
   const v = $('#view');
   const keepScroll = v.querySelector('.cal-scroll');
   const sc = keepScroll ? [keepScroll.scrollLeft, keepScroll.scrollTop] : null;
-  ({ heute: viewToday, kalender: viewCal, programm: viewList, essen: viewMeals, einkauf: viewShop, technik: viewGear, kasse: viewCash, rangliste: viewRank, teams: viewTeams, verlauf: viewLog, awards: viewAwards, pickem: viewPicks, haus: viewHouse }[r] || viewCal)(v);
+  ({ heute: viewToday, kalender: viewCal, programm: viewList, essen: viewMeals, einkauf: viewShop, technik: viewGear, kasse: viewCash, rangliste: viewRank, statistik: viewStats, teams: viewTeams, verlauf: viewLog, awards: viewAwards, pickem: viewPicks, haus: viewHouse }[r] || viewCal)(v);
   const ns = v.querySelector('.cal-scroll'); if (ns && sc) { ns.scrollLeft = sc[0]; ns.scrollTop = sc[1]; }
   histButton(r);
   if ($('#dlg').open && $('#dlg').dataset.ev) refreshEventDlg();
@@ -593,7 +593,7 @@ async function logClick(e) {
 }
 // Verlauf pro Seite: kleiner Knopf im Seitenkopf, öffnet nur die Änderungen dieser Seite
 const PAGE_LOG = { heute: ['cal', 'meal'], kalender: ['cal', 'comment'], programm: ['cal', 'comment'], essen: ['meal'], einkauf: ['shop'], technik: ['gear'], kasse: ['cash'], rangliste: ['riot', 'person'], teams: ['teams'] };
-const PAGE_T = { heute: 'Heute', kalender: 'Kalender', programm: 'Listenansicht', essen: 'Kochplan', einkauf: 'Einkauf', technik: 'Technik', kasse: 'Kasse', rangliste: 'Rangliste', teams: 'Teamgenerator' };
+const PAGE_T = { heute: 'Heute', kalender: 'Kalender', programm: 'Listenansicht', essen: 'Kochplan', einkauf: 'Einkauf', technik: 'Technik', kasse: 'Kasse', rangliste: 'Rangliste', statistik: 'Statistik', teams: 'Teamgenerator' };
 const logGrp = (a) => (['create', 'edit', 'delete'].includes(a) ? 'cal' : a === 'comment' ? 'comment' : String(a).split('-')[0]);
 function pageLog(r) { const g = PAGE_LOG[r] || []; return S.log.filter((l) => g.includes(logGrp(l.action))); }
 function histButton(r) {
@@ -1076,7 +1076,7 @@ function viewToday(v) {
       ${evs.length ? evs.map(ev).join('') : '<p class="muted">Noch keine Termine.</p>'}
       <a class="btn ghost sm" href="#kalender">Kalender</a>
     </section>
-    ${Object.keys(live).length ? `<section class="td-live frame"><h2><i class="dot"></i> Gerade im Spiel</h2><ul>${Object.entries(live).map(([p, g]) => `<li>${ava(p, 'ava sm')}<b>${esc(p)}</b>${liveBadge(g)}</li>`).join('')}</ul></section>` : ''}
+    ${Object.keys(live).length ? `<section class="td-live frame"><h2><i class="dot"></i> Gerade im Spiel</h2>${liveBlock()}</section>` : ''}
     ${mineShop.length ? `<section class="td-shop frame"><h2>${ICON.cart} Du kaufst</h2><ul>${mineShop.map((i) => `<li><b>${esc(i.name)}</b>${qtyLabel(i) ? ` <span class="qty">${esc(qtyLabel(i))}</span>` : ''}</li>`).join('')}</ul><a class="btn ghost sm" href="#einkauf">Einkaufsliste</a></section>` : ''}
   </div>`;
   v.onclick = (e) => { const b = e.target.closest('[data-ev]'); if (b) eventDlg(b.dataset.ev); };
@@ -1160,16 +1160,18 @@ function playerStats(n) {
 }
 function viewRank(v) {
   const st = S.stats; const lan = st && st.phase === 'lan';
-  const rows = NAMES.map((n) => ({ n, id: riotOf(n), p: playerStats(n) }))
+  const rows = NAMES.map((n) => ({ n, id: riotOf(n), p: playerAgg(n) }))
     .sort((a, b) => { const k = (r) => (r.p ? (lan ? r.p.gain : rankVal(r.p.solo) ?? rankVal(r.p.flex) ?? -1) : -1e9); return k(b) - k(a) || a.n.localeCompare(b.n); });
   const missing = NAMES.filter((n) => !riotOf(n)).length;
   v.innerHTML = `<section class="page-head"><h1>Rangliste</h1>
     <p class="muted small">${st && st.updatedAt ? `Aktualisiert ${ago(st.updatedAt)}` : ''}</p>
-    ${Object.keys(liveGames()).length ? `<p class="live-now"><i></i>Gerade im Spiel: ${Object.keys(liveGames()).map(esc).join(', ')}</p>` : ''}</section>
+    <div class="st-tools">${altToggle()}</div></section>
+  ${liveGroups().length ? `<section class="frame lv-box"><h2><i class="dot"></i> Gerade im Spiel</h2>${liveBlock()}</section>` : ''}
   ${lpChart(lan)}
   <div class="rank-tools"><button type="button" class="btn ghost sm" id="rAdd">${ICON.plus} Person hinzufügen</button></div>
   <div class="rank">${rows.map((r, i) => rankRow(r, i, lan)).join('')}</div>`;
   $('#rAdd').onclick = () => addPersonDlg(() => render());
+  bindAltToggle();
   v.onclick = (e) => {
     const cm = e.target.closest('[data-cm]'); if (cm) { S.chartMode = cm.dataset.cm; return render(true); }
     const hi = e.target.closest('[data-hi]'); if (hi) { S.chartHi = S.chartHi === hi.dataset.hi ? null : hi.dataset.hi; return render(true); }
@@ -1179,27 +1181,32 @@ function viewRank(v) {
   };
 }
 // LP-Verlauf: x = gespielte Ranked-Spiele, y = LP-Differenz seit Beginn der Aufzeichnung
-function lpSeries(id, mode) {
-  const h = (S.stats && S.stats.hist && S.stats.hist[id]) || [];
+// mit Zweitaccounts: die Schritte aller Accounts einer Person nach Zeit zusammenführen
+function lpSeries(n, mode) {
   const qs = mode === 'solo' ? [['s', 'sg']] : mode === 'flex' ? [['f', 'fg']] : [['s', 'sg'], ['f', 'fg']];
-  if (!h.length) return [];
-  const pts = [[0, 0, h[0].t]]; let x = 0, y = 0;
-  for (let i = 1; i < h.length; i++) {
-    const a = h[i - 1], b = h[i]; let moved = false;
-    for (const [v, g] of qs) {
-      const dg = (b[g] || 0) - (a[g] || 0);
-      if (dg <= 0) continue;
-      x += dg; moved = true;
-      if (a[v] != null && b[v] != null) y += b[v] - a[v];
+  const steps = []; let t0 = Infinity;
+  for (const id of acctsOf(n)) {
+    const h = (S.stats && S.stats.hist && S.stats.hist[id]) || []; if (!h.length) continue;
+    t0 = Math.min(t0, h[0].t);
+    for (let i = 1; i < h.length; i++) {
+      const a = h[i - 1], b = h[i]; let dx = 0, dy = 0;
+      for (const [v, g] of qs) {
+        const dg = (b[g] || 0) - (a[g] || 0);
+        if (dg <= 0) continue;
+        dx += dg; if (a[v] != null && b[v] != null) dy += b[v] - a[v];
+      }
+      if (dx) steps.push([b.t, dx, dy]);
     }
-    if (moved) pts.push([x, y, b.t]);
   }
+  if (!isFinite(t0)) return [];
+  const pts = [[0, 0, t0]]; let x = 0, y = 0;
+  for (const [t, dx, dy] of steps.sort((a, b) => a[0] - b[0])) { x += dx; y += dy; pts.push([x, y, t]); }
   return pts;
 }
 function niceStep(range, n) { const r = range / n; const p = 10 ** Math.floor(Math.log10(r || 1)); return [1, 2, 5, 10].map((m) => m * p).find((m) => m >= r) || p * 10; }
 function lpChart(lan) {
   const mode = S.chartMode || 'all';
-  const all = NAMES.filter((n) => riotOf(n)).map((n) => ({ n, pts: lpSeries(riotOf(n), mode) })).filter((r) => r.pts.length > 1);
+  const all = NAMES.filter((n) => riotOf(n)).map((n) => ({ n, pts: lpSeries(n, mode) })).filter((r) => r.pts.length > 1);
   const W = Math.round(Math.max(300, Math.min(1360, ($('#view').clientWidth || 900) - 34))), small = W < 640;
   const H = small ? 250 : 330, L = 46, R = small ? 14 : 92, T = 16, B = 34;
   const maxX = Math.max(5, ...all.flatMap((r) => r.pts.map((p) => p[0])));
@@ -1597,6 +1604,197 @@ function cashForm(c) {
   };
   if (c) $('#caDel').onclick = () => confirmDlg('Eintrag löschen?', `„${esc(c.title)}“ über ${eur(c.amount)} wird aus der Kasse entfernt.`, 'Löschen',
     async () => { try { await S.store.del('cash', c.id, { who: S.me, action: 'cash-del', before: cashSnap(c) }); closeDlg(); } catch { toast('Nicht gelöscht.', true); } }, () => cashForm(c));
+}
+
+// ---------- Zweitaccounts ein/aus (gilt für Rangliste, LP-Verlauf und Statistik, pro Gerät) ----------
+const withAlts = () => !!lsGet('dk27-alts');
+const altToggle = () => `<label class="alt-tg"><input type="checkbox" id="altTg" ${withAlts() ? 'checked' : ''}><span class="sw"></span>Zweitaccounts mitzählen</label>`;
+function bindAltToggle() { const t = $('#altTg'); if (t) t.onchange = () => { lsSet('dk27-alts', t.checked); render(true); }; }
+const acctsOf = (n) => [riotOf(n), ...(withAlts() ? altsOf(n) : [])].filter(Boolean);
+function playerAgg(n) {
+  const base = playerStats(n);
+  if (!withAlts() || !altsOf(n).length || !base || base.error) return base;
+  const champs = {}; let gs = 0, gf = 0;
+  for (const id of acctsOf(n)) {
+    const a = S.stats && S.stats.accounts && S.stats.accounts[id]; if (!a || a.error) continue;
+    gs += a.gainSolo || 0; gf += a.gainFlex || 0;
+    for (const [c, x] of Object.entries(a.champs || {})) { const y = champs[c] || (champs[c] = { g: 0, w: 0, k: 0, d: 0, a: 0 }); for (const k of ['g', 'w', 'k', 'd', 'a']) y[k] += x[k] || 0; }
+  }
+  return statsFrom({ ...base, champs, gainSolo: gs, gainFlex: gf });
+}
+
+// ---------- Gerade im Spiel: gruppiert nach Spiel, innerhalb eines Spiels nach Team ----------
+function liveGroups() {
+  const by = {};
+  for (const [n, g] of Object.entries(liveGames())) {
+    const k = g.game || 'x' + n; const G = by[k] || (by[k] = { g, teams: {} });
+    (G.teams[g.team || 0] || (G.teams[g.team || 0] = [])).push(n);
+  }
+  return Object.values(by).map((G) => ({ ...G, n: Object.values(G.teams).flat().length })).sort((a, b) => b.n - a.n || (a.g.start || 0) - (b.g.start || 0));
+}
+function liveBlock() {
+  const gs = liveGroups(); if (!gs.length) return '';
+  const L = liveGames();
+  return `<div class="lv">${gs.map(({ g, teams }) => `<div class="lv-g">
+    <div class="lv-h"><i></i>${esc(QUEUES[g.queue] || 'Spiel')}${g.start ? ' · ' + Math.max(0, Math.round((Date.now() - g.start) / 60000)) + ' Min.' : ''}</div>
+    <div class="lv-ts">${Object.values(teams).map((t) => `<div class="lv-t">${t.map((n) => `<span class="lv-p" title="${esc(L[n].acct || '')}">${L[n].champ ? champIcon(L[n].champ, 'ci sm') : ava(n, 'ava sm')}<b>${esc(n)}</b></span>`).join('')}</div>`).join('<span class="lv-vs">gegen</span>')}</div>
+  </div>`).join('<span class="lv-sep" aria-hidden="true"></span>')}</div>`;
+}
+
+// ---------- Statistik ----------
+const POS_DE = { TOP: 'Top', JUNGLE: 'Jungle', MIDDLE: 'Mid', BOTTOM: 'Bot', UTILITY: 'Support' };
+function statGames() {
+  const M = (S.stats && S.stats.matches) || {}, owner = {};
+  for (const n of NAMES) for (const id of acctsOf(n)) owner[id] = n;
+  const q = S.stQ || 'all', games = {};
+  for (const [rid, ms] of Object.entries(M)) {
+    const n = owner[rid]; if (!n) continue;
+    for (const [mid, m] of Object.entries(ms || {})) {
+      if (q !== 'all' && m[5] !== (q === 'solo' ? 420 : 440)) continue;
+      const G = games[mid] || (games[mid] = { id: mid, q: m[5], t: m[6] || 0, dur: m[7] || 0, ps: [] });
+      if (G.ps.some((p) => p.n === n)) continue;
+      G.ps.push({ n, rid, c: m[0], w: m[1], k: m[2] || 0, d: m[3] || 0, a: m[4] || 0, pos: m[9] || '', dmg: m[10], cs: m[11], vis: m[12], multi: m[13] || 0 });
+    }
+  }
+  // wer zusammen gewinnt oder verliert, war im selben Team
+  return Object.values(games).sort((a, b) => a.t - b.t).map((G) => ({ ...G, teams: [G.ps.filter((p) => p.w), G.ps.filter((p) => !p.w)].filter((t) => t.length) }));
+}
+const pairKey = (a, b) => (a < b ? a + '|' + b : b + '|' + a);
+const bump = (o, k, w) => { const x = o[k] || (o[k] = { g: 0, w: 0 }); x.g++; x.w += w ? 1 : 0; return x; };
+function statCalc(games) {
+  const P = {}, pairs = {}, vs = {}, stack = {}, combos = {}, champs = {}, trios = {}, tod = {};
+  for (const G of games) {
+    for (const p of G.ps) {
+      const x = P[p.n] || (P[p.n] = { n: p.n, g: 0, w: 0, k: 0, d: 0, a: 0, dur: 0, champs: {}, pos: {}, seq: [], mates: {}, solo: { g: 0, w: 0 }, grp: { g: 0, w: 0 } });
+      x.g++; x.w += p.w; x.k += p.k; x.d += p.d; x.a += p.a; x.dur += G.dur; x.seq.push(p.w);
+      bump(x.champs, p.c, p.w); if (p.pos) x.pos[p.pos] = (x.pos[p.pos] || 0) + 1;
+      const c = champs[p.c] || (champs[p.c] = { c: p.c, g: 0, w: 0, who: {} }); c.g++; c.w += p.w; c.who[p.n] = (c.who[p.n] || 0) + 1;
+      const h = new Date(G.t).getHours(); bump(tod, h >= 10 && h < 14 ? 0 : h >= 14 && h < 18 ? 1 : h >= 18 && h < 22 ? 2 : h >= 22 || h < 2 ? 3 : 4, p.w);
+    }
+    for (const t of G.teams) {
+      const w = t[0].w; bump(stack, Math.min(5, t.length), w);
+      for (const p of t) bump(t.length > 1 ? P[p.n].grp : P[p.n].solo, 'x', w);
+      for (let i = 0; i < t.length; i++) for (let j = i + 1; j < t.length; j++) {
+        const a = t[i], b = t[j]; bump(pairs, pairKey(a.n, b.n), w);
+        bump(P[a.n].mates, b.n, w); bump(P[b.n].mates, a.n, w);
+        const ca = a.n + ':' + a.c, cb = b.n + ':' + b.c; bump(combos, ca < cb ? ca + '|' + cb : cb + '|' + ca, w);
+        for (let k = j + 1; k < t.length; k++) bump(trios, [a.n, b.n, t[k].n].sort().join('|'), w);
+      }
+    }
+    if (G.teams.length === 2) for (const a of G.teams[0]) for (const b of G.teams[1]) { const x = vs[pairKey(a.n, b.n)] || (vs[pairKey(a.n, b.n)] = { g: 0, wins: {} }); x.g++; x.wins[a.n] = (x.wins[a.n] || 0) + 1; }
+  }
+  for (const x of Object.values(P)) {
+    let cw = 0, cl = 0; x.ws = 0; x.ls = 0;
+    for (const w of x.seq) { if (w) { cw++; cl = 0; } else { cl++; cw = 0; } x.ws = Math.max(x.ws, cw); x.ls = Math.max(x.ls, cl); }
+    x.solo = x.solo.x || { g: 0, w: 0 }; x.grp = x.grp.x || { g: 0, w: 0 };
+  }
+  return { P, pairs, vs, stack, combos, champs, trios, tod };
+}
+const wrCell = (x) => `<span class="wr" style="--w:${pct(x.w, x.g)}%">${pct(x.w, x.g)} %</span>`;
+const minG = (o) => { const v = Object.values(o); return v.filter((x) => x.g >= 3).length >= 3 ? 3 : v.filter((x) => x.g >= 2).length >= 3 ? 2 : 1; };
+function bestOf(o, dir, n = 5) {
+  const m = minG(o);
+  return Object.entries(o).filter(([, x]) => x.g >= m).sort((a, b) => dir * (pct(b[1].w, b[1].g) - pct(a[1].w, a[1].g)) || b[1].g - a[1].g).slice(0, n);
+}
+const names2 = (k) => k.split('|').map((n) => `<span class="st-n">${ava(n, 'ava xs')}${esc(n)}</span>`).join('<i class="plus">+</i>');
+function viewStats(v) {
+  const st = S.stats, lan = st && st.phase === 'lan', q = S.stQ || 'all';
+  const games = statGames(), C = statCalc(games);
+  const together = games.filter((G) => G.teams.some((t) => t.length > 1));
+  const grpW = together.reduce((s, G) => { for (const t of G.teams) if (t.length > 1) { s.g++; s.w += t[0].w; } return s; }, { g: 0, w: 0 });
+  const allP = games.flatMap((G) => G.ps);
+  const tot = allP.reduce((s, p) => ({ k: s.k + p.k, d: s.d + p.d, w: s.w + p.w }), { k: 0, d: 0, w: 0 });
+  const hours = Math.round(games.reduce((s, G) => s + G.dur, 0) / 3600);
+  const pentas = allP.filter((p) => p.multi >= 5).length, quadras = allP.filter((p) => p.multi === 4).length;
+  const ppl = Object.values(C.P).sort((a, b) => b.g - a.g);
+  const players = NAMES.filter((n) => C.P[n]);
+  const head = `<section class="page-head"><h1>Statistik</h1>
+    <p class="muted small">${lan ? 'Ranked-Spiele seit LAN-Start' : 'Letzte Ranked-Spiele je Account'}${st && st.updatedAt ? ' · aktualisiert ' + ago(st.updatedAt) : ''}</p>
+    <div class="st-tools"><div class="seg">${[['all', 'Alle'], ['solo', 'Solo/Duo'], ['flex', 'Flex']].map(([k, t]) => `<button type="button" data-q="${k}" class="${q === k ? 'on' : ''}">${t}</button>`).join('')}</div>${altToggle()}</div></section>`;
+  if (!games.length) { v.innerHTML = head + `<section class="frame st-empty"><p class="muted">Noch keine Ranked-Spiele erfasst.</p></section>`; bindStats(v); return; }
+
+  // Kennzahlen
+  const kpi = [[games.length, 'Spiele'], [together.length, 'Zusammen gespielt'], [grpW.g ? pct(grpW.w, grpW.g) + ' %' : '–', 'Winrate zusammen'], [hours + ' h', 'Spielzeit'], [tot.k, 'Kills'], [pentas || quadras ? `${pentas} / ${quadras}` : '0', 'Penta / Quadra']];
+  // Duo-Matrix
+  const cell = (a, b) => { if (a === b) return '<td class="self"></td>'; const x = C.pairs[pairKey(a, b)]; if (!x) return '<td class="nil"></td>'; const r = x.w / x.g; return `<td style="--h:${Math.round(r * 120)}" title="${esc(a)} + ${esc(b)}: ${x.w} Siege aus ${x.g} Spielen"><b>${pct(x.w, x.g)}</b><small>${x.g}</small></td>`; };
+  const mx = players.length > 1 ? `<div class="mx-wrap"><table class="mx"><thead><tr><th></th>${players.map((n) => `<th><span>${esc(n)}</span></th>`).join('')}</tr></thead>
+    <tbody>${players.map((a) => `<tr><th>${ava(a, 'ava xs')}${esc(a)}</th>${players.map((b) => cell(a, b)).join('')}</tr>`).join('')}</tbody></table></div>` : '';
+  const duoList = (dir) => { const l = bestOf(C.pairs, dir); return l.length ? `<ol class="st-list">${l.map(([k, x]) => `<li><span class="st-who">${names2(k)}</span>${wrCell(x)}<small>${x.g} Sp.</small></li>`).join('')}</ol>` : '<p class="muted small">Noch keine gemeinsamen Spiele.</p>'; };
+  const trioL = bestOf(C.trios, 1, 5);
+  const comboL = bestOf(C.combos, 1, 8);
+  const combo = (k) => k.split('|').map((s) => { const [n, c] = s.split(':'); return `<span class="st-n">${champIcon(c, 'ci xs')}<span>${esc(n)} <small>${esc(champName(c))}</small></span></span>`; }).join('<i class="plus">+</i>');
+  const SL = ['', 'Allein', 'Duo', '3er', '4er', '5er'];
+  const stackRows = [1, 2, 3, 4, 5].filter((s) => C.stack[s]).map((s) => `<div class="bar-r"><span>${SL[s]}</span><div class="bar"><i style="width:${pct(C.stack[s].w, C.stack[s].g)}%"></i></div><b>${pct(C.stack[s].w, C.stack[s].g)} %</b><small>${C.stack[s].g} Sp.</small></div>`).join('');
+  const TOD = ['10–14 Uhr', '14–18 Uhr', '18–22 Uhr', '22–2 Uhr', '2–10 Uhr'];
+  const todRows = TOD.map((t, i) => (C.tod[i] ? `<div class="bar-r"><span>${t}</span><div class="bar"><i style="width:${pct(C.tod[i].w, C.tod[i].g)}%"></i></div><b>${pct(C.tod[i].w, C.tod[i].g)} %</b><small>${C.tod[i].g} Sp.</small></div>` : '')).join('');
+  // Spieler-Tabelle
+  const fav = (o) => Object.entries(o).sort((a, b) => b[1] - a[1])[0];
+  const pRows = ppl.map((x) => {
+    const mates = Object.entries(x.mates); const most = mates.sort((a, b) => b[1].g - a[1].g)[0];
+    const best = mates.filter(([, y]) => y.g >= 2).sort((a, b) => pct(b[1].w, b[1].g) - pct(a[1].w, a[1].g) || b[1].g - a[1].g)[0];
+    const ch = Object.entries(x.champs).sort((a, b) => b[1].g - a[1].g)[0]; const pos = fav(x.pos);
+    return `<tr data-p="${esc(x.n)}"><td>${ava(x.n, 'ava xs')} <b>${esc(x.n)}</b></td><td>${x.g}</td><td>${wrCell(x)}</td><td>${kdaOf(x.k, x.d, x.a)}</td>
+      <td>${x.solo.g ? pct(x.solo.w, x.solo.g) + ' %' : '–'} <small class="muted">/</small> ${x.grp.g ? pct(x.grp.w, x.grp.g) + ' %' : '–'}</td>
+      <td>${most ? `${esc(most[0])} <small class="muted">${most[1].g}×</small>` : '–'}</td><td>${best ? `${esc(best[0])} <small class="muted">${pct(best[1].w, best[1].g)} %</small>` : '–'}</td>
+      <td>${ch ? `${champIcon(ch[0], 'ci xs')} <small class="muted">${ch[1].g}× · ${pct(ch[1].w, ch[1].g)} %</small>` : ''}</td><td>${pos ? POS_DE[pos[0]] || pos[0] : '–'}</td><td>${x.ws} / ${x.ls}</td></tr>`;
+  }).join('');
+  // Champions der Gruppe
+  const chL = Object.values(C.champs).sort((a, b) => b.g - a.g || b.w - a.w).slice(0, 12);
+  // Rekorde (einzelne Spiele)
+  const rec = (lbl, f, fmt, min = true) => { let best = null; for (const G of games) for (const p of G.ps) { const v2 = f(p, G); if (v2 == null) continue; if (!best || (min ? v2 > best.v : v2 < best.v)) best = { v: v2, p, G }; } return best ? { lbl, ...best, txt: fmt(best.v) } : null; };
+  const recs = [
+    rec('Meiste Kills', (p) => p.k, (x) => x + ' Kills'),
+    rec('Meiste Tode', (p) => p.d, (x) => x + ' Tode'),
+    rec('Beste KDA', (p) => (p.k + p.a) / Math.max(1, p.d), (x) => x.toFixed(1) + ' KDA'),
+    rec('Meiste Assists', (p) => p.a, (x) => x + ' Assists'),
+    rec('Meister Schaden', (p) => p.dmg || null, (x) => Math.round(x / 1000) + 'k Schaden'),
+    rec('Meiste CS/Min', (p, G) => (p.cs != null && G.dur ? p.cs / (G.dur / 60) : null), (x) => x.toFixed(1) + ' CS/Min'),
+    rec('Längstes Spiel', (p, G) => G.dur, (x) => Math.round(x / 60) + ' Min.'),
+    rec('Schnellster Sieg', (p, G) => (p.w ? G.dur : null), (x) => Math.round(x / 60) + ' Min.', false),
+  ].filter(Boolean);
+  const streakW = ppl.slice().sort((a, b) => b.ws - a.ws)[0], streakL = ppl.slice().sort((a, b) => b.ls - a.ls)[0];
+  const vsL = Object.entries(C.vs).sort((a, b) => b[1].g - a[1].g).slice(0, 6);
+
+  v.innerHTML = head + `
+  <div class="st-kpi">${kpi.map(([n, l]) => `<div class="frame"><b>${n}</b><small>${l}</small></div>`).join('')}</div>
+  <div class="st-grid">
+    <section class="frame"><h2>Beste Duos</h2>${duoList(1)}</section>
+    <section class="frame"><h2>Schlechteste Duos</h2>${duoList(-1)}</section>
+    ${trioL.length ? `<section class="frame"><h2>Beste Trios</h2><ol class="st-list">${trioL.map(([k, x]) => `<li><span class="st-who">${names2(k)}</span>${wrCell(x)}<small>${x.g} Sp.</small></li>`).join('')}</ol></section>` : ''}
+    <section class="frame"><h2>Winrate nach Gruppengröße</h2>${stackRows}</section>
+  </div>
+  ${mx ? `<section class="frame st-mx"><h2>Wer mit wem <small>Winrate zusammen · Spiele</small></h2>${mx}</section>` : ''}
+  <section class="frame st-pl"><h2>Spieler <small>Antippen für Details</small></h2><div class="mx-wrap"><table class="ct"><thead><tr><th>Spieler</th><th>Spiele</th><th>Winrate</th><th>KDA</th><th>WR allein / zusammen</th><th>Meist mit</th><th>Bester Partner</th><th>Main</th><th>Rolle</th><th>Serie S / N</th></tr></thead><tbody>${pRows}</tbody></table></div></section>
+  <div class="st-grid">
+    ${comboL.length ? `<section class="frame"><h2>Beste Champion-Kombis</h2><ol class="st-list">${comboL.map(([k, x]) => `<li><span class="st-who">${combo(k)}</span>${wrCell(x)}<small>${x.g} Sp.</small></li>`).join('')}</ol></section>` : ''}
+    <section class="frame"><h2>Champions der Gruppe</h2><ol class="st-list">${chL.map((c) => `<li><span class="st-who">${champIcon(c.c, 'ci xs')}<span>${esc(champName(c.c))}<small class="muted"> · ${Object.entries(c.who).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([n, k]) => esc(n) + (k > 1 ? ' ' + k + '×' : '')).join(', ')}</small></span></span>${wrCell(c)}<small>${c.g} Sp.</small></li>`).join('')}</ol></section>
+    <section class="frame"><h2>Winrate nach Uhrzeit</h2>${todRows}</section>
+    <section class="frame"><h2>Rekorde</h2><ul class="st-rec">${recs.map((r) => `<li><small>${r.lbl}</small><span>${champIcon(r.p.c, 'ci xs')}<b>${esc(r.p.n)}</b> ${r.txt}</span></li>`).join('')}
+      ${streakW && streakW.ws > 1 ? `<li><small>Längste Siegesserie</small><span>${ava(streakW.n, 'ava xs')}<b>${esc(streakW.n)}</b> ${streakW.ws} Siege</span></li>` : ''}
+      ${streakL && streakL.ls > 1 ? `<li><small>Längste Pechsträhne</small><span>${ava(streakL.n, 'ava xs')}<b>${esc(streakL.n)}</b> ${streakL.ls} Niederlagen</span></li>` : ''}</ul></section>
+    ${vsL.length ? `<section class="frame"><h2>Gegeneinander</h2><ol class="st-list">${vsL.map(([k, x]) => { const [a, b] = k.split('|'); return `<li><span class="st-who"><span class="st-n">${ava(a, 'ava xs')}${esc(a)}</span><b class="h2h">${x.wins[a] || 0} : ${x.wins[b] || 0}</b><span class="st-n">${ava(b, 'ava xs')}${esc(b)}</span></span><small>${x.g} Sp.</small></li>`; }).join('')}</ol></section>` : ''}
+  </div>`;
+  bindStats(v, C);
+}
+function bindStats(v, C) {
+  bindAltToggle();
+  v.onclick = (e) => {
+    const qb = e.target.closest('[data-q]'); if (qb) { S.stQ = qb.dataset.q; return render(true); }
+    const r = e.target.closest('[data-p]'); if (r && C) statPlayerDlg(C, r.dataset.p);
+  };
+}
+function statPlayerDlg(C, n) {
+  const x = C.P[n]; if (!x) return;
+  const mates = Object.entries(x.mates).sort((a, b) => b[1].g - a[1].g);
+  const ch = Object.entries(x.champs).sort((a, b) => b[1].g - a[1].g);
+  const vs = Object.entries(C.vs).filter(([k]) => k.split('|').includes(n)).map(([k, y]) => { const o = k.split('|').find((m) => m !== n); return [o, y.wins[n] || 0, y.g - (y.wins[n] || 0)]; });
+  openDlg(`<div class="dlg-form st-dlg"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
+    <h2>${ava(n, 'ava sm')} ${esc(n)}</h2>
+    <p class="muted small">${x.g} Spiele · ${pct(x.w, x.g)} % Winrate · KDA ${kdaOf(x.k, x.d, x.a)} · Ø ${Math.round(x.dur / x.g / 60)} Min.</p>
+    <h3>Mit wem</h3>${mates.length ? `<table class="ct"><thead><tr><th>Partner</th><th>Spiele</th><th>Winrate</th></tr></thead><tbody>${mates.map(([m, y]) => `<tr><td>${ava(m, 'ava xs')} ${esc(m)}</td><td>${y.g}</td><td>${wrCell(y)}</td></tr>`).join('')}</tbody></table>` : '<p class="muted small">Noch keine gemeinsamen Spiele.</p>'}
+    ${vs.length ? `<h3>Gegeneinander</h3><table class="ct"><tbody>${vs.map(([o, w, l]) => `<tr><td>${ava(o, 'ava xs')} ${esc(o)}</td><td>${w} : ${l}</td></tr>`).join('')}</tbody></table>` : ''}
+    <h3>Champions</h3><table class="ct"><thead><tr><th>Champion</th><th>Spiele</th><th>Winrate</th></tr></thead><tbody>${ch.map(([c, y]) => `<tr><td>${champIcon(c, 'ci sm')} ${esc(champName(c))}</td><td>${y.g}</td><td>${wrCell(y)}</td></tr>`).join('')}</tbody></table></div>`);
+  $('#dlgBody [data-close]').onclick = closeDlg;
 }
 
 // ---------- Gerade im Spiel ----------

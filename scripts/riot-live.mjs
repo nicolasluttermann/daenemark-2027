@@ -46,8 +46,13 @@ while (Date.now() - START < RUN_MS) {
     if (r.status === 429) { await sleep(+(r.headers.get('retry-after') || 10) * 1000); continue; }
     if (r.status === 401 || r.status === 403) { console.log('Riot-Key ungültig oder abgelaufen'); process.exit(1); }
     if (r.ok) {
-      const g = await r.json(); const p = (g.participants || []).find((x) => x.puuid === pu);
-      games[owner] = { acct: rid, queue: g.gameQueueConfigId || 0, start: g.gameStartTime || Date.now(), champ: p ? champs[p.championId] || '' : '' };
+      const g = await r.json();
+      // alle eigenen Leute in diesem Spiel auf einmal eintragen (spart Anfragen und zeigt, wer mit wem spielt)
+      for (const x of g.participants || []) {
+        const r2 = Object.keys(puuid).find((k) => puuid[k] === x.puuid); const o = r2 && accts[r2] && accts[r2].owner;
+        if (!o || games[o]) continue;
+        games[o] = { acct: r2, queue: g.gameQueueConfigId || 0, start: g.gameStartTime || Date.now(), champ: champs[x.championId] || '', game: String(g.gameId || ''), team: x.teamId || 0 };
+      }
     }
     await sleep(700);
   }

@@ -74,6 +74,7 @@ const accts = []; // [Name, Riot-ID, Hauptaccount?]
 for (const [name, rid] of Object.entries(fun.riot || {})) if (ok(rid)) accts.push([name, rid, true]);
 for (const [name, list] of Object.entries(fun.alts || {})) for (const rid of list || []) if (ok(rid) && !accts.some((x) => x[1] === rid)) accts.push([name, rid, false]);
 // Caches sind nach Riot-ID geschlüsselt
+let refetch = 0;
 const puuid = old.puuid || {}, base = old.base || {}, matches = old.matches || {}, hist = old.hist || {}, accounts = {}, players = {};
 if (old.phase === 'pre' && phase === 'lan') console.log('LAN beginnt: Basiswerte werden eingefroren.');
 
@@ -102,12 +103,15 @@ for (const [name, rid, isMain] of accts) {
     const prev = matches[rid] || {}, mine = {};
     if (phase === 'lan') for (const [id, m] of Object.entries(prev)) if (m[6] >= LAN_START) mine[id] = m;
     for (const id of ids) {
-      if (mine[id]) continue;
-      if (prev[id]) { mine[id] = prev[id]; continue; }
+      if (mine[id] && mine[id].length > 8) continue;
+      // ältere Einträge ohne Team/Details werden nach und nach (höchstens 40 pro Lauf) neu geholt
+      if (prev[id] && (prev[id].length > 8 || refetch >= 40)) { mine[id] = prev[id]; continue; }
+      if (prev[id]) refetch++;
       const m = await riot(REGIONAL, `/lol/match/v5/matches/${id}`); if (!m) continue;
       if (m.info.gameDuration < 300) continue; // Remakes ignorieren
       const p = m.info.participants.find((x) => x.puuid === pu); if (!p) continue;
-      mine[id] = [p.championName, p.win ? 1 : 0, p.kills, p.deaths, p.assists, m.info.queueId, m.info.gameStartTimestamp, m.info.gameDuration];
+      // 0 Champion, 1 Sieg, 2 K, 3 D, 4 A, 5 Queue, 6 Start, 7 Dauer, 8 Team, 9 Position, 10 Schaden, 11 CS, 12 Vision, 13 größter Multikill, 14 Gold
+      mine[id] = [p.championName, p.win ? 1 : 0, p.kills, p.deaths, p.assists, m.info.queueId, m.info.gameStartTimestamp, m.info.gameDuration, p.teamId, p.teamPosition || '', p.totalDamageDealtToChampions || 0, (p.totalMinionsKilled || 0) + (p.neutralMinionsKilled || 0), p.visionScore || 0, p.largestMultiKill || 0, p.goldEarned || 0];
     }
     matches[rid] = mine;
     const champs = {};
