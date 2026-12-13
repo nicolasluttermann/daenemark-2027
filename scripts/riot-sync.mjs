@@ -74,7 +74,7 @@ const accts = []; // [Name, Riot-ID, Hauptaccount?]
 for (const [name, rid] of Object.entries(fun.riot || {})) if (ok(rid)) accts.push([name, rid, true]);
 for (const [name, list] of Object.entries(fun.alts || {})) for (const rid of list || []) if (ok(rid) && !accts.some((x) => x[1] === rid)) accts.push([name, rid, false]);
 // Caches sind nach Riot-ID geschlüsselt
-const puuid = old.puuid || {}, base = old.base || {}, matches = old.matches || {}, accounts = {}, players = {};
+const puuid = old.puuid || {}, base = old.base || {}, matches = old.matches || {}, hist = old.hist || {}, accounts = {}, players = {};
 if (old.phase === 'pre' && phase === 'lan') console.log('LAN beginnt: Basiswerte werden eingefroren.');
 
 for (const [name, rid, isMain] of accts) {
@@ -91,6 +91,12 @@ for (const [name, rid, isMain] of accts) {
     const solo = pick('RANKED_SOLO_5x5'), flex = pick('RANKED_FLEX_SR');
     // Basis: vor der LAN laufend aktualisiert, ab LAN-Start eingefroren (neue Accounts bekommen ihren ersten Wert)
     if (phase === 'pre' || !base[rid]) base[rid] = { solo: val(solo), flex: val(flex) };
+    // LP-Verlauf für den Graphen: ein Punkt pro Änderung (Zeit, LP-Wert und Anzahl Spiele je Queue), ab LAN-Start neu
+    const pt = { t: now, s: val(solo), sg: solo ? solo.w + solo.l : 0, f: val(flex), fg: flex ? flex.w + flex.l : 0 };
+    let h = (old.phase === 'pre' && phase === 'lan') ? [] : (hist[rid] || []);
+    const lp = h[h.length - 1];
+    if (!lp || lp.s !== pt.s || lp.sg !== pt.sg || lp.f !== pt.f || lp.fg !== pt.fg) h.push(pt);
+    hist[rid] = h.slice(phase === 'lan' ? -400 : -120);
     const q = phase === 'lan' ? `startTime=${Math.floor(LAN_START / 1000)}&type=ranked&count=100` : 'type=ranked&count=20';
     const ids = await riot(REGIONAL, `/lol/match/v5/matches/by-puuid/${pu}/ids?${q}`) || [];
     const prev = matches[rid] || {}, mine = {};
@@ -116,8 +122,9 @@ for (const [name, rid, isMain] of accts) {
 }
 for (const [name, rid, isMain] of accts) if (isMain && accounts[rid]) players[name] = accounts[rid];
 const live = new Set(accts.map((x) => x[1]));
-for (const k of Object.keys(puuid)) if (!live.has(k)) { delete puuid[k]; delete matches[k]; delete base[k]; }
+for (const k of Object.keys(puuid)) if (!live.has(k)) { delete puuid[k]; delete matches[k]; delete base[k]; delete hist[k]; }
+for (const k of Object.keys(hist)) if (!live.has(k)) delete hist[k];
 for (const k of Object.keys(matches)) if (!live.has(k)) delete matches[k];
 for (const k of Object.keys(base)) if (!live.has(k)) delete base[k];
-await putDoc('stats', { updatedAt: Date.now(), phase, players, accounts, base, puuid, matches });
+await putDoc('stats', { updatedAt: Date.now(), phase, players, accounts, base, puuid, matches, hist });
 console.log('Fertig,', calls, 'Riot-Anfragen.');

@@ -181,7 +181,7 @@ function render(soft) {
   const v = $('#view');
   const keepScroll = v.querySelector('.cal-scroll');
   const sc = keepScroll ? [keepScroll.scrollLeft, keepScroll.scrollTop] : null;
-  ({ kalender: viewCal, programm: viewList, essen: viewMeals, einkauf: viewShop, technik: viewGear, kasse: viewCash, rangliste: viewRank, teams: viewTeams, verlauf: viewLog, haus: viewHouse, zukunft: viewFuture }[r] || viewCal)(v);
+  ({ kalender: viewCal, programm: viewList, essen: viewMeals, einkauf: viewShop, technik: viewGear, kasse: viewCash, rangliste: viewRank, teams: viewTeams, verlauf: viewLog, haus: viewHouse }[r] || viewCal)(v);
   const ns = v.querySelector('.cal-scroll'); if (ns && sc) { ns.scrollLeft = sc[0]; ns.scrollTop = sc[1]; }
   if ($('#dlg').open && $('#dlg').dataset.ev) refreshEventDlg();
 }
@@ -517,43 +517,6 @@ function viewHouse(v) {
   </section>`;
 }
 
-// ---------- Blick in die Zukunft ----------
-function seats() {
-  const s = Array.isArray(S.fun.seats) ? S.fun.seats.filter((n) => NAMES.includes(n)) : [];
-  NAMES.forEach((n) => { if (!s.includes(n)) s.push(n); });
-  return s;
-}
-function seatPos(layout, n = NAMES.length) {
-  // Positionen in einem 100x100-Raster (Draufsicht). Bei 14: U 5/4/5, Viereck 4/3/4/3.
-  const P = [];
-  const line = (k, x0, y0, x1, y1, r) => { for (let i = 0; i < k; i++) { const t = k === 1 ? .5 : i / (k - 1); P.push([x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, r]); } };
-  if (layout === 'quad') {
-    const a = Math.ceil(n * 4 / 14), b = Math.round(n * 3 / 14), c = Math.ceil((n - a - b) / 2 * 4 / 3.5), dd = n - a - b - Math.min(c, n - a - b);
-    line(a, 22, 14, 78, 14, 0); line(b, 88, 30, 88, 70, 90); line(Math.min(c, n - a - b), 78, 88, 22, 88, 180); line(dd, 12, 70, 12, 30, 270);
-  } else {
-    const l = Math.ceil(n * 5 / 14), b = Math.round(n * 4 / 14), r = n - l - b;
-    line(l, 12, 86, 12, 18, 270); line(b, 26, 10, 74, 10, 0); line(r, 88, 18, 88, 86, 90);
-  }
-  return P;
-}
-function viewFuture(v) {
-  v.innerHTML = `
-  <section class="page-head"><h1>Blick in die Zukunft</h1></section>
-  <figure class="vision">
-    <a href="img/zukunft-2027.jpg" target="_blank" rel="noopener"><img src="img/zukunft-2027.jpg" alt="KI-Bild: der Gemeinschaftsraum bei Nacht, Gaming-PCs im U, League of Legends auf allen Bildschirmen" loading="lazy"></a>
-    <figcaption>Ostern 2027, kurz vor Mitternacht</figcaption>
-  </figure>`;
-  v.onclick = null;
-}
-function placeLabels() {
-  const wrap = $('.future'); if (!wrap) return;
-  const box = wrap.getBoundingClientRect();
-  wrap.querySelectorAll('.pc').forEach((pc, i) => {
-    const r = pc.getBoundingClientRect(); const lab = wrap.querySelector(`[data-seat="${i}"]`); if (!lab) return;
-    lab.style.left = (r.left + r.width / 2 - box.left) + 'px'; lab.style.top = (r.top - box.top) + 'px';
-  });
-}
-
 // ---------- Stern-Marke ----------
 function sternDlg() {
   const st = (S.fun && S.fun.stern) || {};
@@ -810,14 +773,74 @@ function viewRank(v) {
   v.innerHTML = `<section class="page-head"><h1>Rangliste</h1>
     <p class="muted small">${st && st.updatedAt ? `Aktualisiert ${ago(st.updatedAt)}` : ''}</p>
     ${Object.keys(liveGames()).length ? `<p class="live-now"><i></i>Gerade im Spiel: ${Object.keys(liveGames()).map(esc).join(', ')}</p>` : ''}</section>
+  ${lpChart(lan)}
   <div class="rank-tools"><button type="button" class="btn ghost sm" id="rAdd">${ICON.plus} Person hinzufügen</button></div>
   <div class="rank">${rows.map((r, i) => rankRow(r, i, lan)).join('')}</div>`;
   $('#rAdd').onclick = () => addPersonDlg(() => render());
   v.onclick = (e) => {
+    const cm = e.target.closest('[data-cm]'); if (cm) { S.chartMode = cm.dataset.cm; return render(true); }
+    const hi = e.target.closest('[data-hi]'); if (hi) { S.chartHi = S.chartHi === hi.dataset.hi ? null : hi.dataset.hi; return render(true); }
     const ac = e.target.closest('[data-acc]'); if (ac) { e.stopPropagation(); return accountsDlg(ac.dataset.acc); }
     if (e.target.closest('a')) return;
     const row = e.target.closest('[data-row]'); if (row) { S.open[row.dataset.row] = !S.open[row.dataset.row]; render(); }
   };
+}
+// LP-Verlauf: x = gespielte Ranked-Spiele, y = LP-Differenz seit Beginn der Aufzeichnung
+function lpSeries(id, mode) {
+  const h = (S.stats && S.stats.hist && S.stats.hist[id]) || [];
+  const qs = mode === 'solo' ? [['s', 'sg']] : mode === 'flex' ? [['f', 'fg']] : [['s', 'sg'], ['f', 'fg']];
+  if (!h.length) return [];
+  const pts = [[0, 0, h[0].t]]; let x = 0, y = 0;
+  for (let i = 1; i < h.length; i++) {
+    const a = h[i - 1], b = h[i]; let moved = false;
+    for (const [v, g] of qs) {
+      const dg = (b[g] || 0) - (a[g] || 0);
+      if (dg <= 0) continue;
+      x += dg; moved = true;
+      if (a[v] != null && b[v] != null) y += b[v] - a[v];
+    }
+    if (moved) pts.push([x, y, b.t]);
+  }
+  return pts;
+}
+function niceStep(range, n) { const r = range / n; const p = 10 ** Math.floor(Math.log10(r || 1)); return [1, 2, 5, 10].map((m) => m * p).find((m) => m >= r) || p * 10; }
+function lpChart(lan) {
+  const mode = S.chartMode || 'all';
+  const all = NAMES.filter((n) => riotOf(n)).map((n) => ({ n, pts: lpSeries(riotOf(n), mode) })).filter((r) => r.pts.length > 1);
+  const W = Math.round(Math.max(300, Math.min(1360, ($('#view').clientWidth || 900) - 34))), small = W < 640;
+  const H = small ? 250 : 330, L = 46, R = small ? 14 : 92, T = 16, B = 34;
+  const maxX = Math.max(5, ...all.flatMap((r) => r.pts.map((p) => p[0])));
+  let minY = Math.min(0, ...all.flatMap((r) => r.pts.map((p) => p[1]))), maxY = Math.max(0, ...all.flatMap((r) => r.pts.map((p) => p[1])));
+  if (maxY - minY < 40) { maxY += 20; minY -= 20; }
+  const ys = niceStep(maxY - minY, small ? 4 : 6), xs = niceStep(maxX, small ? 5 : 10);
+  minY = Math.floor(minY / ys) * ys; maxY = Math.ceil(maxY / ys) * ys;
+  const X = (x) => L + x / maxX * (W - L - R), Y = (y) => T + (maxY - y) / (maxY - minY) * (H - T - B);
+  let grid = '';
+  for (let y = minY; y <= maxY; y += ys) grid += `<line x1="${L}" x2="${W - R}" y1="${Y(y)}" y2="${Y(y)}" class="${y === 0 ? 'zero' : ''}"/><text x="${L - 8}" y="${Y(y) + 4}" text-anchor="end">${y > 0 ? '+' + y : y < 0 ? '−' + -y : 0}</text>`;
+  for (let x = 0; x <= maxX; x += xs) if (X(x) < W - R - 50) grid += `<text x="${X(x)}" y="${H - 12}" text-anchor="middle">${x}</text>`;
+  const hi = S.chartHi && all.some((r) => r.n === S.chartHi) ? S.chartHi : null;
+  const order = [...all].sort((a, b) => (a.n === hi) - (b.n === hi));
+  const ly = {}; [...all].map((r) => ({ n: r.n, y: Y(r.pts[r.pts.length - 1][1]) + 4 })).sort((a, b) => a.y - b.y).forEach((r, i, arr) => { if (i && r.y - arr[i - 1].y < 13) r.y = arr[i - 1].y + 13; ly[r.n] = r.y; });
+  const lines = order.map(({ n, pts }) => {
+    const c = colorOf(n), last = pts[pts.length - 1], dim = hi && hi !== n ? ' dim' : '';
+    const d = pts.map((p, i) => `${i ? 'L' : 'M'}${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}`).join('');
+    return `<g class="ln${dim}${hi === n ? ' hi' : ''}" style="--c:${c}" data-hi="${esc(n)}"><path d="${d}"/>
+      ${pts.slice(1).map((p) => `<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="${hi === n ? 4 : 2.6}"><title>${esc(n)} · ${p[0]} Spiele · ${sign(p[1])} LP</title></circle>`).join('')}
+      ${small ? '' : `<text x="${X(last[0]) + 8}" y="${ly[n]}">${esc(n)} ${sign(last[1])}</text>`}</g>`;
+  }).join('');
+  const since = S.stats && S.stats.hist ? Math.min(...Object.values(S.stats.hist).map((h) => (h && h[0] ? h[0].t : Infinity))) : null;
+  const sub = lan ? 'seit LAN-Start' : since && isFinite(since) ? 'seit ' + new Date(since).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' }) : '';
+  const tot = all.map(({ n, pts }) => ({ n, g: pts[pts.length - 1][0], lp: pts[pts.length - 1][1] })).sort((a, b) => b.lp - a.lp);
+  return `<section class="chart frame">
+    <div class="chart-h"><h2>LP-Verlauf <small>${sub}</small></h2>
+      <div class="seg">${[['all', 'Gesamt'], ['solo', 'Solo/Duo'], ['flex', 'Flex']].map(([k, t]) => `<button type="button" data-cm="${k}" class="${mode === k ? 'on' : ''}">${t}</button>`).join('')}</div></div>
+    <svg class="lp" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="LP-Veränderung je Spieler über die Anzahl gespielter Spiele">
+      <g class="grid">${grid}</g>
+      <text class="ax" x="${W - R}" y="${H - 12}" text-anchor="end">Spiele</text>
+      ${all.length ? lines : `<text class="none" x="${W / 2}" y="${H / 2}" text-anchor="middle">Noch keine Ranked-Spiele erfasst</text>`}
+    </svg>
+    ${tot.length ? `<div class="legend">${tot.map((r) => `<button type="button" class="lg ${hi === r.n ? 'on' : ''} ${hi && hi !== r.n ? 'dim' : ''}" data-hi="${esc(r.n)}" style="--c:${colorOf(r.n)}"><i></i>${esc(r.n)} <b class="${r.lp > 0 ? 'pos' : r.lp < 0 ? 'neg' : ''}">${sign(r.lp)}</b><small>${r.g} Sp.</small></button>`).join('')}</div>` : ''}
+  </section>`;
 }
 function rankRow({ n, id, p }, i, lan) {
   const q = (r, g) => !p ? '<div class="q"><span class="muted">–</span></div>' : `<div class="q"><span class="tier" style="--tc:${TIER_C[(r || {}).tier] || '#5c5b57'}">${esc(rankTxt(r))}</span>${lan && p ? `<b class="gain ${g > 0 ? 'pos' : g < 0 ? 'neg' : ''}">${sign(g || 0)} LP</b>` : r && r.tier ? `<small>${r.w || 0}S ${r.l || 0}N</small>` : ''}</div>`;
