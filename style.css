@@ -655,3 +655,4 @@ dialog[open]{animation:pop .22s ease-out}
 .in-music{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);width:min(480px,calc(100% - 24px));z-index:500;box-shadow:0 10px 40px rgba(0,0,0,.6);border-radius:12px;overflow:hidden}
 .in-music iframe{display:block;border:0}
 @media(max-width:600px){.in-card{top:64px;left:12px;right:12px;min-width:0}.in-txt{bottom:110px}.in-txt .cd-l{display:none}}
+.in-map .leaflet-tile-pane{filter:invert(1) hue-rotate(185deg) brightness(.78) contrast(1.15) saturate(.35)}
