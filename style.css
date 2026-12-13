@@ -505,3 +505,14 @@ dialog[open]{animation:pop .22s ease-out}
 
 
 @media(max-width:899px){#nav a{font-size:12.5px}.page-head h1{font-size:30px}.chart{padding:12px 10px}.rr::before{width:2px}}
+.hist-btn{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 10px;background:rgba(1,10,19,.55);border:1px solid var(--line);color:var(--muted);font-size:12.5px;font-weight:600;transition:.2s}
+.hist-btn svg{width:16px;height:16px;color:var(--gold)}
+.hist-btn small{color:#6f6b60;font-weight:500;font-size:11.5px}
+.hist-btn:hover{color:var(--gold2);border-color:var(--line2);box-shadow:0 0 12px rgba(200,170,110,.15)}
+.page-head .hist-btn{position:absolute;right:0;top:4px}
+.hist-btn.inl{min-height:44px}
+.page-head:has(.hist-btn){padding-right:150px}
+.dlg-hist h2{display:flex;align-items:center;gap:10px;padding-right:44px;font-size:22px}.dlg-hist h2 svg{color:var(--gold);width:22px;height:22px}
+.dlg-hist .log{max-height:62vh;overflow:auto;padding-right:4px}
+.dlg-hist .dlg-actions{justify-content:flex-end}
+@media(max-width:600px){.hist-btn span,.hist-btn small{display:none}.hist-btn{padding:0 9px}.page-head:has(.hist-btn){padding-right:48px}}

@@ -72,6 +72,7 @@ const mainOf = (n) => (S.fun.mains && S.fun.mains[n]) || defMain(n);
 const champName = (c) => (CH_NAMES && CH_NAMES[c]) || CHAMP_LABEL[c] || c;
 const ava = (n, cls = 'ava') => `<span class="${cls}" style="--c:${colorOf(n)};background-image:url('${DD}loading/${mainOf(n)}_0.jpg')" data-i="${esc((n || '?')[0])}"></span>`;
 const ICON = {
+  clock: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3a9 9 0 0 0-9 9H1l3.9 3.9L9 12H6a7 7 0 1 1 2.06 4.94l-1.42 1.42A9 9 0 1 0 13 3zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8z" fill="currentColor"/></svg>',
   up: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 21h4V9H2v12zm20-11a2 2 0 0 0-2-2h-6.3l1-4.6v-.3c0-.4-.2-.8-.4-1.1L13.2 1 6.6 7.6c-.4.4-.6.9-.6 1.4v10a2 2 0 0 0 2 2h9c.8 0 1.5-.5 1.8-1.2l3-7.1c.1-.2.2-.5.2-.7v-2z" fill="currentColor"/></svg>',
   down: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 3h-4v12h4V3zM2 14a2 2 0 0 0 2 2h6.3l-1 4.6v.3c0 .4.2.8.4 1.1l1.1 1 6.6-6.6c.4-.4.6-.9.6-1.4V5a2 2 0 0 0-2-2H7c-.8 0-1.5.5-1.8 1.2l-3 7.1c-.1.2-.2.5-.2.7v2z" fill="currentColor"/></svg>',
   chat: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12H7l-3 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
@@ -145,7 +146,7 @@ function start() {
   const loadedTimer = setTimeout(() => { if (!S.loaded) { $('#offline').hidden = false; } }, 10000);
   S.store.onEvents((l) => { S.events = l.sort((a, b) => a.s - b.s); S.loaded = true; clearTimeout(loadedTimer); $('#offline').hidden = true; render(); }, fail);
   S.store.onComments((l) => { S.comments = l.sort((a, b) => a.at - b.at); render(true); }, fail);
-  S.store.onLog((l) => { S.log = l; if (route() === 'verlauf') render(); }, fail);
+  S.store.onLog((l) => { S.log = l; if (route() === 'verlauf') render(); else { const b = $('#view .hist-btn'); if (b) { b.remove(); histButton(route()); } } }, fail);
   S.store.onFun((f) => { S.fun = f || {}; syncNames(); header(); render(true); }, fail);
   S.store.onColl('shop', (l) => { S.shop = l; if (['einkauf'].includes(route())) render(true); }, fail);
   S.store.onColl('meals', (l) => { S.meals = l; if (['essen'].includes(route())) render(true); }, fail);
@@ -183,6 +184,7 @@ function render(soft) {
   const sc = keepScroll ? [keepScroll.scrollLeft, keepScroll.scrollTop] : null;
   ({ kalender: viewCal, programm: viewList, essen: viewMeals, einkauf: viewShop, technik: viewGear, kasse: viewCash, rangliste: viewRank, teams: viewTeams, verlauf: viewLog, haus: viewHouse }[r] || viewCal)(v);
   const ns = v.querySelector('.cal-scroll'); if (ns && sc) { ns.scrollLeft = sc[0]; ns.scrollTop = sc[1]; }
+  histButton(r);
   if ($('#dlg').open && $('#dlg').dataset.ev) refreshEventDlg();
 }
 
@@ -460,8 +462,12 @@ function viewLog(v) {
   v.innerHTML = `<section class="page-head"><h1>Verlauf</h1>
     <div class="seg">${[['all', 'Alles'], ['changes', 'Änderungen & Löschungen'], ['cal', 'Kalender'], ['shop', 'Einkauf'], ['gear', 'Technik'], ['cash', 'Kasse'], ['meal', 'Kochplan'], ['comment', 'Kommentare']].map(([k, t]) => `<button type="button" data-f="${k}" class="${f === k ? 'on' : ''}">${t}</button>`).join('')}</div></section>
     <ol class="log">${items.length ? items.map(logItem).join('') : '<li class="muted">Noch nichts passiert.</li>'}</ol>`;
-  v.onclick = async (e) => {
+  v.onclick = (e) => {
     const fb = e.target.closest('[data-f]'); if (fb) { S.logFilter = fb.dataset.f; return render(); }
+    logClick(e);
+  };
+}
+async function logClick(e) {
     const r = e.target.closest('[data-restore]');
     if (r) {
       const l = S.log.find((x) => x.id === r.dataset.restore); if (!l) return;
@@ -470,7 +476,33 @@ function viewLog(v) {
       return;
     }
     const o = e.target.closest('[data-ev]'); if (o) eventDlg(o.dataset.ev);
-  };
+}
+// Verlauf pro Seite: kleiner Knopf im Seitenkopf, öffnet nur die Änderungen dieser Seite
+const PAGE_LOG = { kalender: ['cal', 'comment'], programm: ['cal', 'comment'], essen: ['meal'], einkauf: ['shop'], technik: ['gear'], kasse: ['cash'], rangliste: ['riot', 'person'], teams: ['teams'] };
+const PAGE_T = { kalender: 'Kalender', programm: 'Programm', essen: 'Kochplan', einkauf: 'Einkauf', technik: 'Technik', kasse: 'Kasse', rangliste: 'Rangliste', teams: 'Teams' };
+const logGrp = (a) => (['create', 'edit', 'delete'].includes(a) ? 'cal' : a === 'comment' ? 'comment' : String(a).split('-')[0]);
+function pageLog(r) { const g = PAGE_LOG[r] || []; return S.log.filter((l) => g.includes(logGrp(l.action))); }
+function histButton(r) {
+  if (!PAGE_LOG[r]) return;
+  const host = r === 'kalender' ? $('#view .cal-tools') : $('#view .page-head');
+  if (!host || host.querySelector('.hist-btn')) return;
+  const last = pageLog(r)[0];
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'hist-btn' + (r === 'kalender' ? ' inl' : '');
+  b.title = 'Verlauf dieser Seite'; b.setAttribute('aria-label', 'Verlauf dieser Seite');
+  b.innerHTML = `${ICON.clock}<span>Verlauf</span>${last ? `<small>${ago(last.at)}</small>` : ''}`;
+  b.onclick = () => histDlg(r);
+  host.appendChild(b);
+}
+function histDlg(r) {
+  const items = pageLog(r);
+  openDlg(`<div class="dlg-hist">
+    <button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
+    <h2>${ICON.clock} Verlauf · ${PAGE_T[r]}</h2>
+    <ol class="log">${items.length ? items.slice(0, 80).map(logItem).join('') : '<li class="muted">Hier wurde noch nichts geändert.</li>'}</ol>
+    <div class="dlg-actions"><a class="link" href="#verlauf" data-close>Gesamter Verlauf aller Seiten</a></div></div>`);
+  $('#dlgBody').querySelectorAll('[data-close]').forEach((x) => (x.onclick = closeDlg));
+  $('#dlgBody .log').onclick = logClick;
 }
 function logItem(l) {
   if (!['create', 'edit', 'delete', 'comment'].includes(l.action)) return logItem2(l);
