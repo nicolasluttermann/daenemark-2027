@@ -812,7 +812,7 @@ function lpChart(lan) {
   const maxX = Math.max(5, ...all.flatMap((r) => r.pts.map((p) => p[0])));
   let minY = Math.min(0, ...all.flatMap((r) => r.pts.map((p) => p[1]))), maxY = Math.max(0, ...all.flatMap((r) => r.pts.map((p) => p[1])));
   if (maxY - minY < 40) { maxY += 20; minY -= 20; }
-  const ys = niceStep(maxY - minY, small ? 4 : 6), xs = niceStep(maxX, small ? 5 : 10);
+  const ys = niceStep(maxY - minY, small ? 4 : 6), xs = Math.max(1, niceStep(maxX, small ? 5 : 10));
   minY = Math.floor(minY / ys) * ys; maxY = Math.ceil(maxY / ys) * ys;
   const X = (x) => L + x / maxX * (W - L - R), Y = (y) => T + (maxY - y) / (maxY - minY) * (H - T - B);
   let grid = '';
