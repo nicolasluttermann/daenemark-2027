@@ -568,3 +568,22 @@ dialog[open]{animation:pop .22s ease-out}
 #nav a{padding:10px 11px;letter-spacing:.06em}
 @media(min-width:900px) and (max-width:1480px){.logo span{display:none}#nav{margin-left:4px}#nav a{padding:10px 8px;font-size:12.5px;letter-spacing:.04em}}
 @media(min-width:900px) and (max-width:1180px){#meName{display:none}}
+.jam-btn{display:flex;align-items:center;gap:5px;min-height:40px;padding:0 11px;background:linear-gradient(180deg,#1e2328,#11161b);border:1px solid var(--line2);color:#7d8a80;font-weight:700;transition:.2s}
+.jam-btn svg{width:20px;height:20px}
+.jam-btn:hover{color:#1ed760;border-color:#1ed760}
+.jam-btn.on{color:#1ed760;border-color:rgba(30,215,96,.6);box-shadow:0 0 14px rgba(30,215,96,.25)}
+.jam-btn span{font-size:14px;color:#1ed760}
+.jambar{position:sticky;top:57px;z-index:19;display:flex;gap:8px;align-items:center;padding:8px max(16px,calc((100% - 1400px)/2));background:linear-gradient(90deg,rgba(30,215,96,.14),rgba(1,10,19,.92) 60%);border-bottom:1px solid rgba(30,215,96,.25);backdrop-filter:blur(8px)}
+.jam{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 14px 0 10px;background:rgba(1,10,19,.75);border:1px solid rgba(30,215,96,.5);color:var(--gold2);text-decoration:none;font-size:14px;transition:.2s}
+.jam b{font-weight:600;white-space:nowrap}
+.jam small{color:#1ed760;font-weight:700;text-transform:uppercase;font-size:11px;letter-spacing:.08em}
+.jam:hover{background:rgba(30,215,96,.15);border-color:#1ed760;box-shadow:0 0 16px rgba(30,215,96,.35);transform:translateY(-1px)}
+.jam .ava.xs{margin:0}
+.eq{display:inline-flex;align-items:flex-end;gap:2px;height:14px}
+.eq i{width:3px;background:#1ed760;animation:eq 1s ease-in-out infinite}
+.eq i:nth-child(2){animation-delay:-.35s}.eq i:nth-child(3){animation-delay:-.7s}
+@keyframes eq{0%,100%{height:4px}50%{height:14px}}
+.jam-add{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 12px;background:transparent;border:1px dashed rgba(30,215,96,.45);color:#1ed760;font-size:13px;font-weight:600}
+.jam-add:hover{border-style:solid}
+.jam-h{display:flex;align-items:center;gap:10px}.jam-h svg{color:#1ed760;width:26px;height:26px}
+@media(max-width:899px){.jambar{top:auto;position:relative;padding:8px 10px}.jam-btn{padding:0 9px}}

@@ -72,6 +72,7 @@ const mainOf = (n) => (S.fun.mains && S.fun.mains[n]) || defMain(n);
 const champName = (c) => (CH_NAMES && CH_NAMES[c]) || CHAMP_LABEL[c] || c;
 const ava = (n, cls = 'ava') => `<span class="${cls}" style="--c:${colorOf(n)};background-image:url('${DD}loading/${mainOf(n)}_0.jpg')" data-i="${esc((n || '?')[0])}"></span>`;
 const ICON = {
+  spotify: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5a10.5 10.5 0 1 0 0 21 10.5 10.5 0 0 0 0-21zm4.8 15.15a.65.65 0 0 1-.9.22c-2.46-1.5-5.56-1.84-9.2-1.01a.65.65 0 1 1-.3-1.27c3.99-.91 7.4-.52 10.18 1.17.31.19.4.6.22.89zm1.28-2.85a.82.82 0 0 1-1.12.27c-2.82-1.73-7.12-2.23-10.45-1.22a.82.82 0 1 1-.47-1.57c3.8-1.15 8.54-.6 11.77 1.39.38.24.5.74.27 1.13zm.11-2.97C14.8 8.82 9.2 8.63 5.96 9.62a.98.98 0 1 1-.57-1.88c3.72-1.13 9.9-.91 13.8 1.4a.98.98 0 0 1-1 1.69z" fill="currentColor"/></svg>',
   clock: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3a9 9 0 0 0-9 9H1l3.9 3.9L9 12H6a7 7 0 1 1 2.06 4.94l-1.42 1.42A9 9 0 1 0 13 3zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8z" fill="currentColor"/></svg>',
   up: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 21h4V9H2v12zm20-11a2 2 0 0 0-2-2h-6.3l1-4.6v-.3c0-.4-.2-.8-.4-1.1L13.2 1 6.6 7.6c-.4.4-.6.9-.6 1.4v10a2 2 0 0 0 2 2h9c.8 0 1.5-.5 1.8-1.2l3-7.1c.1-.2.2-.5.2-.7v-2z" fill="currentColor"/></svg>',
   down: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 3h-4v12h4V3zM2 14a2 2 0 0 0 2 2h6.3l-1 4.6v.3c0 .4.2.8.4 1.1l1.1 1 6.6-6.6c.4-.4.6-.9.6-1.4V5a2 2 0 0 0-2-2H7c-.8 0-1.5.5-1.8 1.2l-3 7.1c-.1.2-.2.5-.2.7v2z" fill="currentColor"/></svg>',
@@ -163,6 +164,8 @@ function start() {
   let w = innerWidth; window.addEventListener('resize', () => { if ((w >= 900) !== (innerWidth >= 900)) { w = innerWidth; render(); } });
   $('#meBtn').onclick = profileDlg;
   $('#sternBtn').onclick = sternDlg;
+  $('#jamBtn').onclick = jamDlg;
+  setInterval(jamBar, 60000);
   setInterval(() => { if (route() === 'kalender') drawNow(); }, 60000);
   render();
 }
@@ -172,6 +175,41 @@ function header() {
   $('#meAva').outerHTML = ava(S.me, 'ava').replace('class="ava"', 'class="ava" id="meAva"');
   const tot = Object.values((S.fun && S.fun.stern) || {}).reduce((a, b) => a + Math.max(0, b), 0);
   $('#sternTotal').textContent = tot;
+  jamBar();
+}
+
+// ---------- Spotify-Jams ----------
+const JAM_TTL = 12 * 3600e3;
+const jams = () => Object.entries((S.fun && S.fun.jams) || {}).filter(([, j]) => j && j.url && Date.now() - (j.at || 0) < JAM_TTL).sort((a, b) => b[1].at - a[1].at);
+const jamOk = (u) => /^https:\/\/([a-z0-9-]+\.)*(spotify\.com|spotify\.link)\/\S+$/i.test(u);
+function jamBar() {
+  const list = jams(), bar = $('#jamBar');
+  $('#jamBtn').classList.toggle('on', list.length > 0);
+  $('#jamCnt').textContent = list.length || '';
+  bar.hidden = !list.length;
+  bar.innerHTML = list.map(([n, j]) => `<a class="jam" href="${esc(j.url)}" target="_blank" rel="noopener" style="--c:${colorOf(n)}"><span class="eq"><i></i><i></i><i></i></span>${ava(n, 'ava xs')}<b>${esc(j.title || n + 's Jam')}</b><small>beitreten</small></a>`).join('')
+    + `<button type="button" class="jam-add" data-jam-new>${ICON.plus}<span>Jam teilen</span></button>`;
+  bar.onclick = (e) => { if (e.target.closest('[data-jam-new]')) jamDlg(); };
+}
+function jamDlg() {
+  const mine = jams().find(([n]) => n === S.me);
+  const save = async (val) => { const all = { ...((S.fun && S.fun.jams) || {}), [S.me]: val }; await S.store.setFun({ jams: all }); S.fun.jams = all; jamBar(); };
+  openDlg(`<form class="dlg-form" id="jForm"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
+    <h2 class="jam-h">${ICON.spotify} Spotify-Jam teilen</h2>
+    ${jams().length ? `<ul class="alts">${jams().map(([n, j]) => `<li>${ava(n, 'ava xs')}<span>${esc(j.title || n + 's Jam')} <small class="muted">· ${ago(j.at)}</small></span><a href="${esc(j.url)}" target="_blank" rel="noopener">beitreten</a>${n === S.me ? '' : `<button type="button" class="ico" data-rm="${esc(n)}" aria-label="Jam entfernen">${ICON.x}</button>`}</li>`).join('')}</ul>` : ''}
+    <label for="jUrl">Link zu deinem Jam</label><input id="jUrl" type="url" inputmode="url" placeholder="https://spotify.link/…" value="${esc(mine ? mine[1].url : '')}" autocomplete="off" required>
+    <label for="jTitle">Name <span class="opt">optional</span></label><input id="jTitle" maxlength="40" placeholder="${esc(S.me)}s Jam" value="${esc(mine && mine[1].title ? mine[1].title : '')}">
+    <p class="err" id="jErr" role="alert"></p>
+    <div class="dlg-actions">${mine ? '<button type="button" class="btn danger" id="jEnd">Meinen Jam beenden</button>' : ''}<span class="sp"></span><button class="btn gold" type="submit">${mine ? 'Aktualisieren' : 'Teilen'}</button></div></form>`);
+  $('#dlgBody [data-close]').onclick = closeDlg;
+  const ul = $('#dlgBody .alts'); if (ul) ul.onclick = async (e) => { const b = e.target.closest('[data-rm]'); if (!b) return; const all = { ...S.fun.jams, [b.dataset.rm]: null }; try { await S.store.setFun({ jams: all }); S.fun.jams = all; jamBar(); jamDlg(); } catch { toast('Nicht gespeichert.', true); } };
+  if (mine) $('#jEnd').onclick = async () => { try { await save(null); closeDlg(); toast('Jam beendet.'); } catch { toast('Nicht gespeichert.', true); } };
+  $('#jForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const url = $('#jUrl').value.trim();
+    if (!jamOk(url)) { $('#jErr').textContent = 'Bitte einen Spotify-Link einfügen (spotify.link oder open.spotify.com).'; return; }
+    try { await save({ url, title: $('#jTitle').value.trim(), at: Date.now() }); closeDlg(); toast('Jam geteilt.'); } catch { $('#jErr').textContent = 'Konnte nicht speichern.'; }
+  };
 }
 
 const route = () => (location.hash || '#kalender').slice(1);

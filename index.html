@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="style.css?v=12">
 </head>
 <body>
 <div id="bg" aria-hidden="true"></div>
@@ -55,12 +55,14 @@
       <a href="#awards">Awards</a>
       <a href="#haus">Haus</a>
     </nav>
+    <button id="jamBtn" class="jam-btn" type="button" title="Spotify-Jam teilen" aria-label="Spotify-Jam teilen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5a10.5 10.5 0 1 0 0 21 10.5 10.5 0 0 0 0-21zm4.8 15.15a.65.65 0 0 1-.9.22c-2.46-1.5-5.56-1.84-9.2-1.01a.65.65 0 1 1-.3-1.27c3.99-.91 7.4-.52 10.18 1.17.31.19.4.6.22.89zm1.28-2.85a.82.82 0 0 1-1.12.27c-2.82-1.73-7.12-2.23-10.45-1.22a.82.82 0 1 1-.47-1.57c3.8-1.15 8.54-.6 11.77 1.39.38.24.5.74.27 1.13zm.11-2.97C14.8 8.82 9.2 8.63 5.96 9.62a.98.98 0 1 1-.57-1.88c3.72-1.13 9.9-.91 13.8 1.4a.98.98 0 0 1-1 1.69z" fill="currentColor"/></svg><span id="jamCnt"></span></button>
     <button id="sternBtn" class="stern-btn" type="button" title="Stern-Marke-Zähler">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 21l1.6-7L2 9.2l7.1-.6z" fill="currentColor"/></svg>
       <span id="sternTotal">0</span>
     </button>
     <button id="meBtn" class="me" type="button"><span class="ava" id="meAva"></span><span id="meName"></span></button>
   </header>
+  <div id="jamBar" class="jambar scroll" hidden></div>
   <div id="demoBar" class="demo" hidden>Demo-Modus: Einträge werden nur in diesem Browser gespeichert, bis die Datenbank verbunden ist.</div>
   <div id="offline" class="demo warn" hidden>Keine Verbindung zur Datenbank. Änderungen werden nachgeholt, sobald du wieder online bist.</div>
   <main id="view"></main>
@@ -73,6 +75,6 @@
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="config.js?v=1"></script>
-<script type="module" src="app.bundle.js?v=11"></script>
+<script type="module" src="app.bundle.js?v=12"></script>
 </body>
 </html>
