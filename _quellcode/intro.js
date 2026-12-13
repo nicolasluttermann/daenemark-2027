@@ -2,7 +2,7 @@
 import L from 'leaflet';
 
 const HOUSE = [55.78919, 8.24104];
-const DE = [51.16, 10.45];
+const KIEL = [54.3233, 10.1228];
 const TRACK = '1sWeSMifj6Z6kZyI6z3bRc';
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -26,6 +26,25 @@ async function route(a) {
     return { pts, km: null, min: null };
   }
 }
+// Spotify-iFrame-API: play() direkt nach dem Öffnen; klappt das nicht (Autoplay-Sperre), erscheint ein Abspielknopf
+function spApi() {
+  return new Promise((res) => {
+    if (window.SpotifyIframeApi) return res(window.SpotifyIframeApi);
+    window.onSpotifyIframeApiReady = (api) => { window.SpotifyIframeApi = api; res(api); };
+    if (!document.getElementById('spapi')) { const sc = document.createElement('script'); sc.id = 'spapi'; sc.src = 'https://open.spotify.com/embed/iframe-api/v1'; sc.async = true; document.head.appendChild(sc); }
+  });
+}
+async function music(el, isDone) {
+  const api = await spApi(); if (isDone()) return;
+  const box = el.querySelector('#inSp'), btn = el.querySelector('#inPlay');
+  api.createController(box, { uri: 'spotify:track:' + TRACK, width: '100%', height: 80, theme: 'dark' }, (c) => {
+    let playing = false;
+    el._sp = c;
+    c.addListener('playback_update', (e) => { if (e.data && !e.data.isPaused && e.data.position > 0) { playing = true; btn.hidden = true; } });
+    c.addListener('ready', () => { c.play(); setTimeout(() => { if (!playing && !isDone()) btn.hidden = false; }, 2500); });
+    btn.onclick = () => { c.play(); btn.hidden = true; };
+  });
+}
 const fmtMin = (m) => { const h = Math.floor(m / 60), r = Math.round(m % 60); return h ? `${h} Std ${r} Min` : `${r} Min`; };
 
 function css() {
@@ -43,16 +62,17 @@ export async function dkIntro({ img, countdown, onClose }) {
     <div class="in-card" id="inCard"><small>Unterwegs nach</small><b>Nørre Nebel</b><span id="inInfo">Standort wird gesucht …</span></div>
     <div class="in-final" id="inFinal"><div class="in-img" style="background-image:url('${img}')"></div><div class="in-shade"></div>
       <div class="in-txt"><small>Ostern 2027 · Westjütland</small><h1>Dänemark <span>2027</span></h1>${countdown || ''}<button type="button" class="btn gold" data-x>Zur Seite</button></div></div>
-    <div class="in-music"><iframe title="Warriors – Imagine Dragons" src="https://open.spotify.com/embed/track/${TRACK}?utm_source=generator&theme=0" width="100%" height="80" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe></div>`;
+    <div class="in-music"><div id="inSp"></div><button type="button" class="in-play" id="inPlay" hidden>▶ Warriors abspielen</button></div>`;
   document.body.appendChild(el);
   let done = false;
-  const close = () => { if (done) return; done = true; el.classList.add('out'); setTimeout(() => { el.remove(); onClose && onClose(); }, 450); document.removeEventListener('keydown', key); };
+  const close = () => { if (done) return; done = true; el.classList.add('out'); try { el._sp && el._sp.pause(); } catch {} setTimeout(() => { el.remove(); onClose && onClose(); }, 450); document.removeEventListener('keydown', key); };
   const key = (e) => { if (e.key === 'Escape') close(); };
   document.addEventListener('keydown', key);
   el.addEventListener('click', (e) => { if (e.target.closest('[data-x]')) close(); });
   requestAnimationFrame(() => el.classList.add('in'));
+  music(el, () => done);
 
-  const map = L.map('inMap', { zoomControl: false, attributionControl: true, zoomSnap: 0.1, scrollWheelZoom: false, dragging: false, doubleClickZoom: false, touchZoom: false, keyboard: false }).setView(DE, 5);
+  const map = L.map('inMap', { zoomControl: false, attributionControl: true, zoomSnap: 0.1, scrollWheelZoom: false, dragging: false, doubleClickZoom: false, touchZoom: false, keyboard: false }).setView(KIEL, 6);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap-Mitwirkende' }).addTo(map);
   const glow = L.polyline([], { color: '#0ac8b9', weight: 9, opacity: 0.25 }).addTo(map);
   const line = L.polyline([], { color: '#c8aa6e', weight: 3.5, opacity: 1 }).addTo(map);
@@ -60,8 +80,8 @@ export async function dkIntro({ img, countdown, onClose }) {
   const house = L.marker(HOUSE, { icon: L.divIcon({ className: 'in-house', html: '<i></i><span>Unser Haus</span>', iconSize: [24, 24], iconAnchor: [12, 12] }) }).addTo(map);
   (async () => {
     const me = await locate(); if (done) return;
-    const start = me || DE;
-    L.marker(start, { icon: L.divIcon({ className: 'in-me', html: `<i></i><span>${me ? 'Du' : 'Deutschland'}</span>`, iconSize: [18, 18], iconAnchor: [9, 9] }) }).addTo(map);
+    const start = me || KIEL;
+    L.marker(start, { icon: L.divIcon({ className: 'in-me', html: `<i></i><span>${me ? 'Du' : 'Kiel'}</span>`, iconSize: [18, 18], iconAnchor: [9, 9] }) }).addTo(map);
     map.flyToBounds(L.latLngBounds([start, HOUSE]), { padding: [80, 80], duration: 1.6 });
     const r = await route(start); if (done) return;
     document.getElementById('inInfo').textContent = r.km ? `${Math.round(r.km)} km · ${fmtMin(r.min)} Fahrt` : (me ? 'Luftlinie zu unserem Haus' : 'Auf nach Westjütland');

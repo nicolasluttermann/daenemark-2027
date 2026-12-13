@@ -657,3 +657,7 @@ dialog[open]{animation:pop .22s ease-out}
 @media(max-width:600px){.in-card{top:64px;left:12px;right:12px;min-width:0}.in-txt{bottom:110px}.in-txt .cd-l{display:none}}
 .in-map .leaflet-tile-pane{filter:invert(1) hue-rotate(185deg) brightness(.78) contrast(1.15) saturate(.35)}
 .leaflet-container svg{width:auto;height:auto;max-width:none;vertical-align:baseline}
+.in-music iframe{display:block;border:0;border-radius:12px}
+.in-play{position:absolute;inset:0;width:100%;border:0;border-radius:12px;background:linear-gradient(90deg,#1db954,#1ed760);color:#04140a;font:800 18px Inter,sans-serif;letter-spacing:.02em;cursor:pointer;box-shadow:0 0 30px rgba(30,215,96,.5);animation:pulse2 1.6s ease-in-out infinite}
+@keyframes pulse2{50%{box-shadow:0 0 50px rgba(30,215,96,.85)}}
+.in-music{min-height:80px}
