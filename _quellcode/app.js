@@ -168,6 +168,8 @@ function start() {
   $('#meBtn').onclick = profileDlg;
   $('#sternBtn').onclick = sternDlg;
   $('#jamBtn').onclick = jamDlg;
+  $('.logo').onclick = (e) => { e.preventDefault(); showIntro(); };
+  if (!lsGet('dk27-intro')) setTimeout(showIntro, 600);
   setInterval(jamBar, 60000);
   setInterval(() => { if (route() === 'kalender') drawNow(); }, 60000);
   render();
@@ -654,6 +656,15 @@ function viewHouse(v) {
     <p>Houstrup bei Nørre Nebel an der Westküste Jütlands, zwischen Henne Strand und dem Ringkøbing Fjord. Supermärkte und Bäcker gibt es in Nørre Nebel (3 km), einen Minimarkt auf dem Campingplatz Houstrup. In Henne Strand (ca. 4 km) gibt es Restaurants und Geschäfte. Zum Nordseestrand sind es 4 km, also unter 10 Minuten mit Auto oder Rad.</p>
     <p class="muted">Ferienhaus Nr. 30439 bei Esmark · Baujahr 1928, renoviert 2015</p>
   </section>`;
+}
+
+// ---------- Intro (lädt Karte erst bei Bedarf) ----------
+function showIntro() {
+  if ($('#intro')) return;
+  lsSet('dk27-intro', 1);
+  const go = () => window.dkIntro({ img: 'img/zukunft-2027.jpg', countdown: countdown(), onClose: () => { if (!location.hash) location.hash = '#kalender'; } });
+  if (window.dkIntro) return go();
+  const sc = document.createElement('script'); sc.src = 'intro.bundle.js?v=1'; sc.onload = go; sc.onerror = () => toast('Intro konnte nicht geladen werden.', true); document.head.appendChild(sc);
 }
 
 // ---------- Countdown ----------
