@@ -587,3 +587,11 @@ dialog[open]{animation:pop .22s ease-out}
 .jam-add:hover{border-style:solid}
 .jam-h{display:flex;align-items:center;gap:10px}.jam-h svg{color:#1ed760;width:26px;height:26px}
 @media(max-width:899px){.jambar{top:auto;position:relative;padding:8px 10px}.jam-btn{padding:0 9px}}
+.jam.np{min-height:52px;padding:6px 14px 6px 6px}
+.jam .cover{width:40px;height:40px;object-fit:cover;flex:none;box-shadow:0 0 10px rgba(30,215,96,.35)}
+.jt{display:grid;gap:1px;min-width:0}
+.jt .song{display:flex;align-items:center;gap:6px;font-size:12.5px;color:#d7f7e2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:280px}
+.jt .song .eq{height:10px}.jt .song .eq i{width:2px}
+.jt .nx{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:280px}
+.sp-con{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px;padding:10px 12px;border:1px solid rgba(30,215,96,.35);background:rgba(30,215,96,.06);font-size:14px}
+.sp-con svg{color:#1ed760;width:22px;height:22px}.sp-con span{flex:1}

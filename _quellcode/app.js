@@ -98,6 +98,7 @@ async function checkKey(key) { return (await sha('check|' + key)) === CFG.passCh
 
 async function boot() {
   setBg(true);
+  await spCallback();
   const saved = lsGet('dk27-auth');
   if (saved && saved.key && saved.name && await checkKey(saved.key)) { S.key = saved.key; S.me = saved.name; return start(); }
   showLogin(saved && saved.key && await checkKey(saved.key) ? saved.key : null);
@@ -187,10 +188,68 @@ function jamBar() {
   $('#jamBtn').classList.toggle('on', list.length > 0);
   $('#jamCnt').textContent = list.length || '';
   bar.hidden = !list.length;
-  bar.innerHTML = list.map(([n, j]) => `<a class="jam" href="${esc(j.url)}" target="_blank" rel="noopener" style="--c:${colorOf(n)}"><span class="eq"><i></i><i></i><i></i></span>${ava(n, 'ava xs')}<b>${esc(j.title || n + 's Jam')}</b><small>beitreten</small></a>`).join('')
+  const np = (j) => (j.now && j.now.t && Date.now() - j.now.at < 300e3 ? j.now : null);
+  bar.innerHTML = list.map(([n, j]) => { const p = np(j); return `<a class="jam ${p ? 'np' : ''}" href="${esc(j.url)}" target="_blank" rel="noopener" style="--c:${colorOf(n)}">${p && p.img ? `<img class="cover" src="${esc(p.img)}" alt="">` : p ? ava(n, 'ava') : `<span class="eq"><i></i><i></i><i></i></span>${ava(n, 'ava xs')}`}<span class="jt"><b>${esc(j.title || n + 's Jam')}</b>${p ? `<span class="song"><span class="eq"><i></i><i></i><i></i></span>${esc(p.t)} · ${esc(p.a)}</span>${p.next ? `<span class="nx">Danach: ${esc(p.next.t)} · ${esc(p.next.a)}</span>` : ''}` : ''}</span><small>beitreten</small></a>`; }).join('')
     + `<button type="button" class="jam-add" data-jam-new>${ICON.plus}<span>Jam teilen</span></button>`;
   bar.onclick = (e) => { if (e.target.closest('[data-jam-new]')) jamDlg(); };
 }
+
+// ---------- Spotify: aktueller Song des eigenen Jams (PKCE, nur im Browser des Hosts) ----------
+const SP_ID = (CFG.spotify && CFG.spotify.clientId) || '';
+const SP_REDIRECT = location.origin + location.pathname;
+const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+async function spLogin() {
+  const ver = b64u(crypto.getRandomValues(new Uint8Array(48))), state = b64u(crypto.getRandomValues(new Uint8Array(12)));
+  lsSet('dk27-sp-pkce', { ver, state, hash: location.hash });
+  const ch = b64u(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ver)));
+  const q = new URLSearchParams({ response_type: 'code', client_id: SP_ID, scope: 'user-read-currently-playing user-read-playback-state', code_challenge_method: 'S256', code_challenge: ch, redirect_uri: SP_REDIRECT, state });
+  location.href = 'https://accounts.spotify.com/authorize?' + q;
+}
+async function spToken(body) {
+  const r = await fetch('https://accounts.spotify.com/api/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ client_id: SP_ID, ...body }) });
+  if (!r.ok) throw new Error('spotify ' + r.status);
+  const j = await r.json(); const old = lsGet('dk27-sp') || {};
+  const t = { at: j.access_token, rt: j.refresh_token || old.rt, exp: Date.now() + (j.expires_in - 60) * 1000 };
+  lsSet('dk27-sp', t); return t;
+}
+async function spCallback() {
+  const q = new URLSearchParams(location.search), code = q.get('code'), st = q.get('state'), pk = lsGet('dk27-sp-pkce');
+  if (!pk || !st) return;
+  const back = pk.hash || '';
+  localStorage.removeItem('dk27-sp-pkce');
+  history.replaceState(null, '', SP_REDIRECT + back);
+  if (!code || st !== pk.state) return setTimeout(() => toast('Spotify-Verbindung abgebrochen.', true), 800);
+  try { await spToken({ grant_type: 'authorization_code', code, redirect_uri: SP_REDIRECT, code_verifier: pk.ver }); setTimeout(() => toast('Mit Spotify verbunden.'), 800); }
+  catch { setTimeout(() => toast('Spotify-Anmeldung fehlgeschlagen. Ist dein Konto in der App freigeschaltet?', true), 800); }
+}
+async function spGet(path) {
+  let t = lsGet('dk27-sp'); if (!t || !t.rt) return null;
+  if (Date.now() > t.exp) t = await spToken({ grant_type: 'refresh_token', refresh_token: t.rt });
+  const r = await fetch('https://api.spotify.com/v1' + path, { headers: { Authorization: 'Bearer ' + t.at } });
+  if (r.status === 204) return {};
+  if (r.status === 401) { localStorage.removeItem('dk27-sp'); return null; }
+  if (!r.ok) throw new Error('spotify ' + r.status);
+  return r.json();
+}
+const spTrack = (x) => (x ? { t: x.name, a: (x.artists || [x.show || {}]).map((y) => y.name).filter(Boolean).join(', '), img: ((x.album || x).images || []).slice(-1)[0]?.url || '' } : null);
+let spLast = '';
+async function spPoll() {
+  if (!SP_ID || !lsGet('dk27-sp') || !S.me || !S.fun) return;
+  const mine = (S.fun.jams || {})[S.me];
+  if (!mine || !mine.url || Date.now() - (mine.at || 0) > JAM_TTL) return;
+  try {
+    const q = await spGet('/me/player/queue'); if (!q) return;
+    const cur = spTrack(q.currently_playing), nxt = spTrack((q.queue || [])[0]);
+    const now = cur ? { ...cur, next: nxt ? { t: nxt.t, a: nxt.a } : null, at: Date.now() } : null;
+    const sig = JSON.stringify(now && [now.t, now.a, now.next]);
+    const stale = mine.now && Date.now() - mine.now.at > 120e3;
+    if (sig === spLast && !stale) return;
+    spLast = sig;
+    const all = { ...(S.fun.jams || {}), [S.me]: { ...mine, now } };
+    await S.store.setFun({ jams: all }); S.fun.jams = all; jamBar();
+  } catch (e) { console.warn(e); }
+}
+setInterval(spPoll, 15000);
 function jamDlg() {
   const mine = jams().find(([n]) => n === S.me);
   const save = async (val) => { const all = { ...((S.fun && S.fun.jams) || {}), [S.me]: val }; await S.store.setFun({ jams: all }); S.fun.jams = all; jamBar(); };
@@ -199,16 +258,19 @@ function jamDlg() {
     ${jams().length ? `<ul class="alts">${jams().map(([n, j]) => `<li>${ava(n, 'ava xs')}<span>${esc(j.title || n + 's Jam')} <small class="muted">· ${ago(j.at)}</small></span><a href="${esc(j.url)}" target="_blank" rel="noopener">beitreten</a>${n === S.me ? '' : `<button type="button" class="ico" data-rm="${esc(n)}" aria-label="Jam entfernen">${ICON.x}</button>`}</li>`).join('')}</ul>` : ''}
     <label for="jUrl">Link zu deinem Jam</label><input id="jUrl" type="url" inputmode="url" placeholder="https://spotify.link/…" value="${esc(mine ? mine[1].url : '')}" autocomplete="off" required>
     <label for="jTitle">Name <span class="opt">optional</span></label><input id="jTitle" maxlength="40" placeholder="${esc(S.me)}s Jam" value="${esc(mine && mine[1].title ? mine[1].title : '')}">
+    ${SP_ID ? `<div class="sp-con">${ICON.spotify}<span>${lsGet('dk27-sp') ? 'Song wird angezeigt, solange die Seite bei dir offen ist.' : 'Aktuellen Song anzeigen'}</span>${lsGet('dk27-sp') ? '<button type="button" class="link" id="spOff">Trennen</button>' : '<button type="button" class="btn ghost sm" id="spOn">Mit Spotify verbinden</button>'}</div>` : ''}
     <p class="err" id="jErr" role="alert"></p>
     <div class="dlg-actions">${mine ? '<button type="button" class="btn danger" id="jEnd">Meinen Jam beenden</button>' : ''}<span class="sp"></span><button class="btn gold" type="submit">${mine ? 'Aktualisieren' : 'Teilen'}</button></div></form>`);
   $('#dlgBody [data-close]').onclick = closeDlg;
+  if ($('#spOn')) $('#spOn').onclick = spLogin;
+  if ($('#spOff')) $('#spOff').onclick = async () => { localStorage.removeItem('dk27-sp'); if (mine) { try { await save({ ...mine[1], now: null }); } catch {} } jamDlg(); };
   const ul = $('#dlgBody .alts'); if (ul) ul.onclick = async (e) => { const b = e.target.closest('[data-rm]'); if (!b) return; const all = { ...S.fun.jams, [b.dataset.rm]: null }; try { await S.store.setFun({ jams: all }); S.fun.jams = all; jamBar(); jamDlg(); } catch { toast('Nicht gespeichert.', true); } };
   if (mine) $('#jEnd').onclick = async () => { try { await save(null); closeDlg(); toast('Jam beendet.'); } catch { toast('Nicht gespeichert.', true); } };
   $('#jForm').onsubmit = async (e) => {
     e.preventDefault();
     const url = $('#jUrl').value.trim();
     if (!jamOk(url)) { $('#jErr').textContent = 'Bitte einen Spotify-Link einfügen (spotify.link oder open.spotify.com).'; return; }
-    try { await save({ url, title: $('#jTitle').value.trim(), at: Date.now() }); closeDlg(); toast('Jam geteilt.'); } catch { $('#jErr').textContent = 'Konnte nicht speichern.'; }
+    try { await save({ url, title: $('#jTitle').value.trim(), at: Date.now() }); closeDlg(); toast('Jam geteilt.'); spLast = ''; spPoll(); } catch { $('#jErr').textContent = 'Konnte nicht speichern.'; }
   };
 }
 
