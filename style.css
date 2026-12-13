@@ -516,3 +516,28 @@ dialog[open]{animation:pop .22s ease-out}
 .dlg-hist .log{max-height:62vh;overflow:auto;padding-right:4px}
 .dlg-hist .dlg-actions{justify-content:flex-end}
 @media(max-width:600px){.hist-btn span,.hist-btn small{display:none}.hist-btn{padding:0 9px}.page-head:has(.hist-btn){padding-right:48px}}
+.cd{display:inline-flex;align-items:flex-end;flex-wrap:wrap;gap:6px;margin-top:10px;padding:10px 14px;background:linear-gradient(100deg,rgba(10,200,185,.16),rgba(5,13,24,.9) 60%);border:1px solid rgba(10,200,185,.4);box-shadow:0 0 24px rgba(10,200,185,.12)}
+.cd-s{display:grid;justify-items:center;min-width:46px}
+.cd-s b{font-family:var(--hd);font-size:30px;line-height:1;color:#e9fffb;text-shadow:0 0 14px rgba(10,200,185,.6);font-variant-numeric:tabular-nums}
+.cd-s small{font-size:10.5px;text-transform:uppercase;letter-spacing:.12em;color:var(--blue);margin-top:4px}
+.cd i{font-style:normal;font-family:var(--hd);font-size:24px;color:rgba(10,200,185,.6);padding-bottom:16px}
+.cd-l{align-self:center;margin-left:10px;color:var(--gold2);font-family:var(--hd);letter-spacing:.06em;font-size:14px}
+@media(max-width:600px){.cd-s{min-width:38px}.cd-s b{font-size:24px}.cd-l{flex-basis:100%;margin:2px 0 0}}
+.aw-admin{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 16px;margin-bottom:16px}
+.aw-admin span{margin-right:auto;color:var(--gold2);font-size:14px}
+.aw-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px}
+.aw{display:grid;grid-template-columns:auto 1fr;grid-template-areas:"a t" "a s";gap:6px 12px;align-items:center;margin:0;padding:14px;cursor:pointer;transition:border-color .2s,box-shadow .2s}
+.aw .ava{grid-area:a;width:52px;height:52px}
+.aw-q{display:grid!important;place-items:center;background:#0b1626!important;border-color:var(--goldd)!important;color:var(--gold);font-family:var(--hd);font-size:22px;font-weight:700}
+.aw-t{grid-area:t;font-family:var(--hd);color:var(--gold2);font-size:15.5px;letter-spacing:.03em;font-weight:700}
+.aw select{grid-area:s;padding:7px 10px;font-size:15px}
+.aw.set{border-color:color-mix(in srgb,var(--c) 55%,transparent);box-shadow:0 0 18px color-mix(in srgb,var(--c) 18%,transparent)}
+.aw-go{display:flex;align-items:center;gap:14px;margin-top:16px}
+.aw-res{padding:0;overflow:hidden}
+.aw-win{position:relative;min-height:130px;background:#0b1626 center 22%/cover;display:flex;align-items:flex-end}
+.aw-win::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(1,10,19,.15),rgba(1,10,19,.95))}
+.aw-win>div{position:relative;padding:12px 14px;display:grid}
+.aw-win small{color:var(--gold);font-family:var(--hd);letter-spacing:.08em;text-transform:uppercase;font-size:12px}
+.aw-win b{font-family:var(--hd);font-size:26px;color:#fff;text-shadow:0 0 18px rgba(200,170,110,.6)}
+.aw-win span{color:var(--muted);font-size:13px}
+.aw-res .bars{padding:12px 14px}

@@ -152,6 +152,7 @@ function start() {
   S.store.onColl('meals', (l) => { S.meals = l; if (['essen'].includes(route())) render(true); }, fail);
   S.store.onColl('gear', (l) => { S.gear = l; S.gearLoaded = true; if (route() === 'technik') render(true); }, fail);
   S.store.onColl('cash', (l) => { S.cash = l; if (route() === 'kasse') render(true); }, fail);
+  S.store.onDoc('meta', 'poll', (x) => { S.poll = x || {}; if (route() === 'awards' && !dlg().open && !S.awDirty) render(true); }, fail);
   S.store.onDoc('meta', 'live', (x) => { S.live = x; liveDot(); if (route() === 'rangliste') render(true); }, fail);
   setInterval(() => { liveDot(); if (route() === 'rangliste' && !dlg().open) render(true); }, 60000);
   S.store.onDoc('meta', 'stats', (x) => { S.stats = x; if (['rangliste', 'teams'].includes(route())) render(true); }, fail);
@@ -182,7 +183,7 @@ function render(soft) {
   const v = $('#view');
   const keepScroll = v.querySelector('.cal-scroll');
   const sc = keepScroll ? [keepScroll.scrollLeft, keepScroll.scrollTop] : null;
-  ({ kalender: viewCal, programm: viewList, essen: viewMeals, einkauf: viewShop, technik: viewGear, kasse: viewCash, rangliste: viewRank, teams: viewTeams, verlauf: viewLog, haus: viewHouse }[r] || viewCal)(v);
+  ({ kalender: viewCal, programm: viewList, essen: viewMeals, einkauf: viewShop, technik: viewGear, kasse: viewCash, rangliste: viewRank, teams: viewTeams, verlauf: viewLog, awards: viewAwards, haus: viewHouse }[r] || viewCal)(v);
   const ns = v.querySelector('.cal-scroll'); if (ns && sc) { ns.scrollLeft = sc[0]; ns.scrollTop = sc[1]; }
   histButton(r);
   if ($('#dlg').open && $('#dlg').dataset.ev) refreshEventDlg();
@@ -199,12 +200,12 @@ function viewCal(v) {
   const [h0, h1] = rangeH();
   const rows = (h1 - h0) * 2;
   const cnt = S.events.length;
-  const until = Math.ceil((BASE + 15 * 3600000 - Date.now()) / 86400000);
   v.innerHTML = `
   <section class="cal-head">
     <div>
       <h1>Wer plant was?</h1>
-      <p class="muted">${until > 0 ? `Noch <b>${until}</b> Tage bis zur Schlüsselübergabe · ` : ''}${cnt} ${cnt === 1 ? 'Termin' : 'Termine'} eingetragen</p>
+      <p class="muted">${cnt} ${cnt === 1 ? 'Termin' : 'Termine'} eingetragen</p>
+      ${countdown()}
     </div>
     <div class="cal-tools">
       <button class="btn gold" id="newEv" type="button">${ICON.plus}<span>Termin eintragen</span></button>
@@ -547,6 +548,102 @@ function viewHouse(v) {
     <p>Houstrup bei Nørre Nebel an der Westküste Jütlands, zwischen Henne Strand und dem Ringkøbing Fjord. Supermärkte und Bäcker gibt es in Nørre Nebel (3 km), einen Minimarkt auf dem Campingplatz Houstrup. In Henne Strand (ca. 4 km) gibt es Restaurants und Geschäfte. Zum Nordseestrand sind es 4 km, also unter 10 Minuten mit Auto oder Rad.</p>
     <p class="muted">Ferienhaus Nr. 30439 bei Esmark · Baujahr 1928, renoviert 2015</p>
   </section>`;
+}
+
+// ---------- Countdown ----------
+const T_ARRIVE = Date.UTC(2027, 2, 29, 13, 0), T_LEAVE = Date.UTC(2027, 3, 5, 10, 0);
+function cdParts() {
+  const now = Date.now();
+  const [to, lbl] = now < T_ARRIVE ? [T_ARRIVE, 'bis zur Anreise'] : now < T_LEAVE ? [T_LEAVE, 'bis zur Abreise'] : [0, ''];
+  if (!to) return null;
+  const x = Math.max(0, Math.floor((to - now) / 1000));
+  return { lbl, d: Math.floor(x / 86400), h: Math.floor(x / 3600) % 24, m: Math.floor(x / 60) % 60, s: x % 60 };
+}
+function countdown() {
+  const c = cdParts(); if (!c) return '';
+  const seg = (k, t) => `<span class="cd-s"><b data-cd="${k}">${k === 'd' ? c[k] : p2(c[k])}</b><small>${t}</small></span>`;
+  return `<div class="cd" aria-label="Countdown ${c.lbl}">${seg('d', 'Tage')}<i>:</i>${seg('h', 'Std')}<i>:</i>${seg('m', 'Min')}<i>:</i>${seg('s', 'Sek')}<span class="cd-l">${c.lbl}</span></div>`;
+}
+setInterval(() => {
+  const els = document.querySelectorAll('[data-cd]'); if (!els.length) return;
+  const c = cdParts(); if (!c) return;
+  els.forEach((e) => { const k = e.dataset.cd; e.textContent = k === 'd' ? c[k] : p2(c[k]); });
+}, 1000);
+
+// ---------- Awards (anonyme Abstimmung) ----------
+const ADMIN = 'Nicolas';
+const AWARDS = [['mvp', 'MVP der LAN'], ['underrated', 'Underratedster Spieler'], ['carry', 'Carried jedes Game'], ['bank', 'Ist eine Bank'], ['tilt', 'Größter Tilter'], ['shotcaller', 'Bester Shotcaller'], ['inter', 'Inter der Woche'], ['clutch', 'Clutch-König'], ['flame', 'Meister des Voice-Flames'], ['excuse', 'Beste Ausreden nach dem Game'], ['stern', 'Stern-Marke-König'], ['koch', 'Bester Koch'], ['nacht', 'Geht nie ins Bett']];
+const poll = () => S.poll || {};
+const awardCats = () => (Array.isArray(poll().cats) && poll().cats.length ? poll().cats : AWARDS.map(([id, t]) => ({ id, t })));
+const tokKey = () => 'dk27-poll-' + S.me;
+function myToken(create) {
+  let t = lsGet(tokKey());
+  if (!t && create) { t = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join(''); lsSet(tokKey(), t); }
+  return t;
+}
+function viewAwards(v) {
+  const p = poll(), cats = awardCats(), votes = p.votes || {}, voted = p.voted || {};
+  const nVoted = Object.keys(voted).filter((n) => voted[n]).length;
+  const tok = myToken(false), mine = (tok && votes[tok]) || {};
+  const lockedElsewhere = voted[S.me] && !tok;
+  const admin = S.me === ADMIN;
+  const head = `<section class="page-head"><h1>Awards</h1><p class="muted small">Anonym · ${nVoted} von ${NAMES.length} haben abgestimmt</p></section>`;
+  const adminBar = admin ? `<div class="aw-admin frame"><span>${p.released ? 'Ergebnisse sind für alle sichtbar.' : 'Ergebnisse sind verborgen.'}</span>
+      <button type="button" class="btn ${p.released ? 'ghost' : 'gold'} sm" id="awRel">${p.released ? 'Wieder verbergen' : 'Ergebnisse freigeben'}</button>
+      <button type="button" class="btn ghost sm" id="awCats">Kategorien bearbeiten</button></div>` : '';
+  if (p.released) {
+    const res = cats.map((c) => {
+      const cnt = {}; Object.values(votes).forEach((m) => { const n = m && m[c.id]; if (n) cnt[n] = (cnt[n] || 0) + 1; });
+      const rows = Object.entries(cnt).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+      const max = rows.length ? rows[0][1] : 1;
+      const win = rows.filter((r) => r[1] === max).map((r) => r[0]);
+      return `<article class="aw-res frame">${rows.length ? `<div class="aw-win" style="background-image:url('${DD}splash/${mainOf(win[0])}_0.jpg')"><div><small>${esc(c.t)}</small><b>${win.map(esc).join(' & ')}</b><span>${max} ${max === 1 ? 'Stimme' : 'Stimmen'}</span></div></div>` : `<div class="aw-win none"><div><small>${esc(c.t)}</small><b>–</b></div></div>`}
+        <ol class="bars">${rows.map(([n, k]) => `<li>${ava(n, 'ava sm')}<span class="n">${esc(n)}</span><span class="bar"><i style="width:${k / max * 100}%;--c:${colorOf(n)}"></i></span><b>${k}</b></li>`).join('')}</ol></article>`;
+    }).join('');
+    v.innerHTML = `${head}${adminBar}<div class="aw-grid">${res}</div>`;
+  } else {
+    const opts = NAMES.filter((n) => n !== S.me);
+    v.innerHTML = `${head}${adminBar}
+    ${lockedElsewhere ? '<p class="empty-note">Du hast schon auf einem anderen Gerät abgestimmt.</p>' : `<form id="awForm"><div class="aw-grid">${cats.map((c) => `<label class="aw frame ${mine[c.id] ? 'set' : ''}" style="${mine[c.id] ? `--c:${colorOf(mine[c.id])}` : ''}">
+        <span class="aw-t">${esc(c.t)}</span>
+        ${mine[c.id] ? ava(mine[c.id], 'ava') : '<span class="ava aw-q">?</span>'}
+        <select data-cat="${esc(c.id)}"><option value="">– niemand –</option>${opts.map((n) => `<option ${mine[c.id] === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`).join('')}</div>
+      <div class="aw-go"><button class="btn gold" type="submit">${voted[S.me] ? 'Stimmen aktualisieren' : 'Abstimmen'}</button>${voted[S.me] ? '<span class="muted small">Du hast abgestimmt.</span>' : ''}</div></form>`}`;
+    const f = $('#awForm');
+    if (f) {
+      f.onchange = (e) => { S.awDirty = true; const sel = e.target.closest('select'); if (!sel) return; const l = sel.closest('.aw'); const n = sel.value; l.classList.toggle('set', !!n); l.style.setProperty('--c', n ? colorOf(n) : ''); l.querySelector('.ava').outerHTML = n ? ava(n, 'ava') : '<span class="ava aw-q">?</span>'; };
+      f.onsubmit = async (e) => {
+        e.preventDefault();
+        const m = {}; f.querySelectorAll('select[data-cat]').forEach((sel) => { m[sel.dataset.cat] = sel.value; });
+        if (!Object.values(m).some(Boolean)) return toast('Wähl mindestens eine Kategorie.', true);
+        const t = myToken(true);
+        S.awDirty = false;
+        try { await S.store.put('meta', 'poll', { votes: { ...(poll().votes || {}), [t]: m }, voted: { ...(poll().voted || {}), [S.me]: true } }, null, true); toast('Abgestimmt. Danke!'); }
+        catch { toast('Nicht gespeichert.', true); }
+      };
+    }
+  }
+  if (admin) {
+    $('#awRel').onclick = async () => { try { await S.store.put('meta', 'poll', { released: !p.released }, null, true); } catch { toast('Nicht gespeichert.', true); } };
+    $('#awCats').onclick = awardCatsDlg;
+  }
+  v.onclick = null;
+}
+function awardCatsDlg() {
+  let cats = awardCats().map((c) => ({ ...c }));
+  const draw = () => {
+    openDlg(`<form class="dlg-form" id="acForm"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
+      <h2>Award-Kategorien</h2>
+      <ul class="alts">${cats.map((c, i) => `<li><span>${esc(c.t)}</span><button type="button" class="ico" data-rm="${i}" aria-label="Entfernen">${ICON.x}</button></li>`).join('')}</ul>
+      <div class="row-add"><input id="acNew" maxlength="50" placeholder="Neue Kategorie" autocomplete="off"><button type="button" class="btn ghost" id="acAdd">${ICON.plus} Dazu</button></div>
+      <div class="dlg-actions"><button type="button" class="link" id="acReset">Standard wiederherstellen</button><span class="sp"></span><button class="btn gold" type="submit">Speichern</button></div></form>`);
+    $('#dlgBody [data-close]').onclick = closeDlg;
+    $('#dlgBody .alts').onclick = (e) => { const b = e.target.closest('[data-rm]'); if (b) { cats.splice(+b.dataset.rm, 1); draw(); } };
+    $('#acAdd').onclick = () => { const t = $('#acNew').value.trim(); if (!t) return; cats.push({ id: 'c' + Date.now().toString(36), t }); draw(); $('#acNew').focus(); };
+    $('#acReset').onclick = () => { cats = AWARDS.map(([id, t]) => ({ id, t })); draw(); };
+    $('#acForm').onsubmit = async (e) => { e.preventDefault(); try { await S.store.put('meta', 'poll', { cats }, null, true); closeDlg(); toast('Gespeichert.'); } catch { toast('Nicht gespeichert.', true); } };
+  };
+  draw();
 }
 
 // ---------- Stern-Marke ----------
