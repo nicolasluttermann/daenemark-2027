@@ -661,3 +661,6 @@ dialog[open]{animation:pop .22s ease-out}
 .in-play{position:absolute;inset:0;width:100%;border:0;border-radius:12px;background:linear-gradient(90deg,#1db954,#1ed760);color:#04140a;font:800 18px Inter,sans-serif;letter-spacing:.02em;cursor:pointer;box-shadow:0 0 30px rgba(30,215,96,.5);animation:pulse2 1.6s ease-in-out infinite}
 @keyframes pulse2{50%{box-shadow:0 0 50px rgba(30,215,96,.85)}}
 .in-music{min-height:80px}
+.name-tile .lock{position:absolute;top:6px;right:6px;width:24px;height:24px;display:grid;place-items:center;background:rgba(1,10,19,.8);border:1px solid var(--goldd);color:var(--gold);z-index:1}
+.name-tile .lock svg{width:13px;height:13px}
+#pwSet svg{width:15px;height:15px}

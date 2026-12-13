@@ -72,6 +72,7 @@ const mainOf = (n) => (S.fun.mains && S.fun.mains[n]) || defMain(n);
 const champName = (c) => (CH_NAMES && CH_NAMES[c]) || CHAMP_LABEL[c] || c;
 const ava = (n, cls = 'ava') => `<span class="${cls}" style="--c:${colorOf(n)};background-image:url('${DD}loading/${mainOf(n)}_0.jpg')" data-i="${esc((n || '?')[0])}"></span>`;
 const ICON = {
+  lock: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a5 5 0 0 0-5 5v3H5v12h14V10h-2V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 1 1 6 0v3z" fill="currentColor"/></svg>',
   list: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h2v2H4zm4 0h12v2H8zM4 11h2v2H4zm4 0h12v2H8zM4 17h2v2H4zm4 0h12v2H8z" fill="currentColor"/></svg>',
   cal: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v2H4a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1h-3V2h-2v2H9V2zM5 9h14v10H5z" fill="currentColor"/></svg>',
   spotify: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5a10.5 10.5 0 1 0 0 21 10.5 10.5 0 0 0 0-21zm4.8 15.15a.65.65 0 0 1-.9.22c-2.46-1.5-5.56-1.84-9.2-1.01a.65.65 0 1 1-.3-1.27c3.99-.91 7.4-.52 10.18 1.17.31.19.4.6.22.89zm1.28-2.85a.82.82 0 0 1-1.12.27c-2.82-1.73-7.12-2.23-10.45-1.22a.82.82 0 1 1-.47-1.57c3.8-1.15 8.54-.6 11.77 1.39.38.24.5.74.27 1.13zm.11-2.97C14.8 8.82 9.2 8.63 5.96 9.62a.98.98 0 1 1-.57-1.88c3.72-1.13 9.9-.91 13.8 1.4a.98.98 0 0 1-1 1.69z" fill="currentColor"/></svg>',
@@ -115,7 +116,7 @@ function showLogin(knownKey) {
   $('#app').hidden = true; $('#login').hidden = false;
   const tiles = () => {
     $('#names').innerHTML = NAMES.map((n) => `<button type="button" class="name-tile" data-n="${esc(n)}" style="--c:${colorOf(n)}">
-      <span class="art" style="background-image:url('${DD}loading/${mainOf(n)}_0.jpg')"></span><span class="nm">${esc(n)}</span></button>`).join('')
+      <span class="art" style="background-image:url('${DD}loading/${mainOf(n)}_0.jpg')"></span>${pwOf(n) ? `<span class="lock" title="Mit Passwort geschützt">${ICON.lock}</span>` : ''}<span class="nm">${esc(n)}</span></button>`).join('')
       + `<button type="button" class="name-tile new" data-new="1"><span class="plus">${ICON.plus}</span><span class="nm">Ich bin neu</span></button>`;
   };
   const pick = () => {
@@ -133,9 +134,11 @@ function showLogin(knownKey) {
     S.key = key; $('#pwErr').textContent = ''; pick();
   };
   $('#names').onclick = (e) => {
-    if (e.target.closest('[data-new]')) return addPersonDlg((n) => { S.me = n; lsSet('dk27-auth', { key: S.key, name: S.me }); start(); });
+    if (e.target.closest('[data-new]')) return addPersonDlg((n) => { S.me = n; saveAuth(); start(); });
     const b = e.target.closest('[data-n]'); if (!b) return;
-    S.me = b.dataset.n; lsSet('dk27-auth', { key: S.key, name: S.me }); start();
+    const n = b.dataset.n;
+    if (!pwOf(n)) { S.me = n; saveAuth(); return start(); }
+    pwLoginDlg(n);
   };
   setTimeout(() => $('#pw') && !$('#pwForm').hidden && $('#pw').focus(), 50);
 }
@@ -151,7 +154,7 @@ function start() {
   S.store.onEvents((l) => { S.events = l.sort((a, b) => a.s - b.s); S.loaded = true; clearTimeout(loadedTimer); $('#offline').hidden = true; render(); }, fail);
   S.store.onComments((l) => { S.comments = l.sort((a, b) => a.at - b.at); render(true); }, fail);
   S.store.onLog((l) => { S.log = l; if (route() === 'verlauf') render(); else { const b = $('#view .hist-btn'); if (b) { b.remove(); histButton(route()); } } }, fail);
-  S.store.onFun((f) => { S.fun = f || {}; syncNames(); header(); render(true); }, fail);
+  S.store.onFun((f) => { S.fun = f || {}; syncNames(); pwGuard(); header(); render(true); }, fail);
   S.store.onColl('shop', (l) => { S.shop = l; if (['einkauf'].includes(route())) render(true); }, fail);
   S.store.onColl('meals', (l) => { S.meals = l; if (['essen'].includes(route())) render(true); }, fail);
   S.store.onColl('gear', (l) => { S.gear = l; S.gearLoaded = true; if (route() === 'technik') render(true); }, fail);
@@ -855,6 +858,58 @@ function sternDlg() {
 }
 
 // ---------- Profil ----------
+// ---------- Eigenes Passwort pro Person (PBKDF2, Hash liegt in fun.pw) ----------
+const pwOf = (n) => (S.fun && S.fun.pw && S.fun.pw[n] && S.fun.pw[n].h ? S.fun.pw[n] : null);
+const hex = (b) => Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, '0')).join('');
+async function pwHash(pw, salt) {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
+  return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: new TextEncoder().encode(salt), iterations: 150000 }, k, 256));
+}
+function saveAuth() { const p = pwOf(S.me); lsSet('dk27-auth', { key: S.key, name: S.me, pwv: p ? p.h.slice(0, 16) : '' }); }
+function pwLoginDlg(n) {
+  openDlg(`<form class="dlg-form" id="plForm"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
+    <div class="prof-top">${ava(n, 'ava lg')}<div><h2>${esc(n)}</h2><p class="muted">Dein Passwort</p></div></div>
+    <input id="plPw" type="password" autocomplete="current-password" required aria-label="Passwort">
+    <p class="err" id="plErr" role="alert"></p>
+    <div class="dlg-actions"><span class="muted small">Vergessen? Nicolas kann es zurücksetzen.</span><span class="sp"></span><button class="btn gold" type="submit">Anmelden</button></div></form>`);
+  $('#dlgBody [data-close]').onclick = closeDlg;
+  setTimeout(() => $('#plPw') && $('#plPw').focus(), 50);
+  $('#plForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const p = pwOf(n); if (!p) { closeDlg(); S.me = n; saveAuth(); return start(); }
+    if ((await pwHash($('#plPw').value, p.s)) !== p.h) { $('#plErr').textContent = 'Falsches Passwort.'; $('#plPw').select(); return; }
+    closeDlg(); S.me = n; saveAuth(); start();
+  };
+}
+function pwSetDlg() {
+  const cur = pwOf(S.me);
+  openDlg(`<form class="dlg-form" id="psForm"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
+    <h2>${cur ? 'Passwort ändern' : 'Eigenes Passwort festlegen'}</h2>
+    ${cur ? '<label for="psOld">Aktuelles Passwort</label><input id="psOld" type="password" autocomplete="current-password" required>' : ''}
+    <label for="psNew">Neues Passwort</label><input id="psNew" type="password" autocomplete="new-password" minlength="4" required>
+    <label for="psNew2">Wiederholen</label><input id="psNew2" type="password" autocomplete="new-password" minlength="4" required>
+    <p class="err" id="psErr" role="alert"></p>
+    <div class="dlg-actions">${cur ? '<button type="button" class="btn danger" id="psDel">Passwort entfernen</button>' : ''}<span class="sp"></span><button class="btn gold" type="submit">Speichern</button></div></form>`);
+  $('#dlgBody [data-close]').onclick = closeDlg;
+  const write = async (val) => { const all = { ...((S.fun && S.fun.pw) || {}), [S.me]: val }; const prev = lsGet('dk27-auth'); lsSet('dk27-auth', { key: S.key, name: S.me, pwv: val ? val.h.slice(0, 16) : '' }); try { await S.store.setFun({ pw: all }); } catch (e) { lsSet('dk27-auth', prev); throw e; } S.fun.pw = all; };
+  const checkOld = async () => !cur || (await pwHash($('#psOld').value, cur.s)) === cur.h;
+  if (cur) $('#psDel').onclick = async () => { if (!(await checkOld())) { $('#psErr').textContent = 'Aktuelles Passwort stimmt nicht.'; return; } try { await write(null); closeDlg(); toast('Passwort entfernt.'); } catch { toast('Nicht gespeichert.', true); } };
+  $('#psForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const a = $('#psNew').value, b = $('#psNew2').value;
+    if (a.length < 4) { $('#psErr').textContent = 'Mindestens 4 Zeichen.'; return; }
+    if (a !== b) { $('#psErr').textContent = 'Die beiden Passwörter sind verschieden.'; return; }
+    if (!(await checkOld())) { $('#psErr').textContent = 'Aktuelles Passwort stimmt nicht.'; return; }
+    const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
+    try { await write({ s: salt, h: await pwHash(a, salt) }); closeDlg(); toast('Passwort gespeichert.'); } catch { toast('Nicht gespeichert.', true); }
+  };
+}
+// Wurde das Passwort woanders gesetzt oder geändert, muss sich dieses Gerät neu anmelden
+function pwGuard() {
+  const p = pwOf(S.me), a = lsGet('dk27-auth') || {};
+  if (p && a.pwv !== p.h.slice(0, 16)) { lsSet('dk27-auth', { key: S.key, name: null }); location.hash = ''; location.reload(); }
+}
+
 function profileDlg() {
   const cur = mainOf(S.me);
   openDlg(`<div class="dlg-prof">
@@ -863,7 +918,7 @@ function profileDlg() {
     <h3>Wähle deinen Main</h3>
     <input id="chSearch" type="search" placeholder="Champion suchen …" autocomplete="off" aria-label="Champion suchen">
     <div class="champs">${(CH_LIST || CHAMPS.map((id) => ({ id, name: champName(id) }))).map((c) => `<button type="button" class="champ ${c.id === cur ? 'on' : ''}" data-c="${esc(c.id)}" data-q="${esc(c.name.toLowerCase())}" title="${esc(c.name)}"><img src="${DD}loading/${encodeURIComponent(c.id)}_0.jpg" alt="" loading="lazy"><i>${esc(c.name)}</i></button>`).join('')}</div>
-    <div class="dlg-actions"><button type="button" class="btn ghost" id="addP">${ICON.plus} Person hinzufügen</button><span class="sp"></span><button type="button" class="btn ghost" id="logout">Abmelden / Name wechseln</button></div>
+    <div class="dlg-actions"><button type="button" class="btn ghost" id="addP">${ICON.plus} Person hinzufügen</button><button type="button" class="btn ghost" id="pwSet">${ICON.lock} ${pwOf(S.me) ? 'Passwort ändern' : 'Passwort festlegen'}</button><span class="sp"></span><button type="button" class="btn ghost" id="logout">Abmelden / Name wechseln</button></div>
   </div>`);
   $('#dlgBody [data-close]').onclick = closeDlg;
   $('#dlgBody .champs').onclick = async (e) => {
@@ -872,6 +927,7 @@ function profileDlg() {
   };
   $('#chSearch').oninput = (e) => { const q = e.target.value.trim().toLowerCase(); $('#dlgBody .champs').querySelectorAll('.champ').forEach((b) => (b.hidden = !!q && !b.dataset.q.includes(q))); };
   $('#addP').onclick = () => addPersonDlg();
+  $('#pwSet').onclick = pwSetDlg;
   if (!CH_LIST) loadChamps().then(() => { if (dlg().open && $('#chSearch') && !$('#chSearch').value) profileDlg(); });
   $('#logout').onclick = () => { lsSet('dk27-auth', { key: S.key, name: null }); location.hash = ''; location.reload(); };
 }
@@ -1190,7 +1246,9 @@ function accountsDlg(n) {
     <ul class="alts">${alts.map((a, i) => `<li><span>${esc(a)}</span><a href="${opgg(a)}" target="_blank" rel="noopener">op.gg</a><button type="button" class="ico" data-rm="${i}" aria-label="Account entfernen">${ICON.x}</button></li>`).join('') || '<li class="muted">noch keine</li>'}</ul>
     <div class="row-add"><input id="aAlt" maxlength="40" placeholder="Zweitaccount#Tag" autocomplete="off"><button type="button" class="btn ghost" id="aAdd">${ICON.plus} Hinzufügen</button></div>
     <p class="err" id="aErr" role="alert"></p>
-    <div class="dlg-actions"><span class="sp"></span><button class="btn gold" type="submit">Speichern</button></div></form>`);
+    <div class="dlg-actions">${S.me === ADMIN && n !== S.me && pwOf(n) ? '<button type="button" class="btn danger" id="aPwReset">Passwort zurücksetzen</button>' : ''}<span class="sp"></span><button class="btn gold" type="submit">Speichern</button></div></form>`);
+  if ($('#aPwReset')) $('#aPwReset').onclick = () => confirmDlg('Passwort zurücksetzen?', `${esc(n)} kann sich danach ohne eigenes Passwort anmelden und ein neues festlegen.`, 'Zurücksetzen',
+    async () => { const all = { ...(S.fun.pw || {}), [n]: null }; try { await S.store.setFun({ pw: all }); S.fun.pw = all; toast('Zurückgesetzt.'); closeDlg(); } catch { toast('Nicht gespeichert.', true); } }, () => accountsDlg(n));
   $('#dlgBody [data-close]').onclick = closeDlg;
   const ok = (id) => /^[^#]{3,16}#[^#]{2,5}$/.test(id);
   const norm = (x) => x.trim().replace(/\s*#\s*/, '#');
