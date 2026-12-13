@@ -152,10 +152,11 @@ function start() {
   S.store.onColl('meals', (l) => { S.meals = l; if (['essen'].includes(route())) render(true); }, fail);
   S.store.onColl('gear', (l) => { S.gear = l; S.gearLoaded = true; if (route() === 'technik') render(true); }, fail);
   S.store.onColl('cash', (l) => { S.cash = l; if (route() === 'kasse') render(true); }, fail);
+  S.store.onDoc('meta', 'pickem', (x) => { S.pickem = x || {}; if (route() === 'pickem' && !dlg().open && !S.pkDirty) render(true); }, fail);
   S.store.onDoc('meta', 'poll', (x) => { S.poll = x || {}; if (route() === 'awards' && !dlg().open && !S.awDirty) render(true); }, fail);
   S.store.onDoc('meta', 'live', (x) => { S.live = x; liveDot(); if (route() === 'rangliste') render(true); }, fail);
   setInterval(() => { liveDot(); if (route() === 'rangliste' && !dlg().open) render(true); }, 60000);
-  S.store.onDoc('meta', 'stats', (x) => { S.stats = x; if (['rangliste', 'teams'].includes(route())) render(true); }, fail);
+  S.store.onDoc('meta', 'stats', (x) => { S.stats = x; if (['rangliste', 'teams', 'pickem'].includes(route()) && !S.pkDirty) render(true); }, fail);
   loadChamps();
   header();
   window.addEventListener('hashchange', () => render());
@@ -177,13 +178,14 @@ const route = () => (location.hash || '#kalender').slice(1);
 
 function render(soft) {
   const r = route();
+  if (!soft) { S.pkDirty = false; S.awDirty = false; }
   document.querySelectorAll('#nav a').forEach((a) => a.classList.toggle('on', a.getAttribute('href') === '#' + r));
   const on = $('#nav a.on'); if (on && !soft) { const nv = $('#nav'); const l = on.offsetLeft - nv.offsetLeft; if (l < nv.scrollLeft || l + on.offsetWidth > nv.scrollLeft + nv.clientWidth) nv.scrollLeft = l - 20; }
   if (soft && (r === 'haus')) return;
   const v = $('#view');
   const keepScroll = v.querySelector('.cal-scroll');
   const sc = keepScroll ? [keepScroll.scrollLeft, keepScroll.scrollTop] : null;
-  ({ kalender: viewCal, programm: viewList, essen: viewMeals, einkauf: viewShop, technik: viewGear, kasse: viewCash, rangliste: viewRank, teams: viewTeams, verlauf: viewLog, awards: viewAwards, haus: viewHouse }[r] || viewCal)(v);
+  ({ kalender: viewCal, programm: viewList, essen: viewMeals, einkauf: viewShop, technik: viewGear, kasse: viewCash, rangliste: viewRank, teams: viewTeams, verlauf: viewLog, awards: viewAwards, pickem: viewPicks, haus: viewHouse }[r] || viewCal)(v);
   const ns = v.querySelector('.cal-scroll'); if (ns && sc) { ns.scrollLeft = sc[0]; ns.scrollTop = sc[1]; }
   histButton(r);
   if ($('#dlg').open && $('#dlg').dataset.ev) refreshEventDlg();
@@ -644,6 +646,69 @@ function awardCatsDlg() {
     $('#acForm').onsubmit = async (e) => { e.preventDefault(); try { await S.store.put('meta', 'poll', { cats }, null, true); closeDlg(); toast('Gespeichert.'); } catch { toast('Nicht gespeichert.', true); } };
   };
   draw();
+}
+
+// ---------- Pick'em (Tipps auf die LAN-Woche, Auswertung aus Riot-Daten, nur Hauptaccounts, nur Ranked) ----------
+const PICKS = [
+  ['kills', 'Meiste Kills', (x) => x.k], ['deaths', 'Meiste Tode', (x) => x.d], ['assists', 'Meiste Assists', (x) => x.a],
+  ['lp', 'Meiste LP gewonnen', (x) => x.lp], ['lploss', 'Meiste LP verloren', (x) => -x.lp], ['games', 'Meiste Games', (x) => x.g],
+  ['minutes', 'Meiste Minuten im Spiel', (x) => Math.round(x.min)], ['wins', 'Meiste Siege', (x) => x.w], ['losses', 'Meiste Niederlagen', (x) => x.g - x.w],
+  ['winrate', 'Beste Winrate (ab 5 Games)', (x) => (x.g >= 5 ? Math.round(x.w / x.g * 100) : 0)], ['kda', 'Beste KDA (ab 5 Games)', (x) => (x.g >= 5 ? +((x.k + x.a) / Math.max(1, x.d)).toFixed(2) : 0)],
+  ['pool', 'Meiste verschiedene Champions', (x) => x.pool]];
+const PICK_UNIT = { lp: ' LP', lploss: ' LP', minutes: ' Min', winrate: ' %', kda: '' };
+const pk = () => S.pickem || {};
+function lanTotals() {
+  const st = S.stats; if (!st || st.phase !== 'lan') return null;
+  const out = {};
+  NAMES.forEach((n) => {
+    const id = riotOf(n); if (!id) return;
+    const ms = Object.values((st.matches || {})[id] || {}).filter((m) => m[6] >= T_ARRIVE);
+    const a = (st.accounts || {})[id] || {};
+    out[n] = ms.reduce((t, m) => ({ ...t, g: t.g + 1, w: t.w + m[1], k: t.k + m[2], d: t.d + m[3], a: t.a + m[4], min: t.min + (m[7] || 0) / 60 }), { g: 0, w: 0, k: 0, d: 0, a: 0, min: 0, lp: (a.gainSolo || 0) + (a.gainFlex || 0), pool: new Set(ms.map((m) => m[0])).size });
+  });
+  return out;
+}
+function pickLeaders(tot) {
+  const res = {};
+  PICKS.forEach(([id, , f]) => {
+    const vals = Object.entries(tot || {}).map(([n, x]) => [n, f(x)]).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+    res[id] = vals.length ? { names: vals.filter((v) => v[1] === vals[0][1]).map((v) => v[0]), val: vals[0][1], top: vals.slice(0, 3) } : null;
+  });
+  return res;
+}
+const fmtPick = (id, v) => (id === 'lploss' ? '−' + v : v) + (PICK_UNIT[id] || '');
+function viewPicks(v) {
+  const locked = Date.now() >= T_ARRIVE, picks = pk().picks || {}, mine = picks[S.me] || {};
+  const tippers = NAMES.filter((n) => picks[n] && Object.values(picks[n]).some(Boolean));
+  const tot = lanTotals(), hasData = !!tot, lead = pickLeaders(tot);
+  const pts = (n) => PICKS.filter(([id]) => lead[id] && picks[n] && lead[id].names.includes(picks[n][id])).length;
+  const head = `<section class="page-head"><h1>Pick'em</h1><p class="muted small">${locked ? `Tipps geschlossen${S.stats && S.stats.updatedAt ? ' · Stand ' + ago(S.stats.updatedAt) : ''}` : `${tippers.length} von ${NAMES.length} haben getippt`}</p>
+    ${locked ? '' : `<div class="pk-lock"><span>Tipps schließen bei der Anreise</span>${countdown()}</div>`}</section>`;
+  const board = locked && tippers.length ? `<section class="pk-board frame"><h2>Tipp-Rangliste</h2><ol>${tippers.map((n) => [n, pts(n)]).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([n, p], i) => `<li style="--c:${colorOf(n)}"><span class="pl">${i + 1}</span>${ava(n, 'ava sm')}<b>${esc(n)}</b><span class="pk-pts">${p}<small> / ${PICKS.length}</small></span></li>`).join('')}</ol></section>` : '';
+  const card = ([id, t]) => {
+    const L = lead[id], my = mine[id];
+    const who = locked ? NAMES.filter((n) => picks[n] && picks[n][id]) : [];
+    const groups = {}; who.forEach((n) => { (groups[picks[n][id]] = groups[picks[n][id]] || []).push(n); });
+    return `<article class="pk frame ${my ? 'set' : ''}" style="${my ? `--c:${colorOf(my)}` : ''}">
+      <span class="pk-t">${esc(t)}</span>
+      ${hasData ? `<div class="pk-now">${L ? `${L.names.map((n) => ava(n, 'ava sm')).join('')}<span><b>${L.names.map(esc).join(' & ')}</b> <small>${fmtPick(id, L.val)}</small></span>` : '<span class="muted small">noch offen</span>'}</div>` : ''}
+      ${locked ? `<div class="pk-who">${Object.entries(groups).sort((a, b) => b[1].length - a[1].length).map(([p, ns]) => `<span class="pk-g ${L && L.names.includes(p) ? 'hit' : ''}" title="${ns.map(esc).join(', ')} → ${esc(p)}">${ava(p, 'ava xs')}${esc(p)} <small>${ns.length}×</small></span>`).join('') || '<span class="muted small">keine Tipps</span>'}</div>${my ? `<p class="pk-my">Dein Tipp: <b>${esc(my)}</b>${L && L.names.includes(my) ? ' ✓' : ''}</p>` : ''}`
+        : `<select data-pk="${id}"><option value="">– kein Tipp –</option>${NAMES.map((n) => `<option ${my === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`}
+    </article>`;
+  };
+  v.innerHTML = `${head}${board}${locked ? `<div class="pk-grid">${PICKS.map(card).join('')}</div>` : `<form id="pkForm"><div class="pk-grid">${PICKS.map(card).join('')}</div>
+    <div class="aw-go"><button class="btn gold" type="submit">${picks[S.me] ? 'Tipps aktualisieren' : 'Tipps abgeben'}</button>${tippers.length ? `<span class="pk-tip">${tippers.map((n) => ava(n, 'ava xs')).join('')}</span>` : ''}</div></form>`}`;
+  const f = $('#pkForm');
+  if (f) {
+    f.onchange = (e) => { S.pkDirty = true; const sel = e.target.closest('select'); if (!sel) return; const c = sel.closest('.pk'); c.classList.toggle('set', !!sel.value); c.style.setProperty('--c', sel.value ? colorOf(sel.value) : ''); };
+    f.onsubmit = async (e) => {
+      e.preventDefault(); if (Date.now() >= T_ARRIVE) return toast('Tipps sind geschlossen.', true);
+      const m = {}; f.querySelectorAll('select[data-pk]').forEach((sel) => { m[sel.dataset.pk] = sel.value; });
+      S.pkDirty = false;
+      try { await S.store.put('meta', 'pickem', { picks: { ...(pk().picks || {}), [S.me]: m } }, null, true); toast('Tipps gespeichert.'); } catch { toast('Nicht gespeichert.', true); }
+    };
+  }
+  v.onclick = null;
 }
 
 // ---------- Stern-Marke ----------

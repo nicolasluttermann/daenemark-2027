@@ -107,7 +107,7 @@ for (const [name, rid, isMain] of accts) {
       const m = await riot(REGIONAL, `/lol/match/v5/matches/${id}`); if (!m) continue;
       if (m.info.gameDuration < 300) continue; // Remakes ignorieren
       const p = m.info.participants.find((x) => x.puuid === pu); if (!p) continue;
-      mine[id] = [p.championName, p.win ? 1 : 0, p.kills, p.deaths, p.assists, m.info.queueId, m.info.gameStartTimestamp];
+      mine[id] = [p.championName, p.win ? 1 : 0, p.kills, p.deaths, p.assists, m.info.queueId, m.info.gameStartTimestamp, m.info.gameDuration];
     }
     matches[rid] = mine;
     const champs = {};
