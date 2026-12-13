@@ -689,11 +689,11 @@ function awardCatsDlg() {
 // ---------- Pick'em (Tipps auf die LAN-Woche, Auswertung aus Riot-Daten, nur Hauptaccounts, nur Ranked) ----------
 const PICKS = [
   ['kills', 'Meiste Kills', (x) => x.k], ['deaths', 'Meiste Tode', (x) => x.d], ['assists', 'Meiste Assists', (x) => x.a],
-  ['lp', 'Meiste LP gewonnen', (x) => x.lp], ['lploss', 'Meiste LP verloren', (x) => -x.lp], ['games', 'Meiste Games', (x) => x.g],
+  ['lp', 'Meiste LP gewonnen', (x) => x.lp], ['lpmin', 'Wenigste LP gewonnen', (x) => x.lp, 'min'], ['games', 'Meiste Games', (x) => x.g],
   ['minutes', 'Meiste Minuten im Spiel', (x) => Math.round(x.min)], ['wins', 'Meiste Siege', (x) => x.w], ['losses', 'Meiste Niederlagen', (x) => x.g - x.w],
-  ['winrate', 'Beste Winrate (ab 5 Games)', (x) => (x.g >= 5 ? Math.round(x.w / x.g * 100) : 0)], ['kda', 'Beste KDA (ab 5 Games)', (x) => (x.g >= 5 ? +((x.k + x.a) / Math.max(1, x.d)).toFixed(2) : 0)],
-  ['pool', 'Meiste verschiedene Champions', (x) => x.pool]];
-const PICK_UNIT = { lp: ' LP', lploss: ' LP', minutes: ' Min', winrate: ' %', kda: '' };
+  ['winrate', 'Beste Winrate', (x) => Math.round(x.w / x.g * 100), 'max', 5], ['kda', 'Beste KDA', (x) => +((x.k + x.a) / Math.max(1, x.d)).toFixed(2), 'max', 5],
+  ['pool', 'Meiste verschiedene Champions', (x) => x.pool], ['poolmin', 'Wenigste verschiedene Champions', (x) => x.pool, 'min']];
+const PICK_UNIT = { lp: ' LP', lpmin: ' LP', minutes: ' Min', winrate: ' %', kda: '' };
 const pk = () => S.pickem || {};
 function lanTotals() {
   const st = S.stats; if (!st || st.phase !== 'lan') return null;
@@ -708,13 +708,13 @@ function lanTotals() {
 }
 function pickLeaders(tot) {
   const res = {};
-  PICKS.forEach(([id, , f]) => {
-    const vals = Object.entries(tot || {}).map(([n, x]) => [n, f(x)]).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+  PICKS.forEach(([id, , f, dir = 'max', minG = 1]) => {
+    const vals = Object.entries(tot || {}).filter(([, x]) => x.g >= minG).map(([n, x]) => [n, f(x)]).filter(([, v]) => dir === 'min' || v > 0).sort((a, b) => (dir === 'min' ? a[1] - b[1] : b[1] - a[1]));
     res[id] = vals.length ? { names: vals.filter((v) => v[1] === vals[0][1]).map((v) => v[0]), val: vals[0][1], top: vals.slice(0, 3) } : null;
   });
   return res;
 }
-const fmtPick = (id, v) => (id === 'lploss' ? '−' + v : v) + (PICK_UNIT[id] || '');
+const fmtPick = (id, v) => (id === 'lp' || id === 'lpmin' ? sign(v) : v) + (PICK_UNIT[id] || '');
 function viewPicks(v) {
   const locked = Date.now() >= T_ARRIVE, picks = pk().picks || {}, mine = picks[S.me] || {};
   const tippers = NAMES.filter((n) => picks[n] && Object.values(picks[n]).some(Boolean));
