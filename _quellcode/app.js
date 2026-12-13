@@ -72,6 +72,8 @@ const mainOf = (n) => (S.fun.mains && S.fun.mains[n]) || defMain(n);
 const champName = (c) => (CH_NAMES && CH_NAMES[c]) || CHAMP_LABEL[c] || c;
 const ava = (n, cls = 'ava') => `<span class="${cls}" style="--c:${colorOf(n)};background-image:url('${DD}loading/${mainOf(n)}_0.jpg')" data-i="${esc((n || '?')[0])}"></span>`;
 const ICON = {
+  food: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v8a3 3 0 0 0 2 2.8V22h2v-9.2A3 3 0 0 0 13 10V2h-2v7h-1V2H9v7H8V2zm10 0c-2 0-3 2.5-3 6v5h2v9h2V2z" fill="currentColor"/></svg>',
+  cart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm10 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM1 2v2h2l3.6 7.6-1.4 2.4A2 2 0 0 0 7 17h12v-2H7.4l1.1-2h7.5a2 2 0 0 0 1.7-1l3.6-6.5A1 1 0 0 0 20.4 4H5.2l-.9-2z" fill="currentColor"/></svg>',
   lock: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a5 5 0 0 0-5 5v3H5v12h14V10h-2V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 1 1 6 0v3z" fill="currentColor"/></svg>',
   list: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h2v2H4zm4 0h12v2H8zM4 11h2v2H4zm4 0h12v2H8zM4 17h2v2H4zm4 0h12v2H8z" fill="currentColor"/></svg>',
   cal: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v2H4a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1h-3V2h-2v2H9V2zM5 9h14v10H5z" fill="currentColor"/></svg>',
@@ -155,13 +157,13 @@ function start() {
   S.store.onComments((l) => { S.comments = l.sort((a, b) => a.at - b.at); render(true); }, fail);
   S.store.onLog((l) => { S.log = l; if (route() === 'verlauf') render(); else { const b = $('#view .hist-btn'); if (b) { b.remove(); histButton(route()); } } }, fail);
   S.store.onFun((f) => { S.fun = f || {}; syncNames(); pwGuard(); header(); render(true); }, fail);
-  S.store.onColl('shop', (l) => { S.shop = l; if (['einkauf'].includes(route())) render(true); }, fail);
-  S.store.onColl('meals', (l) => { S.meals = l; if (['essen'].includes(route())) render(true); }, fail);
+  S.store.onColl('shop', (l) => { S.shop = l; if (['einkauf', 'heute'].includes(route())) render(true); }, fail);
+  S.store.onColl('meals', (l) => { S.meals = l; if (['essen', 'heute'].includes(route())) render(true); }, fail);
   S.store.onColl('gear', (l) => { S.gear = l; S.gearLoaded = true; if (route() === 'technik') render(true); }, fail);
   S.store.onColl('cash', (l) => { S.cash = l; if (route() === 'kasse') render(true); }, fail);
   S.store.onDoc('meta', 'pickem', (x) => { S.pickem = x || {}; if (route() === 'pickem' && !dlg().open && !S.pkDirty) render(true); }, fail);
   S.store.onDoc('meta', 'poll', (x) => { S.poll = x || {}; if (route() === 'awards' && !dlg().open && !S.awDirty) render(true); }, fail);
-  S.store.onDoc('meta', 'live', (x) => { S.live = x; liveDot(); if (route() === 'rangliste') render(true); }, fail);
+  S.store.onDoc('meta', 'live', (x) => { S.live = x; liveDot(); if (['rangliste', 'heute'].includes(route())) render(true); }, fail);
   setInterval(() => { liveDot(); if (route() === 'rangliste' && !dlg().open) render(true); }, 60000);
   S.store.onDoc('meta', 'stats', (x) => { S.stats = x; if (['rangliste', 'teams', 'pickem'].includes(route()) && !S.pkDirty) render(true); }, fail);
   loadChamps();
@@ -281,7 +283,7 @@ function jamDlg() {
   };
 }
 
-const route = () => (location.hash || '#kalender').slice(1);
+const route = () => (location.hash || (dayOf(nowM()) >= 0 && dayOf(nowM()) < NDAYS ? '#heute' : '#kalender')).slice(1);
 
 function render(soft) {
   const r = route();
@@ -293,7 +295,7 @@ function render(soft) {
   const v = $('#view');
   const keepScroll = v.querySelector('.cal-scroll');
   const sc = keepScroll ? [keepScroll.scrollLeft, keepScroll.scrollTop] : null;
-  ({ kalender: viewCal, programm: viewList, essen: viewMeals, einkauf: viewShop, technik: viewGear, kasse: viewCash, rangliste: viewRank, teams: viewTeams, verlauf: viewLog, awards: viewAwards, pickem: viewPicks, haus: viewHouse }[r] || viewCal)(v);
+  ({ heute: viewToday, kalender: viewCal, programm: viewList, essen: viewMeals, einkauf: viewShop, technik: viewGear, kasse: viewCash, rangliste: viewRank, teams: viewTeams, verlauf: viewLog, awards: viewAwards, pickem: viewPicks, haus: viewHouse }[r] || viewCal)(v);
   const ns = v.querySelector('.cal-scroll'); if (ns && sc) { ns.scrollLeft = sc[0]; ns.scrollTop = sc[1]; }
   histButton(r);
   if ($('#dlg').open && $('#dlg').dataset.ev) refreshEventDlg();
@@ -590,8 +592,8 @@ async function logClick(e) {
     const o = e.target.closest('[data-ev]'); if (o) eventDlg(o.dataset.ev);
 }
 // Verlauf pro Seite: kleiner Knopf im Seitenkopf, öffnet nur die Änderungen dieser Seite
-const PAGE_LOG = { kalender: ['cal', 'comment'], programm: ['cal', 'comment'], essen: ['meal'], einkauf: ['shop'], technik: ['gear'], kasse: ['cash'], rangliste: ['riot', 'person'], teams: ['teams'] };
-const PAGE_T = { kalender: 'Kalender', programm: 'Listenansicht', essen: 'Kochplan', einkauf: 'Einkauf', technik: 'Technik', kasse: 'Kasse', rangliste: 'Rangliste', teams: 'Teams' };
+const PAGE_LOG = { heute: ['cal', 'meal'], kalender: ['cal', 'comment'], programm: ['cal', 'comment'], essen: ['meal'], einkauf: ['shop'], technik: ['gear'], kasse: ['cash'], rangliste: ['riot', 'person'], teams: ['teams'] };
+const PAGE_T = { heute: 'Heute', kalender: 'Kalender', programm: 'Listenansicht', essen: 'Kochplan', einkauf: 'Einkauf', technik: 'Technik', kasse: 'Kasse', rangliste: 'Rangliste', teams: 'Teamgenerator' };
 const logGrp = (a) => (['create', 'edit', 'delete'].includes(a) ? 'cal' : a === 'comment' ? 'comment' : String(a).split('-')[0]);
 function pageLog(r) { const g = PAGE_LOG[r] || []; return S.log.filter((l) => g.includes(logGrp(l.action))); }
 function histButton(r) {
@@ -975,7 +977,7 @@ function addPersonDlg(done) {
 // ---------- Einkaufsliste ----------
 const CATS = ['Getränke', 'Snacks', 'Frühstück', 'Kochen', 'Haushalt', 'Sonstiges'];
 const UNITS = ['Stück', 'Packung', 'Flasche', 'Kiste', 'Dose', 'Liter', 'kg', 'g', 'Beutel', 'Glas'];
-const shopSnap = (i) => ({ name: i.name, qty: i.qty ?? '', unit: i.unit || '', cat: i.cat, done: !!i.done });
+const shopSnap = (i) => ({ name: i.name, qty: i.qty ?? '', unit: i.unit || '', cat: i.cat, resp: i.resp || '', done: !!i.done });
 const qtyLabel = (i) => [i.qty, i.unit].filter((x) => x !== '' && x != null).join(' ');
 
 function viewShop(v) {
@@ -990,6 +992,7 @@ function viewShop(v) {
     <input id="sQty" placeholder="Menge" inputmode="decimal" maxlength="8" aria-label="Menge">
     <select id="sUnit" aria-label="Einheit"><option value="">Einheit</option>${UNITS.map((u) => `<option>${u}</option>`).join('')}</select>
     <select id="sCat" aria-label="Kategorie">${CATS.map((c) => `<option ${c === (S.lastCat || 'Getränke') ? 'selected' : ''}>${c}</option>`).join('')}</select>
+    <select id="sResp" aria-label="Verantwortlich"><option value="">Wer kauft?</option>${NAMES.map((n) => `<option>${esc(n)}</option>`).join('')}</select>
     <button class="btn gold" type="submit">${ICON.plus}<span>Dazu</span></button>
   </form>
   <div class="shop-bar"><div class="seg">${[['all', 'Alles'], ['open', 'Offen'], ['done', 'Gekauft']].map(([k, t]) => `<button type="button" data-sf="${k}" class="${f === k ? 'on' : ''}">${t}</button>`).join('')}</div>
@@ -999,7 +1002,7 @@ function viewShop(v) {
   $('#shopAdd').onsubmit = async (e) => {
     e.preventDefault();
     const name = $('#sName').value.trim(); if (!name) return;
-    const it = { name, qty: $('#sQty').value.trim(), unit: $('#sUnit').value, cat: $('#sCat').value };
+    const it = { name, qty: $('#sQty').value.trim(), unit: $('#sUnit').value, cat: $('#sCat').value, resp: $('#sResp').value };
     S.lastCat = it.cat;
     try { await S.store.put('shop', null, { ...it, by: S.me, at: Date.now(), done: false, up: [], down: [] }, { who: S.me, action: 'shop-add', after: shopSnap(it) }, false); $('#sName').value = ''; $('#sQty').value = ''; $('#sName').focus(); }
     catch { toast('Nicht gespeichert.', true); }
@@ -1024,6 +1027,7 @@ function shopRow(i) {
   return `<li class="si ${i.done ? 'done' : ''}" data-item="${esc(i.id)}">
     <button type="button" class="tick" data-done aria-pressed="${!!i.done}" aria-label="${i.done ? 'Als offen markieren' : 'Als gekauft abhaken'}"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <div class="si-main"><b>${esc(i.name)}</b>${qtyLabel(i) ? `<span class="qty">${esc(qtyLabel(i))}</span>` : ''}
+      ${i.resp ? `<span class="resp ${i.resp === S.me ? 'me' : ''}" title="Verantwortlich">${ICON.cart}${ava(i.resp, 'ava xs')}${esc(i.resp)}</span>` : ''}
       <span class="si-meta">${ava(i.by, 'ava xs')} ${esc(i.by)}${i.done && i.doneBy ? ` · gekauft von ${esc(i.doneBy)}` : ''}</span></div>
     <div class="si-act">
       <button type="button" class="vote ${up.includes(S.me) ? 'on' : ''}" data-v="up" title="${esc(up.join(', ') || 'Daumen hoch')}">${ICON.up}<span>${up.length}</span></button>
@@ -1039,11 +1043,12 @@ function shopForm(it) {
     <div class="grid3"><div><label for="eQty">Menge</label><input id="eQty" maxlength="8" inputmode="decimal" value="${esc(it.qty ?? '')}"></div>
     <div><label for="eUnit">Einheit</label><select id="eUnit"><option value="">–</option>${UNITS.map((u) => `<option ${u === it.unit ? 'selected' : ''}>${u}</option>`).join('')}</select></div>
     <div><label for="eCat">Kategorie</label><select id="eCat">${CATS.map((c) => `<option ${c === it.cat ? 'selected' : ''}>${c}</option>`).join('')}</select></div></div>
+    <label for="eResp">Wer kauft? <span class="opt">optional</span></label><select id="eResp"><option value="">– niemand –</option>${NAMES.map((n) => `<option ${n === it.resp ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
     <div class="dlg-actions"><button type="button" class="btn danger" id="eDel">Löschen</button><span class="sp"></span><button class="btn gold" type="submit">Speichern</button></div></form>`);
   $('#dlgBody [data-close]').onclick = closeDlg;
   $('#seForm').onsubmit = async (e) => {
     e.preventDefault();
-    const nu = { name: $('#eName').value.trim(), qty: $('#eQty').value.trim(), unit: $('#eUnit').value, cat: $('#eCat').value };
+    const nu = { name: $('#eName').value.trim(), qty: $('#eQty').value.trim(), unit: $('#eUnit').value, cat: $('#eCat').value, resp: $('#eResp').value };
     if (!nu.name) return;
     try { await S.store.put('shop', it.id, nu, { who: S.me, action: 'shop-edit', before: shopSnap(it), after: shopSnap({ ...it, ...nu }) }); closeDlg(); toast('Gespeichert.'); }
     catch { toast('Nicht gespeichert.', true); }
@@ -1053,20 +1058,43 @@ function shopForm(it) {
     () => shopForm(it));
 }
 
+// ---------- Heute ----------
+function viewToday(v) {
+  const n = nowM(), d0 = dayOf(n), pre = d0 < 0, d = Math.max(0, Math.min(NDAYS - 1, d0));
+  const evs = S.events.filter((e) => dayOf(e.s) === d).sort((a, b) => a.s - b.s);
+  const meal = S.meals.find((m) => m.day === d && m.slot === 'essen');
+  const live = liveGames(), mineShop = S.shop.filter((i) => i.resp === S.me && !i.done);
+  const ev = (e) => { const st = e.e <= n ? 'past' : e.s <= n ? 'now' : ''; return `<button type="button" class="td-ev ${st}" data-ev="${esc(e.id)}" style="--c:${colorOf(e.creator)}"><span class="td-t">${hm(e.s)}<small>${hm(e.e)}</small></span><span class="td-b"><b>${e.stern ? `<i class="st">${ICON.star || '★'}</i>` : ''}${esc(e.title)}</b><small>${st === 'now' ? '<span class="td-now">Läuft gerade</span> · ' : ''}von ${esc(e.creator)}</small></span></button>`; };
+  v.innerHTML = `<section class="page-head"><h1>${pre ? 'Tag 1' : d0 >= NDAYS ? 'Letzter Tag' : 'Heute'}</h1><p class="muted">${dayLabel(d, true)}${pre ? ' · so sieht der erste Tag aus' : ''}</p>${pre ? countdown() : ''}</section>
+  <div class="td-grid">
+    <section class="td-meal frame ${meal ? '' : 'empty'}">
+      <h2>${ICON.food} Essen</h2>
+      ${meal ? `<b class="td-dish">${esc(meal.dish)}</b><p class="muted">${esc(meal.time || '19:00')} Uhr${meal.note ? ' · ' + esc(meal.note) : ''}</p><p class="cooks">${(meal.cooks || []).map((c) => `<span class="ck">${ava(c, 'ava xs')}${esc(c)}</span>`).join('') || '<span class="muted">Koch gesucht</span>'}</p>` : `<p class="muted">Noch nichts geplant.</p>`}
+      <a class="btn ghost sm" href="#essen">Kochplan</a>
+    </section>
+    <section class="td-evs frame"><h2>${ICON.cal} Programm</h2>
+      ${evs.length ? evs.map(ev).join('') : '<p class="muted">Noch keine Termine.</p>'}
+      <a class="btn ghost sm" href="#kalender">Kalender</a>
+    </section>
+    ${Object.keys(live).length ? `<section class="td-live frame"><h2><i class="dot"></i> Gerade im Spiel</h2><ul>${Object.entries(live).map(([p, g]) => `<li>${ava(p, 'ava sm')}<b>${esc(p)}</b>${liveBadge(g)}</li>`).join('')}</ul></section>` : ''}
+    ${mineShop.length ? `<section class="td-shop frame"><h2>${ICON.cart} Du kaufst</h2><ul>${mineShop.map((i) => `<li><b>${esc(i.name)}</b>${qtyLabel(i) ? ` <span class="qty">${esc(qtyLabel(i))}</span>` : ''}</li>`).join('')}</ul><a class="btn ghost sm" href="#einkauf">Einkaufsliste</a></section>` : ''}
+  </div>`;
+  v.onclick = (e) => { const b = e.target.closest('[data-ev]'); if (b) eventDlg(b.dataset.ev); };
+}
+
 // ---------- Kochplan ----------
-const MEAL_SLOTS = [['mittag', 'Mittag', '13:00'], ['abend', 'Abend', '19:00']];
+const MEAL_SLOTS = [['essen', 'Essen', '19:00']];
 const mealDays = () => [...Array(7).keys()]; // Mo 29.03. bis So 04.04.
 const mealSnap = (m) => ({ day: m.day, slot: m.slot, dish: m.dish, cooks: m.cooks || [], time: m.time || '', note: m.note || '' });
-const mealWhen = (m) => `${dayLabel(m.day)} ${(MEAL_SLOTS.find((x) => x[0] === m.slot) || [])[1] || ''}${m.time ? ' · ' + m.time + ' Uhr' : ''}`;
+const mealWhen = (m) => `${dayLabel(m.day)}${m.time ? ' · ' + m.time + ' Uhr' : ''}`;
 
 function viewMeals(v) {
   const byId = Object.fromEntries(S.meals.map((m) => [m.id, m]));
-  const planned = S.meals.length, total = mealDays().length * 2 - 1;
+  const planned = S.meals.filter((m) => m.slot === 'essen').length, total = mealDays().length;
   v.innerHTML = `<section class="page-head"><h1>Kochplan</h1>
     <p class="muted">${planned} von ${total} Mahlzeiten geplant.</p></section>
   <div class="meals">${mealDays().map((d) => `<section class="meal-day"><h2>${dayLabel(d, true)}</h2>
     ${MEAL_SLOTS.map(([k, t, def]) => {
-      if (d === 0 && k === 'mittag') return `<div class="meal off"><span class="ml">${t}</span><span class="muted">Anreise, Schlüssel ab 15 Uhr</span></div>`;
       const m = byId[d + '-' + k];
       return m ? `<button type="button" class="meal set" data-meal="${d}-${k}"><span class="ml">${t}<small>${esc(m.time || def)}</small></span>
           <span class="mb"><b>${esc(m.dish)}</b>${m.note ? `<span class="muted">${esc(m.note)}</span>` : ''}
@@ -1082,7 +1110,7 @@ function mealForm(id) {
   const slot = MEAL_SLOTS.find((x) => x[0] === k);
   openDlg(`<form class="dlg-form" id="mForm">
     <button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
-    <h2>${dayLabel(day, true)} · ${slot[1]}</h2>${m ? `<p class="muted small">Eingetragen von ${esc(m.by)} · ${ago(m.at)}</p>` : ''}
+    <h2>Essen · ${dayLabel(day, true)}</h2>${m ? `<p class="muted small">Eingetragen von ${esc(m.by)} · ${ago(m.at)}</p>` : ''}
     <label for="mDish">Was gibt es?</label><input id="mDish" maxlength="80" required value="${esc(m ? m.dish : '')}">
     <div class="grid3"><div><label for="mTime">Uhrzeit</label><input id="mTime" type="time" step="900" value="${esc(m && m.time ? m.time : slot[2])}"></div>
     <div style="grid-column:span 2"><label for="mNote">Notiz</label><input id="mNote" maxlength="120" value="${esc(m ? m.note || '' : '')}"></div></div>
@@ -1331,7 +1359,7 @@ function viewTeams(v) {
   const saved = S.fun.teams;
   const teamHtml = (teams, mode) => `<div class="teams">${teams.map((t, i) => { const avg = Math.round(t.reduce((a, n) => a + scoreOf(n).v, 0) / t.length);
     return `<section class="team t${i % 4}"><h2>${['Blau', 'Rot', 'Grün', 'Lila'][i % 4]} <small>${mode === 'fair' ? 'Ø ' + valTxt(avg) : ''}</small></h2><ul>${t.map((n) => `<li>${ava(n, 'ava sm')}<b>${esc(n)}</b><small>${esc(scoreOf(n).txt)}</small></li>`).join('')}</ul></section>`; }).join('')}</div>`;
-  v.innerHTML = `<section class="page-head"><h1>Team-Generator</h1></section>
+  v.innerHTML = `<section class="page-head"><h1>Teamgenerator</h1></section>
   <div class="panel tg">
     <div class="tg-row"><div class="seg">${[['fair', 'Fair nach Rang'], ['random', 'Komplett zufällig']].map(([k, t]) => `<button type="button" data-mode="${k}" class="${T.mode === k ? 'on' : ''}">${t}</button>`).join('')}</div>
       <label class="inl">Teams <select id="tK">${[2, 3, 4].map((k) => `<option ${k === T.k ? 'selected' : ''}>${k}</option>`).join('')}</select></label>
