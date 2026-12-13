@@ -72,6 +72,8 @@ const mainOf = (n) => (S.fun.mains && S.fun.mains[n]) || defMain(n);
 const champName = (c) => (CH_NAMES && CH_NAMES[c]) || CHAMP_LABEL[c] || c;
 const ava = (n, cls = 'ava') => `<span class="${cls}" style="--c:${colorOf(n)};background-image:url('${DD}loading/${mainOf(n)}_0.jpg')" data-i="${esc((n || '?')[0])}"></span>`;
 const ICON = {
+  list: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h2v2H4zm4 0h12v2H8zM4 11h2v2H4zm4 0h12v2H8zM4 17h2v2H4zm4 0h12v2H8z" fill="currentColor"/></svg>',
+  cal: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v2H4a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1h-3V2h-2v2H9V2zM5 9h14v10H5z" fill="currentColor"/></svg>',
   spotify: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5a10.5 10.5 0 1 0 0 21 10.5 10.5 0 0 0 0-21zm4.8 15.15a.65.65 0 0 1-.9.22c-2.46-1.5-5.56-1.84-9.2-1.01a.65.65 0 1 1-.3-1.27c3.99-.91 7.4-.52 10.18 1.17.31.19.4.6.22.89zm1.28-2.85a.82.82 0 0 1-1.12.27c-2.82-1.73-7.12-2.23-10.45-1.22a.82.82 0 1 1-.47-1.57c3.8-1.15 8.54-.6 11.77 1.39.38.24.5.74.27 1.13zm.11-2.97C14.8 8.82 9.2 8.63 5.96 9.62a.98.98 0 1 1-.57-1.88c3.72-1.13 9.9-.91 13.8 1.4a.98.98 0 0 1-1 1.69z" fill="currentColor"/></svg>',
   clock: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3a9 9 0 0 0-9 9H1l3.9 3.9L9 12H6a7 7 0 1 1 2.06 4.94l-1.42 1.42A9 9 0 1 0 13 3zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8z" fill="currentColor"/></svg>',
   up: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 21h4V9H2v12zm20-11a2 2 0 0 0-2-2h-6.3l1-4.6v-.3c0-.4-.2-.8-.4-1.1L13.2 1 6.6 7.6c-.4.4-.6.9-.6 1.4v10a2 2 0 0 0 2 2h9c.8 0 1.5-.5 1.8-1.2l3-7.1c.1-.2.2-.5.2-.7v-2z" fill="currentColor"/></svg>',
@@ -279,8 +281,9 @@ const route = () => (location.hash || '#kalender').slice(1);
 function render(soft) {
   const r = route();
   if (!soft) { S.pkDirty = false; S.awDirty = false; }
-  document.querySelectorAll('#nav a').forEach((a) => a.classList.toggle('on', a.getAttribute('href') === '#' + r));
-  const on = $('#nav a.on'); if (on && !soft) { const nv = $('#nav'); const l = on.offsetLeft - nv.offsetLeft; if (l < nv.scrollLeft || l + on.offsetWidth > nv.scrollLeft + nv.clientWidth) nv.scrollLeft = l - 20; }
+  document.querySelectorAll('#nav [data-r]').forEach((a) => a.classList.toggle('on', a.dataset.r.split(' ').includes(r)));
+  document.querySelectorAll('#nav .ngm a').forEach((a) => a.classList.toggle('on', a.getAttribute('href') === '#' + r));
+  if (!soft) navClose();
   if (soft && (r === 'haus')) return;
   const v = $('#view');
   const keepScroll = v.querySelector('.cal-scroll');
@@ -311,6 +314,7 @@ function viewCal(v) {
     </div>
     <div class="cal-tools">
       <button class="btn gold" id="newEv" type="button">${ICON.plus}<span>Termin eintragen</span></button>
+      <a class="btn ghost" href="#programm">${ICON.list}<span>Listenansicht</span></a>
       <button class="btn ghost" id="fullT" type="button" aria-pressed="${S.full}">${S.full ? '10–04 Uhr zeigen' : 'Ganzen Tag zeigen'}</button>
     </div>
   </section>
@@ -385,7 +389,7 @@ function viewList(v) {
   const n = nowM();
   const next = S.events.find((e) => e.e > n);
   v.innerHTML = `
-  <section class="page-head"><h1>Programm der Woche</h1></section>
+  <section class="page-head"><h1>Listenansicht</h1><p class="links"><a class="btn ghost sm" href="#kalender">${ICON.cal}<span>Zur Kalenderansicht</span></a></p></section>
   ${next ? `<button type="button" class="next-up" data-ev="${esc(next.id)}"><span class="lbl">${next.s <= n ? 'Läuft gerade' : 'Als Nächstes'}</span><b>${esc(next.title)}</b><span>${whenLabel(next.s, next.e)} · von ${esc(next.creator)}</span></button>` : ''}
   <div class="days">
   ${[...Array(NDAYS).keys()].map((d) => {
@@ -582,7 +586,7 @@ async function logClick(e) {
 }
 // Verlauf pro Seite: kleiner Knopf im Seitenkopf, öffnet nur die Änderungen dieser Seite
 const PAGE_LOG = { kalender: ['cal', 'comment'], programm: ['cal', 'comment'], essen: ['meal'], einkauf: ['shop'], technik: ['gear'], kasse: ['cash'], rangliste: ['riot', 'person'], teams: ['teams'] };
-const PAGE_T = { kalender: 'Kalender', programm: 'Programm', essen: 'Kochplan', einkauf: 'Einkauf', technik: 'Technik', kasse: 'Kasse', rangliste: 'Rangliste', teams: 'Teams' };
+const PAGE_T = { kalender: 'Kalender', programm: 'Listenansicht', essen: 'Kochplan', einkauf: 'Einkauf', technik: 'Technik', kasse: 'Kasse', rangliste: 'Rangliste', teams: 'Teams' };
 const logGrp = (a) => (['create', 'edit', 'delete'].includes(a) ? 'cal' : a === 'comment' ? 'comment' : String(a).split('-')[0]);
 function pageLog(r) { const g = PAGE_LOG[r] || []; return S.log.filter((l) => g.includes(logGrp(l.action))); }
 function histButton(r) {
@@ -1506,5 +1510,18 @@ function liveGames() {
 }
 const liveBadge = (g) => `<span class="live" title="${esc(g.acct || '')}"><i></i>LIVE ${g.champ ? champIcon(g.champ, 'ci xs') : ''}<span>${esc(QUEUES[g.queue] || 'Spiel')}${g.start ? ' · ' + Math.max(0, Math.round((Date.now() - g.start) / 60000)) + ' Min.' : ''}</span></span>`;
 
-function liveDot() { const a = $('#nav a[href="#rangliste"]'); if (a) a.classList.toggle('has-live', Object.keys(liveGames()).length > 0); }
+function liveDot() { const on = Object.keys(liveGames()).length > 0; ['#nav a[href="#rangliste"]', '#nav [data-r~="rangliste"] .ngb'].forEach((q) => { const a = $(q); if (a) a.classList.toggle('has-live', on); }); }
+// Menü-Gruppen: Klick öffnet, Klick daneben schließt; Menü liegt fixed unter dem Knopf, damit es auf dem Handy nicht abgeschnitten wird
+function navClose() { document.querySelectorAll('#nav .ng.open').forEach((g) => { g.classList.remove('open'); g.querySelector('.ngb').setAttribute('aria-expanded', 'false'); }); }
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('#nav .ngb');
+  if (b) {
+    const g = b.parentElement, was = g.classList.contains('open'); navClose();
+    if (!was) { const r = b.getBoundingClientRect(), m = g.querySelector('.ngm'); g.classList.add('open'); b.setAttribute('aria-expanded', 'true'); S.navY = scrollY; m.style.top = r.bottom + 6 + 'px'; m.style.left = Math.max(8, Math.min(r.left, innerWidth - m.offsetWidth - 8)) + 'px'; }
+    return;
+  }
+  if (!e.target.closest('#nav .ngm')) navClose();
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') navClose(); });
+window.addEventListener('scroll', () => { if (Math.abs(scrollY - (S.navY || 0)) > 40) navClose(); }, { passive: true });
 boot();
