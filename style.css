@@ -656,3 +656,4 @@ dialog[open]{animation:pop .22s ease-out}
 .in-music iframe{display:block;border:0}
 @media(max-width:600px){.in-card{top:64px;left:12px;right:12px;min-width:0}.in-txt{bottom:110px}.in-txt .cd-l{display:none}}
 .in-map .leaflet-tile-pane{filter:invert(1) hue-rotate(185deg) brightness(.78) contrast(1.15) saturate(.35)}
+.leaflet-container svg{width:auto;height:auto;max-width:none;vertical-align:baseline}
