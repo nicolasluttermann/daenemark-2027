@@ -1787,35 +1787,38 @@ function cashForm(c) {
 }
 
 // ---------- LP-Rennen bis zur LAN (nur Hauptaccounts) ----------
-const COMP_START = Date.UTC(2026, 11, 18, 23, 0), COMP_END = Date.UTC(2027, 2, 28, 16, 0);
-function compRows() {
+const COMP_START = Date.UTC(2026, 11, 19, 17, 0), COMP_END = Date.UTC(2027, 2, 28, 16, 0);
+function compRows(q) {
   const c = (S.stats && S.stats.comp) || {}, B = c.base || {}, C = c.cur || {};
   return NAMES.filter((n) => riotOf(n)).map((n) => {
     const id = riotOf(n), b = B[id], x = C[id];
-    if (!b || !x) return { n, lp: 0, s: 0, f: 0, g: 0, none: true };
-    const s = b.s != null && x.s != null ? x.s - b.s : 0, f = b.f != null && x.f != null ? x.f - b.f : 0;
-    return { n, s, f, lp: s + f, g: Math.max(0, (x.sg || 0) - (b.sg || 0)) + Math.max(0, (x.fg || 0) - (b.fg || 0)) };
+    if (!b || !x) return { n, lp: 0, g: 0, cur: null };
+    const k = q === 'flex' ? 'f' : 's', kg = q === 'flex' ? 'fg' : 'sg';
+    return { n, lp: b[k] != null && x[k] != null ? x[k] - b[k] : 0, g: Math.max(0, (x[kg] || 0) - (b[kg] || 0)), cur: x[k] };
   }).sort((a, b) => b.lp - a.lp || b.g - a.g || a.n.localeCompare(b.n));
 }
 const compDays = (t) => Math.max(0, Math.ceil((t - Date.now()) / 864e5));
 function compBanner() {
-  const now = Date.now(), rows = compRows(), top = rows[0];
+  const now = Date.now(), tS = compRows('solo')[0], tF = compRows('flex')[0];
+  const lead = (t, l) => (t && t.g ? `${l}: <b>${esc(t.n)}</b> ${sign(t.lp)}` : `${l}: –`);
   const state = now < COMP_START ? 'pre' : now < COMP_END ? 'run' : 'done';
-  const sub = state === 'pre' ? `Startet am 19.12. · ${compDays(COMP_START)} ${compDays(COMP_START) === 1 ? 'Tag' : 'Tage'}`
-    : state === 'run' ? `${top && top.g ? `Führung: <b>${esc(top.n)}</b> ${sign(top.lp)} LP · ` : ''}noch ${compDays(COMP_END)} ${compDays(COMP_END) === 1 ? 'Tag' : 'Tage'}`
-    : top && top.g ? `Gewonnen hat <b>${esc(top.n)}</b> mit ${sign(top.lp)} LP` : 'Beendet';
+  const sub = state === 'pre' ? `Startet am 19.12. um 18 Uhr · Solo/Duo und Flex getrennt`
+    : state === 'run' ? `${lead(tS, 'Solo')} · ${lead(tF, 'Flex')} · noch ${compDays(COMP_END)} ${compDays(COMP_END) === 1 ? 'Tag' : 'Tage'}`
+    : `Sieger ${lead(tS, 'Solo')} · ${lead(tF, 'Flex')}`;
   return `<button type="button" class="comp-ban" id="compBtn"><span class="comp-ico">${ICON.trophy}</span><span class="comp-t"><b>LP-Rennen bis Dänemark</b><small>${sub}</small></span><span class="comp-go">Ansehen ›</span></button>`;
 }
 function compDlg() {
-  const rows = compRows(), now = Date.now(), running = now >= COMP_START && now < COMP_END, done = now >= COMP_END;
+  const q = S.compQ || 'solo', rows = compRows(q), now = Date.now(), running = now >= COMP_START && now < COMP_END, done = now >= COMP_END;
   openDlg(`<div class="dlg-form comp-dlg"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
     <h2>${ICON.trophy} LP-Rennen bis Dänemark</h2>
-    <p class="muted small">Nur Hauptaccounts, Solo/Duo und Flex zusammen. Gezählt wird vom 19.12. (0 Uhr) bis 28.3. um 18 Uhr. Wer bis dahin die meisten LP gewonnen hat, gewinnt.</p>
+    <p class="muted small">Nur Hauptaccounts. Solo/Duo und Flex sind zwei eigene Wertungen mit je einem Sieger. Gezählt wird vom 19.12. um 18 Uhr bis 28.3. um 18 Uhr.</p>
+    <div class="seg">${[['solo', 'Solo/Duo'], ['flex', 'Flex']].map(([k, t]) => `<button type="button" data-cq="${k}" class="${q === k ? 'on' : ''}">${t}</button>`).join('')}</div>
     ${now < COMP_START ? `<p class="comp-wait">Startet in ${compDays(COMP_START)} ${compDays(COMP_START) === 1 ? 'Tag' : 'Tagen'}.</p>` : ''}
     <ol class="comp-list">${rows.map((r, i) => `<li class="${i === 0 && r.g && (running || done) ? 'lead' : ''}"><span class="pl">${i + 1}</span>${ava(r.n, 'ava sm')}<span class="n">${esc(r.n)}</span>
-      <span class="q"><small>Solo ${sign(r.s)}</small><small>Flex ${sign(r.f)}</small></span><span class="g">${r.g} Sp.</span><b class="${r.lp > 0 ? 'pos' : r.lp < 0 ? 'neg' : ''}">${sign(r.lp)}</b></li>`).join('')}</ol>
+      <span class="q"><small>${r.cur != null ? esc(valTxt(r.cur)) : ''}</small></span><span class="g">${r.g} Sp.</span><b class="${r.lp > 0 ? 'pos' : r.lp < 0 ? 'neg' : ''}">${sign(r.lp)}</b></li>`).join('')}</ol>
     ${running ? `<p class="muted small">Aktualisiert ${S.stats && S.stats.updatedAt ? ago(S.stats.updatedAt) : '–'}.</p>` : ''}</div>`);
-  $('#dlgBody [data-close]').onclick = closeDlg;
+  $("#dlgBody [data-close]").onclick = closeDlg;
+  $("#dlgBody .seg").onclick = (e) => { const b = e.target.closest("[data-cq]"); if (b) { S.compQ = b.dataset.cq; compDlg(); } };
 }
 
 // ---------- Zweitaccounts ein/aus (gilt für Rangliste, LP-Verlauf und Statistik, pro Gerät) ----------

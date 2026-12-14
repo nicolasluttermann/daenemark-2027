@@ -12,8 +12,8 @@ const FBKEY = cfgTxt.match(/apiKey:\s*"([^"]+)"/)[1];
 const PLATFORM = 'euw1', REGIONAL = 'europe';
 const LAN_START = Date.UTC(2027, 2, 29, 13, 0);   // 29.03.2027 15:00 dänische Zeit
 const LAN_END = Date.UTC(2027, 3, 5, 10, 0);      // 05.04.2027 12:00
-// LP-Rennen vor der LAN (nur Hauptaccounts, Solo+Flex): 19.12.2026 0 Uhr bis 28.03.2027 18 Uhr (Sommerzeit, also 16 Uhr UTC)
-const COMP_START = Date.UTC(2026, 11, 18, 23, 0), COMP_END = Date.UTC(2027, 2, 28, 16, 0);
+// LP-Rennen vor der LAN (nur Hauptaccounts, Solo und Flex getrennt): 19.12.2026 18 Uhr bis 28.03.2027 18 Uhr (Sommerzeit, also 16 Uhr UTC)
+const COMP_START = Date.UTC(2026, 11, 19, 17, 0), COMP_END = Date.UTC(2027, 2, 28, 16, 0);
 const now = Date.now();
 const phase = now >= LAN_START ? 'lan' : 'pre';
 if (now > LAN_END + 3 * 864e5) { console.log('LAN ist vorbei, keine Updates mehr.'); process.exit(0); }
