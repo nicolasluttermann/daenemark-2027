@@ -1487,10 +1487,12 @@ function riotForm(n) {
 
 // ---------- Team-Generator ----------
 const RANK_OPTS = [['', 'unbekannt'], ...TIERS.slice(0, 7).flatMap((t) => (['IV', 'II'].map((d) => [t + ' ' + d, TIER_DE[t] + ' ' + d]))), ['MASTER I', 'Meister+']];
+// Rang für den Teamgenerator: gewählte Queue (Solo/Duo oder Flex), sonst die andere, sonst manuell
 function scoreOf(n) {
-  const p = playerStats(n);
-  const v = p ? rankVal(p.solo) ?? rankVal(p.flex) : null;
-  if (v != null) return { v, src: 'riot', txt: rankTxt(p.solo && p.solo.tier ? p.solo : p.flex) };
+  const p = playerStats(n), q = (S.team && S.team.q) || 'solo';
+  const a = p && (q === 'flex' ? p.flex : p.solo), b = p && (q === 'flex' ? p.solo : p.flex);
+  const r = rankVal(a) != null ? a : rankVal(b) != null ? b : null;
+  if (r) return { v: rankVal(r), src: 'riot', txt: rankTxt(r) + (r === b ? (q === 'flex' ? ' (Solo)' : ' (Flex)') : '') };
   const m = S.fun.rank && S.fun.rank[n];
   if (m) { const [t, d] = m.split(' '); return { v: rankVal({ tier: t, rank: d, lp: 50 }), src: 'manual', txt: (RANK_OPTS.find((x) => x[0] === m) || [0, m])[1] }; }
   return { v: 1250, src: 'none', txt: 'unbekannt (zählt als Silber)' };
@@ -1518,7 +1520,8 @@ function makeTeams(players, k, mode) {
   return good[Math.floor(Math.random() * good.length)][1];
 }
 function viewTeams(v) {
-  const T = S.team || (S.team = { sel: NAMES.slice(0, 10), k: 2, mode: 'fair', res: null });
+  const T = S.team || (S.team = { sel: NAMES.slice(0, 10), k: 2, mode: 'fair', q: 'solo', res: null });
+  if (!T.q) T.q = 'solo';
   T.sel = T.sel.filter((n) => NAMES.includes(n));
   const saved = S.fun.teams;
   const teamHtml = (teams, mode) => `<div class="teams">${teams.map((t, i) => { const avg = Math.round(t.reduce((a, n) => a + scoreOf(n).v, 0) / t.length);
@@ -1526,6 +1529,7 @@ function viewTeams(v) {
   v.innerHTML = `<section class="page-head"><h1>Teamgenerator</h1></section>
   <div class="panel tg">
     <div class="tg-row"><div class="seg">${[['fair', 'Fair nach Rang'], ['random', 'Komplett zufällig']].map(([k, t]) => `<button type="button" data-mode="${k}" class="${T.mode === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+      ${T.mode === 'fair' ? `<div class="seg">${[['solo', 'Solo/Duo-Rang'], ['flex', 'Flex-Rang']].map(([k, t]) => `<button type="button" data-tq="${k}" class="${T.q === k ? 'on' : ''}">${t}</button>`).join('')}</div>` : ''}
       <label class="inl">Teams <select id="tK">${[2, 3, 4].map((k) => `<option ${k === T.k ? 'selected' : ''}>${k}</option>`).join('')}</select></label>
       <span class="muted small">${T.sel.length} ausgewählt${T.sel.length ? ' · ' + Math.floor(T.sel.length / T.k) + (T.sel.length % T.k ? '–' + Math.ceil(T.sel.length / T.k) : '') + ' pro Team' : ''}</span>
       <span class="sp"></span><button type="button" class="link" data-all>Alle</button><button type="button" class="link" data-none>Keiner</button></div>
@@ -1539,6 +1543,7 @@ function viewTeams(v) {
   ${saved && saved.teams ? `<section class="saved"><h2>Zuletzt gespeichert <small>von ${esc(saved.by)} · ${ago(saved.at)} · ${saved.mode === 'fair' ? 'fair' : 'zufällig'}</small></h2>${teamHtml(saved.teams.map((t) => String(t).split('|')), saved.mode)}</section>` : ''}`;
   v.onclick = async (e) => {
     const m = e.target.closest('[data-mode]'); if (m) { T.mode = m.dataset.mode; T.res = null; return render(); }
+    const tq = e.target.closest('[data-tq]'); if (tq) { T.q = tq.dataset.tq; T.res = null; return render(); }
     const p = e.target.closest('[data-p]'); if (p) { const n = p.dataset.p; T.sel = T.sel.includes(n) ? T.sel.filter((x) => x !== n) : [...T.sel, n]; T.res = null; return render(); }
     if (e.target.closest('[data-all]')) { T.sel = NAMES.slice(); T.res = null; return render(); }
     if (e.target.closest('[data-none]')) { T.sel = []; T.res = null; return render(); }
