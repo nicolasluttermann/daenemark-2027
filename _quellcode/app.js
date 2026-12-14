@@ -1078,13 +1078,13 @@ function viewProps(v) {
       ${st === 'open' && elsewhere ? '<p class="muted small">Du hast auf einem anderen Gerät abgestimmt.</p>' : ''}
       ${st === 'open' && !elsewhere ? `<div class="prop-vote" role="group" aria-label="Deine Stimme (anonym)">${['y', 'n', 'a'].map((k) => `<button type="button" class="pv pv-${k} ${mine === k ? 'on' : ''}" data-pv="${k}" data-id="${esc(p.id)}" aria-pressed="${mine === k}">${k === 'y' ? 'Ja, soll mit' : k === 'n' ? 'Nein' : 'Enthaltung'}</button>`).join('')}</div>` : ''}
       <div class="prop-tally"><span class="t-y">${cnt.y} Ja</span><span class="t-n">${cnt.n} Nein</span><span class="t-a">${cnt.a} Enthaltung</span></div>
-      ${st === 'open' && missing.length ? `<p class="muted small prop-miss">Fehlt noch: ${missing.map(esc).join(', ')}</p>` : ''}
+
       ${st === 'open' && p.by === S.me ? `<button type="button" class="link sm" data-pdel="${esc(p.id)}">Vorschlag zurückziehen</button>` : ''}
     </article>`;
   };
   v.innerHTML = `<section class="page-head"><h1>Mitfahrer</h1>
     <div class="st-tools"><button type="button" class="btn gold" id="pNew">${ICON.plus} Person vorschlagen</button></div></section>
-    <p class="muted small prop-rule">Die Abstimmung ist anonym: Man sieht nur, wer schon abgestimmt hat, nicht wie. Jemand kommt mit, wenn alle abgestimmt haben, niemand Nein sagt und mindestens einer Ja. Dann wird das Profil automatisch angelegt.</p>
+    <p class="muted small prop-rule">Die Abstimmung ist anonym: Man sieht nur, wie viele schon abgestimmt haben. Jemand kommt mit, wenn alle abgestimmt haben, niemand Nein sagt und mindestens einer Ja. Dann wird das Profil automatisch angelegt.</p>
     ${open.length ? `<div class="props">${open.map(card).join('')}</div>` : '<section class="frame st-empty"><p class="muted">Gerade keine offenen Vorschläge.</p></section>'}
     ${done.length ? `<h2 class="sec-h">Entschieden</h2><div class="props">${done.map(card).join('')}</div>` : ''}`;
   $('#pNew').onclick = propDlg;
