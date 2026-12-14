@@ -833,3 +833,5 @@ dialog:has(.tw-dlg){width:min(940px,calc(100% - 20px))}.tw-frame{position:relati
 .help-sec ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .help-sec li{font-size:14px;line-height:1.45;color:var(--ink)}.help-sec li b{color:var(--gold2)}
 @media(max-width:420px){.info-btn{width:26px;height:26px;font-size:14px}}
+.pyo{font-family:Inter,system-ui,sans-serif;font-variant:normal;text-transform:none;font-style:italic;font-weight:800;letter-spacing:.02em;color:var(--gold2);text-shadow:0 0 10px rgba(200,170,110,.45)}
+.logo .pyo{font-size:12px;margin-left:6px;padding:1px 5px;border:1px solid var(--goldd);vertical-align:3px;color:var(--gold)}

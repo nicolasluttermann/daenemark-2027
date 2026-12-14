@@ -804,19 +804,54 @@ setInterval(() => {
 
 // ---------- Markier-Spiel oben auf „Titel“ ----------
 // meta/klit = { marks: { Name: { x, y, at } } } in Koordinaten der Zeichnung (300 × 360); Ziel liegt bei KL_T
-const KL_T = { x: 150, y: 92, r: 13 };
+const KL_T = { x: 150, y: 101, r: 13 };
 const klMarks = () => (S.klit && S.klit.marks) || {};
 const klDist = (m) => Math.round(Math.hypot(m.x - KL_T.x, m.y - KL_T.y));
 function klSvg(showAll, pend) {
   const marks = klMarks(), me = marks[S.me];
   const dots = (showAll ? Object.entries(marks) : me ? [[S.me, me]] : []).map(([n, m]) => `<g class="kl-m ${n === S.me ? 'me' : ''}" style="--c:${colorOf(n)}"><circle cx="${m.x}" cy="${m.y}" r="5.5"/><text x="${m.x + 8}" y="${m.y + 4}">${esc(n)}</text></g>`).join('');
-  return `<svg class="kl-svg" viewBox="0 0 300 360" role="img" aria-label="Schematische Zeichnung, hier tippen zum Markieren">
-    <path d="M150 34C92 34 58 108 58 196s40 146 92 146 92-58 92-146S208 34 150 34z" fill="#e7b9a2" stroke="#b9826c" stroke-width="2"/>
-    <path d="M150 70c-30 0-46 58-46 126s18 120 46 120 46-52 46-120-16-126-46-126z" fill="#d98f8a" stroke="#b46a66" stroke-width="2"/>
-    <path d="M126 104c4-26 15-40 24-40s20 14 24 40c-8-8-16-12-24-12s-16 4-24 12z" fill="#e2a49c" stroke="#b46a66" stroke-width="1.5"/>
-    <ellipse cx="150" cy="96" rx="4.5" ry="5" fill="#c97a78"/>
-    <circle cx="150" cy="150" r="2.6" fill="#9c5551"/>
-    <ellipse cx="150" cy="222" rx="14" ry="34" fill="#a85a58"/>
+  return `<svg class="kl-svg" viewBox="0 0 300 360" role="img" aria-label="Anatomische Zeichnung, hier tippen zum Markieren">
+    <defs>
+      <radialGradient id="klSkin" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#f3cdb6"/><stop offset=".7" stop-color="#e5b096"/><stop offset="1" stop-color="#c98d74"/></radialGradient>
+      <radialGradient id="klMaj" cx="50%" cy="50%" r="55%"><stop offset="0" stop-color="#c47d70"/><stop offset=".8" stop-color="#d89a86"/><stop offset="1" stop-color="#e2aa93"/></radialGradient>
+      <linearGradient id="klMinL" x1="0" x2="1"><stop offset="0" stop-color="#a95a62"/><stop offset=".55" stop-color="#cf7f82"/><stop offset="1" stop-color="#dc9593"/></linearGradient>
+      <linearGradient id="klMinR" x1="1" x2="0"><stop offset="0" stop-color="#a95a62"/><stop offset=".55" stop-color="#cf7f82"/><stop offset="1" stop-color="#dc9593"/></linearGradient>
+      <radialGradient id="klVest" cx="50%" cy="50%" r="60%"><stop offset="0" stop-color="#eaa7a8"/><stop offset="1" stop-color="#d48890"/></radialGradient>
+      <radialGradient id="klHood" cx="50%" cy="30%" r="70%"><stop offset="0" stop-color="#e9ab9f"/><stop offset="1" stop-color="#c47575"/></radialGradient>
+      <radialGradient id="klGl" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#f4bcc3"/><stop offset=".6" stop-color="#d98a98"/><stop offset="1" stop-color="#b56575"/></radialGradient>
+      <radialGradient id="klIntro" cx="50%" cy="45%" r="55%"><stop offset="0" stop-color="#5a2230"/><stop offset=".6" stop-color="#83394a"/><stop offset="1" stop-color="#b45d6b"/></radialGradient>
+      <filter id="klBlur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="4"/></filter>
+      <filter id="klSoft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.4"/></filter>
+    </defs>
+    <path d="M150 30C88 30 52 106 54 196c2 92 42 150 96 150s94-58 96-150C248 106 212 30 150 30z" fill="url(#klSkin)" stroke="#b07a64" stroke-width="1.5"/>
+    <g fill="none" stroke="#a8705c" stroke-opacity=".28" stroke-width="1" stroke-linecap="round">
+      <path d="M78 150c-6 30-4 70 8 104"/><path d="M90 128c-8 34-8 84 6 128"/><path d="M70 196c0 30 6 56 18 80"/>
+      <path d="M222 150c6 30 4 70-8 104"/><path d="M210 128c8 34 8 84-6 128"/><path d="M230 196c0 30-6 56-18 80"/>
+      <path d="M120 44c10-4 20-6 30-6s20 2 30 6"/><path d="M110 56c12-6 26-8 40-8s28 2 40 8"/>
+    </g>
+    <path d="M150 52c-36 2-56 60-56 136 0 70 22 128 56 136 34-8 56-66 56-136 0-76-20-134-56-136z" fill="url(#klMaj)"/>
+    <path d="M150 58c-28 4-44 58-44 128 0 66 18 118 44 126 26-8 44-60 44-126 0-70-16-124-44-128z" fill="#9c5257" opacity=".55" filter="url(#klBlur)"/>
+    <path d="M150 66c-10 2-18 10-22 24-5 16-8 26-12 40-4 16-2 26-6 42-4 18 2 30 0 46-2 18 6 34 10 50 6 22 16 34 30 44 14-10 25-22 31-44 4-16 12-32 10-50-2-16 4-28 0-46-4-16-2-26-6-42-4-14-7-24-12-40-4-14-12-22-23-24z" fill="#8d4550" opacity=".5" filter="url(#klSoft)"/>
+    <path d="M150 68c-10 2-17 10-21 24-4 14-8 24-11 38-3 15 0 26-5 42-4 17 2 30 0 46-1 17 5 32 9 48 6 22 15 34 28 44V68z" fill="url(#klMinL)"/>
+    <path d="M150 68c11 2 18 11 22 25 4 15 7 24 10 38 3 15-1 25 4 41 5 17-1 31 1 46 1 17-5 33-10 49-6 21-14 33-27 43V68z" fill="url(#klMinR)"/>
+    <g fill="none" stroke="#94485a" stroke-width="1.2" stroke-linejoin="round"><path d="M150 68c-10 2-17 10-21 24-4 14-8 24-11 38-3 15 0 26-5 42-4 17 2 30 0 46-1 17 5 32 9 48 6 22 15 34 28 44"/><path d="M150 68c11 2 18 11 22 25 4 15 7 24 10 38 3 15-1 25 4 41 5 17-1 31 1 46 1 17-5 33-10 49-6 21-14 33-27 43"/></g>
+    <g fill="none" stroke="#8f4456" stroke-opacity=".35" stroke-width=".9" stroke-linecap="round">
+      <path d="M124 140c-2 12 0 22-3 34"/><path d="M120 200c-1 12 2 24 4 34"/><path d="M128 262c3 10 8 18 14 26"/>
+      <path d="M177 140c2 12 0 22 3 34"/><path d="M181 200c1 12-2 24-4 34"/><path d="M172 262c-3 10-8 18-14 26"/>
+    </g>
+    <path d="M150 104c-8 4-14 16-16 34-3 22-4 46-3 74 1 30 6 56 19 78 13-22 18-48 19-78 1-28 0-52-3-74-2-18-8-30-16-34z" fill="url(#klVest)" stroke="#b5647a" stroke-width="1"/>
+    <path d="M150 60c-14 2-24 14-26 32-1 10 3 18 10 20 3-8 9-14 16-14s13 6 16 14c7-2 11-10 10-20-2-18-12-30-26-32z" fill="url(#klHood)" stroke="#a35a60" stroke-width="1.3"/>
+    <g fill="none" stroke="#a35a60" stroke-opacity=".45" stroke-width=".9" stroke-linecap="round"><path d="M136 78c6-8 22-8 28 0"/><path d="M131 92c8-6 30-6 38 0"/></g>
+    <ellipse cx="150" cy="103" rx="6" ry="6.5" fill="url(#klGl)" stroke="#a35468" stroke-width="1"/>
+    <ellipse cx="148" cy="101" rx="2" ry="1.6" fill="#fff" opacity=".45"/>
+    <g fill="none" stroke="#a35468" stroke-width="1.1" stroke-linecap="round"><path d="M146 109c-4 5-7 10-9 18"/><path d="M154 109c4 5 7 10 9 18"/></g>
+    <path d="M150 142c-2.4 4-2.4 10 0 14 2.4-4 2.4-10 0-14z" fill="#7d3546"/>
+    <circle cx="144.5" cy="150" r="1" fill="#9a4a5c"/><circle cx="155.5" cy="150" r="1" fill="#9a4a5c"/>
+    <ellipse cx="150" cy="224" rx="17" ry="37" fill="url(#klIntro)" stroke="#c9707f" stroke-width="1.6"/>
+    <g fill="#e39aa6" opacity=".9"><ellipse cx="135.5" cy="222" rx="2" ry="3"/><ellipse cx="164.5" cy="219" rx="2" ry="3.2"/><ellipse cx="141" cy="255" rx="2.4" ry="2"/><ellipse cx="160" cy="254" rx="2.2" ry="2"/></g>
+    <circle cx="137" cy="268" r="1.3" fill="#8a3e52"/><circle cx="163" cy="268" r="1.3" fill="#8a3e52"/>
+    <path d="M141 293c4 5 14 5 18 0" fill="none" stroke="#94485a" stroke-opacity=".7" stroke-width="1" stroke-linecap="round"/>
+    <path d="M150 322v18" stroke="#a8705c" stroke-opacity=".3" stroke-width="1.2" stroke-linecap="round"/>
     ${showAll ? `<circle class="kl-zone" cx="${KL_T.x}" cy="${KL_T.y}" r="${KL_T.r}"/>` : ''}
     ${dots}${pend ? `<g class="kl-m me pend" style="--c:${colorOf(S.me)}"><circle cx="${pend.x}" cy="${pend.y}" r="6.5"/></g>` : ''}
   </svg>`;
