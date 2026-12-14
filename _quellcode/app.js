@@ -225,7 +225,8 @@ function start() {
   $('#sternBtn').onclick = sternDlg;
   $('#jamBtn').onclick = jamDlg;
   $('.logo').onclick = (e) => { e.preventDefault(); showIntro(); };
-  if (!lsGet('dk27-intro')) setTimeout(showIntro, 600);
+  // Intro einmal pro Gerät; bei neuen Nutzern erst, wenn das eigene Passwort festgelegt ist (dann zeigt es pwSetDlg)
+  if (!lsGet('dk27-intro') && (S.guest || pwOf(S.me))) setTimeout(showIntro, 600);
   setInterval(jamBar, 60000);
   setInterval(() => { if (route() === 'kalender') drawNow(); }, 60000);
   render();
@@ -962,7 +963,7 @@ function pwSetDlg(force, done) {
     if (a !== b) { $('#psErr').textContent = 'Die beiden Passwörter sind verschieden.'; return; }
     if (!(await checkOld())) { $('#psErr').textContent = 'Aktuelles Passwort stimmt nicht.'; return; }
     const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
-    try { await write({ s: salt, h: await pwHash(a, salt) }); closeDlg(); toast('Passwort gespeichert.'); if (done) done(); } catch { toast('Nicht gespeichert.', true); }
+    try { await write({ s: salt, h: await pwHash(a, salt) }); closeDlg(); toast('Passwort gespeichert.'); if (done) done(); if (force) showIntro(); } catch { toast('Nicht gespeichert.', true); }
   };
 }
 // Wurde das Passwort woanders gesetzt oder geändert, muss sich dieses Gerät neu anmelden
