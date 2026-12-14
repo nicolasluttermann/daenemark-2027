@@ -1126,7 +1126,7 @@ function propDlg() {
     const yes = $('#prYes').checked, tok = hex(crypto.getRandomValues(new Uint8Array(12)));
     const data = { name: n, note: $('#prNote').value.trim(), by: S.me, at: Date.now(), state: 'open', voted: yes ? { [S.me]: true } : {}, ballots: yes ? { [tok]: 'y' } : {} };
     if (yes) lsSet('dk27-pv', { ...(lsGet('dk27-pv') || {}), [id]: tok });
-    try { await S.store.put('meta', 'votes', { props: { [id]: data } }, null, true); closeDlg(); toast(n + ' ist vorgeschlagen.'); } catch { $('#prErr').textContent = 'Konnte nicht speichern.'; }
+    try { await S.store.put('meta', 'votes', { props: { [id]: data } }, null, true); closeDlg(); render(true); toast(n + ' ist vorgeschlagen.'); } catch { $('#prErr').textContent = 'Konnte nicht speichern.'; }
   };
 }
 
