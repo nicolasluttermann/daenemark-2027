@@ -72,6 +72,7 @@ const mainOf = (n) => (S.fun.mains && S.fun.mains[n]) || defMain(n);
 const champName = (c) => (CH_NAMES && CH_NAMES[c]) || CHAMP_LABEL[c] || c;
 const ava = (n, cls = 'ava') => `<span class="${cls}" style="--c:${colorOf(n)};background-image:url('${DD}loading/${mainOf(n)}_0.jpg')" data-i="${esc((n || '?')[0])}"></span>`;
 const ICON = {
+  eye: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5C6.5 5 2.7 8.6 1 12c1.7 3.4 5.5 7 11 7s9.3-3.6 11-7c-1.7-3.4-5.5-7-11-7zm0 11.5a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z" fill="currentColor"/></svg>',
   food: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v8a3 3 0 0 0 2 2.8V22h2v-9.2A3 3 0 0 0 13 10V2h-2v7h-1V2H9v7H8V2zm10 0c-2 0-3 2.5-3 6v5h2v9h2V2z" fill="currentColor"/></svg>',
   cart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm10 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM1 2v2h2l3.6 7.6-1.4 2.4A2 2 0 0 0 7 17h12v-2H7.4l1.1-2h7.5a2 2 0 0 0 1.7-1l3.6-6.5A1 1 0 0 0 20.4 4H5.2l-.9-2z" fill="currentColor"/></svg>',
   lock: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a5 5 0 0 0-5 5v3H5v12h14V10h-2V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 1 1 6 0v3z" fill="currentColor"/></svg>',
@@ -120,7 +121,7 @@ function showLogin(knownKey) {
   const tiles = () => {
     $('#names').innerHTML = NAMES.map((n) => `<button type="button" class="name-tile" data-n="${esc(n)}" style="--c:${colorOf(n)}">
       <span class="art" style="background-image:url('${DD}loading/${mainOf(n)}_0.jpg')"></span>${pwOf(n) ? `<span class="lock" title="Mit Passwort geschützt">${ICON.lock}</span>` : ''}<span class="nm">${esc(n)}</span></button>`).join('')
-      ;
+      + `<button type="button" class="name-tile new" data-guest="1"><span class="plus">${ICON.eye || '👁'}</span><span class="nm">Als Gast</span></button>`;
   };
   const pick = () => {
     $('#pwForm').hidden = true; $('#pick').hidden = false;
@@ -140,6 +141,7 @@ function showLogin(knownKey) {
   };
   $('#guestBtn').onclick = () => { lsSet('dk27-auth', { guest: true }); S.me = GUEST; S.guest = true; start(); };
   $('#names').onclick = (e) => {
+    if (e.target.closest('[data-guest]')) return $('#guestBtn').onclick();
     if (e.target.closest('[data-new]')) return addPersonDlg((n) => { S.me = n; saveAuth(); start(); });
     const b = e.target.closest('[data-n]'); if (!b) return;
     const n = b.dataset.n;
