@@ -743,3 +743,5 @@ dialog[open]{animation:pop .22s ease-out}
 .st-rec span{display:flex;align-items:center;gap:6px}.st-rec b{color:var(--gold2)}
 .st-dlg h2{display:flex;align-items:center;gap:8px}.st-dlg h3{margin:16px 0 6px;color:var(--gold);font-size:15px}
 @media (max-width:640px){.st-grid{grid-template-columns:1fr}.st-kpi{grid-template-columns:repeat(2,1fr)}}
+/* Gastzugang: nur ansehen */
+body.guest #newEv,body.guest #shopAdd,body.guest #gAdd,body.guest #rAdd,body.guest #cform,body.guest .row-add,body.guest #tSave,body.guest .jam-add,body.guest #nav a[href="#kasse"],body.guest #nav a[href="#awards"],body.guest .rank-tools{display:none!important}

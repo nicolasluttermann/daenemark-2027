@@ -190,5 +190,6 @@ function demoStore() {
 
 export function createStore(cfg, key) {
   if (cfg && cfg.apiKey) return firestoreStore(cfg, key);
-  return demoStore();
+  return DEMO || (DEMO = demoStore()); // im Demo-Modus teilen sich alle Schlüssel einen Speicher
 }
+let DEMO = null;

@@ -105,6 +105,7 @@ async function boot() {
   setBg(true);
   await spCallback();
   const saved = lsGet('dk27-auth');
+  if (saved && saved.guest && saved.key && await checkKey(saved.key)) { S.key = saved.key; S.me = GUEST; S.guest = saved.guest; return start(); }
   if (saved && saved.key && saved.name && await checkKey(saved.key)) { S.key = saved.key; S.me = saved.name; return start(); }
   showLogin(saved && saved.key && await checkKey(saved.key) ? saved.key : null);
 }
@@ -132,7 +133,11 @@ function showLogin(knownKey) {
     e.preventDefault();
     const pw = $('#pw').value.trim();
     const key = await sha('dk27|' + pw);
-    if (!(await checkKey(key))) { $('#pwErr').textContent = 'Falsches Passwort. Frag Nicolas.'; $('#pw').select(); return; }
+    if (!(await checkKey(key))) {
+      const gk = await guestLogin(pw);
+      if (gk) { lsSet('dk27-auth', { key: S.key, name: GUEST, guest: gk }); S.me = GUEST; S.guest = gk; return start(); }
+      $('#pwErr').textContent = 'Falsches Passwort. Frag Nicolas.'; $('#pw').select(); return;
+    }
     S.key = key; $('#pwErr').textContent = ''; pick();
   };
   $('#names').onclick = (e) => {
@@ -145,11 +150,66 @@ function showLogin(knownKey) {
   setTimeout(() => $('#pw') && !$('#pwForm').hidden && $('#pw').focus(), 50);
 }
 
+
+// ---------- Gastzugang (nur ansehen) ----------
+// Das Gast-Passwort zeigt auf ein eigenes Dokument lan/<sha('dk27g|'+Gastpasswort)>/meta/guest = {k: Gruppenschlüssel}.
+// Nicolas legt es fest oder schaltet es ab; abgeschaltet werden angemeldete Gäste sofort abgemeldet.
+const GUEST = 'Gast';
+const onceDoc = (store, n, id) => new Promise((res) => { let done = false; const t = setTimeout(() => { if (!done) { done = true; res(null); } }, 6000); store.onDoc(n, id, (x) => { if (!done) { done = true; clearTimeout(t); res(x); } }, () => { if (!done) { done = true; res(null); } }); });
+async function guestLogin(pw) {
+  if (!pw) return null;
+  const gk = await sha('dk27g|' + pw);
+  const x = await onceDoc(createStore(CFG.firebase, gk), 'meta', 'guest');
+  if (!x || !x.k || !(await checkKey(x.k))) return null;
+  S.key = x.k; return gk;
+}
+function guestDlg() {
+  openDlg(`<div class="dlg-form"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
+    <h2>Gastzugang</h2><p class="muted">Du bist als Gast angemeldet und kannst alles ansehen, aber nichts ändern.</p>
+    <div class="dlg-actions"><span class="sp"></span><button type="button" class="btn ghost" id="gOut">Abmelden</button></div></div>`);
+  $('#dlgBody [data-close]').onclick = closeDlg;
+  $('#gOut').onclick = () => { lsSet('dk27-auth', null); location.hash = ''; location.reload(); };
+}
+function guestSetDlg() {
+  const g = (S.fun && S.fun.guest) || {};
+  openDlg(`<form class="dlg-form" id="gsForm"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
+    <h2>Gastzugang</h2>
+    <p class="muted small">Gäste melden sich mit diesem Passwort an und können alles ansehen außer Kasse und Awards. Bearbeiten, Kommentieren und Abstimmen geht für sie nicht.</p>
+    <label for="gsPw">Gast-Passwort</label><input id="gsPw" maxlength="60" autocomplete="off" value="${esc(g.pw || '')}" placeholder="z. B. Gast2027" required>
+    <p class="muted small">${g.on ? `Aktiv seit ${ago(g.at)}.` : 'Zurzeit aus.'}</p><p class="err small" id="gsErr"></p>
+    <div class="dlg-actions">${g.on ? '<button type="button" class="btn danger" id="gsOff">Ausschalten</button>' : ''}<span class="sp"></span><button class="btn gold" type="submit">${g.on ? 'Speichern' : 'Einschalten'}</button></div></form>`);
+  $('#dlgBody [data-close]').onclick = closeDlg;
+  const off = async (gk) => { if (gk) await createStore(CFG.firebase, gk).put('meta', 'guest', { k: null }, null, false); };
+  $('#gsForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const pw = $('#gsPw').value.trim();
+    if (pw.length < 4) { $('#gsErr').textContent = 'Mindestens 4 Zeichen.'; return; }
+    if ((await sha('dk27|' + pw)) === S.key) { $('#gsErr').textContent = 'Bitte nicht das Gruppenpasswort nehmen.'; return; }
+    const gk = await sha('dk27g|' + pw);
+    try {
+      if (g.gk && g.gk !== gk) await off(g.gk);
+      await createStore(CFG.firebase, gk).put('meta', 'guest', { k: S.key }, null, false);
+      await S.store.setFun({ guest: { on: true, pw, gk, at: Date.now(), by: S.me } });
+      closeDlg(); toast('Gastzugang ist an.');
+    } catch { toast('Nicht gespeichert.', true); }
+  };
+  if ($('#gsOff')) $('#gsOff').onclick = async () => {
+    try { await off(g.gk); await S.store.setFun({ guest: { on: false, pw: g.pw || '', gk: null, at: Date.now(), by: S.me } }); closeDlg(); toast('Gastzugang ist aus.'); } catch { toast('Nicht gespeichert.', true); }
+  };
+}
+
 // ---------- Start ----------
-function ensureStore() { if (!S.store) S.store = createStore(CFG.firebase, S.key); }
+function ensureStore() {
+  if (S.store) return;
+  S.store = createStore(CFG.firebase, S.key);
+  // Gäste dürfen nur lesen: alle schreibenden Funktionen sperren
+  if (S.guest) for (const [k, f] of Object.entries(S.store)) if (typeof f === 'function' && !/^on/.test(k)) S.store[k] = () => { setTimeout(() => toast('Als Gast kannst du nur ansehen.', true), 30); return Promise.reject(new Error('guest')); };
+}
 function start() {
   $('#login').hidden = true; $('#app').hidden = false; setBg(false);
   ensureStore();
+  document.body.classList.toggle('guest', !!S.guest);
+  if (S.guest) createStore(CFG.firebase, S.guest).onDoc('meta', 'guest', (x) => { if (!x || x.k !== S.key) { lsSet('dk27-auth', null); location.hash = ''; location.reload(); } }, () => {});
   $('#demoBar').hidden = S.store.mode !== 'demo';
   const fail = (err) => { console.error(err); $('#offline').hidden = false; $('#offline').textContent = 'Datenbank nicht erreichbar (' + (err.code || err.message) + '). Bitte Seite neu laden.'; };
   const loadedTimer = setTimeout(() => { if (!S.loaded) { $('#offline').hidden = false; } }, 10000);
@@ -170,7 +230,7 @@ function start() {
   header();
   window.addEventListener('hashchange', () => render());
   let w = innerWidth; window.addEventListener('resize', () => { if ((w >= 900) !== (innerWidth >= 900)) { w = innerWidth; render(); } });
-  $('#meBtn').onclick = profileDlg;
+  $('#meBtn').onclick = S.guest ? guestDlg : profileDlg;
   $('#sternBtn').onclick = sternDlg;
   $('#jamBtn').onclick = jamDlg;
   $('.logo').onclick = (e) => { e.preventDefault(); showIntro(); };
@@ -285,7 +345,9 @@ function jamDlg() {
 
 const route = () => (location.hash || (dayOf(nowM()) >= 0 && dayOf(nowM()) < NDAYS ? '#heute' : '#kalender')).slice(1);
 
+const GUEST_HIDE = ['kasse', 'awards'];
 function render(soft) {
+  if (S.guest && GUEST_HIDE.includes(route())) { location.hash = '#heute'; return; }
   const r = route();
   if (!soft) { S.pkDirty = false; S.awDirty = false; }
   document.querySelectorAll('#nav [data-r]').forEach((a) => a.classList.toggle('on', a.dataset.r.split(' ').includes(r)));
@@ -920,7 +982,7 @@ function profileDlg() {
     <h3>Wähle deinen Main</h3>
     <input id="chSearch" type="search" placeholder="Champion suchen …" autocomplete="off" aria-label="Champion suchen">
     <div class="champs">${(CH_LIST || CHAMPS.map((id) => ({ id, name: champName(id) }))).map((c) => `<button type="button" class="champ ${c.id === cur ? 'on' : ''}" data-c="${esc(c.id)}" data-q="${esc(c.name.toLowerCase())}" title="${esc(c.name)}"><img src="${DD}loading/${encodeURIComponent(c.id)}_0.jpg" alt="" loading="lazy"><i>${esc(c.name)}</i></button>`).join('')}</div>
-    <div class="dlg-actions"><button type="button" class="btn ghost" id="addP">${ICON.plus} Person hinzufügen</button><button type="button" class="btn ghost" id="pwSet">${ICON.lock} ${pwOf(S.me) ? 'Passwort ändern' : 'Passwort festlegen'}</button><span class="sp"></span><button type="button" class="btn ghost" id="logout">Abmelden / Name wechseln</button></div>
+    <div class="dlg-actions"><button type="button" class="btn ghost" id="addP">${ICON.plus} Person hinzufügen</button><button type="button" class="btn ghost" id="pwSet">${ICON.lock} ${pwOf(S.me) ? 'Passwort ändern' : 'Passwort festlegen'}</button>${S.me === ADMIN ? `<button type="button" class="btn ghost" id="guestSet">${ICON.eye || ICON.lock} Gastzugang</button>` : ''}<span class="sp"></span><button type="button" class="btn ghost" id="logout">Abmelden / Name wechseln</button></div>
   </div>`);
   $('#dlgBody [data-close]').onclick = closeDlg;
   $('#dlgBody .champs').onclick = async (e) => {
@@ -930,6 +992,7 @@ function profileDlg() {
   $('#chSearch').oninput = (e) => { const q = e.target.value.trim().toLowerCase(); $('#dlgBody .champs').querySelectorAll('.champ').forEach((b) => (b.hidden = !!q && !b.dataset.q.includes(q))); };
   $('#addP').onclick = () => addPersonDlg();
   $('#pwSet').onclick = pwSetDlg;
+  if ($('#guestSet')) $('#guestSet').onclick = guestSetDlg;
   if (!CH_LIST) loadChamps().then(() => { if (dlg().open && $('#chSearch') && !$('#chSearch').value) profileDlg(); });
   $('#logout').onclick = () => { lsSet('dk27-auth', { key: S.key, name: null }); location.hash = ''; location.reload(); };
 }
