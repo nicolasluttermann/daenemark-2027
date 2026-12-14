@@ -808,3 +808,15 @@ body.guest [data-meal],body.guest [data-done],body.guest .check,body.guest .tick
 @media (max-width:520px){.comp-list li{grid-template-columns:20px 26px 1fr 44px 54px}.comp-list .q{display:none}}
 .chart-segs{display:flex;flex-wrap:wrap;gap:8px}.chart-segs .seg{margin:0}
 svg.lp line.vt{stroke:rgba(200,170,110,.08)}svg.lp line.now{stroke:var(--gold);stroke-dasharray:3 4;opacity:.6}
+/* Markier-Spiel */
+.kl{display:grid;grid-template-columns:1fr 300px;gap:20px;padding:18px;margin-bottom:22px;align-items:start}
+.kl h2{margin:0 0 8px;color:var(--gold2)}.kl p{margin:0 0 8px}
+.kl-pic{background:rgba(1,10,19,.5);border:1px solid var(--line)}
+.kl-svg{display:block;width:100%;height:auto;cursor:crosshair}
+.kl-m circle{fill:var(--c);stroke:#010a13;stroke-width:2}.kl-m text{font:600 11px Inter,sans-serif;fill:#f0e6d2;paint-order:stroke;stroke:#010a13;stroke-width:3px}
+.kl-m.me circle{stroke:#fff}.kl-m.pend circle{animation:pulse 1.2s infinite}
+.kl-zone{fill:rgba(40,200,90,.35);stroke:#2ecc71;stroke-width:2}
+.kl-list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:5px;max-width:320px}
+.kl-list li{display:flex;align-items:center;gap:8px;font-size:14px}.kl-list span:not(.ava){flex:1}.kl-list b{color:var(--muted);font-weight:600}.kl-list b.pos{color:#2ecc71}
+.sec-h small{font-family:Inter,sans-serif;font-size:12px;text-transform:none;letter-spacing:0;margin-left:6px}
+@media (max-width:700px){.kl{grid-template-columns:1fr}.kl-pic{max-width:320px;margin:0 auto;width:100%}}

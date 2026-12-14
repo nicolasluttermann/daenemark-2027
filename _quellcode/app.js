@@ -217,6 +217,7 @@ function start() {
   S.store.onDoc('meta', 'strikes', (x) => { S.strikes = x || {}; strikeHeader(); mirror(); const d = dlg(); if (d.open && $('#dlgBody .dlg-strike') && !($('#skText') && $('#skText').value) && document.activeElement !== $('#skWho')) sternDlg(); }, fail);
   S.store.onDoc('meta', 'pickem', (x) => { S.pickem = x || {}; mirror(); if (route() === 'pickem' && !dlg().open && !S.pkDirty) render(true); }, fail);
   S.store.onDoc('meta', 'votes', (x) => { S.votes = x || {}; propAuto(); propDot(); if (route() === 'mitfahrer' && !dlg().open) render(true); }, fail);
+  S.store.onDoc('meta', 'klit', (x) => { S.klit = x || {}; if (route() === 'awards' && !dlg().open && !S.awDirty) render(true); }, fail);
   S.store.onDoc('meta', 'poll', (x) => { S.poll = x || {}; if (route() === 'awards' && !dlg().open && !S.awDirty) render(true); }, fail);
   S.store.onDoc('meta', 'live', (x) => { S.live = x; liveDot(); if (['rangliste', 'heute', 'statistik'].includes(route())) render(true); }, fail);
   setInterval(() => { liveDot(); if (route() === 'rangliste' && !dlg().open) render(true); }, 60000);
@@ -750,7 +751,53 @@ setInterval(() => {
   els.forEach((e) => { const k = e.dataset.cd; e.textContent = k === 'd' ? c[k] : p2(c[k]); });
 }, 1000);
 
-// ---------- Awards (anonyme Abstimmung) ----------
+// ---------- Markier-Spiel oben auf „Titel“ ----------
+// meta/klit = { marks: { Name: { x, y, at } } } in Koordinaten der Zeichnung (300 × 360); Ziel liegt bei KL_T
+const KL_T = { x: 150, y: 92, r: 13 };
+const klMarks = () => (S.klit && S.klit.marks) || {};
+const klDist = (m) => Math.round(Math.hypot(m.x - KL_T.x, m.y - KL_T.y));
+function klSvg(showAll, pend) {
+  const marks = klMarks(), me = marks[S.me];
+  const dots = (showAll ? Object.entries(marks) : me ? [[S.me, me]] : []).map(([n, m]) => `<g class="kl-m ${n === S.me ? 'me' : ''}" style="--c:${colorOf(n)}"><circle cx="${m.x}" cy="${m.y}" r="5.5"/><text x="${m.x + 8}" y="${m.y + 4}">${esc(n)}</text></g>`).join('');
+  return `<svg class="kl-svg" viewBox="0 0 300 360" role="img" aria-label="Schematische Zeichnung, hier tippen zum Markieren">
+    <path d="M150 34C92 34 58 108 58 196s40 146 92 146 92-58 92-146S208 34 150 34z" fill="#e7b9a2" stroke="#b9826c" stroke-width="2"/>
+    <path d="M150 70c-30 0-46 58-46 126s18 120 46 120 46-52 46-120-16-126-46-126z" fill="#d98f8a" stroke="#b46a66" stroke-width="2"/>
+    <path d="M126 104c4-26 15-40 24-40s20 14 24 40c-8-8-16-12-24-12s-16 4-24 12z" fill="#e2a49c" stroke="#b46a66" stroke-width="1.5"/>
+    <ellipse cx="150" cy="96" rx="4.5" ry="5" fill="#c97a78"/>
+    <circle cx="150" cy="150" r="2.6" fill="#9c5551"/>
+    <ellipse cx="150" cy="222" rx="14" ry="34" fill="#a85a58"/>
+    ${showAll ? `<circle class="kl-zone" cx="${KL_T.x}" cy="${KL_T.y}" r="${KL_T.r}"/>` : ''}
+    ${dots}${pend ? `<g class="kl-m me pend" style="--c:${colorOf(S.me)}"><circle cx="${pend.x}" cy="${pend.y}" r="6.5"/></g>` : ''}
+  </svg>`;
+}
+function klBlock() {
+  if (S.guest) return '';
+  const marks = klMarks(), me = marks[S.me], n = Object.keys(marks).length, hits = Object.values(marks).filter((m) => klDist(m) <= KL_T.r).length;
+  return `<section class="frame kl">
+    <div class="kl-txt"><h2>Finde die Klitoris</h2>
+      ${me ? `<p>Deine Markierung liegt <b>${klDist(me) <= KL_T.r ? 'im grünen Bereich' : klDist(me) + ' Punkte daneben'}</b>.</p><p class="muted small">${n} ${n === 1 ? 'hat' : 'haben'} markiert, ${hits} ${hits === 1 ? 'Treffer' : 'Treffer'}.</p>
+        <ol class="kl-list">${Object.entries(marks).sort((a, b) => klDist(a[1]) - klDist(b[1])).map(([nm, m]) => `<li>${ava(nm, 'ava xs')}<span>${esc(nm)}</span><b class="${klDist(m) <= KL_T.r ? 'pos' : ''}">${klDist(m) <= KL_T.r ? 'Treffer' : klDist(m) + ' daneben'}</b></li>`).join('')}</ol>`
+        : `<p>Tipp auf die Stelle und bestätige. Die Markierungen der anderen und die Auflösung siehst du erst danach.</p><p class="muted small">${n} ${n === 1 ? 'hat' : 'haben'} schon markiert.</p>
+        <button type="button" class="btn gold" id="klOk" ${S.klPend ? '' : 'disabled'}>Markierung bestätigen</button>`}
+    </div>
+    <div class="kl-pic">${klSvg(!!me, me ? null : S.klPend)}</div>
+  </section>`;
+}
+function bindKl() {
+  const svg = $('#view .kl-svg'); if (!svg || klMarks()[S.me]) return;
+  svg.onclick = (e) => {
+    const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+    const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+    S.klPend = { x: Math.round(p.x), y: Math.round(p.y) }; render(true);
+  };
+  const ok = $('#klOk'); if (ok) ok.onclick = async () => {
+    if (!S.klPend) return;
+    try { await S.store.put('meta', 'klit', { marks: { [S.me]: { ...S.klPend, at: Date.now() } } }, null, true); S.klit = { marks: { ...klMarks(), [S.me]: { ...S.klPend, at: Date.now() } } }; S.klPend = null; render(true); }
+    catch { toast('Nicht gespeichert.', true); }
+  };
+}
+
+// ---------- Titel (anonyme Abstimmung, früher Awards) ----------
 const ADMIN = 'Nicolas';
 const AWARDS = [['mvp', 'MVP der LAN'], ['underrated', 'Underratedster Spieler'], ['carry', 'Carried jedes Game'], ['bank', 'Ist eine Bank'], ['tilt', 'Größter Tilter'], ['shotcaller', 'Bester Shotcaller'], ['inter', 'Inter der Woche'], ['clutch', 'Clutch-König'], ['flame', 'Meister des Voice-Flames'], ['excuse', 'Beste Ausreden nach dem Game'], ['stern', 'Stern-Marke-König'], ['koch', 'Bester Koch'], ['nacht', 'Geht nie ins Bett']];
 const poll = () => S.poll || {};
@@ -767,7 +814,7 @@ function viewAwards(v) {
   const tok = myToken(false), mine = (tok && votes[tok]) || {};
   const lockedElsewhere = voted[S.me] && !tok;
   const admin = S.me === ADMIN;
-  const head = `<section class="page-head"><h1>Awards</h1><p class="muted small">Anonym · ${nVoted} von ${NAMES.length} haben abgestimmt</p></section>`;
+  const head = `<section class="page-head"><h1>Titel</h1></section>${klBlock()}<h2 class="sec-h">Titel-Abstimmung <small class="muted">anonym · ${nVoted} von ${NAMES.length} haben abgestimmt</small></h2>`;
   const adminBar = admin ? `<div class="aw-admin frame"><span>${p.released ? 'Ergebnisse sind für alle sichtbar.' : 'Ergebnisse sind verborgen.'}</span>
       <button type="button" class="btn ${p.released ? 'ghost' : 'gold'} sm" id="awRel">${p.released ? 'Wieder verbergen' : 'Ergebnisse freigeben'}</button>
       <button type="button" class="btn ghost sm" id="awCats">Kategorien bearbeiten</button></div>` : '';
@@ -808,6 +855,7 @@ function viewAwards(v) {
     $('#awCats').onclick = awardCatsDlg;
   }
   v.onclick = null;
+  bindKl();
 }
 function awardCatsDlg() {
   let cats = awardCats().map((c) => ({ ...c }));
