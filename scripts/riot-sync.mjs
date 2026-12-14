@@ -113,7 +113,7 @@ for (const [name, rid, isMain] of accts) {
     let h = (old.phase === 'pre' && phase === 'lan') ? [] : (hist[rid] || []);
     const lp = h[h.length - 1];
     if (!lp || lp.s !== pt.s || lp.sg !== pt.sg || lp.f !== pt.f || lp.fg !== pt.fg) h.push(pt);
-    hist[rid] = h.slice(phase === 'lan' ? -400 : -120);
+    hist[rid] = h.slice(phase === 'lan' ? -400 : -300); // reicht für das LP-Rennen (19.12.–28.3.)
     const q = phase === 'lan' ? `startTime=${Math.floor(LAN_START / 1000)}&type=ranked&count=100` : 'type=ranked&count=20';
     const ids = await riot(REGIONAL, `/lol/match/v5/matches/by-puuid/${pu}/ids?${q}`) || [];
     const prev = matches[rid] || {}, mine = {};

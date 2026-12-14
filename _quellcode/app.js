@@ -1356,7 +1356,9 @@ function lpSeries(n, mode) {
   const qs = mode === 'solo' ? [['s', 'sg']] : mode === 'flex' ? [['f', 'fg']] : [['s', 'sg'], ['f', 'fg']];
   const steps = []; let t0 = Infinity;
   for (const id of acctsOf(n)) {
-    const h = (S.stats && S.stats.hist && S.stats.hist[id]) || []; if (!h.length) continue;
+    let h = (S.stats && S.stats.hist && S.stats.hist[id]) || []; if (!h.length) continue;
+    // während des LP-Rennens zählt der Graph erst ab Rennstart (letzter Punkt davor ist der Ausgangswert)
+    if (compOn()) { const i = h.findIndex((p) => p.t >= COMP_START); h = i < 0 ? h.slice(-1) : h.slice(Math.max(0, i - 1)); }
     t0 = Math.min(t0, h[0].t);
     for (let i = 1; i < h.length; i++) {
       const a = h[i - 1], b = h[i]; let dx = 0, dy = 0;
@@ -1400,7 +1402,7 @@ function lpChart(lan) {
       ${small ? '' : `<text x="${X(last[0]) + 8}" y="${ly[n]}">${esc(n)} ${sign(last[1])}</text>`}</g>`;
   }).join('');
   const since = S.stats && S.stats.hist ? Math.min(...Object.values(S.stats.hist).map((h) => (h && h[0] ? h[0].t : Infinity))) : null;
-  const sub = lan ? 'seit LAN-Start' : since && isFinite(since) ? 'seit ' + new Date(since).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' }) : '';
+  const sub = lan ? 'seit LAN-Start' : compOn() ? 'seit Start des LP-Rennens (19.12., 18 Uhr)' : since && isFinite(since) ? 'seit ' + new Date(since).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' }) : '';
   const tot = tracked.map(({ n, pts }) => ({ n, g: pts[pts.length - 1][0], lp: pts[pts.length - 1][1] })).sort((a, b) => b.lp - a.lp || b.g - a.g);
   return `<section class="chart frame">
     <div class="chart-h"><h2>LP-Verlauf <small>${sub}</small></h2>
@@ -1797,6 +1799,7 @@ function compRows(q) {
     return { n, lp: b[k] != null && x[k] != null ? x[k] - b[k] : 0, g: Math.max(0, (x[kg] || 0) - (b[kg] || 0)), cur: x[k] };
   }).sort((a, b) => b.lp - a.lp || b.g - a.g || a.n.localeCompare(b.n));
 }
+const compOn = () => { const n = Date.now(); return n >= COMP_START && !(S.stats && S.stats.phase === 'lan'); };
 const compDays = (t) => Math.max(0, Math.ceil((t - Date.now()) / 864e5));
 function compBanner() {
   const now = Date.now(), tS = compRows('solo')[0], tF = compRows('flex')[0];
