@@ -72,6 +72,7 @@ const mainOf = (n) => (S.fun.mains && S.fun.mains[n]) || defMain(n);
 const champName = (c) => (CH_NAMES && CH_NAMES[c]) || CHAMP_LABEL[c] || c;
 const ava = (n, cls = 'ava') => `<span class="${cls}" style="--c:${colorOf(n)};background-image:url('${DD}loading/${mainOf(n)}_0.jpg')" data-i="${esc((n || '?')[0])}"></span>`;
 const ICON = {
+  trophy: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v2h3v3a4 4 0 0 1-4 4h-.3A5 5 0 0 1 13 14.9V18h3v3H8v-3h3v-3.1A5 5 0 0 1 8.3 12H8a4 4 0 0 1-4-4V5h3zm0 4H6v1a2 2 0 0 0 1 1.7zm10 0v2.7A2 2 0 0 0 18 8V7z" fill="currentColor"/></svg>',
   strike: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h6l-1 8 9-12h-6z" fill="currentColor"/></svg>',
   eye: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5C6.5 5 2.7 8.6 1 12c1.7 3.4 5.5 7 11 7s9.3-3.6 11-7c-1.7-3.4-5.5-7-11-7zm0 11.5a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z" fill="currentColor"/></svg>',
   food: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v8a3 3 0 0 0 2 2.8V22h2v-9.2A3 3 0 0 0 13 10V2h-2v7h-1V2H9v7H8V2zm10 0c-2 0-3 2.5-3 6v5h2v9h2V2z" fill="currentColor"/></svg>',
@@ -1334,10 +1335,12 @@ function viewRank(v) {
     <p class="muted small">${st && st.updatedAt ? `Aktualisiert ${ago(st.updatedAt)}` : ''}</p>
     <div class="st-tools">${altToggle()}</div></section>
   ${liveGroups().length ? `<section class="frame lv-box"><h2><i class="dot"></i> Gerade im Spiel</h2>${liveBlock()}</section>` : ''}
+  ${lan ? '' : compBanner()}
   ${lpChart(lan)}
   <div class="rank-tools"><button type="button" class="btn ghost sm" id="rAdd">${ICON.plus} Person vorschlagen</button></div>
   <div class="rank">${rows.map((r, i) => rankRow(r, i, lan)).join('')}</div>`;
   $('#rAdd').onclick = () => { location.hash = '#mitfahrer'; setTimeout(propDlg, 50); };
+  if ($('#compBtn')) $('#compBtn').onclick = compDlg;
   bindAltToggle();
   v.onclick = (e) => {
     const cm = e.target.closest('[data-cm]'); if (cm) { S.chartMode = cm.dataset.cm; return render(true); }
@@ -1781,6 +1784,38 @@ function cashForm(c) {
   };
   if (c) $('#caDel').onclick = () => confirmDlg('Eintrag löschen?', `„${esc(c.title)}“ über ${eur(c.amount)} wird aus der Kasse entfernt.`, 'Löschen',
     async () => { try { await S.store.del('cash', c.id, { who: S.me, action: 'cash-del', before: cashSnap(c) }); closeDlg(); } catch { toast('Nicht gelöscht.', true); } }, () => cashForm(c));
+}
+
+// ---------- LP-Rennen bis zur LAN (nur Hauptaccounts) ----------
+const COMP_START = Date.UTC(2026, 11, 18, 23, 0), COMP_END = Date.UTC(2027, 2, 28, 16, 0);
+function compRows() {
+  const c = (S.stats && S.stats.comp) || {}, B = c.base || {}, C = c.cur || {};
+  return NAMES.filter((n) => riotOf(n)).map((n) => {
+    const id = riotOf(n), b = B[id], x = C[id];
+    if (!b || !x) return { n, lp: 0, s: 0, f: 0, g: 0, none: true };
+    const s = b.s != null && x.s != null ? x.s - b.s : 0, f = b.f != null && x.f != null ? x.f - b.f : 0;
+    return { n, s, f, lp: s + f, g: Math.max(0, (x.sg || 0) - (b.sg || 0)) + Math.max(0, (x.fg || 0) - (b.fg || 0)) };
+  }).sort((a, b) => b.lp - a.lp || b.g - a.g || a.n.localeCompare(b.n));
+}
+const compDays = (t) => Math.max(0, Math.ceil((t - Date.now()) / 864e5));
+function compBanner() {
+  const now = Date.now(), rows = compRows(), top = rows[0];
+  const state = now < COMP_START ? 'pre' : now < COMP_END ? 'run' : 'done';
+  const sub = state === 'pre' ? `Startet am 19.12. · ${compDays(COMP_START)} ${compDays(COMP_START) === 1 ? 'Tag' : 'Tage'}`
+    : state === 'run' ? `${top && top.g ? `Führung: <b>${esc(top.n)}</b> ${sign(top.lp)} LP · ` : ''}noch ${compDays(COMP_END)} ${compDays(COMP_END) === 1 ? 'Tag' : 'Tage'}`
+    : top && top.g ? `Gewonnen hat <b>${esc(top.n)}</b> mit ${sign(top.lp)} LP` : 'Beendet';
+  return `<button type="button" class="comp-ban" id="compBtn"><span class="comp-ico">${ICON.trophy}</span><span class="comp-t"><b>LP-Rennen bis Dänemark</b><small>${sub}</small></span><span class="comp-go">Ansehen ›</span></button>`;
+}
+function compDlg() {
+  const rows = compRows(), now = Date.now(), running = now >= COMP_START && now < COMP_END, done = now >= COMP_END;
+  openDlg(`<div class="dlg-form comp-dlg"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
+    <h2>${ICON.trophy} LP-Rennen bis Dänemark</h2>
+    <p class="muted small">Nur Hauptaccounts, Solo/Duo und Flex zusammen. Gezählt wird vom 19.12. (0 Uhr) bis 28.3. um 18 Uhr. Wer bis dahin die meisten LP gewonnen hat, gewinnt.</p>
+    ${now < COMP_START ? `<p class="comp-wait">Startet in ${compDays(COMP_START)} ${compDays(COMP_START) === 1 ? 'Tag' : 'Tagen'}.</p>` : ''}
+    <ol class="comp-list">${rows.map((r, i) => `<li class="${i === 0 && r.g && (running || done) ? 'lead' : ''}"><span class="pl">${i + 1}</span>${ava(r.n, 'ava sm')}<span class="n">${esc(r.n)}</span>
+      <span class="q"><small>Solo ${sign(r.s)}</small><small>Flex ${sign(r.f)}</small></span><span class="g">${r.g} Sp.</span><b class="${r.lp > 0 ? 'pos' : r.lp < 0 ? 'neg' : ''}">${sign(r.lp)}</b></li>`).join('')}</ol>
+    ${running ? `<p class="muted small">Aktualisiert ${S.stats && S.stats.updatedAt ? ago(S.stats.updatedAt) : '–'}.</p>` : ''}</div>`);
+  $('#dlgBody [data-close]').onclick = closeDlg;
 }
 
 // ---------- Zweitaccounts ein/aus (gilt für Rangliste, LP-Verlauf und Statistik, pro Gerät) ----------

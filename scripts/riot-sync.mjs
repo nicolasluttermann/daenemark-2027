@@ -12,6 +12,8 @@ const FBKEY = cfgTxt.match(/apiKey:\s*"([^"]+)"/)[1];
 const PLATFORM = 'euw1', REGIONAL = 'europe';
 const LAN_START = Date.UTC(2027, 2, 29, 13, 0);   // 29.03.2027 15:00 dänische Zeit
 const LAN_END = Date.UTC(2027, 3, 5, 10, 0);      // 05.04.2027 12:00
+// LP-Rennen vor der LAN (nur Hauptaccounts, Solo+Flex): 19.12.2026 0 Uhr bis 28.03.2027 18 Uhr (Sommerzeit, also 16 Uhr UTC)
+const COMP_START = Date.UTC(2026, 11, 18, 23, 0), COMP_END = Date.UTC(2027, 2, 28, 16, 0);
 const now = Date.now();
 const phase = now >= LAN_START ? 'lan' : 'pre';
 if (now > LAN_END + 3 * 864e5) { console.log('LAN ist vorbei, keine Updates mehr.'); process.exit(0); }
@@ -78,6 +80,7 @@ for (const [name, rid] of Object.entries(fun.riot || {})) if (ok(rid)) accts.pus
 for (const [name, list] of Object.entries(fun.alts || {})) for (const rid of list || []) if (ok(rid) && !accts.some((x) => x[1] === rid)) accts.push([name, rid, false]);
 // Caches sind nach Riot-ID geschlüsselt
 let refetch = 0;
+const comp = old.comp || {}; comp.base = comp.base || {}; comp.cur = comp.cur || {};
 const puuid = old.puuid || {}, base = old.base || {}, matches = old.matches || {}, hist = old.hist || {}, accounts = {}, players = {};
 if (old.phase === 'pre' && phase === 'lan') console.log('LAN beginnt: Basiswerte werden eingefroren.');
 // ONLY=Riot-ID,Riot-ID: nur diese Accounts abgleichen (vom Live-Skript nach Spielende); beim LAN-Start immer alle
@@ -100,6 +103,13 @@ for (const [name, rid, isMain] of accts) {
     if (phase === 'pre' || !base[rid]) base[rid] = { solo: val(solo), flex: val(flex) };
     // LP-Verlauf für den Graphen: ein Punkt pro Änderung (Zeit, LP-Wert und Anzahl Spiele je Queue), ab LAN-Start neu
     const pt = { t: now, s: val(solo), sg: solo ? solo.w + solo.l : 0, f: val(flex), fg: flex ? flex.w + flex.l : 0 };
+    // LP-Rennen: Startwert beim ersten Abgleich ab Start (je Queue, sobald ein Rang da ist), danach bis zum Ende laufend der aktuelle Stand
+    if (isMain && now >= COMP_START && now < COMP_END) {
+      const b = comp.base[rid] || (comp.base[rid] = { t: now, s: null, f: null, sg: pt.sg, fg: pt.fg });
+      if (b.s == null && pt.s != null) { b.s = pt.s; b.sg = pt.sg; }
+      if (b.f == null && pt.f != null) { b.f = pt.f; b.fg = pt.fg; }
+      comp.cur[rid] = pt;
+    }
     let h = (old.phase === 'pre' && phase === 'lan') ? [] : (hist[rid] || []);
     const lp = h[h.length - 1];
     if (!lp || lp.s !== pt.s || lp.sg !== pt.sg || lp.f !== pt.f || lp.fg !== pt.fg) h.push(pt);
@@ -136,5 +146,5 @@ for (const k of Object.keys(puuid)) if (!live.has(k)) { delete puuid[k]; delete 
 for (const k of Object.keys(hist)) if (!live.has(k)) delete hist[k];
 for (const k of Object.keys(matches)) if (!live.has(k)) delete matches[k];
 for (const k of Object.keys(base)) if (!live.has(k)) delete base[k];
-await putDoc('stats', { updatedAt: Date.now(), phase, players, accounts, base, puuid, matches, hist });
+await putDoc('stats', { updatedAt: Date.now(), phase, players, accounts, base, puuid, matches, hist, comp: { start: COMP_START, end: COMP_END, base: comp.base, cur: comp.cur } });
 console.log('Fertig,', calls, 'Riot-Anfragen.');
