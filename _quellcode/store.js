@@ -115,6 +115,7 @@ function firestoreStore(cfg, key) {
 }
 
 // ---------- Demo (nur dieser Browser) ----------
+const deep = (a, b) => { const o = { ...a }; for (const [k, v] of Object.entries(b)) o[k] = v && typeof v === 'object' && !Array.isArray(v) && a[k] && typeof a[k] === 'object' && !Array.isArray(a[k]) ? deep(a[k], v) : v; return o; };
 function demoStore() {
   const K = 'dk27-demo';
   const load = () => { try { return JSON.parse(localStorage.getItem(K)) || {}; } catch { return {}; } };
@@ -168,7 +169,7 @@ function demoStore() {
     onDoc: (n, id, cb) => { st[n] = st[n] || {}; csubs.push([n, id, cb]); setTimeout(emit, 0); return () => {}; },
     async put(n, id, data, logEntry, merge = true) {
       id = id || rid(); st[n] = st[n] || {};
-      st[n][id] = merge ? { ...(st[n][id] || {}), ...data } : data;
+      st[n][id] = merge ? deep(st[n][id] || {}, data) : data;
       if (logEntry) log({ ...logEntry, itemId: id }); emit(); return id;
     },
     async del(n, id, logEntry) { delete st[n][id]; if (logEntry) log({ ...logEntry, itemId: id }); emit(); },
