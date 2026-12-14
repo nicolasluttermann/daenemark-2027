@@ -229,6 +229,7 @@ function start() {
   $('#meBtn').onclick = S.guest ? guestDlg : profileDlg;
   $('#sternBtn').onclick = sternDlg;
   $('#jamBtn').onclick = jamDlg;
+  $('#twBtn').onclick = twDlg;
   $('.logo').onclick = (e) => { e.preventDefault(); showIntro(); };
   // Intro einmal pro Gerät; bei neuen Nutzern erst, wenn das eigene Passwort festgelegt ist (dann zeigt es pwSetDlg)
   if (!lsGet('dk27-intro') && (S.guest || pwOf(S.me))) setTimeout(showIntro, 600);
@@ -486,10 +487,19 @@ function openDlg(html, evId, lock) {
   const d = dlg(); $('#dlgBody').innerHTML = html; d.dataset.ev = evId || ''; d.dataset.lock = lock ? '1' : '';
   if (!d.open) d.showModal();
 }
+// Twitch-Kanal als eingebetteter Player (parent muss die eigene Domain sein)
+const TW_CH = 'nillepilletv';
+function twDlg() {
+  openDlg(`<div class="dlg-form tw-dlg"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
+    <h2>Twitch · ${TW_CH}</h2>
+    <div class="tw-frame"><iframe src="https://player.twitch.tv/?channel=${TW_CH}&parent=${location.hostname}&autoplay=true" allowfullscreen allow="autoplay; fullscreen"></iframe></div>
+    <a class="btn tw-open" href="https://www.twitch.tv/${TW_CH}" target="_blank" rel="noopener">Auf Twitch öffnen (mit Chat)</a></div>`);
+  $("#dlgBody [data-close]").onclick = closeDlg;
+}
 function closeDlg() { const d = dlg(); d.dataset.ev = ''; d.dataset.lock = ''; if (d.open) d.close(); }
 dlg().addEventListener('click', (e) => { if (e.target === dlg() && !dlg().dataset.lock) closeDlg(); });
 dlg().addEventListener('cancel', (e) => { if (dlg().dataset.lock) e.preventDefault(); });
-dlg().addEventListener('close', () => { dlg().dataset.ev = ''; });
+dlg().addEventListener('close', () => { dlg().dataset.ev = ''; if ($('#dlgBody .tw-dlg')) $('#dlgBody').innerHTML = ''; });
 
 function eventDlg(id) {
   const e = S.events.find((x) => x.id === id);
