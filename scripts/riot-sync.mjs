@@ -77,8 +77,11 @@ for (const [name, list] of Object.entries(fun.alts || {})) for (const rid of lis
 let refetch = 0;
 const puuid = old.puuid || {}, base = old.base || {}, matches = old.matches || {}, hist = old.hist || {}, accounts = {}, players = {};
 if (old.phase === 'pre' && phase === 'lan') console.log('LAN beginnt: Basiswerte werden eingefroren.');
+// ONLY=Riot-ID,Riot-ID: nur diese Accounts abgleichen (vom Live-Skript nach Spielende); beim LAN-Start immer alle
+const ONLY = process.env.ONLY && !(old.phase === 'pre' && phase === 'lan') ? new Set(process.env.ONLY.split(',')) : null;
 
 for (const [name, rid, isMain] of accts) {
+  if (ONLY && !ONLY.has(rid)) { if (old.accounts && old.accounts[rid]) accounts[rid] = old.accounts[rid]; continue; }
   try {
     const [gn, tag] = rid.split('#');
     let pu = puuid[rid];

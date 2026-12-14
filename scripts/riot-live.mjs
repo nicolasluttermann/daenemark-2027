@@ -1,6 +1,9 @@
-// Prüft rund 55 Minuten lang alle 3 Minuten, wer gerade im Spiel ist, und schreibt das nach Firestore (meta/live).
+// Prüft rund 55 Minuten lang jede Minute, wer gerade im Spiel ist, und schreibt das nach Firestore (meta/live).
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+const run = promisify(execFile);
 
 const RIOT = process.env.RIOT_KEY;
 const KEY = process.env.LAN_KEY || (process.env.LAN_PASSWORD ? createHash('sha256').update('dk27|' + process.env.LAN_PASSWORD.trim()).digest('hex') : '');
@@ -8,7 +11,7 @@ if (!RIOT || !KEY) { console.log('RIOT_KEY oder LAN_PASSWORD fehlt.'); process.e
 const cfg = readFileSync(new URL('../config.js', import.meta.url), 'utf8');
 const PROJECT = cfg.match(/projectId:\s*"([^"]+)"/)[1], FBKEY = cfg.match(/apiKey:\s*"([^"]+)"/)[1];
 const FS = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/lan/${KEY}/meta`;
-const RUN_MS = +(process.env.RUN_MINUTES || 55) * 60000, EVERY = 3 * 60000, START = Date.now();
+const RUN_MS = +(process.env.RUN_MINUTES || 55) * 60000, EVERY = +(process.env.EVERY_SEC || 60) * 1000, START = Date.now();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const dec = (v) => {
@@ -34,7 +37,17 @@ const putDoc = async (id, data) => { const r = await fetch(`${FS}/${id}?key=${FB
 const ver = (await (await fetch('https://ddragon.leagueoflegends.com/api/versions.json')).json())[0];
 const champs = Object.fromEntries(Object.values((await (await fetch(`https://ddragon.leagueoflegends.com/cdn/${ver}/data/en_US/champion.json`)).json()).data).map((c) => [Number(c.key), c.id]));
 
-let last = '';
+let last = '', prevGames = {};
+// Nach Spielende die betroffenen Accounts gleich abgleichen: nach 1 Minute (LP) und nach 4 Minuten (Match-Details sind dann bei Riot da)
+const due = []; // [Zeitpunkt, Riot-ID]
+async function syncDue() {
+  const now = Date.now(), ids = [...new Set(due.filter((d) => d[0] <= now).map((d) => d[1]))];
+  if (!ids.length) return;
+  for (let i = due.length - 1; i >= 0; i--) if (due[i][0] <= now) due.splice(i, 1);
+  console.log(new Date().toISOString(), 'Abgleich nach Spielende:', ids.join(', '));
+  try { const r = await run('node', [new URL('./riot-sync.mjs', import.meta.url).pathname], { env: { ...process.env, ONLY: ids.join(','), GITHUB_EVENT_NAME: 'live' }, timeout: 240000 }); process.stdout.write(r.stdout); }
+  catch (e) { console.log('Abgleich fehlgeschlagen:', e.message.slice(0, 300)); }
+}
 while (Date.now() - START < RUN_MS) {
   const t0 = Date.now();
   const stats = await getDoc('stats');
@@ -56,8 +69,11 @@ while (Date.now() - START < RUN_MS) {
     }
     await sleep(700);
   }
+  for (const [o, g] of Object.entries(prevGames)) if (!games[o] || games[o].game !== g.game) { const t = Date.now(); due.push([t + 60000, g.acct], [t + 240000, g.acct]); }
+  prevGames = games;
   const sig = JSON.stringify(Object.keys(games).sort());
   await putDoc('live', { at: Date.now(), games });
+  await syncDue();
   if (sig !== last) console.log(new Date().toISOString(), 'im Spiel:', Object.keys(games).join(', ') || 'niemand');
   last = sig;
   await sleep(Math.max(0, EVERY - (Date.now() - t0)));
