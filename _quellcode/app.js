@@ -497,6 +497,7 @@ function twDlg() {
     <a class="btn tw-open" href="https://www.twitch.tv/${TW_CH}" target="_blank" rel="noopener">Auf Twitch öffnen (mit Chat)</a></div>`);
   $("#dlgBody [data-close]").onclick = closeDlg;
 }
+document.addEventListener('change', (e) => { if (e.target.matches && e.target.matches('[data-pwshow]')) e.target.closest('form').querySelectorAll('input[type=password],input[data-pw]').forEach((i) => { i.dataset.pw = '1'; i.type = e.target.checked ? 'text' : 'password'; }); });
 function closeDlg() { const d = dlg(); d.dataset.ev = ''; d.dataset.lock = ''; if (d.open) d.close(); }
 dlg().addEventListener('click', (e) => { if (e.target === dlg() && !dlg().dataset.lock) closeDlg(); });
 dlg().addEventListener('cancel', (e) => { if (dlg().dataset.lock) e.preventDefault(); });
@@ -1075,6 +1076,7 @@ function pwLoginDlg(n) {
     <div class="prof-top">${ava(n, 'ava lg')}<div><h2>${esc(n)}</h2><p class="muted">Dein Passwort</p></div></div>
     <input class="vh" type="text" name="username" autocomplete="username" value="${esc(n)}" tabindex="-1" aria-hidden="true">
     <input id="plPw" name="password" type="password" autocomplete="current-password" required aria-label="Passwort">
+    <label class="pw-show"><input type="checkbox" data-pwshow> Passwort anzeigen</label>
     <p class="err" id="plErr" role="alert"></p>
     <div class="dlg-actions"><span class="muted small">Vergessen? Nicolas kann es zurücksetzen.</span><span class="sp"></span><button class="btn gold" type="submit">Anmelden</button></div></form>`);
   $('#dlgBody [data-close]').onclick = closeDlg;
@@ -1097,6 +1099,7 @@ function pwSetDlg(force, done) {
     ${cur ? '<label for="psOld">Aktuelles Passwort</label><input id="psOld" type="password" autocomplete="current-password" required>' : ''}
     <label for="psNew">${force ? 'Dein Passwort' : 'Neues Passwort'}</label><input id="psNew" name="new-password" type="password" autocomplete="new-password" minlength="4" required>
     <label for="psNew2">Wiederholen</label><input id="psNew2" type="password" autocomplete="new-password" minlength="4" required>
+    <label class="pw-show"><input type="checkbox" data-pwshow> Passwort anzeigen</label>
     <p class="err" id="psErr" role="alert"></p>
     <div class="dlg-actions">${force && !S.app ? '<button type="button" class="btn ghost" id="psBack">Zurück</button>' : ''}<span class="sp"></span><button class="btn gold" type="submit">Speichern</button></div></form>`, '', force);
   if ($('#dlgBody [data-close]')) $('#dlgBody [data-close]').onclick = closeDlg;
