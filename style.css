@@ -825,3 +825,11 @@ svg.lp line.vt{stroke:rgba(200,170,110,.08)}svg.lp line.now{stroke:var(--gold);s
 dialog:has(.tw-dlg){width:min(940px,calc(100% - 20px))}.tw-frame{position:relative;aspect-ratio:16/9;width:100%;background:#000;border:1px solid var(--line);margin:10px 0}
 .tw-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .tw-open{display:inline-flex}
+.info-btn{display:grid;place-items:center;width:30px;height:30px;flex:none;border:1px solid var(--goldd);border-radius:50%;color:var(--gold2);font:700 italic 16px Georgia,serif;text-decoration:none;background:rgba(1,10,19,.6);transition:.2s}
+.info-btn:hover,.info-btn.on{border-color:var(--gold);box-shadow:0 0 12px rgba(200,170,110,.35)}
+.help{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.help-sec{padding:14px 16px;border:1px solid var(--line);background:rgba(10,20,40,.7)}
+.help-sec h2{font-size:17px;color:var(--gold);margin:0 0 8px}
+.help-sec ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.help-sec li{font-size:14px;line-height:1.45;color:var(--ink)}.help-sec li b{color:var(--gold2)}
+@media(max-width:420px){.info-btn{width:26px;height:26px;font-size:14px}}

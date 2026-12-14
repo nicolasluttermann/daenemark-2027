@@ -348,13 +348,14 @@ function render(soft) {
   const r = route();
   if (!soft) { S.pkDirty = false; S.awDirty = false; }
   document.querySelectorAll('#nav [data-r]').forEach((a) => a.classList.toggle('on', a.dataset.r.split(' ').includes(r)));
+  if ($('#infoBtn')) $('#infoBtn').classList.toggle('on', r === 'hilfe');
   document.querySelectorAll('#nav .ngm a').forEach((a) => a.classList.toggle('on', a.getAttribute('href') === '#' + r));
   if (!soft) navClose();
   if (soft && (r === 'haus')) return;
   const v = $('#view');
   const keepScroll = v.querySelector('.cal-scroll');
   const sc = keepScroll ? [keepScroll.scrollLeft, keepScroll.scrollTop] : null;
-  ({ heute: viewToday, kalender: viewCal, programm: viewList, essen: viewMeals, einkauf: viewShop, technik: viewGear, kasse: viewCash, rangliste: viewRank, statistik: viewStats, teams: viewTeams, verlauf: viewLog, awards: viewAwards, pickem: viewPicks, haus: viewHouse, mitfahrer: viewProps }[r] || viewCal)(v);
+  ({ heute: viewToday, kalender: viewCal, programm: viewList, essen: viewMeals, einkauf: viewShop, technik: viewGear, kasse: viewCash, rangliste: viewRank, statistik: viewStats, teams: viewTeams, verlauf: viewLog, awards: viewAwards, pickem: viewPicks, haus: viewHouse, mitfahrer: viewProps, hilfe: viewHelp }[r] || viewCal)(v);
   const ns = v.querySelector('.cal-scroll'); if (ns && sc) { ns.scrollLeft = sc[0]; ns.scrollTop = sc[1]; }
   histButton(r);
   if ($('#dlg').open && $('#dlg').dataset.ev) refreshEventDlg();
@@ -662,7 +663,7 @@ async function logClick(e) {
 }
 // Verlauf pro Seite: kleiner Knopf im Seitenkopf, öffnet nur die Änderungen dieser Seite
 const PAGE_LOG = { heute: ['cal', 'meal'], kalender: ['cal', 'comment'], programm: ['cal', 'comment'], essen: ['meal'], einkauf: ['shop'], technik: ['gear'], kasse: ['cash'], rangliste: ['riot', 'person'], teams: ['teams'] };
-const PAGE_T = { mitfahrer: 'Mitfahrer', heute: 'Heute', kalender: 'Kalender', programm: 'Listenansicht', essen: 'Kochplan', einkauf: 'Einkauf', technik: 'Technik', kasse: 'Kasse', rangliste: 'Rangliste', statistik: 'Statistik', teams: 'Teamgenerator' };
+const PAGE_T = { hilfe: 'Hilfe', mitfahrer: 'Mitfahrer', heute: 'Heute', kalender: 'Kalender', programm: 'Listenansicht', essen: 'Kochplan', einkauf: 'Einkauf', technik: 'Technik', kasse: 'Kasse', rangliste: 'Rangliste', statistik: 'Statistik', teams: 'Teamgenerator' };
 const logGrp = (a) => (['create', 'edit', 'delete'].includes(a) ? 'cal' : a === 'comment' ? 'comment' : String(a).split('-')[0]);
 function pageLog(r) { const g = PAGE_LOG[r] || []; return S.log.filter((l) => g.includes(logGrp(l.action))); }
 function histButton(r) {
@@ -711,6 +712,46 @@ function logItem(l) {
 }
 
 // ---------- Haus ----------
+// ---------- Hilfe (i-Knopf im Seitenkopf) ----------
+function viewHelp(v) {
+  const sec = (t, items) => `<section class="help-sec"><h2>${t}</h2><ul>${items.map(([a, b]) => `<li><b>${a}</b> ${b}</li>`).join('')}</ul></section>`;
+  v.innerHTML = `<section class="page-head"><h1>So funktioniert's</h1></section>
+  <div class="help">
+  ${sec('Allgemein', [
+    ['Anmelden:', 'Gruppenpasswort, dann deinen Namen wählen und mit deinem eigenen Passwort einloggen. Vergessen? Nicolas setzt es zurück.'],
+    ['Profil:', 'Klick oben rechts auf dein Bild: Main-Champion wählen, Passwort ändern, Person vorschlagen, abmelden.'],
+    ['Verlauf:', 'Der Knopf „Verlauf“ oben auf einer Seite zeigt, wer dort was geändert hat.'],
+    ['Logo:', 'Ein Klick auf das DK-27-Logo spielt das Intro mit Karte und Musik noch mal ab.'],
+    ['Gäste:', 'Können alles ansehen, aber nichts ändern. Kasse, Titel, Mitfahrer und Verlauf sehen sie nicht.'],
+  ])}
+  ${sec('Seitenkopf', [
+    ['Twitch:', 'Öffnet den Stream von nillepilletv direkt auf der Seite.'],
+    ['Spotify:', 'Eigenen Jam teilen oder den Jams der anderen beitreten. Aktive Jams stehen in der grünen Leiste.'],
+    ['Strikes:', 'Für richtig dumme Sprüche: Vorfall anlegen, jeder andere kann einen Strike vergeben. Mit Rangliste.'],
+  ])}
+  ${sec('Planung', [
+    ['Heute:', 'Essen, Termine, laufende Spiele und deine Einkäufe des Tages auf einen Blick.'],
+    ['Kalender:', 'Termine von 10 bis 4 Uhr eintragen, ohne Überschneidungen. Kommentare und Daumen pro Termin. „Listenansicht“ zeigt alles als Liste.'],
+    ['Kochplan:', 'Wer kocht an welchem Tag was.'],
+    ['Einkauf:', 'Einkaufsliste mit Kategorien, „Wer kauft?“ und abhaken.'],
+    ['Technik:', 'Wer bringt welche Geräte und Kabel mit.'],
+    ['Kasse:', 'Ausgaben eintragen, Leute ausklammern; die Seite rechnet aus, wer wem was schuldet.'],
+    ['Mitfahrer:', 'Neue Leute vorschlagen und anonym abstimmen. Bei einstimmigem Ja bekommt die Person automatisch ein Profil.'],
+  ])}
+  ${sec('League', [
+    ['Rangliste:', 'Ränge und LP aller, automatisch von Riot abgeglichen, mit LP-Graph (X-Achse: Spiele oder Datum). Der Schalter blendet Zweitaccounts ein.'],
+    ['LP-Rennen:', 'Das goldene Banner auf der Rangliste: wer vom 19.12. bis 28.3. die meisten LP holt, getrennt für Solo und Flex.'],
+    ['Gerade im Spiel:', 'Zeigt, wer gerade League spielt und mit wem.'],
+    ['Statistik:', 'Duos, Trios, Champion-Kombis, Uhrzeiten, Rekorde und wer gegen wen gewinnt.'],
+    ['Teamgenerator:', 'Teams fair nach Rang (Solo oder Flex) oder zufällig bilden, auch nur ein Team aus der Auswahl.'],
+    ['Pick’em:', 'Vor der Anreise tippen, wer in der LAN-Woche welche Kategorie gewinnt. Ein Punkt pro Treffer.'],
+  ])}
+  ${sec('Sonstiges', [
+    ['Titel:', 'Oben das Markier-Spiel, darunter die anonyme Abstimmung für die Titel der Woche. Ergebnisse gibt Nicolas frei.'],
+    ['Haus:', 'Alle Infos zum Ferienhaus, Ausstattung und Adresse.'],
+  ])}
+  </div>`;
+}
 function viewHouse(v) {
   const facts = [['350 m²', 'Wohnfläche'], ['20', 'Schlafplätze'], ['7', 'Schlafzimmer'], ['3', 'Bäder + 2 Gäste-WCs'], ['4 km', 'zum Strand'], ['3 km', 'zum Supermarkt']];
   const fun = ['Glasfaser-Internet (kostenlos)', 'Poolbillard im Gemeinschaftsraum', 'Airhockey und Tischfußball im Spielraum', 'Tischtennis', 'Whirlpool für 2', 'Überdachte Badetonne für 6 (draußen)', 'Holzkohlegrill und überdachte Terrasse', 'Große Rasenfläche mit Schaukeln'];
