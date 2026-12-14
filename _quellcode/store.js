@@ -16,11 +16,15 @@ export function overlaps(slots, s, e, ignoreId) {
 const rid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- Firestore ----------
+let DB = null;
 function firestoreStore(cfg, key) {
-  const app = initializeApp(cfg);
-  let db;
-  try { db = initializeFirestore(app, { localCache: persistentLocalCache() }); }
-  catch { db = initializeFirestore(app, {}); }
+  // eine Datenbank-Verbindung für alle Schlüssel (Gruppe und Gast-Kopie)
+  if (!DB) {
+    const app = initializeApp(cfg);
+    try { DB = initializeFirestore(app, { localCache: persistentLocalCache() }); }
+    catch { DB = initializeFirestore(app, {}); }
+  }
+  const db = DB;
   const base = ['lan', key];
   const col = (n) => collection(db, ...base, n);
   const d = (n, id) => doc(db, ...base, n, id);
