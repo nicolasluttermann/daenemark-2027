@@ -205,7 +205,8 @@ function start() {
   const loadedTimer = setTimeout(() => { if (!S.loaded) { $('#offline').hidden = false; } }, 10000);
   S.store.onEvents((l) => { S.events = l.sort((a, b) => a.s - b.s); S.loaded = true; mirror(); clearTimeout(loadedTimer); $('#offline').hidden = true; render(); }, fail);
   S.store.onComments((l) => { S.comments = l.sort((a, b) => a.at - b.at); mirror(); render(true); }, fail);
-  S.store.onLog((l) => { S.log = l; if (route() === 'verlauf') render(); else { const b = $('#view .hist-btn'); if (b) { b.remove(); histButton(route()); } } }, fail);
+  S.store.onLog((l) => { S.log = l.filter((x) => !/^prop-/.test(x.action)); // Mitfahrer bleibt anonym, auch alte Einträge
+    if (route() === 'verlauf') render(); else { const b = $('#view .hist-btn'); if (b) { b.remove(); histButton(route()); } } }, fail);
   S.store.onFun((f) => { S.fun = f || {}; syncNames(); pwGuard(); mirror(); header(); render(true); }, fail);
   S.store.onColl('shop', (l) => { S.shop = l; mirror(); if (['einkauf', 'heute'].includes(route())) render(true); }, fail);
   S.store.onColl('meals', (l) => { S.meals = l; mirror(); if (['essen', 'heute'].includes(route())) render(true); }, fail);
@@ -647,7 +648,7 @@ async function logClick(e) {
     const o = e.target.closest('[data-ev]'); if (o) eventDlg(o.dataset.ev);
 }
 // Verlauf pro Seite: kleiner Knopf im Seitenkopf, öffnet nur die Änderungen dieser Seite
-const PAGE_LOG = { mitfahrer: ['prop', 'person'], heute: ['cal', 'meal'], kalender: ['cal', 'comment'], programm: ['cal', 'comment'], essen: ['meal'], einkauf: ['shop'], technik: ['gear'], kasse: ['cash'], rangliste: ['riot', 'person'], teams: ['teams'] };
+const PAGE_LOG = { heute: ['cal', 'meal'], kalender: ['cal', 'comment'], programm: ['cal', 'comment'], essen: ['meal'], einkauf: ['shop'], technik: ['gear'], kasse: ['cash'], rangliste: ['riot', 'person'], teams: ['teams'] };
 const PAGE_T = { mitfahrer: 'Mitfahrer', heute: 'Heute', kalender: 'Kalender', programm: 'Listenansicht', essen: 'Kochplan', einkauf: 'Einkauf', technik: 'Technik', kasse: 'Kasse', rangliste: 'Rangliste', statistik: 'Statistik', teams: 'Teamgenerator' };
 const logGrp = (a) => (['create', 'edit', 'delete'].includes(a) ? 'cal' : a === 'comment' ? 'comment' : String(a).split('-')[0]);
 function pageLog(r) { const g = PAGE_LOG[r] || []; return S.log.filter((l) => g.includes(logGrp(l.action))); }
@@ -1058,7 +1059,7 @@ async function propAuto() {
   for (const p of props()) if (propState(p) === 'yes' && !p.added) {
     propBusy = true;
     try {
-      if (!NAMES.includes(p.name)) { await S.store.person(p.name, S.me, true); S.fun.people = [...new Set([...(S.fun.people || []), p.name])]; syncNames(); }
+      if (!NAMES.includes(p.name)) { await S.store.person(p.name, 'Abstimmung', true); S.fun.people = [...new Set([...(S.fun.people || []), p.name])]; syncNames(); }
       await S.store.put('meta', 'votes', { props: { [p.id]: { added: true } } }, null, true);
     } catch {} finally { propBusy = false; }
   }
@@ -1101,7 +1102,7 @@ function viewProps(v) {
     }
     const d = e.target.closest('[data-pdel]');
     if (d) { const p = props().find((x) => x.id === d.dataset.pdel); if (!p) return;
-      confirmDlg('Vorschlag zurückziehen?', `Der Vorschlag „${esc(p.name)}“ wird entfernt.`, 'Zurückziehen', async () => { try { await S.store.put('meta', 'votes', { props: { [p.id]: { state: 'gone' } } }, { who: S.me, action: 'prop-del', name: p.name }, true); closeDlg(); } catch { toast('Nicht gespeichert.', true); } }); }
+      confirmDlg('Vorschlag zurückziehen?', `Der Vorschlag „${esc(p.name)}“ wird entfernt.`, 'Zurückziehen', async () => { try { await S.store.put('meta', 'votes', { props: { [p.id]: { state: 'gone' } } }, null, true); closeDlg(); } catch { toast('Nicht gespeichert.', true); } }); }
   };
 }
 function propDlg() {
@@ -1125,7 +1126,7 @@ function propDlg() {
     const yes = $('#prYes').checked, tok = hex(crypto.getRandomValues(new Uint8Array(12)));
     const data = { name: n, note: $('#prNote').value.trim(), by: S.me, at: Date.now(), state: 'open', voted: yes ? { [S.me]: true } : {}, ballots: yes ? { [tok]: 'y' } : {} };
     if (yes) lsSet('dk27-pv', { ...(lsGet('dk27-pv') || {}), [id]: tok });
-    try { await S.store.put('meta', 'votes', { props: { [id]: data } }, { who: S.me, action: 'prop-add', name: n }, true); closeDlg(); toast(n + ' ist vorgeschlagen.'); } catch { $('#prErr').textContent = 'Konnte nicht speichern.'; }
+    try { await S.store.put('meta', 'votes', { props: { [id]: data } }, null, true); closeDlg(); toast(n + ' ist vorgeschlagen.'); } catch { $('#prErr').textContent = 'Konnte nicht speichern.'; }
   };
 }
 
