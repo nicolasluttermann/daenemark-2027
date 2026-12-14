@@ -836,3 +836,13 @@ dialog:has(.tw-dlg){width:min(940px,calc(100% - 20px))}.tw-frame{position:relati
 .pyo{font-family:Inter,system-ui,sans-serif;font-variant:normal;text-transform:none;font-style:italic;font-weight:800;letter-spacing:.02em;color:var(--gold2);text-shadow:0 0 10px rgba(200,170,110,.45)}
 .logo .pyo{font-size:12px;margin-left:6px;padding:1px 5px;border:1px solid var(--goldd);vertical-align:3px;color:var(--gold)}
 .pw-show{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin:6px 0 0;cursor:pointer}.pw-show input{width:16px;height:16px;margin:0;accent-color:var(--gold)}
+.pk-q{margin:0 0 14px}
+.pk-pod{display:grid;gap:4px;padding:6px 8px;background:rgba(1,10,19,.55);border:1px solid var(--line)}
+.pk-pod-t{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.pk-row{display:flex;align-items:center;gap:6px;font-size:13px}.pk-row b{color:#fff;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pk-row small{color:var(--blue);font-weight:700}
+.pk-row .ava.xs{margin:0}
+.pk-rk{width:20px;height:20px;display:grid;place-items:center;font:700 11px Inter,sans-serif;border:1px solid var(--line2);color:var(--muted);flex:none}
+.pk-row.r1 .pk-rk{background:linear-gradient(135deg,#fff1bd,#d8a93c);color:#1b1204;border-color:#fff1bd}
+.pk-row.r2 .pk-rk{background:linear-gradient(135deg,#f4f6f8,#9aa4ad);color:#111;border-color:#dfe3e6}
+.pk-row.r3 .pk-rk{background:linear-gradient(135deg,#f1c49a,#a8693a);color:#1b0f04;border-color:#e3b088}
+.pk-board h2 small{font-family:Inter,sans-serif;font-size:12px;letter-spacing:0;text-transform:none}

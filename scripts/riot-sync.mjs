@@ -126,8 +126,8 @@ for (const [name, rid, isMain] of accts) {
       const m = await riot(REGIONAL, `/lol/match/v5/matches/${id}`); if (!m) continue;
       if (m.info.gameDuration < 300) continue; // Remakes ignorieren
       const p = m.info.participants.find((x) => x.puuid === pu); if (!p) continue;
-      // 0 Champion, 1 Sieg, 2 K, 3 D, 4 A, 5 Queue, 6 Start, 7 Dauer, 8 Team, 9 Position, 10 Schaden, 11 CS, 12 Vision, 13 größter Multikill, 14 Gold
-      mine[id] = [p.championName, p.win ? 1 : 0, p.kills, p.deaths, p.assists, m.info.queueId, m.info.gameStartTimestamp, m.info.gameDuration, p.teamId, p.teamPosition || '', p.totalDamageDealtToChampions || 0, (p.totalMinionsKilled || 0) + (p.neutralMinionsKilled || 0), p.visionScore || 0, p.largestMultiKill || 0, p.goldEarned || 0];
+      // 0 Champion, 1 Sieg, 2 K, 3 D, 4 A, 5 Queue, 6 Start, 7 Dauer, 8 Team, 9 Position, 10 Schaden, 11 CS, 12 Vision, 13 größter Multikill, 14 Gold, 15 Quadrakills, 16 Pentakills
+      mine[id] = [p.championName, p.win ? 1 : 0, p.kills, p.deaths, p.assists, m.info.queueId, m.info.gameStartTimestamp, m.info.gameDuration, p.teamId, p.teamPosition || '', p.totalDamageDealtToChampions || 0, (p.totalMinionsKilled || 0) + (p.neutralMinionsKilled || 0), p.visionScore || 0, p.largestMultiKill || 0, p.goldEarned || 0, p.quadraKills || 0, p.pentaKills || 0];
     }
     matches[rid] = mine;
     const champs = {};

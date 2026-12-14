@@ -745,7 +745,7 @@ function viewHelp(v) {
     ['Gerade im Spiel:', 'Zeigt, wer gerade League spielt und mit wem.'],
     ['Statistik:', 'Duos, Trios, Champion-Kombis, Uhrzeiten, Rekorde und wer gegen wen gewinnt.'],
     ['Teamgenerator:', 'Teams fair nach Rang (Solo oder Flex) oder zufällig bilden, auch nur ein Team aus der Auswahl.'],
-    ['Pick’em:', 'Vor der Anreise tippen, wer in der LAN-Woche welche Kategorie gewinnt. Ein Punkt pro Treffer.'],
+    ['Pick’em:', 'Vor der Anreise tippen, wer in der LAN-Woche welche Kategorie gewinnt, getrennt für Solo/Duo und Flex. Auflösung am 4.4. um 18 Uhr mit Platz 1–3, ein Punkt pro richtigem Sieger.'],
   ])}
   ${sec('Sonstiges', [
     ['Titel:', 'Oben das Markier-Spiel, darunter die anonyme Abstimmung für die Titel der Woche. Ergebnisse gibt Nicolas frei.'],
@@ -967,50 +967,74 @@ const PICKS = [
   ['lp', 'Meiste LP gewonnen', (x) => x.lp], ['lpmin', 'Wenigste LP gewonnen', (x) => x.lp, 'min'], ['games', 'Meiste Games', (x) => x.g],
   ['minutes', 'Meiste Minuten im Spiel', (x) => Math.round(x.min)], ['wins', 'Meiste Siege', (x) => x.w], ['losses', 'Meiste Niederlagen', (x) => x.g - x.w],
   ['winrate', 'Beste Winrate', (x) => Math.round(x.w / x.g * 100), 'max', 5], ['kda', 'Beste KDA', (x) => +((x.k + x.a) / Math.max(1, x.d)).toFixed(2), 'max', 5],
-  ['pool', 'Meiste verschiedene Champions', (x) => x.pool], ['poolmin', 'Wenigste verschiedene Champions', (x) => x.pool, 'min']];
+  ['pool', 'Meiste verschiedene Champions', (x) => x.pool], ['poolmin', 'Wenigste verschiedene Champions', (x) => x.pool, 'min'],
+  ['penta', 'Meiste Pentakills', (x) => x.penta], ['quadra', 'Meiste Quadrakills', (x) => x.quadra]];
 const PICK_UNIT = { lp: ' LP', lpmin: ' LP', minutes: ' Min', winrate: ' %', kda: '' };
+// Auflösung: 04.04.2027 18 Uhr (MESZ); gezählt werden Ranked-Spiele, die zwischen Anreise und Auflösung beginnen
+const T_PK_END = Date.UTC(2027, 3, 4, 16, 0);
+const PK_Q = { solo: { id: 420, t: 'Solo/Duo', f: 'picks', g: 'gainSolo', h: 's', b: 'solo' }, flex: { id: 440, t: 'Flex', f: 'picksF', g: 'gainFlex', h: 'f', b: 'flex' } };
 const pk = () => S.pickem || {};
-function lanTotals() {
+const pkQ = () => PK_Q[S.pkQ] || PK_Q.solo;
+const pkResolved = () => Date.now() >= T_PK_END;
+// LP-Gewinn in der Queue: bis zur Auflösung live, danach eingefroren auf den letzten Stand vor 18 Uhr
+function pkLp(id, Q) {
+  const st = S.stats || {}, a = (st.accounts || {})[id] || {};
+  if (!pkResolved()) return a[Q.g] || 0;
+  const b = ((st.base || {})[id] || {})[Q.b], h = ((st.hist || {})[id] || []).filter((p) => p.t <= T_PK_END && p[Q.h] != null);
+  return b != null && h.length ? h[h.length - 1][Q.h] - b : 0;
+}
+function lanTotals(Q) {
   const st = S.stats; if (!st || st.phase !== 'lan') return null;
   const out = {};
   NAMES.forEach((n) => {
     const id = riotOf(n); if (!id) return;
-    const ms = Object.values((st.matches || {})[id] || {}).filter((m) => m[6] >= T_ARRIVE);
-    const a = (st.accounts || {})[id] || {};
-    out[n] = ms.reduce((t, m) => ({ ...t, g: t.g + 1, w: t.w + m[1], k: t.k + m[2], d: t.d + m[3], a: t.a + m[4], min: t.min + (m[7] || 0) / 60 }), { g: 0, w: 0, k: 0, d: 0, a: 0, min: 0, lp: (a.gainSolo || 0) + (a.gainFlex || 0), pool: new Set(ms.map((m) => m[0])).size });
+    const ms = Object.values((st.matches || {})[id] || {}).filter((m) => m[6] >= T_ARRIVE && m[6] < T_PK_END && m[5] === Q.id);
+    out[n] = ms.reduce((t, m) => ({ ...t, g: t.g + 1, w: t.w + m[1], k: t.k + m[2], d: t.d + m[3], a: t.a + m[4], min: t.min + (m[7] || 0) / 60,
+      quadra: t.quadra + (m[15] != null ? m[15] : m[13] === 4 ? 1 : 0), penta: t.penta + (m[16] != null ? m[16] : m[13] >= 5 ? 1 : 0) }),
+    { g: 0, w: 0, k: 0, d: 0, a: 0, min: 0, quadra: 0, penta: 0, lp: pkLp(id, Q), pool: new Set(ms.map((m) => m[0])).size });
   });
   return out;
 }
+// Platz 1–3 je Kategorie (Gleichstand = gleicher Platz); Punkt gibt es für Platz 1
 function pickLeaders(tot) {
   const res = {};
   PICKS.forEach(([id, , f, dir = 'max', minG = 1]) => {
     const vals = Object.entries(tot || {}).filter(([, x]) => x.g >= minG).map(([n, x]) => [n, f(x)]).filter(([, v]) => dir === 'min' || v > 0).sort((a, b) => (dir === 'min' ? a[1] - b[1] : b[1] - a[1]));
-    res[id] = vals.length ? { names: vals.filter((v) => v[1] === vals[0][1]).map((v) => v[0]), val: vals[0][1], top: vals.slice(0, 3) } : null;
+    const top = vals.map(([n, v]) => ({ n, v, r: 1 + vals.filter((o) => (dir === 'min' ? o[1] < v : o[1] > v)).length })).filter((x) => x.r <= 3);
+    res[id] = vals.length ? { names: top.filter((x) => x.r === 1).map((x) => x.n), val: vals[0][1], top } : null;
   });
   return res;
 }
 const fmtPick = (id, v) => (id === 'lp' || id === 'lpmin' ? sign(v) : v) + (PICK_UNIT[id] || '');
 function viewPicks(v) {
-  const locked = Date.now() >= T_ARRIVE, picks = pk().picks || {}, mine = picks[S.me] || {};
+  const Q = pkQ(), locked = Date.now() >= T_ARRIVE, done = pkResolved(), picks = pk()[Q.f] || {}, mine = picks[S.me] || {};
   const tippers = NAMES.filter((n) => picks[n] && Object.values(picks[n]).some(Boolean));
-  const tot = lanTotals(), hasData = !!tot, lead = pickLeaders(tot);
+  const tot = lanTotals(Q), hasData = !!tot, lead = pickLeaders(tot);
   const pts = (n) => PICKS.filter(([id]) => lead[id] && picks[n] && lead[id].names.includes(picks[n][id])).length;
-  const head = `<section class="page-head"><h1>Pick'em</h1><p class="muted small">${locked ? `Tipps geschlossen${S.stats && S.stats.updatedAt ? ' · Stand ' + ago(S.stats.updatedAt) : ''}` : `${tippers.length} von ${NAMES.length} haben getippt`}</p>
-    ${locked ? '' : `<div class="pk-lock"><span>Tipps schließen bei der Anreise</span>${countdown()}</div>`}</section>`;
-  const board = locked && tippers.length ? `<section class="pk-board frame"><h2>Tipp-Rangliste</h2><ol>${tippers.map((n) => [n, pts(n)]).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([n, p], i) => `<li style="--c:${colorOf(n)}"><span class="pl">${i + 1}</span>${ava(n, 'ava sm')}<b>${esc(n)}</b><span class="pk-pts">${p}<small> / ${PICKS.length}</small></span></li>`).join('')}</ol></section>` : '';
+  const seg = `<div class="seg pk-q">${Object.entries(PK_Q).map(([k, x]) => `<button type="button" data-pq="${k}" class="${Q === x ? 'on' : ''}">${x.t}</button>`).join('')}</div>`;
+  const status = done ? `Aufgelöst am 4.4. um 18 Uhr` : locked ? `Tipps geschlossen · Auflösung am 4.4. um 18 Uhr${S.stats && S.stats.updatedAt ? ' · Stand ' + ago(S.stats.updatedAt) : ''}` : `${tippers.length} von ${NAMES.length} haben für ${Q.t} getippt`;
+  const head = `<section class="page-head"><h1>Pick'em</h1><p class="muted small">${status}</p>
+    ${locked ? '' : `<div class="pk-lock"><span>Tipps schließen bei der Anreise</span>${countdown()}</div>`}</section>${seg}`;
+  const board = locked && tippers.length ? `<section class="pk-board frame"><h2>Tipp-Rangliste ${Q.t}${done ? '' : ' <small class="muted">vorläufig</small>'}</h2><ol>${tippers.map((n) => [n, pts(n)]).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([n, p], i) => `<li style="--c:${colorOf(n)}"><span class="pl">${i + 1}</span>${ava(n, 'ava sm')}<b>${esc(n)}</b><span class="pk-pts">${p}<small> / ${PICKS.length}</small></span></li>`).join('')}</ol></section>` : '';
+  const podium = (id, L) => `<div class="pk-pod"><span class="pk-pod-t">${done ? 'Endstand' : 'Zwischenstand'}</span>${L ? L.top.slice(0, 5).map((x) => `<div class="pk-row r${x.r}"><span class="pk-rk">${x.r}</span>${ava(x.n, 'ava xs')}<b>${esc(x.n)}</b><small>${fmtPick(id, x.v)}</small></div>`).join('') + (L.top.length > 5 ? `<span class="muted small">+${L.top.length - 5} weitere gleichauf</span>` : '') : '<span class="muted small">noch offen</span>'}</div>`;
   const card = ([id, t]) => {
     const L = lead[id], my = mine[id];
     const who = locked ? NAMES.filter((n) => picks[n] && picks[n][id]) : [];
     const groups = {}; who.forEach((n) => { (groups[picks[n][id]] = groups[picks[n][id]] || []).push(n); });
     return `<article class="pk frame ${my ? 'set' : ''}" style="${my ? `--c:${colorOf(my)}` : ''}">
       <span class="pk-t">${esc(t)}</span>
-      ${hasData ? `<div class="pk-now">${L ? `${L.names.map((n) => ava(n, 'ava sm')).join('')}<span><b>${L.names.map(esc).join(' & ')}</b> <small>${fmtPick(id, L.val)}</small></span>` : '<span class="muted small">noch offen</span>'}</div>` : ''}
+      ${hasData ? podium(id, L) : ''}
       ${locked ? `<div class="pk-who">${Object.entries(groups).sort((a, b) => b[1].length - a[1].length).map(([p, ns]) => `<span class="pk-g ${L && L.names.includes(p) ? 'hit' : ''}" title="${ns.map(esc).join(', ')} → ${esc(p)}">${ava(p, 'ava xs')}${esc(p)} <small>${ns.length}×</small></span>`).join('') || '<span class="muted small">keine Tipps</span>'}</div>${my ? `<p class="pk-my">Dein Tipp: <b>${esc(my)}</b>${L && L.names.includes(my) ? ' ✓' : ''}</p>` : ''}`
         : `<select data-pk="${id}"><option value="">– kein Tipp –</option>${NAMES.map((n) => `<option ${my === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`}
     </article>`;
   };
   v.innerHTML = `${head}${board}${locked ? `<div class="pk-grid">${PICKS.map(card).join('')}</div>` : `<form id="pkForm"><div class="pk-grid">${PICKS.map(card).join('')}</div>
-    <div class="aw-go"><button class="btn gold" type="submit">${picks[S.me] ? 'Tipps aktualisieren' : 'Tipps abgeben'}</button>${tippers.length ? `<span class="pk-tip">${tippers.map((n) => ava(n, 'ava xs')).join('')}</span>` : ''}</div></form>`}`;
+    <div class="aw-go"><button class="btn gold" type="submit">${picks[S.me] ? `${Q.t}-Tipps aktualisieren` : `${Q.t}-Tipps abgeben`}</button>${tippers.length ? `<span class="pk-tip">${tippers.map((n) => ava(n, 'ava xs')).join('')}</span>` : ''}</div></form>`}`;
+  $('#view .pk-q').onclick = (e) => {
+    const b = e.target.closest('[data-pq]'); if (!b || b.dataset.pq === (S.pkQ || 'solo')) return;
+    if (S.pkDirty) return toast(`Erst die ${Q.t}-Tipps speichern.`, true);
+    S.pkQ = b.dataset.pq; render(true);
+  };
   const f = $('#pkForm');
   if (f) {
     f.onchange = (e) => { S.pkDirty = true; const sel = e.target.closest('select'); if (!sel) return; const c = sel.closest('.pk'); c.classList.toggle('set', !!sel.value); c.style.setProperty('--c', sel.value ? colorOf(sel.value) : ''); };
@@ -1018,7 +1042,7 @@ function viewPicks(v) {
       e.preventDefault(); if (Date.now() >= T_ARRIVE) return toast('Tipps sind geschlossen.', true);
       const m = {}; f.querySelectorAll('select[data-pk]').forEach((sel) => { m[sel.dataset.pk] = sel.value; });
       S.pkDirty = false;
-      try { await S.store.put('meta', 'pickem', { picks: { ...(pk().picks || {}), [S.me]: m } }, null, true); toast('Tipps gespeichert.'); } catch { toast('Nicht gespeichert.', true); }
+      try { await S.store.put('meta', 'pickem', { [Q.f]: { [S.me]: m } }, null, true); toast(`${Q.t}-Tipps gespeichert.`); } catch { toast('Nicht gespeichert.', true); }
     };
   }
   v.onclick = null;
