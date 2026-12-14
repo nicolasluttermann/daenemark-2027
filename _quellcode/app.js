@@ -1864,12 +1864,21 @@ function compRows(q) {
 }
 const compOn = () => { const n = Date.now(); return n >= COMP_START && !(S.stats && S.stats.phase === 'lan'); };
 const compDays = (t) => Math.max(0, Math.ceil((t - Date.now()) / 864e5));
+// Live-Countdown fürs LP-Rennen: vor dem Start bis 19.12. 18 Uhr, danach bis 28.3. 18 Uhr
+function compCdTxt() {
+  const now = Date.now(), to = now < COMP_START ? COMP_START : now < COMP_END ? COMP_END : 0;
+  if (!to) return '';
+  const x = Math.max(0, Math.floor((to - now) / 1000));
+  return `${Math.floor(x / 86400)}T ${p2(Math.floor(x / 3600) % 24)}:${p2(Math.floor(x / 60) % 60)}:${p2(x % 60)}`;
+}
+const compCd = () => `<span class="comp-cd" data-ccd>${compCdTxt()}</span>`;
+setInterval(() => { document.querySelectorAll('[data-ccd]').forEach((e) => { e.textContent = compCdTxt(); }); }, 1000);
 function compBanner() {
   const now = Date.now(), tS = compRows('solo')[0], tF = compRows('flex')[0];
   const lead = (t, l) => (t && t.g ? `${l}: <b>${esc(t.n)}</b> ${sign(t.lp)}` : `${l}: –`);
   const state = now < COMP_START ? 'pre' : now < COMP_END ? 'run' : 'done';
-  const sub = state === 'pre' ? `Startet am 19.12. um 18 Uhr · Solo/Duo und Flex getrennt`
-    : state === 'run' ? `${lead(tS, 'Solo')} · ${lead(tF, 'Flex')} · noch ${compDays(COMP_END)} ${compDays(COMP_END) === 1 ? 'Tag' : 'Tage'}`
+  const sub = state === 'pre' ? `Start in ${compCd()} · 19.12. um 18 Uhr`
+    : state === 'run' ? `Ende in ${compCd()} · ${lead(tS, 'Solo')} · ${lead(tF, 'Flex')}`
     : `Sieger ${lead(tS, 'Solo')} · ${lead(tF, 'Flex')}`;
   return `<button type="button" class="comp-ban" id="compBtn"><span class="comp-ico">${ICON.trophy}</span><span class="comp-t"><b>LP-Rennen bis Dänemark</b><small>${sub}</small></span><span class="comp-go">Ansehen ›</span></button>`;
 }
@@ -1879,7 +1888,7 @@ function compDlg() {
     <h2>${ICON.trophy} LP-Rennen bis Dänemark</h2>
     <p class="muted small">Nur Hauptaccounts. Solo/Duo und Flex sind zwei eigene Wertungen mit je einem Sieger. Gezählt wird vom 19.12. um 18 Uhr bis 28.3. um 18 Uhr.</p>
     <div class="seg">${[['solo', 'Solo/Duo'], ['flex', 'Flex']].map(([k, t]) => `<button type="button" data-cq="${k}" class="${q === k ? 'on' : ''}">${t}</button>`).join('')}</div>
-    ${now < COMP_START ? `<p class="comp-wait">Startet in ${compDays(COMP_START)} ${compDays(COMP_START) === 1 ? 'Tag' : 'Tagen'}.</p>` : ''}
+    ${now < COMP_START ? `<p class="comp-wait">Start in ${compCd()}</p>` : running ? `<p class="comp-wait">Ende in ${compCd()}</p>` : ''}
     <ol class="comp-list">${rows.map((r, i) => `<li class="${i === 0 && r.g && (running || done) ? 'lead' : ''}"><span class="pl">${i + 1}</span>${ava(r.n, 'ava sm')}<span class="n">${esc(r.n)}</span>
       <span class="q"><small>${r.cur != null ? esc(valTxt(r.cur)) : ''}</small></span><span class="g">${r.g} Sp.</span><b class="${r.lp > 0 ? 'pos' : r.lp < 0 ? 'neg' : ''}">${sign(r.lp)}</b></li>`).join('')}</ol>
     ${running ? `<p class="muted small">Aktualisiert ${S.stats && S.stats.updatedAt ? ago(S.stats.updatedAt) : '–'}.</p>` : ''}</div>`);

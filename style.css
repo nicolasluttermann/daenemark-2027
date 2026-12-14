@@ -820,3 +820,4 @@ svg.lp line.vt{stroke:rgba(200,170,110,.08)}svg.lp line.now{stroke:var(--gold);s
 .kl-list li{display:flex;align-items:center;gap:8px;font-size:14px}.kl-list span:not(.ava){flex:1}.kl-list b{color:var(--muted);font-weight:600}.kl-list b.pos{color:#2ecc71}
 .sec-h small{font-family:Inter,sans-serif;font-size:12px;text-transform:none;letter-spacing:0;margin-left:6px}
 @media (max-width:700px){.kl{grid-template-columns:1fr}.kl-pic{max-width:320px;margin:0 auto;width:100%}}
+.comp-cd{font-variant-numeric:tabular-nums;color:var(--gold2);font-weight:700;white-space:nowrap}
