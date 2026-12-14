@@ -1344,6 +1344,7 @@ function viewRank(v) {
   bindAltToggle();
   v.onclick = (e) => {
     const cm = e.target.closest('[data-cm]'); if (cm) { S.chartMode = cm.dataset.cm; return render(true); }
+    const cx = e.target.closest('[data-cx]'); if (cx) { S.chartX = cx.dataset.cx; return render(true); }
     const hi = e.target.closest('[data-hi]'); if (hi) { S.chartHi = S.chartHi === hi.dataset.hi ? null : hi.dataset.hi; return render(true); }
     const ac = e.target.closest('[data-acc]'); if (ac) { e.stopPropagation(); return accountsDlg(ac.dataset.acc); }
     if (e.target.closest('a')) return;
@@ -1382,15 +1383,28 @@ function lpChart(lan) {
   const all = tracked.filter((r) => r.pts.length > 1);
   const W = Math.round(Math.max(300, Math.min(1360, ($('#view').clientWidth || 900) - 34))), small = W < 640;
   const H = small ? 250 : 330, L = 46, R = small ? 14 : 92, T = 16, B = 34;
-  const maxX = Math.max(5, ...all.flatMap((r) => r.pts.map((p) => p[0])));
+  // X-Achse: Spiele oder Zeit (Datum); Zeitachse im Rennen 19.12.–28.3., in der LAN-Woche Anreise–Abreise
+  const tm = S.chartX === 'time', now = Date.now();
+  const t0 = lan ? T_ARRIVE : compOn() ? COMP_START : Math.min(now - 864e5, ...all.map((r) => r.pts[0][2]));
+  const t1 = lan ? T_LEAVE : compOn() ? COMP_END : now;
+  if (tm) for (const r of all) { r.pts = r.pts.map((p) => [Math.max(t0, p[2]), p[1], p[2], p[0]]); const l = r.pts[r.pts.length - 1]; if (now > l[0]) r.pts.push([Math.min(now, t1), l[1], now, l[3], 1]); }
+  const maxX = tm ? t1 : Math.max(5, ...all.flatMap((r) => r.pts.map((p) => p[0]))), minX = tm ? t0 : 0;
   let minY = Math.min(0, ...all.flatMap((r) => r.pts.map((p) => p[1]))), maxY = Math.max(0, ...all.flatMap((r) => r.pts.map((p) => p[1])));
   if (maxY - minY < 40) { maxY += 20; minY -= 20; }
   const ys = niceStep(maxY - minY, small ? 4 : 6), xs = Math.max(1, niceStep(maxX, small ? 5 : 10));
   minY = Math.floor(minY / ys) * ys; maxY = Math.ceil(maxY / ys) * ys;
-  const X = (x) => L + x / maxX * (W - L - R), Y = (y) => T + (maxY - y) / (maxY - minY) * (H - T - B);
+  const X = (x) => L + (x - minX) / (maxX - minX) * (W - L - R), Y = (y) => T + (maxY - y) / (maxY - minY) * (H - T - B);
   let grid = '';
   for (let y = minY; y <= maxY; y += ys) grid += `<line x1="${L}" x2="${W - R}" y1="${Y(y)}" y2="${Y(y)}" class="${y === 0 ? 'zero' : ''}"/><text x="${L - 8}" y="${Y(y) + 4}" text-anchor="end">${y > 0 ? '+' + y : y < 0 ? '−' + -y : 0}</text>`;
-  for (let x = 0; x <= maxX; x += xs) if (X(x) < W - R - 50) grid += `<text x="${X(x)}" y="${H - 12}" text-anchor="middle">${x}</text>`;
+  if (!tm) { for (let x = 0; x <= maxX; x += xs) if (X(x) < W - R - 50) grid += `<text x="${X(x)}" y="${H - 12}" text-anchor="middle">${x}</text>`; }
+  else {
+    const days = (t1 - t0) / 864e5, step = [1, 2, 7, 14, 21, 28, 42].find((d) => days / d <= (small ? 4 : 8)) || 56;
+    const d0 = new Date(t0); d0.setHours(0, 0, 0, 0); if (d0.getTime() < t0) d0.setDate(d0.getDate() + 1);
+    const fmt = (t) => new Date(t).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' });
+    grid += `<text x="${X(t0)}" y="${H - 12}" text-anchor="start">${fmt(t0)}</text><text x="${X(t1)}" y="${H - 12}" text-anchor="end">${fmt(t1)}</text>`;
+    for (let d = new Date(d0); d.getTime() < t1; d.setDate(d.getDate() + step)) { const x = X(d.getTime()); if (x - X(t0) > 46 && X(t1) - x > 46) grid += `<line class="vt" x1="${x}" x2="${x}" y1="${T}" y2="${H - B}"/><text x="${x}" y="${H - 12}" text-anchor="middle">${fmt(d.getTime())}</text>`; }
+    if (now > t0 && now < t1) grid += `<line class="now" x1="${X(now)}" x2="${X(now)}" y1="${T}" y2="${H - B}"/>`;
+  }
   const hi = S.chartHi && all.some((r) => r.n === S.chartHi) ? S.chartHi : null;
   const order = [...all].sort((a, b) => (a.n === hi) - (b.n === hi));
   const ly = {}; [...all].map((r) => ({ n: r.n, y: Y(r.pts[r.pts.length - 1][1]) + 4 })).sort((a, b) => a.y - b.y).forEach((r, i, arr) => { if (i && r.y - arr[i - 1].y < 13) r.y = arr[i - 1].y + 13; ly[r.n] = r.y; });
@@ -1398,18 +1412,19 @@ function lpChart(lan) {
     const c = colorOf(n), last = pts[pts.length - 1], dim = hi && hi !== n ? ' dim' : '';
     const d = pts.map((p, i) => `${i ? 'L' : 'M'}${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}`).join('');
     return `<g class="ln${dim}${hi === n ? ' hi' : ''}" style="--c:${c}" data-hi="${esc(n)}"><path d="${d}"/>
-      ${pts.slice(1).map((p) => `<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="${hi === n ? 4 : 2.6}"><title>${esc(n)} · ${p[0]} Spiele · ${sign(p[1])} LP</title></circle>`).join('')}
+      ${pts.slice(1).filter((p) => !p[4]).map((p) => `<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="${hi === n ? 4 : 2.6}"><title>${esc(n)} · ${tm ? new Date(p[2]).toLocaleString('de-DE', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' · ' + p[3] : p[0]} Spiele · ${sign(p[1])} LP</title></circle>`).join('')}
       ${small ? '' : `<text x="${X(last[0]) + 8}" y="${ly[n]}">${esc(n)} ${sign(last[1])}</text>`}</g>`;
   }).join('');
   const since = S.stats && S.stats.hist ? Math.min(...Object.values(S.stats.hist).map((h) => (h && h[0] ? h[0].t : Infinity))) : null;
   const sub = lan ? 'seit LAN-Start' : compOn() ? 'seit Start des LP-Rennens (19.12., 18 Uhr)' : since && isFinite(since) ? 'seit ' + new Date(since).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' }) : '';
-  const tot = tracked.map(({ n, pts }) => ({ n, g: pts[pts.length - 1][0], lp: pts[pts.length - 1][1] })).sort((a, b) => b.lp - a.lp || b.g - a.g);
+  const tot = tracked.map(({ n, pts }) => ({ n, g: tm ? (pts[pts.length - 1][3] ?? 0) : pts[pts.length - 1][0], lp: pts[pts.length - 1][1] })).sort((a, b) => b.lp - a.lp || b.g - a.g);
   return `<section class="chart frame">
     <div class="chart-h"><h2>LP-Verlauf <small>${sub}</small></h2>
-      <div class="seg">${[['all', 'Gesamt'], ['solo', 'Solo/Duo'], ['flex', 'Flex']].map(([k, t]) => `<button type="button" data-cm="${k}" class="${mode === k ? 'on' : ''}">${t}</button>`).join('')}</div></div>
+      <div class="chart-segs"><div class="seg">${[['all', 'Gesamt'], ['solo', 'Solo/Duo'], ['flex', 'Flex']].map(([k, t]) => `<button type="button" data-cm="${k}" class="${mode === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+      <div class="seg" aria-label="X-Achse">${[['games', 'Spiele'], ['time', 'Datum']].map(([k, t]) => `<button type="button" data-cx="${k}" class="${(S.chartX || 'games') === k ? 'on' : ''}">${t}</button>`).join('')}</div></div></div>
     <svg class="lp" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="LP-Veränderung je Spieler über die Anzahl gespielter Spiele">
       <g class="grid">${grid}</g>
-      <text class="ax" x="${W - R}" y="${H - 12}" text-anchor="end">Spiele</text>
+      ${tm ? '' : `<text class="ax" x="${W - R}" y="${H - 12}" text-anchor="end">Spiele</text>`}
       ${all.length ? lines : `<text class="none" x="${W / 2}" y="${H / 2}" text-anchor="middle">Noch keine Ranked-Spiele erfasst</text>`}
     </svg>
     ${tot.length ? `<div class="legend">${tot.map((r) => `<button type="button" class="lg ${hi === r.n ? 'on' : ''} ${hi && hi !== r.n ? 'dim' : ''}" data-hi="${esc(r.n)}" style="--c:${colorOf(r.n)}"><i></i>${esc(r.n)} <b class="${r.lp > 0 ? 'pos' : r.lp < 0 ? 'neg' : ''}">${sign(r.lp)}</b><small>${r.g} Sp.</small></button>`).join('')}</div>` : ''}

@@ -806,3 +806,5 @@ body.guest [data-meal],body.guest [data-done],body.guest .check,body.guest .tick
 .comp-list .pl{font-family:var(--hd);color:var(--gold)}.comp-list .q{display:flex;flex-direction:column;font-size:11px;color:var(--muted);text-align:right}.comp-list .g{color:var(--muted);font-size:12px;text-align:right}
 .comp-list b{text-align:right}.comp-list b.pos{color:#0ac8b9}.comp-list b.neg{color:#ff8a98}
 @media (max-width:520px){.comp-list li{grid-template-columns:20px 26px 1fr 44px 54px}.comp-list .q{display:none}}
+.chart-segs{display:flex;flex-wrap:wrap;gap:8px}.chart-segs .seg{margin:0}
+svg.lp line.vt{stroke:rgba(200,170,110,.08)}svg.lp line.now{stroke:var(--gold);stroke-dasharray:3 4;opacity:.6}
