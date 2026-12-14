@@ -72,6 +72,7 @@ const mainOf = (n) => (S.fun.mains && S.fun.mains[n]) || defMain(n);
 const champName = (c) => (CH_NAMES && CH_NAMES[c]) || CHAMP_LABEL[c] || c;
 const ava = (n, cls = 'ava') => `<span class="${cls}" style="--c:${colorOf(n)};background-image:url('${DD}loading/${mainOf(n)}_0.jpg')" data-i="${esc((n || '?')[0])}"></span>`;
 const ICON = {
+  strike: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h6l-1 8 9-12h-6z" fill="currentColor"/></svg>',
   eye: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5C6.5 5 2.7 8.6 1 12c1.7 3.4 5.5 7 11 7s9.3-3.6 11-7c-1.7-3.4-5.5-7-11-7zm0 11.5a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z" fill="currentColor"/></svg>',
   food: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v8a3 3 0 0 0 2 2.8V22h2v-9.2A3 3 0 0 0 13 10V2h-2v7h-1V2H9v7H8V2zm10 0c-2 0-3 2.5-3 6v5h2v9h2V2z" fill="currentColor"/></svg>',
   cart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm10 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM1 2v2h2l3.6 7.6-1.4 2.4A2 2 0 0 0 7 17h12v-2H7.4l1.1-2h7.5a2 2 0 0 0 1.7-1l3.6-6.5A1 1 0 0 0 20.4 4H5.2l-.9-2z" fill="currentColor"/></svg>',
@@ -167,7 +168,7 @@ function guestStore(base) {
     mode: base.mode,
     onEvents: (cb) => sub((s) => cb(s.events || [])), onComments: (cb) => sub((s) => cb(s.comments || [])), onLog: (cb) => cb([]),
     onFun: (cb) => sub((s) => cb(s.fun || {})), onColl: (n, cb) => sub((s) => cb(s[n] || [])),
-    onDoc: (n, id, cb, err) => (id === 'stats' || id === 'live' ? base.onDoc(n, id, cb, err) : id === 'pickem' ? sub((s) => cb(s.pickem || {})) : cb(null)),
+    onDoc: (n, id, cb, err) => (id === 'stats' || id === 'live' ? base.onDoc(n, id, cb, err) : id === 'pickem' || id === 'strikes' ? sub((s) => cb(s[id] || {})) : cb(null)),
   };
   return new Proxy(t, { get: (o, k) => (k in o ? o[k] : deny) });
 }
@@ -177,7 +178,7 @@ function mirror() {
   clearTimeout(mirT);
   mirT = setTimeout(async () => {
     const fun = { ...S.fun }; delete fun.pw; delete fun.guest;
-    const data = JSON.stringify({ events: S.events, comments: S.comments, meals: S.meals, shop: S.shop, gear: S.gear, fun, pickem: S.pickem || {} });
+    const data = JSON.stringify({ events: S.events, comments: S.comments, meals: S.meals, shop: S.shop, gear: S.gear, fun, pickem: S.pickem || {}, strikes: S.strikes || {} });
     if (data === mirLast) return; mirLast = data;
     try { await createStore(CFG.firebase, GUEST_KEY).put('meta', 'snap', { at: Date.now(), data }, null, false); } catch (e) { mirLast = ''; console.warn('Gast-Spiegel', e); }
   }, 8000);
@@ -212,6 +213,7 @@ function start() {
   S.store.onColl('meals', (l) => { S.meals = l; mirror(); if (['essen', 'heute'].includes(route())) render(true); }, fail);
   S.store.onColl('gear', (l) => { S.gear = l; mirror(); S.gearLoaded = true; if (route() === 'technik') render(true); }, fail);
   S.store.onColl('cash', (l) => { S.cash = l; if (route() === 'kasse') render(true); }, fail);
+  S.store.onDoc('meta', 'strikes', (x) => { S.strikes = x || {}; strikeHeader(); mirror(); const d = dlg(); if (d.open && $('#dlgBody .dlg-strike') && !($('#skText') && $('#skText').value) && document.activeElement !== $('#skWho')) sternDlg(); }, fail);
   S.store.onDoc('meta', 'pickem', (x) => { S.pickem = x || {}; mirror(); if (route() === 'pickem' && !dlg().open && !S.pkDirty) render(true); }, fail);
   S.store.onDoc('meta', 'votes', (x) => { S.votes = x || {}; propAuto(); propDot(); if (route() === 'mitfahrer' && !dlg().open) render(true); }, fail);
   S.store.onDoc('meta', 'poll', (x) => { S.poll = x || {}; if (route() === 'awards' && !dlg().open && !S.awDirty) render(true); }, fail);
@@ -236,8 +238,7 @@ function start() {
 function header() {
   $('#meName').textContent = S.me;
   $('#meAva').outerHTML = ava(S.me, 'ava').replace('class="ava"', 'class="ava" id="meAva"');
-  const tot = Object.values((S.fun && S.fun.stern) || {}).reduce((a, b) => a + Math.max(0, b), 0);
-  $('#sternTotal').textContent = tot;
+  strikeHeader();
   jamBar();
 }
 
@@ -888,31 +889,41 @@ function viewPicks(v) {
 }
 
 // ---------- Stern-Marke ----------
+// ---------- Strike-Zähler ----------
+// meta/strikes = { inc: { id: { who, text, by, at, s: { Name: true } } } }; jeder (außer der Person selbst) gibt höchstens einen Strike pro Vorfall
+const strikeIncs = () => Object.entries((S.strikes && S.strikes.inc) || {}).map(([id, x]) => ({ id, ...x })).filter((x) => x && x.who && !x.gone).sort((a, b) => b.at - a.at);
+const strikeCnt = (x) => Object.entries(x.s || {}).filter(([n, v]) => v && n !== x.who).length;
+function strikeTotals() { const t = {}; for (const x of strikeIncs()) t[x.who] = (t[x.who] || 0) + strikeCnt(x); return t; }
+function strikeHeader() { const el = $('#sternTotal'); if (el) el.textContent = Object.values(strikeTotals()).reduce((a, b) => a + b, 0); }
 function sternDlg() {
-  const st = (S.fun && S.fun.stern) || {};
-  const tot = Object.values(st).reduce((a, b) => a + Math.max(0, b), 0);
-  const max = Math.max(1, ...Object.values(st));
-  const rows = NAMES.map((n) => [n, Math.max(0, st[n] || 0)]).sort((a, b) => b[1] - a[1]);
-  openDlg(`<div class="dlg-stern">
+  const tot = strikeTotals(), max = Math.max(1, ...Object.values(tot)), all = Object.values(tot).reduce((a, b) => a + b, 0);
+  const rows = NAMES.map((n) => [n, tot[n] || 0]).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const lim = NAMES.length - 1, incs = strikeIncs().slice(0, 40);
+  openDlg(`<div class="dlg-stern dlg-strike">
     <button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
-    <div class="stern-top">
-      <svg class="bottle" viewBox="0 0 80 200" aria-hidden="true"><defs><linearGradient id="amb" x1="0" x2="1"><stop offset="0" stop-color="#7a3d0a"/><stop offset=".5" stop-color="#c8781e"/><stop offset="1" stop-color="#6b3307"/></linearGradient></defs>
-        <rect x="31" y="4" width="18" height="18" rx="2" fill="#c8aa6e"/><path d="M33 22h14v26c0 8 21 14 21 34v104a10 10 0 0 1-10 10H22a10 10 0 0 1-10-10V82c0-20 21-26 21-34z" fill="url(#amb)" stroke="#f0e6d2" stroke-opacity=".3"/>
-        <rect x="16" y="104" width="48" height="56" rx="3" fill="#f0e6d2"/><path d="M40 112l3.3 7.6 8.2.7-6.2 5.4 1.9 8L40 129.4l-7.2 4.3 1.9-8-6.2-5.4 8.2-.7z" fill="#b8001f"/><text x="40" y="148" font-size="8" font-weight="700" text-anchor="middle" fill="#1e2328" font-family="Cinzel,serif">26 %</text></svg>
-      <div><h2>Stern-Marke-Zähler</h2>
-      <p class="muted">Die Gruppe steht bei</p>
-      <p class="big">${tot} <small>${tot === 1 ? 'Runde' : 'Runden'}</small></p></div>
-    </div>
-    <div class="mine"><span>Deine Runden: <b>${Math.max(0, st[S.me] || 0)}</b></span>
-      <button type="button" class="btn ghost sm" data-s="-1" ${!(st[S.me] > 0) ? 'disabled' : ''}>−1</button>
-      <button type="button" class="btn gold" data-s="1">${ICON.star} Prost, +1</button></div>
-    <ol class="bars">${rows.map(([n, c]) => `<li>${ava(n, 'ava sm')}<span class="n">${esc(n)}</span><span class="bar"><i style="width:${c / max * 100}%;--c:${colorOf(n)}"></i></span><b>${c}</b></li>`).join('')}</ol>
+    <div class="strike-top"><span class="strike-ico">${ICON.strike}</span><div><h2>Strike-Zähler</h2><p class="big">${all} <small>${all === 1 ? 'Strike' : 'Strikes'} insgesamt</small></p></div></div>
+    ${S.guest ? '' : `<form class="strike-new" id="skForm"><select id="skWho" required aria-label="Wer bekommt den Strike?"><option value="">Wer?</option>${NAMES.filter((n) => n !== S.me).map((n) => `<option>${esc(n)}</option>`).join('')}</select>
+      <input id="skText" maxlength="120" placeholder="Was ist passiert? (optional)" autocomplete="off"><button class="btn gold" type="submit">${ICON.strike} Strike</button></form>`}
+    ${incs.length ? `<h3>Vorfälle</h3><ul class="incs">${incs.map((x) => { const c = strikeCnt(x), mine = x.s && x.s[S.me]; return `<li>
+      <div class="inc-h">${ava(x.who, 'ava sm')}<div><b>${esc(x.who)}</b>${x.text ? ` <span>${esc(x.text)}</span>` : ''}<small class="muted">${esc(x.by)} · ${ago(x.at)}</small></div>
+        <span class="inc-c" title="${c} von ${lim} möglichen Strikes">${c}<small>/${lim}</small></span></div>
+      ${S.guest || x.who === S.me ? '' : `<div class="inc-a"><button type="button" class="btn sm ${mine ? 'gold' : 'ghost'}" data-sk="${esc(x.id)}" aria-pressed="${!!mine}">${mine ? '✓ Strike gegeben' : '+1 Strike'}</button>${x.by === S.me ? `<button type="button" class="link sm" data-skdel="${esc(x.id)}">Löschen</button>` : ''}</div>`}
+    </li>`; }).join('')}</ul>` : ''}
+    ${rows.some((r) => r[1]) ? `<h3>Rangliste</h3><ol class="bars">${rows.filter((r) => r[1]).map(([n, c]) => `<li>${ava(n, 'ava sm')}<span class="n">${esc(n)}</span><span class="bar"><i style="width:${c / max * 100}%;--c:${colorOf(n)}"></i></span><b>${c}</b></li>`).join('')}</ol>` : '<p class="muted">Noch keine Strikes.</p>'}
   </div>`);
   $('#dlgBody [data-close]').onclick = closeDlg;
-  $('#dlgBody').querySelectorAll('[data-s]').forEach((b) => (b.onclick = async () => {
-    const n = +b.dataset.s;
-    try { await S.store.stern(S.me, n); if (n > 0) toast('Skål!'); setTimeout(sternDlg, 150); } catch { toast('Nicht gespeichert.', true); }
-  }));
+  const save = (id, data) => S.store.put('meta', 'strikes', { inc: { [id]: data } }, null, true);
+  if ($('#skForm')) $('#skForm').onsubmit = async (e) => {
+    e.preventDefault(); const who = $('#skWho').value; if (!who) return;
+    try { await save('k' + Date.now().toString(36), { who, text: $('#skText').value.trim(), by: S.me, at: Date.now(), s: { [S.me]: true } }); toast('Strike für ' + who + '!'); setTimeout(sternDlg, 150); } catch { toast('Nicht gespeichert.', true); }
+  };
+  $('#dlgBody').onclick = async (e) => {
+    const b = e.target.closest('[data-sk]');
+    if (b) { const x = strikeIncs().find((y) => y.id === b.dataset.sk); if (!x || x.who === S.me) return;
+      try { await save(x.id, { s: { [S.me]: x.s && x.s[S.me] ? null : true } }); setTimeout(sternDlg, 150); } catch { toast('Nicht gespeichert.', true); } return; }
+    const d = e.target.closest('[data-skdel]');
+    if (d) { try { await save(d.dataset.skdel, { gone: true }); setTimeout(sternDlg, 150); } catch { toast('Nicht gespeichert.', true); } }
+  };
 }
 
 // ---------- Profil ----------

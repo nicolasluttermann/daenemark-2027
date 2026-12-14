@@ -776,5 +776,17 @@ body.guest #newEv,body.guest #shopAdd,body.guest #gAdd,body.guest #rAdd,body.gue
 .prop-miss{margin:0}
 body.guest .hist-btn{display:none!important}
 body.guest [data-edit],body.guest [data-v],body.guest [data-vote],body.guest .votes,body.guest .vote,body.guest [data-del],body.guest [data-rm],body.guest [data-restore],body.guest [data-bring],body.guest [data-add],body.guest [data-delc],body.guest [data-paid],body.guest #pkForm [type=submit],body.guest .jam-btn{display:none!important}
-body.guest [data-meal],body.guest [data-done],body.guest .check,body.guest .tick,body.guest #pkForm,body.guest #sternBtn,body.guest [data-cook]{pointer-events:none}
+body.guest [data-meal],body.guest [data-done],body.guest .check,body.guest .tick,body.guest #pkForm,body.guest [data-cook]{pointer-events:none}
 .vh{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);border:0;white-space:nowrap}
+
+/* Strike-Zähler */
+.strike-top{display:flex;align-items:center;gap:14px;margin-bottom:14px}.strike-top h2{margin:0}.strike-top .big{margin:2px 0 0}
+.strike-ico{width:52px;height:52px;display:grid;place-items:center;border:1px solid var(--red);background:rgba(232,64,87,.12);color:#ff8a98;flex:none}.strike-ico svg{width:30px;height:30px}
+.strike-new{display:grid;grid-template-columns:130px 1fr auto;gap:8px;margin-bottom:16px}
+.incs{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.incs li{border:1px solid var(--line);background:rgba(1,10,19,.5);padding:10px 12px;display:grid;gap:8px}
+.inc-h{display:flex;align-items:center;gap:10px}.inc-h>div{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:2px 6px;align-items:baseline}.inc-h b{color:var(--gold2)}.inc-h small{width:100%}
+.inc-c{font-family:var(--hd);font-size:22px;color:#ff8a98}.inc-c small{font-size:12px;color:var(--muted)}
+.inc-a{display:flex;align-items:center;gap:12px}
+.dlg-strike h3{margin:18px 0 8px;color:var(--gold);font-size:15px}
+@media (max-width:640px){.strike-new{grid-template-columns:1fr auto}.strike-new input{grid-column:1/-1;grid-row:2}}
