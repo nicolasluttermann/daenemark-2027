@@ -1499,6 +1499,7 @@ function scoreOf(n) {
 }
 const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 function makeTeams(players, k, mode) {
+  if (k === 1) return [shuffle(players).slice(0, 5)]; // ein Team: 5 aus der Auswahl losen
   const sizes = [...Array(k)].map((_, i) => Math.floor(players.length / k) + (i < players.length % k ? 1 : 0));
   const split = (arr) => { const t = []; let o = 0; sizes.forEach((s) => { t.push(arr.slice(o, o + s)); o += s; }); return t; };
   if (mode === 'random') return split(shuffle(players));
@@ -1530,8 +1531,8 @@ function viewTeams(v) {
   <div class="panel tg">
     <div class="tg-row"><div class="seg">${[['fair', 'Fair nach Rang'], ['random', 'Komplett zufällig']].map(([k, t]) => `<button type="button" data-mode="${k}" class="${T.mode === k ? 'on' : ''}">${t}</button>`).join('')}</div>
       ${T.mode === 'fair' ? `<div class="seg">${[['solo', 'Solo/Duo-Rang'], ['flex', 'Flex-Rang']].map(([k, t]) => `<button type="button" data-tq="${k}" class="${T.q === k ? 'on' : ''}">${t}</button>`).join('')}</div>` : ''}
-      <label class="inl">Teams <select id="tK">${[2, 3, 4].map((k) => `<option ${k === T.k ? 'selected' : ''}>${k}</option>`).join('')}</select></label>
-      <span class="muted small">${T.sel.length} ausgewählt${T.sel.length ? ' · ' + Math.floor(T.sel.length / T.k) + (T.sel.length % T.k ? '–' + Math.ceil(T.sel.length / T.k) : '') + ' pro Team' : ''}</span>
+      <label class="inl">Teams <select id="tK">${[1, 2, 3, 4].map((k) => `<option ${k === T.k ? 'selected' : ''}>${k}</option>`).join('')}</select></label>
+      <span class="muted small">${T.sel.length} ausgewählt${T.k === 1 ? (T.sel.length ? ' · 5 davon werden gelost' : '') : T.sel.length ? ' · ' + Math.floor(T.sel.length / T.k) + (T.sel.length % T.k ? '–' + Math.ceil(T.sel.length / T.k) : '') + ' pro Team' : ''}</span>
       <span class="sp"></span><button type="button" class="link" data-all>Alle</button><button type="button" class="link" data-none>Keiner</button></div>
     <div class="pick-names">${NAMES.map((n) => { const s = scoreOf(n); return `<button type="button" class="pn ${T.sel.includes(n) ? 'on' : ''}" data-p="${esc(n)}" aria-pressed="${T.sel.includes(n)}">${ava(n, 'ava xs')}${esc(n)}<small>${s.src === 'none' ? '?' : esc(s.txt.split(' · ')[0])}</small></button>`; }).join('')}</div>
     <details class="manual"><summary>Rang manuell setzen (für alle ohne Riot-Daten)</summary>
