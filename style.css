@@ -777,3 +777,4 @@ body.guest #newEv,body.guest #shopAdd,body.guest #gAdd,body.guest #rAdd,body.gue
 body.guest .hist-btn{display:none!important}
 body.guest [data-edit],body.guest [data-v],body.guest [data-vote],body.guest .votes,body.guest .vote,body.guest [data-del],body.guest [data-rm],body.guest [data-restore],body.guest [data-bring],body.guest [data-add],body.guest [data-delc],body.guest [data-paid],body.guest #pkForm [type=submit],body.guest .jam-btn{display:none!important}
 body.guest [data-meal],body.guest [data-done],body.guest .check,body.guest .tick,body.guest #pkForm,body.guest #sternBtn,body.guest [data-cook]{pointer-events:none}
+.vh{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);border:0;white-space:nowrap}

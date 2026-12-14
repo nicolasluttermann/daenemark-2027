@@ -145,7 +145,7 @@ function showLogin(knownKey) {
     if (e.target.closest('[data-new]')) return addPersonDlg((n) => { S.me = n; saveAuth(); start(); });
     const b = e.target.closest('[data-n]'); if (!b) return;
     const n = b.dataset.n;
-    if (!pwOf(n)) { S.me = n; saveAuth(); return start(); }
+    if (!pwOf(n)) return pwFirstDlg(n);
     pwLoginDlg(n);
   };
   setTimeout(() => $('#pw') && !$('#pwForm').hidden && $('#pw').focus(), 50);
@@ -196,6 +196,7 @@ function ensureStore() {
   S.store = S.guest ? guestStore(createStore(CFG.firebase, GUEST_KEY)) : createStore(CFG.firebase, S.key);
 }
 function start() {
+  S.app = true;
   $('#login').hidden = true; $('#app').hidden = false; setBg(false);
   ensureStore();
   document.body.classList.toggle('guest', !!S.guest);
@@ -476,12 +477,13 @@ function card(e) {
 
 // ---------- Termin-Details ----------
 const dlg = () => $('#dlg');
-function openDlg(html, evId) {
-  const d = dlg(); $('#dlgBody').innerHTML = html; d.dataset.ev = evId || '';
+function openDlg(html, evId, lock) {
+  const d = dlg(); $('#dlgBody').innerHTML = html; d.dataset.ev = evId || ''; d.dataset.lock = lock ? '1' : '';
   if (!d.open) d.showModal();
 }
-function closeDlg() { const d = dlg(); d.dataset.ev = ''; if (d.open) d.close(); }
-dlg().addEventListener('click', (e) => { if (e.target === dlg()) closeDlg(); });
+function closeDlg() { const d = dlg(); d.dataset.ev = ''; d.dataset.lock = ''; if (d.open) d.close(); }
+dlg().addEventListener('click', (e) => { if (e.target === dlg() && !dlg().dataset.lock) closeDlg(); });
+dlg().addEventListener('cancel', (e) => { if (dlg().dataset.lock) e.preventDefault(); });
 dlg().addEventListener('close', () => { dlg().dataset.ev = ''; });
 
 function eventDlg(id) {
@@ -923,31 +925,36 @@ function saveAuth() { const p = pwOf(S.me); lsSet('dk27-auth', { key: S.key, nam
 function pwLoginDlg(n) {
   openDlg(`<form class="dlg-form" id="plForm"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
     <div class="prof-top">${ava(n, 'ava lg')}<div><h2>${esc(n)}</h2><p class="muted">Dein Passwort</p></div></div>
-    <input id="plPw" type="password" autocomplete="current-password" required aria-label="Passwort">
+    <input class="vh" type="text" name="username" autocomplete="username" value="${esc(n)}" tabindex="-1" aria-hidden="true">
+    <input id="plPw" name="password" type="password" autocomplete="current-password" required aria-label="Passwort">
     <p class="err" id="plErr" role="alert"></p>
     <div class="dlg-actions"><span class="muted small">Vergessen? Nicolas kann es zurücksetzen.</span><span class="sp"></span><button class="btn gold" type="submit">Anmelden</button></div></form>`);
   $('#dlgBody [data-close]').onclick = closeDlg;
   setTimeout(() => $('#plPw') && $('#plPw').focus(), 50);
   $('#plForm').onsubmit = async (e) => {
     e.preventDefault();
-    const p = pwOf(n); if (!p) { closeDlg(); S.me = n; saveAuth(); return start(); }
+    const p = pwOf(n); if (!p) return pwFirstDlg(n);
     if ((await pwHash($('#plPw').value, p.s)) !== p.h) { $('#plErr').textContent = 'Falsches Passwort.'; $('#plPw').select(); return; }
     closeDlg(); S.me = n; saveAuth(); start();
   };
 }
-function pwSetDlg() {
-  const cur = pwOf(S.me);
-  openDlg(`<form class="dlg-form" id="psForm"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
-    <h2>${cur ? 'Passwort ändern' : 'Eigenes Passwort festlegen'}</h2>
+// Erstes Anmelden mit einem Namen ohne Passwort: erst Passwort festlegen, dann geht es los
+function pwFirstDlg(n) { S.me = n; pwSetDlg(true, () => start()); }
+function pwSetDlg(force, done) {
+  if (force !== true) force = false;
+  const cur = force ? null : pwOf(S.me);
+  openDlg(`<form class="dlg-form" id="psForm">${force ? '' : `<button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>`}
+    ${force ? `<div class="prof-top">${ava(S.me, 'ava lg')}<div><h2>Hallo ${esc(S.me)}!</h2><p class="muted">Lege dein eigenes Passwort fest. Damit meldest du dich ab jetzt an.</p></div></div>` : `<h2>${cur ? 'Passwort ändern' : 'Eigenes Passwort festlegen'}</h2>`}
+    <input class="vh" type="text" name="username" autocomplete="username" value="${esc(S.me)}" tabindex="-1" aria-hidden="true">
     ${cur ? '<label for="psOld">Aktuelles Passwort</label><input id="psOld" type="password" autocomplete="current-password" required>' : ''}
-    <label for="psNew">Neues Passwort</label><input id="psNew" type="password" autocomplete="new-password" minlength="4" required>
+    <label for="psNew">${force ? 'Dein Passwort' : 'Neues Passwort'}</label><input id="psNew" name="new-password" type="password" autocomplete="new-password" minlength="4" required>
     <label for="psNew2">Wiederholen</label><input id="psNew2" type="password" autocomplete="new-password" minlength="4" required>
     <p class="err" id="psErr" role="alert"></p>
-    <div class="dlg-actions">${cur ? '<button type="button" class="btn danger" id="psDel">Passwort entfernen</button>' : ''}<span class="sp"></span><button class="btn gold" type="submit">Speichern</button></div></form>`);
-  $('#dlgBody [data-close]').onclick = closeDlg;
+    <div class="dlg-actions">${force && !S.app ? '<button type="button" class="btn ghost" id="psBack">Zurück</button>' : ''}<span class="sp"></span><button class="btn gold" type="submit">Speichern</button></div></form>`, '', force);
+  if ($('#dlgBody [data-close]')) $('#dlgBody [data-close]').onclick = closeDlg;
+  if ($('#psBack')) $('#psBack').onclick = () => { S.me = null; closeDlg(); };
   const write = async (val) => { const all = { ...((S.fun && S.fun.pw) || {}), [S.me]: val }; const prev = lsGet('dk27-auth'); lsSet('dk27-auth', { key: S.key, name: S.me, pwv: val ? val.h.slice(0, 16) : '' }); try { await S.store.setFun({ pw: all }); } catch (e) { lsSet('dk27-auth', prev); throw e; } S.fun.pw = all; };
   const checkOld = async () => !cur || (await pwHash($('#psOld').value, cur.s)) === cur.h;
-  if (cur) $('#psDel').onclick = async () => { if (!(await checkOld())) { $('#psErr').textContent = 'Aktuelles Passwort stimmt nicht.'; return; } try { await write(null); closeDlg(); toast('Passwort entfernt.'); } catch { toast('Nicht gespeichert.', true); } };
   $('#psForm').onsubmit = async (e) => {
     e.preventDefault();
     const a = $('#psNew').value, b = $('#psNew2').value;
@@ -955,12 +962,14 @@ function pwSetDlg() {
     if (a !== b) { $('#psErr').textContent = 'Die beiden Passwörter sind verschieden.'; return; }
     if (!(await checkOld())) { $('#psErr').textContent = 'Aktuelles Passwort stimmt nicht.'; return; }
     const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
-    try { await write({ s: salt, h: await pwHash(a, salt) }); closeDlg(); toast('Passwort gespeichert.'); } catch { toast('Nicht gespeichert.', true); }
+    try { await write({ s: salt, h: await pwHash(a, salt) }); closeDlg(); toast('Passwort gespeichert.'); if (done) done(); } catch { toast('Nicht gespeichert.', true); }
   };
 }
 // Wurde das Passwort woanders gesetzt oder geändert, muss sich dieses Gerät neu anmelden
 function pwGuard() {
+  if (S.guest) return;
   const p = pwOf(S.me), a = lsGet('dk27-auth') || {};
+  if (!p && S.fun && S.fun.riot && !(dlg().open && $('#psForm'))) { pwSetDlg(true); return; }
   if (p && a.pwv !== p.h.slice(0, 16)) { lsSet('dk27-auth', { key: S.key, name: null }); location.hash = ''; location.reload(); }
 }
 
