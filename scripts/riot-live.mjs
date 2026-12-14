@@ -32,7 +32,8 @@ const enc = (x) => {
   return { mapValue: { fields: Object.fromEntries(Object.entries(x).map(([k, v]) => [k, enc(v)])) } };
 };
 const getDoc = async (id) => { const r = await fetch(`${FS}/${id}?key=${FBKEY}`); if (!r.ok) return {}; const j = await r.json(); return dec({ mapValue: { fields: j.fields || {} } }); };
-const putDoc = async (id, data) => { const r = await fetch(`${FS}/${id}?key=${FBKEY}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ fields: enc(data).mapValue.fields }) }); if (!r.ok) console.log('Firestore', r.status, await r.text()); };
+const GFS = FS.replace(KEY, 'ac135ab4fc26386c1cedc9ffbca620edce665a927bfc3a0a42b557540c94e683'); // Kopie für Gäste
+const putDoc = async (id, data, base = FS) => { if (base === FS) await putDoc(id, data, GFS); const r = await fetch(`${base}/${id}?key=${FBKEY}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ fields: enc(data).mapValue.fields }) }); if (!r.ok) console.log('Firestore', r.status, await r.text()); };
 
 const ver = (await (await fetch('https://ddragon.leagueoflegends.com/api/versions.json')).json())[0];
 const champs = Object.fromEntries(Object.values((await (await fetch(`https://ddragon.leagueoflegends.com/cdn/${ver}/data/en_US/champion.json`)).json()).data).map((c) => [Number(c.key), c.id]));

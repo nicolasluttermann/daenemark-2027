@@ -104,16 +104,8 @@ async function checkKey(key) { return (await sha('check|' + key)) === CFG.passCh
 async function boot() {
   setBg(true);
   await spCallback();
-  // Gast-Link: …/#gast-<Token>
-  const gm = location.hash.match(/^#gast-([a-f0-9]{16,64})$/);
-  if (gm) {
-    history.replaceState(null, '', location.pathname + '#heute');
-    const gk = await guestLogin(gm[1]);
-    if (gk) { lsSet('dk27-auth', { key: S.key, name: GUEST, guest: gk }); S.me = GUEST; S.guest = gk; return start(); }
-    showLogin(null); $('#pwErr').textContent = 'Dieser Gast-Link gilt nicht mehr.'; return;
-  }
   const saved = lsGet('dk27-auth');
-  if (saved && saved.guest && saved.key && await checkKey(saved.key)) { S.key = saved.key; S.me = GUEST; S.guest = saved.guest; return start(); }
+  if (saved && saved.guest) { S.me = GUEST; S.guest = true; return start(); }
   if (saved && saved.key && saved.name && await checkKey(saved.key)) { S.key = saved.key; S.me = saved.name; return start(); }
   showLogin(saved && saved.key && await checkKey(saved.key) ? saved.key : null);
 }
@@ -146,6 +138,7 @@ function showLogin(knownKey) {
     }
     S.key = key; $('#pwErr').textContent = ''; pick();
   };
+  $('#guestBtn').onclick = () => { lsSet('dk27-auth', { guest: true }); S.me = GUEST; S.guest = true; start(); };
   $('#names').onclick = (e) => {
     if (e.target.closest('[data-new]')) return addPersonDlg((n) => { S.me = n; saveAuth(); start(); });
     const b = e.target.closest('[data-n]'); if (!b) return;
@@ -157,75 +150,65 @@ function showLogin(knownKey) {
 }
 
 
-// ---------- Gastzugang (nur ansehen) ----------
-// Das Gast-Passwort zeigt auf ein eigenes Dokument lan/<sha('dk27g|'+Gastpasswort)>/meta/guest = {k: Gruppenschlüssel}.
-// Nicolas legt es fest oder schaltet es ab; abgeschaltet werden angemeldete Gäste sofort abgemeldet.
+// ---------- Gastzugang (nur ansehen, ohne Passwort) ----------
+// Gäste lesen nie die echten Daten, sondern einen Spiegel unter lan/<GUEST_KEY>/meta/snap (JSON-Text),
+// den die Browser der Mitglieder nach Änderungen schreiben. Rangliste/Live schreiben die Riot-Skripte zusätzlich dorthin.
+// Kasse, Awards, Mitfahrer, Verlauf und Passwörter sind nicht im Spiegel.
 const GUEST = 'Gast';
-const onceDoc = (store, n, id) => new Promise((res) => { let done = false; const t = setTimeout(() => { if (!done) { done = true; res(null); } }, 6000); store.onDoc(n, id, (x) => { if (!done) { done = true; clearTimeout(t); res(x); } }, () => { if (!done) { done = true; res(null); } }); });
-async function guestLogin(token) {
-  if (!token) return null;
-  const gk = await sha('dk27g|' + token);
-  const x = await onceDoc(createStore(CFG.firebase, gk), 'meta', 'guest');
-  if (!x || !x.k || !(await checkKey(x.k))) return null;
-  S.key = x.k; return gk;
+const GUEST_KEY = 'ac135ab4fc26386c1cedc9ffbca620edce665a927bfc3a0a42b557540c94e683'; // sha256('dk27-gast-spiegel')
+function guestStore(base) {
+  const subs = []; let snap = null;
+  base.onDoc('meta', 'snap', (x) => { try { snap = x && x.data ? JSON.parse(x.data) : {}; } catch { snap = {}; } subs.forEach((f) => f(snap)); }, () => {});
+  const sub = (f) => { subs.push(f); if (snap) f(snap); };
+  const deny = () => { setTimeout(() => toast('Als Gast kannst du nur ansehen.', true), 30); return Promise.reject(new Error('guest')); };
+  const t = {
+    mode: base.mode,
+    onEvents: (cb) => sub((s) => cb(s.events || [])), onComments: (cb) => sub((s) => cb(s.comments || [])), onLog: (cb) => cb([]),
+    onFun: (cb) => sub((s) => cb(s.fun || {})), onColl: (n, cb) => sub((s) => cb(s[n] || [])),
+    onDoc: (n, id, cb, err) => (id === 'stats' || id === 'live' ? base.onDoc(n, id, cb, err) : id === 'pickem' ? sub((s) => cb(s.pickem || {})) : cb(null)),
+  };
+  return new Proxy(t, { get: (o, k) => (k in o ? o[k] : deny) });
+}
+let mirT = null, mirLast = '';
+function mirror() {
+  if (S.guest || !S.loaded || !S.store) return;
+  clearTimeout(mirT);
+  mirT = setTimeout(async () => {
+    const fun = { ...S.fun }; delete fun.pw; delete fun.guest;
+    const data = JSON.stringify({ events: S.events, comments: S.comments, meals: S.meals, shop: S.shop, gear: S.gear, fun, pickem: S.pickem || {} });
+    if (data === mirLast) return; mirLast = data;
+    try { await createStore(CFG.firebase, GUEST_KEY).put('meta', 'snap', { at: Date.now(), data }, null, false); } catch (e) { mirLast = ''; console.warn('Gast-Spiegel', e); }
+  }, 8000);
 }
 function guestDlg() {
   openDlg(`<div class="dlg-form"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
-    <h2>Gastzugang</h2><p class="muted">Du bist als Gast angemeldet und kannst alles ansehen, aber nichts ändern.</p>
-    <div class="dlg-actions"><span class="sp"></span><button type="button" class="btn ghost" id="gOut">Abmelden</button></div></div>`);
+    <h2>Gastzugang</h2><p class="muted">Du siehst die Seite als Gast und kannst nichts ändern.</p>
+    <div class="dlg-actions"><span class="sp"></span><button type="button" class="btn gold" id="gOut">Mit Passwort anmelden</button></div></div>`);
   $('#dlgBody [data-close]').onclick = closeDlg;
   $('#gOut').onclick = () => { lsSet('dk27-auth', null); location.hash = ''; location.reload(); };
-}
-function guestSetDlg() {
-  const g = (S.fun && S.fun.guest) || {};
-  const link = g.on && g.token ? location.origin + location.pathname + '#gast-' + g.token : '';
-  openDlg(`<div class="dlg-form"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
-    <h2>Gastzugang</h2>
-    <p class="muted small">Wer diesen Link öffnet, sieht die Seite ohne Passwort, außer Kasse, Awards und Mitfahrer. Ändern, Kommentieren und Abstimmen geht für Gäste nicht.</p>
-    ${link ? `<label for="gsLink">Gast-Link</label><div class="copy-row"><input id="gsLink" readonly value="${esc(link)}"><button type="button" class="btn gold" id="gsCopy">Kopieren</button></div>
-      <p class="muted small">Aktiv seit ${ago(g.at)}. Ein neuer Link macht den alten ungültig.</p>` : '<p class="muted">Zurzeit aus.</p>'}
-    <div class="dlg-actions">${link ? '<button type="button" class="btn danger" id="gsOff">Ausschalten</button>' : ''}<span class="sp"></span><button type="button" class="btn ${link ? 'ghost' : 'gold'}" id="gsNew">${link ? 'Neuen Link erstellen' : 'Gast-Link erstellen'}</button></div></div>`);
-  $('#dlgBody [data-close]').onclick = closeDlg;
-  const off = async (gk) => { if (gk) await createStore(CFG.firebase, gk).put('meta', 'guest', { k: null }, null, false); };
-  if ($('#gsCopy')) $('#gsCopy').onclick = async () => { try { await navigator.clipboard.writeText(link); toast('Link kopiert.'); } catch { $('#gsLink').select(); } };
-  $('#gsNew').onclick = async () => {
-    const token = hex(crypto.getRandomValues(new Uint8Array(12))), gk = await sha('dk27g|' + token);
-    try {
-      await off(g.gk);
-      await createStore(CFG.firebase, gk).put('meta', 'guest', { k: S.key }, null, false);
-      await S.store.setFun({ guest: { on: true, token, gk, at: Date.now(), by: S.me } });
-      S.fun.guest = { on: true, token, gk, at: Date.now(), by: S.me }; guestSetDlg();
-    } catch { toast('Nicht gespeichert.', true); }
-  };
-  if ($('#gsOff')) $('#gsOff').onclick = async () => {
-    try { await off(g.gk); await S.store.setFun({ guest: { on: false, token: null, gk: null, at: Date.now(), by: S.me } }); S.fun.guest = { on: false }; closeDlg(); toast('Gastzugang ist aus.'); } catch { toast('Nicht gespeichert.', true); }
-  };
 }
 
 // ---------- Start ----------
 function ensureStore() {
   if (S.store) return;
-  S.store = createStore(CFG.firebase, S.key);
-  // Gäste dürfen nur lesen: alle schreibenden Funktionen sperren
-  if (S.guest) for (const [k, f] of Object.entries(S.store)) if (typeof f === 'function' && !/^on/.test(k)) S.store[k] = () => { setTimeout(() => toast('Als Gast kannst du nur ansehen.', true), 30); return Promise.reject(new Error('guest')); };
+  S.store = S.guest ? guestStore(createStore(CFG.firebase, GUEST_KEY)) : createStore(CFG.firebase, S.key);
 }
 function start() {
   $('#login').hidden = true; $('#app').hidden = false; setBg(false);
   ensureStore();
   document.body.classList.toggle('guest', !!S.guest);
-  if (S.guest) createStore(CFG.firebase, S.guest).onDoc('meta', 'guest', (x) => { if (!x || x.k !== S.key) { lsSet('dk27-auth', null); location.hash = ''; location.reload(); } }, () => {});
   $('#demoBar').hidden = S.store.mode !== 'demo';
   const fail = (err) => { console.error(err); $('#offline').hidden = false; $('#offline').textContent = 'Datenbank nicht erreichbar (' + (err.code || err.message) + '). Bitte Seite neu laden.'; };
   const loadedTimer = setTimeout(() => { if (!S.loaded) { $('#offline').hidden = false; } }, 10000);
-  S.store.onEvents((l) => { S.events = l.sort((a, b) => a.s - b.s); S.loaded = true; clearTimeout(loadedTimer); $('#offline').hidden = true; render(); }, fail);
-  S.store.onComments((l) => { S.comments = l.sort((a, b) => a.at - b.at); render(true); }, fail);
+  S.store.onEvents((l) => { S.events = l.sort((a, b) => a.s - b.s); S.loaded = true; mirror(); clearTimeout(loadedTimer); $('#offline').hidden = true; render(); }, fail);
+  S.store.onComments((l) => { S.comments = l.sort((a, b) => a.at - b.at); mirror(); render(true); }, fail);
   S.store.onLog((l) => { S.log = l; if (route() === 'verlauf') render(); else { const b = $('#view .hist-btn'); if (b) { b.remove(); histButton(route()); } } }, fail);
-  S.store.onFun((f) => { S.fun = f || {}; syncNames(); pwGuard(); header(); render(true); }, fail);
-  S.store.onColl('shop', (l) => { S.shop = l; if (['einkauf', 'heute'].includes(route())) render(true); }, fail);
-  S.store.onColl('meals', (l) => { S.meals = l; if (['essen', 'heute'].includes(route())) render(true); }, fail);
-  S.store.onColl('gear', (l) => { S.gear = l; S.gearLoaded = true; if (route() === 'technik') render(true); }, fail);
+  S.store.onFun((f) => { S.fun = f || {}; syncNames(); pwGuard(); mirror(); header(); render(true); }, fail);
+  S.store.onColl('shop', (l) => { S.shop = l; mirror(); if (['einkauf', 'heute'].includes(route())) render(true); }, fail);
+  S.store.onColl('meals', (l) => { S.meals = l; mirror(); if (['essen', 'heute'].includes(route())) render(true); }, fail);
+  S.store.onColl('gear', (l) => { S.gear = l; mirror(); S.gearLoaded = true; if (route() === 'technik') render(true); }, fail);
   S.store.onColl('cash', (l) => { S.cash = l; if (route() === 'kasse') render(true); }, fail);
-  S.store.onDoc('meta', 'pickem', (x) => { S.pickem = x || {}; if (route() === 'pickem' && !dlg().open && !S.pkDirty) render(true); }, fail);
+  S.store.onDoc('meta', 'pickem', (x) => { S.pickem = x || {}; mirror(); if (route() === 'pickem' && !dlg().open && !S.pkDirty) render(true); }, fail);
   S.store.onDoc('meta', 'votes', (x) => { S.votes = x || {}; propAuto(); propDot(); if (route() === 'mitfahrer' && !dlg().open) render(true); }, fail);
   S.store.onDoc('meta', 'poll', (x) => { S.poll = x || {}; if (route() === 'awards' && !dlg().open && !S.awDirty) render(true); }, fail);
   S.store.onDoc('meta', 'live', (x) => { S.live = x; liveDot(); if (['rangliste', 'heute', 'statistik'].includes(route())) render(true); }, fail);
@@ -350,7 +333,7 @@ function jamDlg() {
 
 const route = () => (location.hash || (dayOf(nowM()) >= 0 && dayOf(nowM()) < NDAYS ? '#heute' : '#kalender')).slice(1);
 
-const GUEST_HIDE = ['kasse', 'awards', 'mitfahrer'];
+const GUEST_HIDE = ['kasse', 'awards', 'mitfahrer', 'verlauf'];
 function render(soft) {
   if (S.guest && GUEST_HIDE.includes(route())) { location.hash = '#heute'; return; }
   const r = route();
@@ -664,7 +647,7 @@ const PAGE_T = { mitfahrer: 'Mitfahrer', heute: 'Heute', kalender: 'Kalender', p
 const logGrp = (a) => (['create', 'edit', 'delete'].includes(a) ? 'cal' : a === 'comment' ? 'comment' : String(a).split('-')[0]);
 function pageLog(r) { const g = PAGE_LOG[r] || []; return S.log.filter((l) => g.includes(logGrp(l.action))); }
 function histButton(r) {
-  if (!PAGE_LOG[r]) return;
+  if (!PAGE_LOG[r] || S.guest) return;
   const host = r === 'kalender' ? $('#view .cal-tools') : $('#view .page-head');
   if (!host || host.querySelector('.hist-btn')) return;
   const last = pageLog(r)[0];
@@ -987,7 +970,7 @@ function profileDlg() {
     <h3>Wähle deinen Main</h3>
     <input id="chSearch" type="search" placeholder="Champion suchen …" autocomplete="off" aria-label="Champion suchen">
     <div class="champs">${(CH_LIST || CHAMPS.map((id) => ({ id, name: champName(id) }))).map((c) => `<button type="button" class="champ ${c.id === cur ? 'on' : ''}" data-c="${esc(c.id)}" data-q="${esc(c.name.toLowerCase())}" title="${esc(c.name)}"><img src="${DD}loading/${encodeURIComponent(c.id)}_0.jpg" alt="" loading="lazy"><i>${esc(c.name)}</i></button>`).join('')}</div>
-    <div class="dlg-actions"><button type="button" class="btn ghost" id="addP">${ICON.plus} Person vorschlagen</button><button type="button" class="btn ghost" id="pwSet">${ICON.lock} ${pwOf(S.me) ? 'Passwort ändern' : 'Passwort festlegen'}</button>${S.me === ADMIN ? `<button type="button" class="btn ghost" id="guestSet">${ICON.eye || ICON.lock} Gastzugang</button>` : ''}<span class="sp"></span><button type="button" class="btn ghost" id="logout">Abmelden / Name wechseln</button></div>
+    <div class="dlg-actions"><button type="button" class="btn ghost" id="addP">${ICON.plus} Person vorschlagen</button><button type="button" class="btn ghost" id="pwSet">${ICON.lock} ${pwOf(S.me) ? 'Passwort ändern' : 'Passwort festlegen'}</button><span class="sp"></span><button type="button" class="btn ghost" id="logout">Abmelden / Name wechseln</button></div>
   </div>`);
   $('#dlgBody [data-close]').onclick = closeDlg;
   $('#dlgBody .champs').onclick = async (e) => {
@@ -997,7 +980,6 @@ function profileDlg() {
   $('#chSearch').oninput = (e) => { const q = e.target.value.trim().toLowerCase(); $('#dlgBody .champs').querySelectorAll('.champ').forEach((b) => (b.hidden = !!q && !b.dataset.q.includes(q))); };
   $('#addP').onclick = () => { closeDlg(); location.hash = '#mitfahrer'; setTimeout(propDlg, 50); };
   $('#pwSet').onclick = pwSetDlg;
-  if ($('#guestSet')) $('#guestSet').onclick = guestSetDlg;
   if (!CH_LIST) loadChamps().then(() => { if (dlg().open && $('#chSearch') && !$('#chSearch').value) profileDlg(); });
   $('#logout').onclick = () => { lsSet('dk27-auth', { key: S.key, name: null }); location.hash = ''; location.reload(); };
 }
@@ -1046,14 +1028,17 @@ function addPersonDlg(done) {
 // ---------- Mitfahrer-Vorschläge ----------
 // meta/votes = { props: { id: { name, note, by, at, votes: { Name: 'y'|'n'|'a' }, state: 'open'|'gone', added } } }
 // Angenommen, wenn alle aktuellen Mitglieder abgestimmt haben, niemand Nein und mindestens einer Ja; dann bekommt die Person ein Profil.
-const VOTE_T = { y: 'Ja', n: 'Nein', a: 'Enthaltung' };
+// anonym: voted{Name:true} zeigt nur, wer schon abgestimmt hat; die Stimmen liegen unter ballots{Zufallsschlüssel: y|n|a},
+// der Schlüssel bleibt nur im Browser der Person (localStorage dk27-pv)
 const props = () => Object.entries((S.votes && S.votes.props) || {}).map(([id, p]) => ({ id, ...p })).filter((p) => p && p.name && p.state !== 'gone');
+const myBallot = (id) => (lsGet('dk27-pv') || {})[id];
+function tally(p) { const c = { y: 0, n: 0, a: 0 }; for (const v of Object.values(p.ballots || {})) if (c[v] != null) c[v]++; return c; }
 function propState(p) {
-  const v = p.votes || {}, missing = NAMES.filter((n) => !v[n] && n !== p.name);
+  const voted = p.voted || {}, missing = NAMES.filter((n) => !voted[n] && n !== p.name);
   if (p.added || NAMES.includes(p.name)) return 'yes';
   if (missing.length) return 'open';
-  const vals = Object.entries(v).filter(([n]) => NAMES.includes(n)).map(([, x]) => x);
-  return !vals.includes('n') && vals.includes('y') ? 'yes' : 'no';
+  const c = tally(p);
+  return !c.n && c.y ? 'yes' : 'no';
 }
 let propBusy = false;
 async function propAuto() {
@@ -1067,29 +1052,28 @@ async function propAuto() {
   }
 }
 function propDot() {
-  const n = S.guest ? 0 : props().filter((p) => propState(p) === 'open' && !(p.votes || {})[S.me] && p.name !== S.me).length;
+  const n = S.guest ? 0 : props().filter((p) => propState(p) === 'open' && !(p.voted || {})[S.me] && p.name !== S.me).length;
   const a = $('#nav a[href="#mitfahrer"]'); if (a) a.dataset.cnt = n || '';
 }
 function viewProps(v) {
   const list = props().sort((a, b) => b.at - a.at), open = list.filter((p) => propState(p) === 'open'), done = list.filter((p) => propState(p) !== 'open');
   const card = (p) => {
-    const st = propState(p), v2 = p.votes || {}, mine = v2[S.me], cnt = { y: 0, n: 0, a: 0 };
-    for (const n of NAMES) if (v2[n]) cnt[v2[n]]++;
-    const missing = NAMES.filter((n) => !v2[n] && n !== p.name);
+    const st = propState(p), v2 = p.voted || {}, mb = myBallot(p.id), mine = mb ? (p.ballots || {})[mb] : null, cnt = tally(p);
+    const missing = NAMES.filter((n) => !v2[n] && n !== p.name), elsewhere = v2[S.me] && !mine;
     return `<article class="frame prop ${st}">
       <div class="prop-h">${ava(p.name, 'ava')}<div><h2>${esc(p.name)}</h2><p class="muted small">vorgeschlagen von ${esc(p.by)} · ${ago(p.at)}</p></div>
         <span class="prop-st">${st === 'yes' ? 'Dabei' : st === 'no' ? 'Abgelehnt' : `${NAMES.length - missing.length - (NAMES.includes(p.name) ? 1 : 0)} von ${NAMES.filter((n) => n !== p.name).length} abgestimmt`}</span></div>
       ${p.note ? `<p class="prop-note">${esc(p.note)}</p>` : ''}
-      ${st === 'open' ? `<div class="prop-vote" role="group" aria-label="Deine Stimme">${['y', 'n', 'a'].map((k) => `<button type="button" class="pv pv-${k} ${mine === k ? 'on' : ''}" data-pv="${k}" data-id="${esc(p.id)}" aria-pressed="${mine === k}">${k === 'y' ? 'Ja, soll mit' : k === 'n' ? 'Nein' : 'Enthaltung'}</button>`).join('')}</div>` : ''}
+      ${st === 'open' && elsewhere ? '<p class="muted small">Du hast auf einem anderen Gerät abgestimmt.</p>' : ''}
+      ${st === 'open' && !elsewhere ? `<div class="prop-vote" role="group" aria-label="Deine Stimme (anonym)">${['y', 'n', 'a'].map((k) => `<button type="button" class="pv pv-${k} ${mine === k ? 'on' : ''}" data-pv="${k}" data-id="${esc(p.id)}" aria-pressed="${mine === k}">${k === 'y' ? 'Ja, soll mit' : k === 'n' ? 'Nein' : 'Enthaltung'}</button>`).join('')}</div>` : ''}
       <div class="prop-tally"><span class="t-y">${cnt.y} Ja</span><span class="t-n">${cnt.n} Nein</span><span class="t-a">${cnt.a} Enthaltung</span></div>
-      <div class="prop-who">${NAMES.filter((n) => n !== p.name && v2[n]).map((n) => `<span class="pw pw-${v2[n]}" title="${esc(n)}: ${VOTE_T[v2[n]]}">${ava(n, 'ava xs')}${esc(n)}</span>`).join('')}
-        ${st === 'open' && missing.length ? `<span class="muted small">Fehlt noch: ${missing.map(esc).join(', ')}</span>` : ''}</div>
+      ${st === 'open' && missing.length ? `<p class="muted small prop-miss">Fehlt noch: ${missing.map(esc).join(', ')}</p>` : ''}
       ${st === 'open' && p.by === S.me ? `<button type="button" class="link sm" data-pdel="${esc(p.id)}">Vorschlag zurückziehen</button>` : ''}
     </article>`;
   };
   v.innerHTML = `<section class="page-head"><h1>Mitfahrer</h1>
     <div class="st-tools"><button type="button" class="btn gold" id="pNew">${ICON.plus} Person vorschlagen</button></div></section>
-    <p class="muted small prop-rule">Jemand kommt mit, wenn alle abgestimmt haben, niemand Nein sagt und mindestens einer Ja. Dann wird das Profil automatisch angelegt.</p>
+    <p class="muted small prop-rule">Die Abstimmung ist anonym: Man sieht nur, wer schon abgestimmt hat, nicht wie. Jemand kommt mit, wenn alle abgestimmt haben, niemand Nein sagt und mindestens einer Ja. Dann wird das Profil automatisch angelegt.</p>
     ${open.length ? `<div class="props">${open.map(card).join('')}</div>` : '<section class="frame st-empty"><p class="muted">Gerade keine offenen Vorschläge.</p></section>'}
     ${done.length ? `<h2 class="sec-h">Entschieden</h2><div class="props">${done.map(card).join('')}</div>` : ''}`;
   $('#pNew').onclick = propDlg;
@@ -1097,8 +1081,10 @@ function viewProps(v) {
     const b = e.target.closest('[data-pv]');
     if (b) {
       const p = props().find((x) => x.id === b.dataset.id); if (!p || propState(p) !== 'open') return;
-      const val = (p.votes || {})[S.me] === b.dataset.pv ? null : b.dataset.pv;
-      try { await S.store.put('meta', 'votes', { props: { [p.id]: { votes: { [S.me]: val } } } }, { who: S.me, action: 'prop-vote', name: p.name }, true); } catch { toast('Nicht gespeichert.', true); }
+      if ((p.voted || {})[S.me] && !myBallot(p.id)) return;
+      let tok = myBallot(p.id); const fresh = !tok;
+      if (fresh) { tok = hex(crypto.getRandomValues(new Uint8Array(12))); lsSet('dk27-pv', { ...(lsGet('dk27-pv') || {}), [p.id]: tok }); }
+      try { await S.store.put('meta', 'votes', { props: { [p.id]: { voted: { [S.me]: true }, ballots: { [tok]: b.dataset.pv } } } }, fresh ? { who: S.me, action: 'prop-vote', name: p.name } : null, true); } catch { toast('Nicht gespeichert.', true); }
       return;
     }
     const d = e.target.closest('[data-pdel]');
@@ -1110,7 +1096,7 @@ function propDlg() {
   if (S.guest) return;
   openDlg(`<form class="dlg-form" id="prForm"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
     <h2>Person vorschlagen</h2>
-    <label for="prName">Name</label><input id="prName" maxlength="20" required autocomplete="off">
+    <label for="prName">Name</label><input id="prName" maxlength="40" required autocomplete="off">
     <label for="prNote">Warum? <span class="opt">optional</span></label><input id="prNote" maxlength="200" autocomplete="off">
     <label class="chk"><input type="checkbox" id="prYes" checked> Ich stimme direkt mit Ja</label>
     <p class="err" id="prErr" role="alert"></p>
@@ -1124,7 +1110,9 @@ function propDlg() {
     if (NAMES.some((x) => x.toLowerCase() === low)) { $('#prErr').textContent = n + ' ist schon dabei.'; return; }
     if (props().some((p) => propState(p) === 'open' && p.name.toLowerCase() === low)) { $('#prErr').textContent = n + ' ist schon vorgeschlagen.'; return; }
     const id = 'p' + Date.now().toString(36);
-    const data = { name: n, note: $('#prNote').value.trim(), by: S.me, at: Date.now(), state: 'open', votes: $('#prYes').checked ? { [S.me]: 'y' } : {} };
+    const yes = $('#prYes').checked, tok = hex(crypto.getRandomValues(new Uint8Array(12)));
+    const data = { name: n, note: $('#prNote').value.trim(), by: S.me, at: Date.now(), state: 'open', voted: yes ? { [S.me]: true } : {}, ballots: yes ? { [tok]: 'y' } : {} };
+    if (yes) lsSet('dk27-pv', { ...(lsGet('dk27-pv') || {}), [id]: tok });
     try { await S.store.put('meta', 'votes', { props: { [id]: data } }, { who: S.me, action: 'prop-add', name: n }, true); closeDlg(); toast(n + ' ist vorgeschlagen.'); } catch { $('#prErr').textContent = 'Konnte nicht speichern.'; }
   };
 }

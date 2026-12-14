@@ -43,8 +43,11 @@ async function getDoc(id) {
   if (!r.ok) throw new Error(`Firestore ${id}: ${r.status} ${await r.text()}`);
   const j = await r.json(); return dec({ mapValue: { fields: j.fields || {} } });
 }
-async function putDoc(id, data) {
-  const r = await fetch(`${FS}/${id}?key=${FBKEY}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ fields: enc(data).mapValue.fields }) });
+// Gäste lesen eine Kopie unter lan/<GUEST_KEY> (sha256('dk27-gast-spiegel'))
+const GFS = FS.replace(KEY, 'ac135ab4fc26386c1cedc9ffbca620edce665a927bfc3a0a42b557540c94e683');
+async function putDoc(id, data, base = FS) {
+  if (base === FS && id !== 'fun') await putDoc(id, data, GFS).catch((e) => console.log('Gast-Kopie:', e.message));
+  const r = await fetch(`${base}/${id}?key=${FBKEY}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ fields: enc(data).mapValue.fields }) });
   if (!r.ok) throw new Error(`Firestore schreiben: ${r.status} ${await r.text()}`);
 }
 
