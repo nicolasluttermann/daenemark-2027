@@ -67,8 +67,8 @@ const val = (q) => { if (!q || !q.tier) return null; const T = ['IRON', 'BRONZE'
 
 const fun = await getDoc('fun');
 const old = await getDoc('stats');
-// vor der LAN reicht alle 6 Stunden
-if (phase === 'pre' && old.updatedAt && now - old.updatedAt < 6 * 3600e3 && process.env.GITHUB_EVENT_NAME === 'schedule') { console.log('Vor der LAN: letzter Abgleich ist jünger als 6 h.'); process.exit(0); }
+// vor der LAN reicht alle 2 Stunden
+if (phase === 'pre' && old.updatedAt && now - old.updatedAt < 2 * 3600e3 && process.env.GITHUB_EVENT_NAME === 'schedule') { console.log('Vor der LAN: letzter Abgleich ist jünger als 2 h.'); process.exit(0); }
 const ok = (v) => typeof v === 'string' && v.includes('#');
 const accts = []; // [Name, Riot-ID, Hauptaccount?]
 for (const [name, rid] of Object.entries(fun.riot || {})) if (ok(rid)) accts.push([name, rid, true]);

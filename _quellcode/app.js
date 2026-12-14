@@ -1206,7 +1206,8 @@ function lpSeries(n, mode) {
 function niceStep(range, n) { const r = range / n; const p = 10 ** Math.floor(Math.log10(r || 1)); return [1, 2, 5, 10].map((m) => m * p).find((m) => m >= r) || p * 10; }
 function lpChart(lan) {
   const mode = S.chartMode || 'all';
-  const all = NAMES.filter((n) => riotOf(n)).map((n) => ({ n, pts: lpSeries(n, mode) })).filter((r) => r.pts.length > 1);
+  const tracked = NAMES.filter((n) => riotOf(n)).map((n) => ({ n, pts: lpSeries(n, mode) })).filter((r) => r.pts.length);
+  const all = tracked.filter((r) => r.pts.length > 1);
   const W = Math.round(Math.max(300, Math.min(1360, ($('#view').clientWidth || 900) - 34))), small = W < 640;
   const H = small ? 250 : 330, L = 46, R = small ? 14 : 92, T = 16, B = 34;
   const maxX = Math.max(5, ...all.flatMap((r) => r.pts.map((p) => p[0])));
@@ -1230,7 +1231,7 @@ function lpChart(lan) {
   }).join('');
   const since = S.stats && S.stats.hist ? Math.min(...Object.values(S.stats.hist).map((h) => (h && h[0] ? h[0].t : Infinity))) : null;
   const sub = lan ? 'seit LAN-Start' : since && isFinite(since) ? 'seit ' + new Date(since).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' }) : '';
-  const tot = all.map(({ n, pts }) => ({ n, g: pts[pts.length - 1][0], lp: pts[pts.length - 1][1] })).sort((a, b) => b.lp - a.lp);
+  const tot = tracked.map(({ n, pts }) => ({ n, g: pts[pts.length - 1][0], lp: pts[pts.length - 1][1] })).sort((a, b) => b.lp - a.lp || b.g - a.g);
   return `<section class="chart frame">
     <div class="chart-h"><h2>LP-Verlauf <small>${sub}</small></h2>
       <div class="seg">${[['all', 'Gesamt'], ['solo', 'Solo/Duo'], ['flex', 'Flex']].map(([k, t]) => `<button type="button" data-cm="${k}" class="${mode === k ? 'on' : ''}">${t}</button>`).join('')}</div></div>
