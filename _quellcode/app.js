@@ -1047,7 +1047,7 @@ function pwLoginDlg(n) {
   $('#plForm').onsubmit = async (e) => {
     e.preventDefault();
     const p = pwOf(n); if (!p) return pwFirstDlg(n);
-    if ((await pwHash($('#plPw').value, p.s)) !== p.h) { $('#plErr').textContent = 'Falsches Passwort.'; $('#plPw').select(); return; }
+    const tv = $('#plPw').value; if ((await pwHash(tv, p.s)) !== p.h && (tv.trim() === tv || (await pwHash(tv.trim(), p.s)) !== p.h)) { $('#plErr').textContent = 'Falsches Passwort.'; $('#plPw').select(); return; }
     closeDlg(); S.me = n; saveAuth(); start();
   };
 }
@@ -1066,7 +1066,7 @@ function pwSetDlg(force, done) {
     <div class="dlg-actions">${force && !S.app ? '<button type="button" class="btn ghost" id="psBack">Zurück</button>' : ''}<span class="sp"></span><button class="btn gold" type="submit">Speichern</button></div></form>`, '', force);
   if ($('#dlgBody [data-close]')) $('#dlgBody [data-close]').onclick = closeDlg;
   if ($('#psBack')) $('#psBack').onclick = () => { S.me = null; closeDlg(); };
-  const write = async (val) => { const all = { ...((S.fun && S.fun.pw) || {}), [S.me]: val }; const prev = lsGet('dk27-auth'); lsSet('dk27-auth', { key: S.key, name: S.me, pwv: val ? val.h.slice(0, 16) : '' }); try { await S.store.setFun({ pw: all }); } catch (e) { lsSet('dk27-auth', prev); throw e; } S.fun.pw = all; };
+  const write = async (val) => { const all = { ...((S.fun && S.fun.pw) || {}), [S.me]: val }; const prev = lsGet('dk27-auth'); lsSet('dk27-auth', { key: S.key, name: S.me, pwv: val ? val.h.slice(0, 16) : '' }); try { await S.store.setFun({ pw: { [S.me]: val } }); } catch (e) { lsSet('dk27-auth', prev); throw e; } S.fun.pw = all; };
   const checkOld = async () => !cur || (await pwHash($('#psOld').value, cur.s)) === cur.h;
   $('#psForm').onsubmit = async (e) => {
     e.preventDefault();
@@ -1570,7 +1570,7 @@ function accountsDlg(n) {
     <p class="err" id="aErr" role="alert"></p>
     <div class="dlg-actions">${S.me === ADMIN && n !== S.me && pwOf(n) ? '<button type="button" class="btn danger" id="aPwReset">Passwort zurücksetzen</button>' : ''}<span class="sp"></span><button class="btn gold" type="submit">Speichern</button></div></form>`);
   if ($('#aPwReset')) $('#aPwReset').onclick = () => confirmDlg('Passwort zurücksetzen?', `${esc(n)} kann sich danach ohne eigenes Passwort anmelden und ein neues festlegen.`, 'Zurücksetzen',
-    async () => { const all = { ...(S.fun.pw || {}), [n]: null }; try { await S.store.setFun({ pw: all }); S.fun.pw = all; toast('Zurückgesetzt.'); closeDlg(); } catch { toast('Nicht gespeichert.', true); } }, () => accountsDlg(n));
+    async () => { const all = { ...(S.fun.pw || {}), [n]: null }; try { await S.store.setFun({ pw: { [n]: null } }); S.fun.pw = all; toast('Zurückgesetzt.'); closeDlg(); } catch { toast('Nicht gespeichert.', true); } }, () => accountsDlg(n));
   $('#dlgBody [data-close]').onclick = closeDlg;
   const ok = (id) => /^[^#]{3,16}#[^#]{2,5}$/.test(id);
   const norm = (x) => x.trim().replace(/\s*#\s*/, '#');

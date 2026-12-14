@@ -168,7 +168,7 @@ function demoStore() {
     async deleteComment(id) { delete st.comments[id]; emit(); },
     async stern(who, n) { st.fun.stern = st.fun.stern || {}; st.fun.stern[who] = (st.fun.stern[who] || 0) + n; emit(); },
     async setMain(who, champ) { st.fun.mains = st.fun.mains || {}; st.fun.mains[who] = champ; emit(); },
-    async setFun(obj) { Object.assign(st.fun, obj); emit(); },
+    async setFun(obj) { Object.assign(st.fun, deep(st.fun, obj)); emit(); },
     onColl: (n, cb) => { st[n] = st[n] || {}; csubs.push([n, null, cb]); setTimeout(emit, 0); return () => {}; },
     onDoc: (n, id, cb) => { st[n] = st[n] || {}; csubs.push([n, id, cb]); setTimeout(emit, 0); return () => {}; },
     async put(n, id, data, logEntry, merge = true) {
