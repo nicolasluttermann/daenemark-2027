@@ -1095,7 +1095,7 @@ function viewProps(v) {
       if ((p.voted || {})[S.me] && !myBallot(p.id)) return;
       let tok = myBallot(p.id); const fresh = !tok;
       if (fresh) { tok = hex(crypto.getRandomValues(new Uint8Array(12))); lsSet('dk27-pv', { ...(lsGet('dk27-pv') || {}), [p.id]: tok }); }
-      try { await S.store.put('meta', 'votes', { props: { [p.id]: { voted: { [S.me]: true }, ballots: { [tok]: b.dataset.pv } } } }, fresh ? { who: S.me, action: 'prop-vote', name: p.name } : null, true); } catch { toast('Nicht gespeichert.', true); }
+      try { await S.store.put('meta', 'votes', { props: { [p.id]: { voted: { [S.me]: true }, ballots: { [tok]: b.dataset.pv } } } }, null, true); } catch { toast('Nicht gespeichert.', true); }
       return;
     }
     const d = e.target.closest('[data-pdel]');
