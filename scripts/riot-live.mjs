@@ -13,6 +13,10 @@ const PROJECT = cfg.match(/projectId:\s*"([^"]+)"/)[1], FBKEY = cfg.match(/apiKe
 const FS = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/lan/${KEY}/meta`;
 const RUN_MS = +(process.env.RUN_MINUTES || 55) * 60000, EVERY = +(process.env.EVERY_SEC || 60) * 1000, START = Date.now();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// Netzwerkfehler (z. B. kurzer Timeout zu Firestore) sollen den Lauf nicht beenden: jede Anfrage hat ein Zeitlimit, Fehler werden nur geloggt
+const _fetch = globalThis.fetch;
+const fetch = (url, opt = {}) => _fetch(url, { signal: AbortSignal.timeout(20000), ...opt });
+const err = (e) => (e && (e.cause && e.cause.code || e.name || e.message)) || String(e);
 
 const dec = (v) => {
   if (!v) return null;
@@ -35,8 +39,13 @@ const getDoc = async (id) => { const r = await fetch(`${FS}/${id}?key=${FBKEY}`)
 const GFS = FS.replace(KEY, 'ac135ab4fc26386c1cedc9ffbca620edce665a927bfc3a0a42b557540c94e683'); // Kopie für Gäste
 const putDoc = async (id, data, base = FS) => { if (base === FS) await putDoc(id, data, GFS); const r = await fetch(`${base}/${id}?key=${FBKEY}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ fields: enc(data).mapValue.fields }) }); if (!r.ok) console.log('Firestore', r.status, await r.text()); };
 
-const ver = (await (await fetch('https://ddragon.leagueoflegends.com/api/versions.json')).json())[0];
-const champs = Object.fromEntries(Object.values((await (await fetch(`https://ddragon.leagueoflegends.com/cdn/${ver}/data/en_US/champion.json`)).json()).data).map((c) => [Number(c.key), c.id]));
+let champs = {};
+for (let i = 0; i < 3 && !Object.keys(champs).length; i++) {
+  try {
+    const ver = (await (await fetch('https://ddragon.leagueoflegends.com/api/versions.json')).json())[0];
+    champs = Object.fromEntries(Object.values((await (await fetch(`https://ddragon.leagueoflegends.com/cdn/${ver}/data/en_US/champion.json`)).json()).data).map((c) => [Number(c.key), c.id]));
+  } catch (e) { console.log('Champion-Liste nicht geladen:', err(e)); await sleep(10000); }
+}
 
 let last = '', prevGames = {};
 // Nach Spielende die betroffenen Accounts gleich abgleichen: nach 1 Minute (LP) und nach 4 Minuten (Match-Details sind dann bei Riot da)
@@ -51,6 +60,7 @@ async function syncDue() {
 }
 while (Date.now() - START < RUN_MS) {
   const t0 = Date.now();
+  try {
   const stats = await getDoc('stats');
   const puuid = stats.puuid || {}, accts = stats.accounts || {};
   const games = {};
@@ -77,6 +87,7 @@ while (Date.now() - START < RUN_MS) {
   await syncDue();
   if (sig !== last) console.log(new Date().toISOString(), 'im Spiel:', Object.keys(games).join(', ') || 'niemand');
   last = sig;
+  } catch (e) { console.log(new Date().toISOString(), 'Netzwerkfehler, nächster Versuch in einer Minute:', err(e)); }
   await sleep(Math.max(0, EVERY - (Date.now() - t0)));
 }
-await putDoc('live', { at: Date.now(), games: {} });
+try { await putDoc('live', { at: Date.now(), games: {} }); } catch (e) { console.log('Abschluss nicht geschrieben:', err(e)); }
