@@ -788,7 +788,7 @@ function showIntro() {
   lsSet('dk27-intro', 1);
   const go = () => window.dkIntro({ img: 'img/zukunft-2027.jpg', crew: CREW_IMG, countdown: countdown(), onClose: () => { if (!location.hash) location.hash = '#kalender'; } });
   if (window.dkIntro) return go();
-  const sc = document.createElement('script'); sc.src = 'intro.bundle.js?v=5'; sc.onload = go; sc.onerror = () => toast('Intro konnte nicht geladen werden.', true); document.head.appendChild(sc);
+  const sc = document.createElement('script'); sc.src = 'intro.bundle.js?v=6'; sc.onload = go; sc.onerror = () => toast('Intro konnte nicht geladen werden.', true); document.head.appendChild(sc);
 }
 
 // ---------- Countdown ----------

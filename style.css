@@ -879,9 +879,9 @@ dialog:has(.tw-dlg){width:min(940px,calc(100% - 20px))}.tw-frame{position:relati
 }
 
 /* Intro-Finale: leerer Raum → Crew */
-#intro.crew-wait .in-txt{visibility:hidden}
 .in-crew{position:absolute;inset:0;z-index:2;opacity:0;pointer-events:none;transition:opacity 1.8s cubic-bezier(.45,0,.25,1)}
 #intro.crew .in-crew{opacity:1;pointer-events:auto}
+#intro.crew-now .in-crew{transition:none}
 #intro.crew .in-txt{display:none}
 .in-crew-bg{position:absolute;inset:-40px;background:center/cover no-repeat;filter:blur(26px) brightness(.32) saturate(1.1);display:none}
 .in-crew-body{position:absolute;inset:0}

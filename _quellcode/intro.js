@@ -54,9 +54,8 @@ function css() {
     l.onload = l.onerror = () => res(); document.head.appendChild(l); setTimeout(res, 3000);
   });
 }
-// Schluss: erst der leere Raum (img), dann Überblendung zum Gruppenfoto (crew) mit langsamem Zoom.
-// Lädt das Gruppenfoto nicht rechtzeitig, bleibt es beim bisherigen Abschlussbild mit Text.
-const T_EMPTY = 4100, T_WAIT_MAX = 4000;
+// Schluss: nach der Ankunft das Gruppenfoto (crew) mit langsamem Zoom.
+// Lädt es nicht, bleibt es beim bisherigen Abschlussbild (img) mit Text.
 const calm = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 export async function dkIntro({ img, crew, countdown, onClose }) {
   // Gruppenfoto sofort vorladen und dekodieren, damit die Überblendung ohne Ruckeln startet
@@ -74,7 +73,6 @@ export async function dkIntro({ img, crew, countdown, onClose }) {
     <div class="in-music"><div id="inSp"></div><button type="button" class="in-play" id="inPlay" hidden>▶ Warriors abspielen</button></div>`;
   document.body.appendChild(el);
   let done = false; const timers = [];
-  const later = (fn, ms) => { timers.push(setTimeout(() => { if (!done) fn(); }, ms)); };
   if (crewEl) el.querySelector('#inCrewPic').appendChild(crewEl);
   const close = () => { if (done) return; done = true; timers.forEach(clearTimeout); el.classList.add('out'); try { el._sp && el._sp.pause(); } catch {} setTimeout(() => { el.remove(); onClose && onClose(); }, 450); document.removeEventListener('keydown', key); };
   const key = (e) => { if (e.key === 'Escape') close(); };
@@ -105,17 +103,11 @@ export async function dkIntro({ img, crew, countdown, onClose }) {
     await wait(4600); if (done) return;
     house.getElement() && house.getElement().classList.add('boom');
     await wait(900); if (done) return;
-    // Phase 2: leerer Raum (ohne Text, solange das Gruppenfoto erwartet wird)
-    if (crewEl && crewOk !== false) el.classList.add('crew-wait');
+    // Nach der Ankunft direkt das Gruppenfoto (kurz auf das Dekodieren warten); lädt es nicht, bleibt das bisherige Finale
+    if (crewEl) for (let i = 0; i < 12 && crewOk === null; i++) { await wait(250); if (done) return; }
+    if (crewOk === true) el.classList.add('crew', 'crew-now');
+    if (crewOk === true && calm()) el.classList.add('calm');
     el.classList.add('final');
-    if (!crewEl) return;
-    const t0 = Date.now();
-    const toCrew = () => {
-      if (crewOk === true) { el.classList.add('crew'); if (calm()) el.classList.add('calm'); return; }
-      if (crewOk === false || Date.now() - t0 > T_EMPTY + T_WAIT_MAX) { el.classList.remove('crew-wait'); return; } // Rückfall: bisheriges Finale
-      later(toCrew, 250);
-    };
-    later(toCrew, calm() ? 2600 : T_EMPTY);
   })();
 }
 window.dkIntro = dkIntro;
