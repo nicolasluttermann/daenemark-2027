@@ -358,7 +358,7 @@ function render(soft) {
   if ($('#infoBtn')) $('#infoBtn').classList.toggle('on', r === 'hilfe');
   document.querySelectorAll('#nav .ngm a').forEach((a) => a.classList.toggle('on', a.getAttribute('href') === '#' + r));
   if (!soft) navClose();
-  $('#crewBan').hidden = r !== 'kalender';
+  $('#crewBan').hidden = r !== 'kalender' && r !== 'heute';
   if (soft && (r === 'haus')) return;
   const v = $('#view');
   const keepScroll = v.querySelector('.cal-scroll');
