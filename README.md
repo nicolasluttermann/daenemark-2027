@@ -14,3 +14,9 @@ League of Legends und alle Champion-Bilder gehören Riot Games. Diese Seite ist 
 - `.github/workflows/riot.yml` startet das stündlich (vor der LAN effektiv alle 6 Stunden).
 - Benötigte Repo-Secrets: `RIOT_KEY` (Personal API Key von developer.riotgames.com) und `LAN_PASSWORD` (das Gruppenpasswort; bei Passwortwechsel mitändern).
 - Riot-IDs trägt jeder selbst auf der Seite unter „Rangliste“ ein.
+
+## pYo-Score-Challenge
+- Rechenlogik: `_quellcode/challenge.mjs` (wird von der Website und von `scripts/riot-sync.mjs` benutzt).
+- Einstellungen: `config.js` → `challenge` (Zeitraum, `virtualWins`, `virtualGames`, `minGames`). Danach in `index.html` die Zahl bei `config.js?v=` erhöhen.
+- Daten: Firestore `meta/challenge` (alle gewerteten Solo/Flex-Spiele der Hauptaccounts, Höchst- und aktueller Rang, Tagesstände).
+- Tests: `node --test scripts/test/*.test.mjs` (laufen auch automatisch als GitHub Action „Tests“).

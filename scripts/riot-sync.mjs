@@ -2,6 +2,7 @@
 // Läuft als GitHub Action. Benötigte Secrets: RIOT_KEY und LAN_PASSWORD (das Gruppenpasswort). FB_PROJECT/FB_API_KEY kommen aus config.js.
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { settings, classify, decode, encode, merge, dailySnapshots } from '../_quellcode/challenge.mjs';
 
 const RIOT = process.env.RIOT_KEY;
 const KEY = process.env.LAN_KEY || (process.env.LAN_PASSWORD ? createHash('sha256').update('dk27|' + process.env.LAN_PASSWORD.trim()).digest('hex') : '');
@@ -9,11 +10,12 @@ if (!RIOT || !KEY) { console.log('RIOT_KEY oder LAN_PASSWORD fehlt, nichts zu tu
 const cfgTxt = readFileSync(new URL('../config.js', import.meta.url), 'utf8');
 const PROJECT = cfgTxt.match(/projectId:\s*"([^"]+)"/)[1];
 const FBKEY = cfgTxt.match(/apiKey:\s*"([^"]+)"/)[1];
+// Challenge-Einstellungen (Zeitraum, Gewichtung, Mindestspiele) stehen in config.js unter LAN_CONFIG.challenge
+const LAN_CFG = (() => { const w = {}; try { new Function('window', cfgTxt)(w); } catch (e) { console.log('config.js nicht auswertbar:', e.message); } return w.LAN_CONFIG || {}; })();
+const CH = settings(LAN_CFG.challenge);
 const PLATFORM = 'euw1', REGIONAL = 'europe';
 const LAN_START = Date.UTC(2027, 2, 29, 13, 0);   // 29.03.2027 15:00 dänische Zeit
 const LAN_END = Date.UTC(2027, 3, 5, 10, 0);      // 05.04.2027 12:00
-// LP-Rennen vor der LAN (nur Hauptaccounts, Solo und Flex getrennt): 19.12.2026 18 Uhr bis 28.03.2027 18 Uhr (Sommerzeit, also 16 Uhr UTC)
-const COMP_START = Date.UTC(2026, 11, 19, 17, 0), COMP_END = Date.UTC(2027, 2, 28, 16, 0);
 const now = Date.now();
 const phase = now >= LAN_START ? 'lan' : 'pre';
 if (now > LAN_END + 3 * 864e5) { console.log('LAN ist vorbei, keine Updates mehr.'); process.exit(0); }
@@ -68,6 +70,9 @@ async function riot(host, path) {
   }
   throw new Error('Riot: zu viele Rate-Limits');
 }
+// Match-Details nur einmal pro Lauf holen (Challenge und Statistik nutzen dieselben Spiele)
+const mcache = new Map();
+async function getMatch(id) { if (!mcache.has(id)) mcache.set(id, await riot(REGIONAL, `/lol/match/v5/matches/${id}`)); return mcache.get(id); }
 const val = (q) => { if (!q || !q.tier) return null; const T = ['IRON', 'BRONZE', 'SILVER', 'GOLD', 'PLATINUM', 'EMERALD', 'DIAMOND', 'MASTER', 'GRANDMASTER', 'CHALLENGER']; const t = T.indexOf(q.tier); return t >= 7 ? 2800 + q.lp : t * 400 + ({ IV: 0, III: 1, II: 2, I: 3 }[q.rank] || 0) * 100 + q.lp; };
 
 const fun = await getDoc('fun');
@@ -80,7 +85,11 @@ for (const [name, rid] of Object.entries(fun.riot || {})) if (ok(rid)) accts.pus
 for (const [name, list] of Object.entries(fun.alts || {})) for (const rid of list || []) if (ok(rid) && !accts.some((x) => x[1] === rid)) accts.push([name, rid, false]);
 // Caches sind nach Riot-ID geschlüsselt
 let refetch = 0;
-const comp = old.comp || {}; comp.base = comp.base || {}; comp.cur = comp.cur || {};
+// pYo-Score-Challenge: alle gewerteten Spiele der Hauptaccounts dauerhaft in meta/challenge (je Riot-ID ein Eintrag)
+const chOld = await getDoc('challenge');
+const chOn = !chOld.frozen && now >= CH.start - 3600e3 && now < CH.freeze + 7 * 864e5;
+const chP = chOld.p || {};
+const rk = (q) => (q ? { tier: q.tier, rank: q.rank, lp: q.lp } : null);
 const puuid = old.puuid || {}, base = old.base || {}, matches = old.matches || {}, hist = old.hist || {}, accounts = {}, players = {};
 if (old.phase === 'pre' && phase === 'lan') console.log('LAN beginnt: Basiswerte werden eingefroren.');
 // ONLY=Riot-ID,Riot-ID: nur diese Accounts abgleichen (vom Live-Skript nach Spielende); beim LAN-Start immer alle
@@ -99,21 +108,15 @@ for (const [name, rid, isMain] of accts) {
     const entries = await riot(PLATFORM, `/lol/league/v4/entries/by-puuid/${pu}`) || [];
     const pick = (q) => { const e = entries.find((x) => x.queueType === q); return e ? { tier: e.tier, rank: e.rank, lp: e.leaguePoints, w: e.wins, l: e.losses } : null; };
     const solo = pick('RANKED_SOLO_5x5'), flex = pick('RANKED_FLEX_SR');
+    if (isMain && chOn) await challengeSync(name, rid, pu, solo, flex);
     // Basis: vor der LAN laufend aktualisiert, ab LAN-Start eingefroren (neue Accounts bekommen ihren ersten Wert)
     if (phase === 'pre' || !base[rid]) base[rid] = { solo: val(solo), flex: val(flex) };
     // LP-Verlauf für den Graphen: ein Punkt pro Änderung (Zeit, LP-Wert und Anzahl Spiele je Queue), ab LAN-Start neu
     const pt = { t: now, s: val(solo), sg: solo ? solo.w + solo.l : 0, f: val(flex), fg: flex ? flex.w + flex.l : 0 };
-    // LP-Rennen: Startwert beim ersten Abgleich ab Start (je Queue, sobald ein Rang da ist), danach bis zum Ende laufend der aktuelle Stand
-    if (isMain && now >= COMP_START && now < COMP_END) {
-      const b = comp.base[rid] || (comp.base[rid] = { t: now, s: null, f: null, sg: pt.sg, fg: pt.fg });
-      if (b.s == null && pt.s != null) { b.s = pt.s; b.sg = pt.sg; }
-      if (b.f == null && pt.f != null) { b.f = pt.f; b.fg = pt.fg; }
-      comp.cur[rid] = pt;
-    }
     let h = (old.phase === 'pre' && phase === 'lan') ? [] : (hist[rid] || []);
     const lp = h[h.length - 1];
     if (!lp || lp.s !== pt.s || lp.sg !== pt.sg || lp.f !== pt.f || lp.fg !== pt.fg) h.push(pt);
-    hist[rid] = h.slice(phase === 'lan' ? -400 : -300); // reicht für das LP-Rennen (19.12.–28.3.)
+    hist[rid] = h.slice(phase === 'lan' ? -400 : -300);
     const q = phase === 'lan' ? `startTime=${Math.floor(LAN_START / 1000)}&type=ranked&count=100` : 'type=ranked&count=20';
     const ids = await riot(REGIONAL, `/lol/match/v5/matches/by-puuid/${pu}/ids?${q}`) || [];
     const prev = matches[rid] || {}, mine = {};
@@ -123,7 +126,7 @@ for (const [name, rid, isMain] of accts) {
       // ältere Einträge ohne Team/Details werden nach und nach (höchstens 40 pro Lauf) neu geholt
       if (prev[id] && (prev[id].length > 8 || refetch >= 40)) { mine[id] = prev[id]; continue; }
       if (prev[id]) refetch++;
-      const m = await riot(REGIONAL, `/lol/match/v5/matches/${id}`); if (!m) continue;
+      const m = await getMatch(id); if (!m) continue;
       if (m.info.gameDuration < 300) continue; // Remakes ignorieren
       const p = m.info.participants.find((x) => x.puuid === pu); if (!p) continue;
       // 0 Champion, 1 Sieg, 2 K, 3 D, 4 A, 5 Queue, 6 Start, 7 Dauer, 8 Team, 9 Position, 10 Schaden, 11 CS, 12 Vision, 13 größter Multikill, 14 Gold, 15 Quadrakills, 16 Pentakills
@@ -146,5 +149,61 @@ for (const k of Object.keys(puuid)) if (!live.has(k)) { delete puuid[k]; delete 
 for (const k of Object.keys(hist)) if (!live.has(k)) delete hist[k];
 for (const k of Object.keys(matches)) if (!live.has(k)) delete matches[k];
 for (const k of Object.keys(base)) if (!live.has(k)) delete base[k];
-await putDoc('stats', { updatedAt: Date.now(), phase, players, accounts, base, puuid, matches, hist, comp: { start: COMP_START, end: COMP_END, base: comp.base, cur: comp.cur } });
+await putDoc('stats', { updatedAt: Date.now(), phase, players, accounts, base, puuid, matches, hist });
+if (chOn) await challengeSave();
 console.log('Fertig,', calls, 'Riot-Anfragen.');
+
+// ---------- pYo-Score-Challenge ----------
+// Holt alle Ranked-Match-IDs im Zeitraum (seitenweise, neueste zuerst) und speichert neue gültige Solo/Flex-Spiele.
+// Normalerweise reicht es, bis zur ersten Seite zu blättern, die schon komplett bekannt ist; einmal am Tag (oder mit FULL=1) wird die ganze Liste geprüft.
+async function challengeSync(name, rid, pu, solo, flex) {
+  const e = chP[rid] || (chP[rid] = { o: name, m: '', x: '' });
+  e.o = name;
+  const known = decode(e.m), have = new Set(known.map((m) => m.id)), skip = new Set(String(e.x || '').split(',').filter(Boolean));
+  const full = !!process.env.FULL || !e.full || now - e.full > 20 * 3600e3;
+  const from = Math.floor(CH.start / 1000) - 3600, to = Math.floor(CH.end / 1000) + 3 * 3600;
+  const ids = [];
+  for (let off = 0; off < 10000; off += 100) {
+    const page = await riot(REGIONAL, `/lol/match/v5/matches/by-puuid/${pu}/ids?type=ranked&startTime=${from}&endTime=${to}&start=${off}&count=100`) || [];
+    ids.push(...page);
+    if (page.length < 100 || (!full && page.every((id) => have.has(id) || skip.has(id)))) break;
+  }
+  const add = [];
+  try {
+    for (const id of ids) {
+      if (have.has(id) || skip.has(id)) continue;
+      const m = await getMatch(id);
+      if (!m) continue; // noch nicht abrufbar: beim nächsten Lauf erneut
+      const r = classify(m, pu, CH);
+      if (r.m) add.push(r.m); else if (r.skip !== 'fehlt') skip.add(id);
+    }
+  } finally {
+    // auch bei einem Fehler mittendrin das bis dahin Geholte behalten
+    e.m = encode(merge(known, add));
+    e.x = [...skip].join(',');
+  }
+  if (full) e.full = now;
+  // Rang: aktueller Stand bis zum Ende, Höchststand (für „Elo-König“) bleibt über den Saisonwechsel erhalten
+  if (now >= CH.start && now < CH.end) {
+    e.cur = { s: rk(solo), f: rk(flex), t: now };
+    e.peak = e.peak || {};
+    for (const [k, q] of [['s', solo], ['f', flex]]) { const v = val(q); if (v != null && (!e.peak[k] || v > e.peak[k].v)) e.peak[k] = { v, ...rk(q), t: now }; }
+  }
+  console.log('  Challenge:', decode(e.m).length, 'Spiele gespeichert,', add.length, 'neu', full ? '(vollständig geprüft)' : '');
+}
+async function challengeSave() {
+  // kurz vor dem Schreiben neu lesen und zusammenführen, falls parallel ein Abgleich nach Spielende lief
+  const fresh = await getDoc('challenge').catch(() => ({}));
+  for (const [rid, f] of Object.entries(fresh.p || {})) {
+    const e = chP[rid]; if (!e) { chP[rid] = f; continue; }
+    e.m = encode(merge(decode(e.m), decode(f.m)));
+    e.x = [...new Set([...String(e.x || '').split(','), ...String(f.x || '').split(',')].filter(Boolean))].join(',');
+    for (const k of ['s', 'f']) { const a = e.peak && e.peak[k], b = f.peak && f.peak[k]; if (b && (!a || b.v > a.v)) (e.peak || (e.peak = {}))[k] = b; }
+    if (f.cur && (!e.cur || f.cur.t > e.cur.t)) e.cur = f.cur;
+  }
+  const main = Object.fromEntries(accts.filter((a) => a[2]).map((a) => [a[0], a[1]]));
+  const players = Object.entries(main).map(([n, rid]) => ({ n, list: decode((chP[rid] || {}).m) }));
+  const frozen = now >= CH.freeze;
+  await putDoc('challenge', { v: 1, updatedAt: Date.now(), cfg: CH.raw, main, p: chP, d: dailySnapshots(players, CH, now), frozen });
+  console.log('Challenge gespeichert', frozen ? '(Endstand eingefroren)' : '');
+}
