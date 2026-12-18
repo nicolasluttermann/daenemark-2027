@@ -54,18 +54,29 @@ function css() {
     l.onload = l.onerror = () => res(); document.head.appendChild(l); setTimeout(res, 3000);
   });
 }
-export async function dkIntro({ img, countdown, onClose }) {
+// Schluss: erst der leere Raum (img), dann Überblendung zum Gruppenfoto (crew) mit langsamem Zoom.
+// Lädt das Gruppenfoto nicht rechtzeitig, bleibt es beim bisherigen Abschlussbild mit Text.
+const T_EMPTY = 4100, T_WAIT_MAX = 4000;
+const calm = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+export async function dkIntro({ img, crew, countdown, onClose }) {
+  // Gruppenfoto sofort vorladen und dekodieren, damit die Überblendung ohne Ruckeln startet
+  let crewOk = null; const crewEl = crew ? new Image() : null;
+  if (crewEl) { crewEl.alt = 'Die pYo-Crew im LAN-Raum'; crewEl.decoding = 'async'; crewEl.src = crew; (crewEl.decode ? crewEl.decode() : new Promise((r, j) => { crewEl.onload = r; crewEl.onerror = j; })).then(() => { crewOk = true; }, () => { crewOk = false; }); }
   await css();
   const el = document.createElement('div'); el.id = 'intro';
   el.innerHTML = `<div class="in-map" id="inMap"></div>
     <div class="in-top"><span class="in-logo">DK <b>27</b></span><button type="button" class="in-skip" data-x>Überspringen ✕</button></div>
     <div class="in-card" id="inCard"><small>Unterwegs nach</small><b>Nørre Nebel</b><span id="inInfo">Standort wird gesucht …</span></div>
     <div class="in-final" id="inFinal"><div class="in-img" style="background-image:url('${img}')"></div><div class="in-shade"></div>
-      <div class="in-txt"><small>Ostern 2027 · Westjütland</small><h1>Dänemark <span>2027</span></h1>${countdown || ''}<button type="button" class="btn gold" data-x>Zur Seite</button></div></div>
+      <div class="in-txt"><small>Ostern 2027 · Westjütland</small><h1>Dänemark <span>2027</span></h1>${countdown || ''}<button type="button" class="btn gold" data-x>Zur Seite</button></div>
+      ${crewEl ? `<div class="in-crew" id="inCrew"><div class="in-crew-bg" style="background-image:url('${crew}')"></div><div class="in-crew-body"><div class="in-crew-pic" id="inCrewPic"></div><div class="in-crew-shade"></div>
+        <div class="in-txt2"><small>29.03. – 05.04.2027 · Houstrup · Westjütland</small>${countdown || ''}<button type="button" class="btn gold" data-x>Zur Seite</button></div></div></div>` : ''}</div>
     <div class="in-music"><div id="inSp"></div><button type="button" class="in-play" id="inPlay" hidden>▶ Warriors abspielen</button></div>`;
   document.body.appendChild(el);
-  let done = false;
-  const close = () => { if (done) return; done = true; el.classList.add('out'); try { el._sp && el._sp.pause(); } catch {} setTimeout(() => { el.remove(); onClose && onClose(); }, 450); document.removeEventListener('keydown', key); };
+  let done = false; const timers = [];
+  const later = (fn, ms) => { timers.push(setTimeout(() => { if (!done) fn(); }, ms)); };
+  if (crewEl) el.querySelector('#inCrewPic').appendChild(crewEl);
+  const close = () => { if (done) return; done = true; timers.forEach(clearTimeout); el.classList.add('out'); try { el._sp && el._sp.pause(); } catch {} setTimeout(() => { el.remove(); onClose && onClose(); }, 450); document.removeEventListener('keydown', key); };
   const key = (e) => { if (e.key === 'Escape') close(); };
   document.addEventListener('keydown', key);
   el.addEventListener('click', (e) => { if (e.target.closest('[data-x]')) close(); });
@@ -94,7 +105,17 @@ export async function dkIntro({ img, countdown, onClose }) {
     await wait(4600); if (done) return;
     house.getElement() && house.getElement().classList.add('boom');
     await wait(900); if (done) return;
+    // Phase 2: leerer Raum (ohne Text, solange das Gruppenfoto erwartet wird)
+    if (crewEl && crewOk !== false) el.classList.add('crew-wait');
     el.classList.add('final');
+    if (!crewEl) return;
+    const t0 = Date.now();
+    const toCrew = () => {
+      if (crewOk === true) { el.classList.add('crew'); if (calm()) el.classList.add('calm'); return; }
+      if (crewOk === false || Date.now() - t0 > T_EMPTY + T_WAIT_MAX) { el.classList.remove('crew-wait'); return; } // Rückfall: bisheriges Finale
+      later(toCrew, 250);
+    };
+    later(toCrew, calm() ? 2600 : T_EMPTY);
   })();
 }
 window.dkIntro = dkIntro;

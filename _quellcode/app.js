@@ -71,6 +71,13 @@ const defMain = (n) => { const i = BASE_NAMES.indexOf(n); return i >= 0 ? DEFAUL
 const mainOf = (n) => (S.fun.mains && S.fun.mains[n]) || defMain(n);
 const champName = (c) => (CH_NAMES && CH_NAMES[c]) || CHAMP_LABEL[c] || c;
 const ava = (n, cls = 'ava') => `<span class="${cls}" style="--c:${colorOf(n)};background-image:url('${DD}loading/${mainOf(n)}_0.jpg')" data-i="${esc((n || '?')[0])}"></span>`;
+// Gruppenfoto (Anmeldeseite, Kalender, Ende des Intros). Zum Austauschen nur diese eine Datei ersetzen.
+const CREW_IMG = 'img/pyo-dk2027-v3.webp';
+document.querySelectorAll('img.crew-src').forEach((im) => {
+  im.onload = () => { (im.decode ? im.decode() : Promise.resolve()).catch(() => {}).then(() => im.closest('.crew-hero,.crew-ban').classList.add('on')); };
+  im.onerror = () => im.closest('.crew-hero,.crew-ban').classList.add('gone');
+  im.src = CREW_IMG;
+});
 const ICON = {
   trophy: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v2h3v3a4 4 0 0 1-4 4h-.3A5 5 0 0 1 13 14.9V18h3v3H8v-3h3v-3.1A5 5 0 0 1 8.3 12H8a4 4 0 0 1-4-4V5h3zm0 4H6v1a2 2 0 0 0 1 1.7zm10 0v2.7A2 2 0 0 0 18 8V7z" fill="currentColor"/></svg>',
   strike: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h6l-1 8 9-12h-6z" fill="currentColor"/></svg>',
@@ -351,6 +358,7 @@ function render(soft) {
   if ($('#infoBtn')) $('#infoBtn').classList.toggle('on', r === 'hilfe');
   document.querySelectorAll('#nav .ngm a').forEach((a) => a.classList.toggle('on', a.getAttribute('href') === '#' + r));
   if (!soft) navClose();
+  $('#crewBan').hidden = r !== 'kalender';
   if (soft && (r === 'haus')) return;
   const v = $('#view');
   const keepScroll = v.querySelector('.cal-scroll');
@@ -778,9 +786,9 @@ function viewHouse(v) {
 function showIntro() {
   if ($('#intro')) return;
   lsSet('dk27-intro', 1);
-  const go = () => window.dkIntro({ img: 'img/zukunft-2027.jpg', countdown: countdown(), onClose: () => { if (!location.hash) location.hash = '#kalender'; } });
+  const go = () => window.dkIntro({ img: 'img/zukunft-2027.jpg', crew: CREW_IMG, countdown: countdown(), onClose: () => { if (!location.hash) location.hash = '#kalender'; } });
   if (window.dkIntro) return go();
-  const sc = document.createElement('script'); sc.src = 'intro.bundle.js?v=4'; sc.onload = go; sc.onerror = () => toast('Intro konnte nicht geladen werden.', true); document.head.appendChild(sc);
+  const sc = document.createElement('script'); sc.src = 'intro.bundle.js?v=5'; sc.onload = go; sc.onerror = () => toast('Intro konnte nicht geladen werden.', true); document.head.appendChild(sc);
 }
 
 // ---------- Countdown ----------
