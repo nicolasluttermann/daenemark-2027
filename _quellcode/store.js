@@ -2,7 +2,8 @@
 import { initializeApp } from 'firebase/app';
 import {
   initializeFirestore, persistentLocalCache, collection, doc, onSnapshot, query, orderBy, limit,
-  runTransaction, updateDoc, setDoc, deleteDoc, arrayUnion, arrayRemove, increment, deleteField, writeBatch
+  runTransaction, updateDoc, setDoc, deleteDoc, arrayUnion, arrayRemove, increment, deleteField, writeBatch,
+  getDoc, serverTimestamp
 } from 'firebase/firestore';
 
 export function overlaps(slots, s, e, ignoreId) {
@@ -83,7 +84,21 @@ function firestoreStore(cfg, key) {
 
     // ---- allgemeine Listen (Einkauf, Kochplan) ----
     onColl: (n, cb, err) => onSnapshot(col(n), (s) => cb(snapList(s)), err),
-    onDoc: (n, id, cb, err) => onSnapshot(d(n, id), (s) => cb(s.exists() ? s.data() : null), err),
+    onDoc: (n, id, cb, err) => onSnapshot(d(n, id), (s) => cb(s.exists() ? s.data({ serverTimestamps: 'estimate' }) : null), err),
+    // einmal lesen (Porträts, Stimmzettel bei der Auswertung)
+    async get(n, id) { const s = await getDoc(d(n, id)); return s.exists() ? s.data() : null; },
+    // Lesen und Schreiben in einer Transaktion: fn(daten) gibt das zu mergende Objekt zurück oder null (nichts tun)
+    async tx(n, id, fn, logEntry) {
+      return runTransaction(db, async (t) => {
+        const s = await t.get(d(n, id));
+        const patch = fn(s.exists() ? s.data() : null);
+        if (!patch) return false;
+        t.set(d(n, id), patch, { merge: true });
+        if (logEntry) t.set(d('log', rid()), { at: now(), ...logEntry, itemId: id });
+        return true;
+      });
+    },
+    ts: () => serverTimestamp(),
     async put(n, id, data, logEntry, merge = true) {
       id = id || rid();
       const b = writeBatch(db);
@@ -171,6 +186,15 @@ function demoStore() {
     async setFun(obj) { Object.assign(st.fun, deep(st.fun, obj)); emit(); },
     onColl: (n, cb) => { st[n] = st[n] || {}; csubs.push([n, null, cb]); setTimeout(emit, 0); return () => {}; },
     onDoc: (n, id, cb) => { st[n] = st[n] || {}; csubs.push([n, id, cb]); setTimeout(emit, 0); return () => {}; },
+    async get(n, id) { return st[n] && st[n][id] ? JSON.parse(JSON.stringify(st[n][id])) : null; },
+    async tx(n, id, fn, logEntry) {
+      st[n] = st[n] || {};
+      const patch = fn(st[n][id] ? JSON.parse(JSON.stringify(st[n][id])) : null);
+      if (!patch) return false;
+      st[n][id] = deep(st[n][id] || {}, patch);
+      if (logEntry) log({ ...logEntry, itemId: id }); emit(); return true;
+    },
+    ts: () => Date.now(),
     async put(n, id, data, logEntry, merge = true) {
       id = id || rid(); st[n] = st[n] || {};
       st[n][id] = merge ? deep(st[n][id] || {}, data) : data;

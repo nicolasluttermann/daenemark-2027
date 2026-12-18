@@ -20,3 +20,11 @@ League of Legends und alle Champion-Bilder gehören Riot Games. Diese Seite ist 
 - Einstellungen: `config.js` → `challenge` (Zeitraum, `virtualWins`, `virtualGames`, `minGames`). Danach in `index.html` die Zahl bei `config.js?v=` erhöhen.
 - Daten: Firestore `meta/challenge` (alle gewerteten Solo/Flex-Spiele der Hauptaccounts, Höchst- und aktueller Rang, Tagesstände).
 - Tests: `node --test scripts/test/*.test.mjs` (laufen auch automatisch als GitHub Action „Tests“).
+
+## Community: Power Rankings und Spielerkarten
+- Rechenlogik: `_quellcode/community.mjs` (Borda-Wertung, Rundenstatus, Kartenwerte, OVR, Stufen), Oberfläche in `_quellcode/app.js`.
+- Schalter und Admin: `#admin` (nur Nicolas). Runden legt der Admin unten auf `#power-ranking` bzw. `#spielerkarten` an: Entwurf → Planen → öffnet/schließt sich zur eingestellten Zeit → Prüfen und veröffentlichen (oder automatisch) → Archivieren. Eine gestartete Runde schaltet den Bereich für alle frei.
+- Daten (Sammlung `meta`): `pr` und `cards` (Runden, veröffentlichte Ergebnisse), `prb-<runde>-<id>` (Stimmzettel einer Person), `cr-<runde>-<id>` (Kartenbewertungen einer Person), `pic-<id>` (Kartenfoto als Bild-Text, nur für Mitglieder).
+- Kartenwerte zentral: `config.js` → optional `cards: { min, cap, weights: { MECH: 20, … }, tiers: [...] }`; sonst gelten die Werte in `community.mjs`.
+- Vertraulichkeit: Die Seite zeigt nie einzelne Stimmen. Firestore prüft aber nur das Gruppenpasswort, nicht die Person. Wer das Passwort kennt, kann Rohdaten technisch auslesen.
+- Rückgängig: Runde abbrechen/verwerfen im Admin-Bereich; Funktion ausschalten über `#admin`.

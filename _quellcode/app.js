@@ -1,6 +1,7 @@
 import { createStore, overlaps } from './store.js';
 import * as CH from './challenge.mjs';
 import * as EV from './event.mjs';
+import * as CM from './community.mjs';
 
 const CFG = window.LAN_CONFIG || {};
 const BASE_NAMES = ['Dolze', 'Lasse', 'Menko', 'Faho', 'Jojo', 'Timmy', 'Matze', 'Mewes', 'Paul', 'Nils', 'Pascal', 'Tjorven', 'Maxi', 'Nicolas'];
@@ -231,7 +232,9 @@ function start() {
   S.store.onDoc('meta', 'live', (x) => { S.live = x; liveDot(); if (['rangliste', 'heute', 'statistik'].includes(route())) render(true); }, fail);
   setInterval(() => { liveDot(); if (route() === 'rangliste' && !dlg().open) render(true); }, 60000);
   S.store.onDoc('meta', 'event', (x) => { S.ev = EV.eventCfg(x); if (['community', 'admin'].includes(route()) && !dlg().open) render(true); }, fail);
-  S.store.onDoc('meta', 'profiles', (x) => { S.prof = (x && x.p) || {}; if (['community'].includes(route()) && !dlg().open) render(true); }, fail);
+  S.store.onDoc('meta', 'pr', (x) => { S.pr = x || {}; roundAuto('pr'); if (['power-ranking', 'community', 'admin'].includes(route()) && !dlg().open && !S.prDrag) render(true); }, fail);
+  S.store.onDoc('meta', 'cards', (x) => { S.cards = x || {}; roundAuto('cards'); if (['spielerkarten', 'spieler', 'community', 'admin', 'power-ranking'].includes(route()) && !dlg().open && !S.prDrag) render(true); }, fail);
+  S.store.onDoc('meta', 'profiles', (x) => { S.prof = (x && x.p) || {}; if (['community', 'spielerkarten', 'spieler', 'power-ranking'].includes(route()) && !dlg().open && !S.prDrag) render(true); }, fail);
   S.store.onDoc('meta', 'challenge', (x) => { S.ch = x || {}; if (['challenge', 'rangliste'].includes(route()) && !dlg().open) render(true); }, fail);
   S.store.onDoc('meta', 'stats', (x) => { S.stats = x; if (['rangliste', 'statistik', 'teams', 'pickem'].includes(route()) && !S.pkDirty) render(true); }, fail);
   loadChamps();
@@ -370,7 +373,7 @@ function render(soft) {
   const v = $('#view');
   const keepScroll = v.querySelector('.cal-scroll');
   const sc = keepScroll ? [keepScroll.scrollLeft, keepScroll.scrollTop] : null;
-  ({ heute: viewToday, kalender: viewCal, programm: viewList, essen: viewMeals, einkauf: viewShop, technik: viewGear, kasse: viewCash, rangliste: viewRank, challenge: viewChallenge, statistik: viewStats, teams: viewTeams, verlauf: viewLog, awards: viewAwards, pickem: viewPicks, haus: viewHouse, mitfahrer: viewProps, hilfe: viewHelp, community: viewCommunity, admin: viewAdmin, 'power-ranking': (x) => lockedView(x, 'power'), spielerkarten: (x) => lockedView(x, 'cards'), spieler: (x) => lockedView(x, 'cards'), duell: (x) => lockedView(x, 'h2h'), prognosen: (x) => lockedView(x, 'market'), meilensteine: (x) => lockedView(x, 'milestones') }[r] || viewCal)(v);
+  ({ heute: viewToday, kalender: viewCal, programm: viewList, essen: viewMeals, einkauf: viewShop, technik: viewGear, kasse: viewCash, rangliste: viewRank, challenge: viewChallenge, statistik: viewStats, teams: viewTeams, verlauf: viewLog, awards: viewAwards, pickem: viewPicks, haus: viewHouse, mitfahrer: viewProps, hilfe: viewHelp, community: viewCommunity, admin: viewAdmin, 'power-ranking': viewPower, spielerkarten: (x) => (routeArg() === 'bewerten' ? viewRate(x) : viewCards(x)), spieler: viewPlayer, duell: (x) => lockedView(x, 'h2h'), prognosen: (x) => lockedView(x, 'market'), meilensteine: (x) => lockedView(x, 'milestones') }[r] || viewCal)(v);
   const ns = v.querySelector('.cal-scroll'); if (ns && sc) { ns.scrollLeft = sc[0]; ns.scrollTop = sc[1]; }
   histButton(r);
   if ($('#dlg').open && $('#dlg').dataset.ev) refreshEventDlg();
@@ -678,8 +681,8 @@ async function logClick(e) {
     const o = e.target.closest('[data-ev]'); if (o) eventDlg(o.dataset.ev);
 }
 // Verlauf pro Seite: kleiner Knopf im Seitenkopf, öffnet nur die Änderungen dieser Seite
-const PAGE_LOG = { heute: ['cal', 'meal'], kalender: ['cal', 'comment'], programm: ['cal', 'comment'], essen: ['meal'], einkauf: ['shop'], technik: ['gear'], kasse: ['cash'], rangliste: ['riot', 'person'], teams: ['teams'] };
-const PAGE_T = { hilfe: 'Hilfe', mitfahrer: 'Mitfahrer', heute: 'Heute', kalender: 'Kalender', programm: 'Listenansicht', essen: 'Kochplan', einkauf: 'Einkauf', technik: 'Technik', kasse: 'Kasse', rangliste: 'Rangliste', challenge: 'Challenge', community: 'Community', admin: 'Admin', statistik: 'Statistik', teams: 'Teamgenerator' };
+const PAGE_LOG = { heute: ['cal', 'meal'], kalender: ['cal', 'comment'], programm: ['cal', 'comment'], essen: ['meal'], einkauf: ['shop'], technik: ['gear'], kasse: ['cash'], rangliste: ['riot', 'person'], teams: ['teams'], 'power-ranking': ['pr'], spielerkarten: ['cards', 'pic'], admin: ['event', 'pr', 'cards', 'pic'] };
+const PAGE_T = { hilfe: 'Hilfe', mitfahrer: 'Mitfahrer', heute: 'Heute', kalender: 'Kalender', programm: 'Listenansicht', essen: 'Kochplan', einkauf: 'Einkauf', technik: 'Technik', kasse: 'Kasse', rangliste: 'Rangliste', challenge: 'Challenge', community: 'Community', admin: 'Admin', 'power-ranking': 'Power Rankings', spielerkarten: 'Spielerkarten', spieler: 'Spielerkarte', statistik: 'Statistik', teams: 'Teamgenerator' };
 const logGrp = (a) => (['create', 'edit', 'delete'].includes(a) ? 'cal' : a === 'comment' ? 'comment' : String(a).split('-')[0]);
 function pageLog(r) { const g = PAGE_LOG[r] || []; return S.log.filter((l) => g.includes(logGrp(l.action))); }
 function histButton(r) {
@@ -761,6 +764,8 @@ function viewHelp(v) {
     ['Statistik:', 'Duos, Trios, Champion-Kombis, Uhrzeiten, Rekorde und wer gegen wen gewinnt.'],
     ['Teamgenerator:', 'Teams fair nach Rang (Solo oder Flex) oder zufällig bilden, auch nur ein Team aus der Auswahl.'],
     ['Community:', 'Sammelt Power Rankings, Spielerkarten, Head-to-Head und den Prediction Market. Die Bereiche werden nach und nach freigeschaltet. Dort pflegst du auch dein Spielerprofil mit Rollen, Flagge und Spitzname.'],
+    ['Power Rankings:', 'In einer Runde sortierst du alle anderen danach, wen du zuerst ins Team holen würdest (ziehen, Pfeile oder „Platz …“). Der Entwurf speichert sich selbst, zählt aber erst nach „Ranking abgeben“. Platz 1 gibt 100 Rangpunkte, der letzte 0. Das Ergebnis kommt nach der Frist, einzelne Rankings zeigt die Seite nie.'],
+    ['Spielerkarten:', 'Sammelkarten mit sechs Werten, die ihr euch gegenseitig gebt (1–10, ab 5 Bewertungen sichtbar), daraus der OVR. Antippen dreht die Karte um, „Details“ zeigt alles und speichert die Karte als Bild. Foto und Fun-Werte steuerst du selbst.'],
     ['Pick’em:', 'Vom 7.3. (18 Uhr) bis zur Anreise tippen, wer in der LAN-Woche welche Kategorie gewinnt, getrennt für Solo/Duo und Flex. Auflösung am 4.4. um 18 Uhr mit Platz 1–3, ein Punkt pro richtigem Sieger.'],
   ])}
   ${sec('Sonstiges', [
@@ -1832,6 +1837,8 @@ function logItem2(l) {
     case 'person-del': head = `hat <b>${esc(l.name)}</b> aus der Gruppe entfernt`; cls = 'delete'; break;
     case 'riot': head = `hat die Riot-ID von <b>${esc(l.name)}</b> ${l.before ? 'geändert' : 'eingetragen'}`; body = `<p class="muted">${l.before ? `<s>${esc(l.before)}</s> → ` : ''}${esc(l.after) || 'entfernt'}</p>`; break;
     case 'teams': head = `hat Teams gespeichert (${l.mode === 'fair' ? 'fair' : 'zufällig'})`; body = `<p class="muted">${(l.teams || []).map((t) => String(t).split('|').map(esc).join(', ')).join(' <b>vs.</b> ')}</p>`; cls = 'create'; break;
+    case 'event-feature': head = `hat „${esc(l.text)}“ geschaltet`; break;
+    case 'pr-round': case 'cards-round': case 'pic': head = esc(l.text || l.action); cls = /gelöscht|entfernt|abgebrochen|verworfen/.test(l.text || '') ? 'delete' : 'edit'; break;
     default: head = esc(l.action);
   }
   return `<li class="li ${cls}">${ava(l.who, 'ava sm')}<div><p><b>${esc(l.who)}</b> ${head}</p>${body}<p class="ts" title="${fullTs(l.at)}">${ago(l.at)}</p></div></li>`;
@@ -2226,7 +2233,8 @@ const ids = () => { const k = NAMES.join('|'); if (idMemo.k !== k) idMemo = { k,
 const idOf = (n) => ids().byName[n];
 const nameOf = (id) => ids().byId[id];
 const profOf = (n) => EV.cleanProfile(S.prof[idOf(n)]);
-const featOn = (id) => !!(S.ev.features[id] || S.ev.allOpen);
+// Bereich offen: Schalter, „alle sichtbar“ oder eine geplante Runde ist gestartet/ausgewertet
+const featOn = (id) => !!(S.ev.features[id] || S.ev.allOpen || (id === 'power' && liveRound('pr')) || (id === 'cards' && liveRound('cards')));
 const featVisible = (id) => featOn(id) || isAdmin();
 const featPreview = (id) => !featOn(id) && isAdmin();
 const previewBar = (id) => (featPreview(id) ? `<p class="cm-prev">${ICON.lock} Vorschau nur für dich: „${esc(EV.FEATURES.find((f) => f.id === id).t)}“ ist für die anderen noch nicht freigeschaltet. <a href="#admin">Schalter</a></p>` : '');
@@ -2290,7 +2298,10 @@ function viewAdmin(v) {
       ${EV.FEATURES.map((f) => `<label class="adm-sw"><input type="checkbox" data-feat="${f.id}"${E.features[f.id] ? ' checked' : ''}><span><b>${esc(f.t)}</b><small>${esc(f.d)}</small></span></label>`).join('')}
       <label class="adm-sw all"><input type="checkbox" data-all${E.allOpen ? ' checked' : ''}><span><b>Alle fünf Bereiche sofort verfügbar</b><small>Ändert nur, was man sieht. Fristen, Abstimmungen und Coins bleiben unberührt.</small></span></label>
       <p class="muted small" id="admSt"></p></section>
-    <section class="frame adm"><h2>Rechte</h2><p class="small">Wie bisher entscheidet die Seite selbst, wer was darf: Admin bist nur du (${esc(ADMIN)}), alle anderen bearbeiten nur ihre eigenen Einträge. Der Server prüft nur das Gruppenpasswort, nicht die einzelne Person. So hast du es entschieden („ich vertraue den anderen“).</p></section>`;
+    <section class="frame adm"><h2>Rechte</h2><p class="small">Wie bisher entscheidet die Seite selbst, wer was darf: Admin bist nur du (${esc(ADMIN)}), alle anderen bearbeiten nur ihre eigenen Einträge. Der Server prüft nur das Gruppenpasswort, nicht die einzelne Person. So hast du es entschieden („ich vertraue den anderen“).</p></section>
+    <section class="frame adm"><h2>Runden</h2><p class="small">Runden legst du direkt auf der jeweiligen Seite an, unten im Bereich „Runden verwalten“: <a href="#power-ranking">Power Rankings</a> · <a href="#spielerkarten">Spielerkarten und Team of the LAN</a>.</p></section>
+    ${picAdmin()}`;
+  v.onclick = (e) => { const b = e.target.closest('[data-pic]'); if (b) picDlg(b.dataset.pic); };
   v.onchange = async (e) => {
     const f = e.target.closest('[data-feat]'), all = e.target.closest('[data-all]'); if (!f && !all) return;
     const patch = f ? { features: { [f.dataset.feat]: f.checked } } : { allOpen: all.checked };
@@ -2299,6 +2310,678 @@ function viewAdmin(v) {
     catch { e.target.checked = !e.target.checked; $('#admSt').textContent = 'Speichern fehlgeschlagen.'; }
     e.target.disabled = false;
   };
+}
+
+// ---------- Etappe 2: Power Rankings und Spielerkarten ----------
+// Rechte wie überall auf der Seite: die Seite selbst prüft (Option c). Jede Person schreibt ihren Stimmzettel bzw. ihre
+// Kartenbewertungen in ein eigenes Dokument (meta/prb-<runde>-<id>, meta/cr-<runde>-<id>). Die Seite lädt fremde
+// Dokumente nur beim Auswerten und zeigt nie einzelne Stimmen an, auch dem Admin nicht.
+S.pr = {}; S.cards = {}; S.pics = {}; S.mine = {}; S.prOrder = {}; S.prStart = {}; S.prTried = {};
+const CARD = CM.cardCfg(CFG.cards);
+const PI = {
+  grip: '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></g></svg>',
+  cu: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  cd: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+};
+const fmtDT = (t) => new Date(t).toLocaleString('de-DE', { timeZone: 'Europe/Berlin', weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' Uhr';
+const fmtD = (t) => new Date(t).toLocaleString('de-DE', { timeZone: 'Europe/Berlin', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+const dec1 = (x) => (x == null ? '–' : x.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
+const randTok = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), (b) => b.toString(16).padStart(2, '0')).join('');
+const RK = { pr: { doc: 'pr', pre: 'prb', t: 'Power Ranking', tpl: CM.PR_TEMPLATES, route: 'power-ranking' }, cards: { doc: 'cards', pre: 'cr', t: 'Spielerkarten', tpl: CM.CARD_TEMPLATES, route: 'spielerkarten' } };
+const rdata = (k) => (k === 'pr' ? S.pr : S.cards) || {};
+const rounds = (k) => CM.roundList(rdata(k).rounds).filter((r) => r && r.status);
+const rState = (r) => CM.roundState(r, Date.now());
+const liveRound = (k) => rounds(k).some((r) => ['open', 'closed', 'published', 'archived'].includes(rState(r)));
+const openRound = (k) => rounds(k).find((r) => rState(r) === 'open');
+const membersOf = (r) => (r.members && r.members.length ? r.members : NAMES.map(idOf));
+const myDocId = (k, rid) => `${RK[k].pre}-${rid}-${idOf(S.me)}`;
+const progN = (r) => Object.values(r.prog || {}).filter(Boolean).length;
+
+// nur das eigene Dokument einer Runde beobachten
+const mineSubs = {};
+function watchMine(k, rid) {
+  const id = myDocId(k, rid);
+  if (!mineSubs[id]) {
+    mineSubs[id] = 'x';
+    S.store.onDoc('meta', id, (x) => {
+      const sig = x ? JSON.stringify([x.final, CM.ms(x.finalAt), !!x.skip, k === 'cards' ? x.r : 0]) : '-';
+      const first = !(id in S.mine); S.mine[id] = x || {};
+      if ((first || sig !== mineSubs[id]) && !dlg().open && !S.prDrag && [RK[k].route].includes(route())) render(true);
+      mineSubs[id] = sig;
+    }, () => { S.mine[id] = S.mine[id] || {}; });
+  }
+  return S.mine[id];
+}
+
+// automatische Schritte (jeder angemeldete Browser darf sie anstoßen, Transaktion verhindert Doppelungen)
+function roundAuto(k) {
+  if (S.guest || !S.me || !S.store || !S.store.tx) return;
+  for (const r of rounds(k)) {
+    const st = rState(r);
+    if ((st === 'open' || st === 'closed') && !(r.members && r.members.length) && !S.prTried['m' + k + r.id]) {
+      S.prTried['m' + k + r.id] = 1;
+      S.store.tx('meta', RK[k].doc, (d) => { const x = d && d.rounds && d.rounds[r.id]; if (!x || (x.members && x.members.length)) return null; return { rounds: { [r.id]: { members: NAMES.map(idOf) } } }; }).catch(() => {});
+    }
+    if (st === 'closed' && r.auto && !r.result && !S.prTried['p' + k + r.id]) { S.prTried['p' + k + r.id] = 1; publishRound(k, r.id, true).catch(() => {}); }
+  }
+}
+async function collect(k, r) {
+  const docs = {};
+  await Promise.all(membersOf(r).map(async (id) => { docs[id] = await S.store.get('meta', `${RK[k].pre}-${r.id}-${id}`); }));
+  return docs;
+}
+async function evalRound(k, r) {
+  const R = { ...r, members: membersOf(r) }, docs = await collect(k, R);
+  if (k === 'pr') { const res = CM.prResult(R, docs); return { k, res, ok: res.ok, packed: CM.packPr(res) }; }
+  const res = CM.cardResult(R, docs, CARD);
+  return { k, res, ok: true, packed: CM.packCards(res), raters: Object.values(docs).filter((d) => d && d.r && Object.keys(d.r).length).length };
+}
+async function publishRound(k, rid, auto) {
+  const r = rounds(k).find((x) => x.id === rid);
+  if (!r || rState(r) !== 'closed' || r.result) return { done: false };
+  const e = await evalRound(k, r);
+  if (!e.ok) return { done: false, e };
+  const done = await S.store.tx('meta', RK[k].doc, (d) => {
+    const x = d && d.rounds && d.rounds[rid];
+    if (!x || x.result || x.status !== 'planned' || Date.now() < x.close) return null;
+    return { rounds: { [rid]: { status: 'published', result: e.packed, members: membersOf(r), publishedAt: Date.now(), publishedBy: auto ? 'automatisch' : S.me } } };
+  }, { who: auto ? 'Auswertung' : S.me, action: k + '-round', text: `hat ${k === 'pr' ? 'das Power Ranking' : 'die Spielerkarten'} „${r.name}“ veröffentlicht` });
+  return { done, e };
+}
+
+// ---------- Porträts (meta/pic-<id>, nur für Mitglieder) ----------
+const picLoad = {};
+function dataToUrl(d) {
+  try { const [h, b] = d.split(','); const bin = atob(b), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return URL.createObjectURL(new Blob([u], { type: h.slice(5).split(';')[0] })); } catch { return d; }
+}
+function loadPics(list) {
+  if (S.guest || !S.store || !S.store.get) return;
+  const need = list.filter((id) => !(id in S.pics) && !picLoad[id]);
+  if (!need.length) return;
+  Promise.all(need.map(async (id) => {
+    picLoad[id] = 1;
+    try { const x = await S.store.get('meta', 'pic-' + id); S.pics[id] = x && x.d ? dataToUrl(x.d) : null; } catch { S.pics[id] = null; }
+    picLoad[id] = 0;
+  })).then(() => { if (!dlg().open && !S.prDrag && ['power-ranking', 'spielerkarten', 'spieler', 'admin'].includes(route())) render(true); });
+}
+const picAva = (n, cls = 'ava') => { const u = S.pics[idOf(n)]; return u ? `<span class="${cls} pic" style="--c:${colorOf(n)};background-image:url('${u}')"></span>` : ava(n, cls); };
+
+// ---------- Rundenverwaltung (Admin), gemeinsam für beide Bereiche ----------
+function roundAdmin(k) {
+  if (!isAdmin()) return '';
+  const L = rounds(k);
+  const btn = (a, t, cls = 'ghost') => `<button type="button" class="btn ${cls} sm" data-rd="${a}">${t}</button>`;
+  const row = (r) => {
+    const st = rState(r);
+    const acts = {
+      draft: btn('edit', 'Bearbeiten') + (k === 'pr' ? btn('preview', 'Vorschau') : '') + btn('plan', 'Planen', 'gold') + btn('del', 'Löschen', 'danger'),
+      planned: btn('edit', 'Bearbeiten') + btn('opennow', 'Sofort öffnen') + btn('todraft', 'Zurück zu Entwurf'),
+      open: btn('extend', 'Frist verlängern') + btn('cancel', 'Abbrechen', 'danger'),
+      closed: btn('check', 'Prüfen und veröffentlichen', 'gold') + btn('extend', 'Frist verlängern') + btn('cancel', 'Verwerfen', 'danger'),
+      published: btn('archive', 'Archivieren'),
+    }[st] || '';
+    return `<li class="rd-row st-${st}" data-rid="${esc(r.id)}"><div><span class="rd-st">${CM.ROUND_LABEL[st]}</span> <b>${esc(r.name)}</b>
+      <small class="muted">${Number.isFinite(r.open) ? fmtD(r.open) + ' – ' + fmtD(r.close) : 'ohne Zeitfenster'} · min. ${r.min || 5} Bewertungen${r.auto ? ' · automatisch veröffentlichen' : ''}${r.members ? ' · ' + r.members.length + ' Teilnehmer' : ''}${st === 'open' || st === 'closed' ? ' · ' + progN(r) + ' fertig' : ''}</small></div>
+      <div class="rd-acts">${acts}</div></li>`;
+  };
+  return `<section class="frame adm rd-adm" data-k="${k}"><h2>${k === 'pr' ? 'Runden verwalten' : 'Bewertungsrunden verwalten'} <small class="muted">nur für dich</small></h2>
+    <p class="muted small">Eine geplante Runde öffnet und schließt sich zur eingestellten Zeit von selbst und schaltet den Bereich dann für alle frei. Einzelne Stimmen siehst auch du nie.</p>
+    ${L.length ? `<ul class="rd-list">${L.map(row).join('')}</ul>` : '<p class="muted small">Noch keine Runde angelegt.</p>'}
+    <div class="rd-new">${btn('new', 'Neue Runde', 'gold')}</div><p class="small" data-rdst aria-live="polite"></p>
+    ${k === 'cards' ? tolAdmin() : ''}</section>`;
+}
+function tolAdmin() {
+  const T = S.cards.tol || {};
+  return `<h3>Team of the LAN</h3><p class="muted small">Sonderedition nach der LAN. Ändert keine Bewertungen, nur das Aussehen der Karte.</p>
+    <div class="chks tol-chks">${NAMES.map((n) => `<label class="chk"><input type="checkbox" data-tol="${idOf(n)}"${T[idOf(n)] ? ' checked' : ''}> ${esc(n)}</label>`).join('')}</div>`;
+}
+function bindRoundAdmin(v) {
+  v.querySelectorAll('.rd-adm').forEach((box) => {
+    const k = box.dataset.k, st = box.querySelector('[data-rdst]');
+    const say = (t) => { st.textContent = t; };
+    const save = async (rid, patch, text) => {
+      try { await S.store.put('meta', RK[k].doc, { rounds: { [rid]: patch } }, text ? { who: S.me, action: k + '-round', text } : null); say('Gespeichert.'); }
+      catch { say('Speichern fehlgeschlagen.'); }
+    };
+    box.onchange = async (e) => {
+      const t = e.target.closest('[data-tol]'); if (!t) return;
+      t.disabled = true;
+      try { await S.store.put('meta', 'cards', { tol: { [t.dataset.tol]: t.checked } }, { who: S.me, action: 'cards-round', text: `hat ${nameOf(t.dataset.tol)} ${t.checked ? 'ins' : 'aus dem'} Team of the LAN ${t.checked ? 'gewählt' : 'genommen'}` }); }
+      catch { t.checked = !t.checked; say('Speichern fehlgeschlagen.'); }
+      t.disabled = false;
+    };
+    box.onclick = async (e) => {
+      const b = e.target.closest('[data-rd]'); if (!b) return;
+      const a = b.dataset.rd, rowEl = b.closest('[data-rid]'), rid = rowEl ? rowEl.dataset.rid : null;
+      const r = rounds(k).find((x) => x.id === rid);
+      if (a === 'new') return roundForm(k, null);
+      if (!r) return;
+      if (a === 'edit') return roundForm(k, r);
+      if (a === 'preview') { S.prPreview = r.id; delete S.prOrder[r.id]; location.hash = '#power-ranking'; return render(); }
+      if (a === 'plan') {
+        const err = CM.roundErrors(r); if (err.length) return say(err.join(' '));
+        if (r.open <= Date.now()) return say('Der Beginn liegt in der Vergangenheit. Stell ihn neu ein oder nimm „Sofort öffnen“ nach dem Planen.');
+        return save(rid, { status: 'planned' }, `hat „${r.name}“ geplant (${fmtD(r.open)} – ${fmtD(r.close)})`);
+      }
+      if (a === 'todraft') return save(rid, { status: 'draft' }, `hat „${r.name}“ zurück in den Entwurf genommen`);
+      if (a === 'opennow') {
+        if (r.close <= Date.now() + 60000) return say('Die Frist ist zu nah. Bitte zuerst die Frist verschieben.');
+        return confirmDlg(`„${esc(r.name)}“ jetzt öffnen?`, 'Die Runde startet sofort und der Bereich wird für alle sichtbar.', 'Jetzt öffnen', async () => { closeDlg(); await save(rid, { status: 'planned', open: Date.now(), members: NAMES.map(idOf) }, `hat „${r.name}“ sofort geöffnet`); });
+      }
+      if (a === 'extend') return extendDlg(k, r);
+      if (a === 'cancel') return confirmDlg(`„${esc(r.name)}“ ${rState(r) === 'open' ? 'abbrechen' : 'verwerfen'}?`, 'Die Runde wird ohne Ergebnis beendet. Abgegebene Stimmen werden nicht ausgewertet. Für einen neuen Versuch legst du eine neue Runde an.', rState(r) === 'open' ? 'Abbrechen' : 'Verwerfen', async () => { closeDlg(); await save(rid, { status: 'cancelled', cancelledAt: Date.now() }, `hat „${r.name}“ ${rState(r) === 'open' ? 'abgebrochen' : 'verworfen'}`); });
+      if (a === 'archive') return save(rid, { status: 'archived' }, `hat „${r.name}“ archiviert`);
+      if (a === 'del') return confirmDlg(`Entwurf „${esc(r.name)}“ löschen?`, 'Der Entwurf verschwindet. Es gab noch keine Abstimmung.', 'Löschen', async () => { closeDlg(); try { await S.store.put('meta', RK[k].doc, { rounds: { [rid]: null } }); say('Entwurf gelöscht.'); } catch { say('Löschen fehlgeschlagen.'); } });
+      if (a === 'check') return checkDlg(k, r);
+    };
+  });
+}
+function roundForm(k, r) {
+  const isNew = !r, st = r ? rState(r) : 'draft', tpl = RK[k].tpl;
+  const tt = (a) => CM.toLocal(CM.berlinTs(...a));
+  openDlg(`<form class="dlg-form" id="rdForm"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
+    <h2>${isNew ? 'Neue Runde' : 'Runde bearbeiten'} · ${esc(RK[k].t)}</h2>
+    ${isNew ? `<label for="rdTpl">Vorlage</label><select id="rdTpl"><option value="">– eigene Runde –</option>${tpl.map((t, i) => `<option value="${i}">${esc(t.name)}</option>`).join('')}</select>` : ''}
+    <label for="rdName">Name <span class="req">Pflicht</span></label><input id="rdName" maxlength="60" value="${esc(r ? r.name : '')}" autocomplete="off">
+    <div class="row2"><div><label for="rdOpen">Beginn (deutsche Zeit)</label><input type="datetime-local" id="rdOpen" value="${r ? CM.toLocal(r.open) : ''}"></div>
+      <div><label for="rdClose">Frist</label><input type="datetime-local" id="rdClose" value="${r ? CM.toLocal(r.close) : ''}"></div></div>
+    <div class="row2"><div><label for="rdMin">Mindestbewertungen je Spieler</label><input type="number" id="rdMin" min="1" max="20" value="${r ? r.min || 5 : 5}"></div>
+      <div><label class="chk rd-auto"><input type="checkbox" id="rdAuto"${r && r.auto ? ' checked' : ''}> Nach der Frist automatisch veröffentlichen</label></div></div>
+    ${st === 'planned' ? '<p class="muted small">Die Runde ist geplant. Änderungen werden im Verlauf festgehalten.</p>' : ''}
+    <p class="err" id="rdErr"></p>
+    <div class="dlg-actions"><button type="button" class="btn ghost" data-close>Abbrechen</button><span class="sp"></span><button class="btn gold" type="submit">${isNew ? 'Als Entwurf anlegen' : 'Speichern'}</button></div></form>`);
+  $('#dlgBody').querySelectorAll('[data-close]').forEach((x) => (x.onclick = closeDlg));
+  if ($('#rdTpl')) $('#rdTpl').onchange = () => { const t = tpl[+$('#rdTpl').value]; if (!t) return; $('#rdName').value = t.name; $('#rdOpen').value = tt(t.open); $('#rdClose').value = tt(t.close); };
+  $('#rdForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const x = { name: $('#rdName').value.trim(), open: CM.fromLocal($('#rdOpen').value), close: CM.fromLocal($('#rdClose').value), min: +$('#rdMin').value, auto: $('#rdAuto').checked };
+    const err = CM.roundErrors(x); if (err.length) { $('#rdErr').textContent = err.join(' '); return; }
+    if (st === 'planned' && x.open <= Date.now()) { $('#rdErr').textContent = 'Der Beginn muss in der Zukunft liegen.'; return; }
+    const rid = r ? r.id : 'r' + Date.now().toString(36);
+    const btn = e.submitter || $('#rdForm .btn.gold'); btn.disabled = true;
+    try {
+      await S.store.put('meta', RK[k].doc, { rounds: { [rid]: isNew ? { ...x, status: 'draft', createdAt: Date.now(), by: S.me } : x } },
+        isNew ? null : st === 'planned' ? { who: S.me, action: k + '-round', text: `hat „${x.name}“ geändert (${fmtD(x.open)} – ${fmtD(x.close)})` } : null);
+      closeDlg(); toast(isNew ? 'Entwurf angelegt.' : 'Gespeichert.'); render(true);
+    } catch { $('#rdErr').textContent = 'Speichern fehlgeschlagen.'; btn.disabled = false; }
+  };
+}
+function extendDlg(k, r) {
+  const def = Math.max(r.close, Date.now()) + 3 * 864e5;
+  openDlg(`<form class="dlg-form" id="exForm"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
+    <h2>Frist verlängern</h2><p class="muted small">„${esc(r.name)}“ · bisher ${fmtDT(r.close)}</p>
+    <label for="exClose">Neue Frist (deutsche Zeit)</label><input type="datetime-local" id="exClose" value="${CM.toLocal(def)}">
+    <p class="err" id="exErr"></p><div class="dlg-actions"><span class="sp"></span><button class="btn gold" type="submit">Verlängern</button></div></form>`);
+  $('#dlgBody [data-close]').onclick = closeDlg;
+  $('#exForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const c = CM.fromLocal($('#exClose').value);
+    if (!(c > Date.now() + 60000) || !(c > r.close)) { $('#exErr').textContent = 'Die neue Frist muss nach der alten und in der Zukunft liegen.'; return; }
+    try { await S.store.put('meta', RK[k].doc, { rounds: { [r.id]: { close: c } } }, { who: S.me, action: k + '-round', text: `hat die Frist von „${r.name}“ auf ${fmtD(c)} verlängert` }); closeDlg(); toast('Frist verlängert.'); render(true); }
+    catch { $('#exErr').textContent = 'Speichern fehlgeschlagen.'; }
+  };
+}
+async function checkDlg(k, r) {
+  openDlg(`<div class="dlg-form"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button><h2>„${esc(r.name)}“ prüfen</h2><p class="muted">Zähle die Abgaben …</p></div>`);
+  $('#dlgBody [data-close]').onclick = closeDlg;
+  let e;
+  try { e = await evalRound(k, r); } catch { $('#dlgBody p').textContent = 'Konnte die Abgaben nicht laden.'; return; }
+  const M = membersOf(r).length;
+  let body;
+  if (k === 'pr') {
+    const why = {}; e.res.rejected.forEach((x) => { why[x.why] = (why[x.why] || 0) + 1; });
+    body = `<ul class="chk-list"><li>Gültige Rankings: <b>${e.res.valid}</b> von ${M}</li><li>Ausgesetzt: <b>${e.res.skipped}</b></li>
+      ${e.res.rejected.length ? `<li>Nicht gezählt: <b>${e.res.rejected.length}</b> (${Object.entries(why).map(([w, n]) => `${n}× ${esc(CM.BALLOT_ERR[w] || w)}`).join(' ')})</li>` : ''}
+      <li>Mindestens ${r.min || 5} Bewertungen je Spieler: ${e.ok ? '<b class="ok">erfüllt</b>' : `<b class="bad">bei ${e.res.short} ${e.res.short === 1 ? 'Spieler' : 'Spielern'} nicht erfüllt</b>`}</li></ul>
+      ${e.ok ? '<p class="small">Die Zahlen und Plätze siehst du erst nach dem Veröffentlichen, wie alle anderen.</p>' : '<p class="small">Zu wenige Bewertungen. Du kannst die Frist verlängern oder die Runde verwerfen. Zwischenstände gibt es nicht.</p>'}`;
+  } else {
+    const rows = Object.values(e.res), full = rows.filter((x) => x.ovr != null).length;
+    const shortA = rows.reduce((s, x) => s + CARD.attrs.filter((a) => x.a[a.id] == null).length, 0);
+    body = `<ul class="chk-list"><li>Haben bewertet: <b>${e.raters}</b> von ${M}</li><li>Karten mit vollständigem OVR: <b>${full}</b> von ${M}</li><li>Werte unter der Mindestzahl (${r.min || 5}): <b>${shortA}</b> (erscheinen als „–“)</li></ul>`;
+  }
+  $('#dlgBody').innerHTML = `<div class="dlg-form"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button><h2>„${esc(r.name)}“ prüfen</h2>${body}
+    <div class="dlg-actions"><button type="button" class="btn ghost" id="ckExt">Frist verlängern</button><span class="sp"></span>${e.ok ? '<button type="button" class="btn gold" id="ckPub">Veröffentlichen</button>' : ''}</div><p class="err" id="ckErr"></p></div>`;
+  $('#dlgBody [data-close]').onclick = closeDlg;
+  $('#ckExt').onclick = () => extendDlg(k, r);
+  if ($('#ckPub')) $('#ckPub').onclick = async () => {
+    $('#ckPub').disabled = true;
+    try { const x = await publishRound(k, r.id, false); if (x.done) { closeDlg(); toast('Veröffentlicht.'); render(true); } else { $('#ckErr').textContent = 'Nicht veröffentlicht. Vielleicht war ein anderer Browser schneller. Seite neu laden.'; } }
+    catch { $('#ckErr').textContent = 'Veröffentlichen fehlgeschlagen.'; $('#ckPub').disabled = false; }
+  };
+}
+
+// ---------- Power Rankings ----------
+const prRows = (order) => order.map((id, i) => {
+  const n = nameOf(id) || id, p = profOf(n), last = i === order.length - 1;
+  return `<li class="pr-row" data-id="${esc(id)}">
+    <button type="button" class="pr-h" data-h aria-label="${esc(n)}, Platz ${i + 1}. Ziehen oder Pfeiltasten zum Verschieben">${PI.grip}</button>
+    <b class="pr-n">${i + 1}</b>${picAva(n, 'ava sm')}<span class="pr-nm"><b>${esc(n)}</b>${p.nick ? `<small>„${esc(p.nick)}“</small>` : ''}</span>${p.main ? roleChip(p.main) : '<span class="pr-rc"></span>'}
+    <span class="pr-mv"><button type="button" class="pr-b" data-mv="-1" aria-label="${esc(n)} nach oben"${i ? '' : ' disabled'}>${PI.cu}</button><button type="button" class="pr-b" data-mv="1" aria-label="${esc(n)} nach unten"${last ? ' disabled' : ''}>${PI.cd}</button>
+    <select class="pr-pos" aria-label="${esc(n)} auf Platz setzen">${order.map((_, j) => `<option value="${j}"${j === i ? ' selected' : ''}>Platz ${j + 1}</option>`).join('')}</select></span></li>`;
+}).join('');
+function prOrderOf(r, doc, preview) {
+  const M = membersOf(r), me = idOf(S.me);
+  if (!S.prOrder[r.id]) {
+    let base = doc.draft || doc.final || doc.start;
+    if (!base) {
+      base = CM.shuffle(M.filter((x) => x !== me)); S.prStart[r.id] = base;
+      if (!preview) setTimeout(() => S.store.put('meta', myDocId('pr', r.id), { start: base }).catch(() => {}), 0);
+    }
+    S.prOrder[r.id] = CM.alignOrder(base, M, me);
+  }
+  return (S.prOrder[r.id] = CM.alignOrder(S.prOrder[r.id], M, me));
+}
+function prStatus(r, doc, order, preview) {
+  if (preview) return ['', 'Vorschau: Hier wird nichts gespeichert.'];
+  const M = membersOf(r), me = idOf(S.me);
+  if (doc.skip) return ['ok', 'Du setzt diese Runde aus.'];
+  const fin = doc.final && !CM.ballotError(doc.final, M, me);
+  if (!fin) return ['', 'Noch nicht abgegeben.'];
+  const changed = JSON.stringify(doc.final) !== JSON.stringify(order);
+  return [changed ? 'warn' : 'ok', `Abgegeben am ${fmtDT(CM.ms(doc.finalAt) || Date.now())}.${changed ? ' Deine Änderungen sind noch nicht abgegeben, es zählt weiter die letzte Abgabe.' : ''}`];
+}
+function prBallot(r, preview) {
+  const me = idOf(S.me), M = membersOf(r);
+  const head = `<div class="pr-hd"><div><span class="pk-lbl">${esc(r.name)}${preview ? ' · Vorschau' : ''}</span><h2>Wen würdest du zuerst ins Team holen?</h2></div>
+    ${Number.isFinite(r.close) ? `<div class="pr-meta"><span>Frist: <b>${fmtDT(r.close)}</b></span>${!preview && r.close > Date.now() ? `<span>noch ${openCd(r.close)}</span>` : ''}</div>` : ''}</div>`;
+  if (!preview && !M.includes(me)) return `<section class="frame pr-box">${head}<p>Diese Runde lief schon, als du dazugekommen bist. Ab der nächsten Runde bist du dabei.</p></section>`;
+  const doc = preview ? {} : watchMine('pr', r.id);
+  if (!preview && doc === undefined) return `<section class="frame pr-box">${head}<p class="muted">Lade deinen Stimmzettel …</p></section>`;
+  const order = prOrderOf(r, doc, preview), [stc, stt] = prStatus(r, doc, order, preview);
+  const fin = !preview && doc.final && !CM.ballotError(doc.final, M, me), n = progN(r);
+  return `<section class="frame pr-box" data-rid="${esc(r.id)}">${head}
+    <p class="small">Sortiere alle anderen nach ihrem Einfluss auf ein 5v5. Denk an Spielverständnis, Teamplay und Mechanik. Dein eigener Name fehlt absichtlich.</p>
+    ${preview ? '' : `<div class="pr-prog"><span>${n} von ${M.length} sind fertig</span><i style="--p:${Math.round(n / M.length * 100)}%"></i></div>`}
+    <p class="pr-st ${stc}" id="prSt">${esc(stt)}</p>
+    ${doc.skip ? '' : `<ol class="pr-list" id="prList">${prRows(order)}</ol>`}
+    <div class="pr-act">
+      ${doc.skip ? '<button type="button" class="btn gold" data-pa="unskip">Doch mitmachen</button>' : `<button type="button" class="btn gold" data-pa="submit">${fin ? 'Abgabe aktualisieren' : 'Ranking abgeben'}</button>${fin ? '<button type="button" class="btn ghost" data-pa="withdraw">Abgabe zurückziehen</button>' : ''}<button type="button" class="btn ghost" data-pa="skip">Diese Runde aussetzen</button>`}
+      ${preview ? '<button type="button" class="btn ghost" data-pa="endprev">Vorschau beenden</button>' : ''}
+      <span class="pr-save" id="prSave" aria-live="polite"></span>
+    </div></section>`;
+}
+let prSaveT = 0;
+function prDraftSave(r) {
+  const el = () => $('#prSave');
+  clearTimeout(prSaveT);
+  if (el()) { el().textContent = 'Speichere …'; el().className = 'pr-save'; }
+  prSaveT = setTimeout(async () => {
+    const o = S.prOrder[r.id];
+    try { await S.store.put('meta', myDocId('pr', r.id), { draft: o, draftAt: S.store.ts() }); if (el()) { el().textContent = 'Entwurf gespeichert'; el().className = 'pr-save ok'; } }
+    catch { if (el()) { el().textContent = 'Speichern fehlgeschlagen'; el().className = 'pr-save bad'; } }
+  }, 700);
+}
+function prDrag(e, list, key, done) {
+  const li = e.target.closest('.pr-row'), rows = [...list.children], from = rows.indexOf(li);
+  if (from < 0) return;
+  e.preventDefault();
+  const tops = rows.map((x) => x.offsetTop), hs = rows.map((x) => x.offsetHeight);
+  const step = rows.length > 1 ? Math.abs(tops[1] - tops[0]) : hs[from];
+  const y0 = e.clientY, s0 = scrollY; let to = from, lastY = e.clientY, raf = 0;
+  li.classList.add('drag'); list.classList.add('dragging'); S.prDrag = true;
+  const place = () => {
+    const dy = lastY - y0 + (scrollY - s0);
+    li.style.transform = `translateY(${dy}px)`;
+    const c = tops[from] + hs[from] / 2 + dy;
+    to = from;
+    for (let i = 0; i < rows.length; i++) { const mid = tops[i] + hs[i] / 2; if (i < from && c < mid) { to = i; break; } if (i > from && c > mid) to = i; }
+    rows.forEach((x, i) => { if (x === li) return; const sh = from < to && i > from && i <= to ? -step : from > to && i >= to && i < from ? step : 0; x.style.transform = sh ? `translateY(${sh}px)` : ''; });
+  };
+  const tick = () => { const m = 90, sp = lastY < m ? -12 : lastY > innerHeight - m ? 12 : 0; if (sp) { scrollBy(0, sp); place(); } raf = requestAnimationFrame(tick); };
+  raf = requestAnimationFrame(tick);
+  const mv = (ev) => { lastY = ev.clientY; place(); };
+  const up = () => {
+    cancelAnimationFrame(raf); removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+    rows.forEach((x) => { x.style.transform = ''; }); li.classList.remove('drag'); list.classList.remove('dragging'); S.prDrag = false;
+    if (to !== from) done(CM.move(S.prOrder[key], from, to), li.dataset.id);
+  };
+  addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+}
+function bindBallot(box, r, preview) {
+  const list = box.querySelector('#prList'), key = r.id;
+  const doc = () => (preview ? {} : S.mine[myDocId('pr', r.id)] || {});
+  const setO = (o, id, sel) => {
+    S.prOrder[key] = o; list.innerHTML = prRows(o);
+    const row = list.querySelector(`[data-id="${CSS.escape(id)}"]`);
+    const el = row && (row.querySelector(sel) && !row.querySelector(sel).disabled ? row.querySelector(sel) : row.querySelector('[data-h]'));
+    if (el) el.focus({ preventScroll: false });
+    const [c, t] = prStatus(r, doc(), o, preview); const st = $('#prSt'); if (st) { st.className = 'pr-st ' + c; st.textContent = t; }
+    if (!preview) prDraftSave(r);
+  };
+  if (list) {
+    list.onclick = (e) => { const b = e.target.closest('[data-mv]'); if (!b) return; const id = b.closest('.pr-row').dataset.id, o = S.prOrder[key], i = o.indexOf(id); setO(CM.move(o, i, i + +b.dataset.mv), id, `[data-mv="${b.dataset.mv}"]`); };
+    list.onchange = (e) => { const s = e.target.closest('.pr-pos'); if (!s) return; const id = s.closest('.pr-row').dataset.id, o = S.prOrder[key]; setO(CM.move(o, o.indexOf(id), +s.value), id, '.pr-pos'); };
+    list.onkeydown = (e) => { const h = e.target.closest('[data-h]'); if (!h || !['ArrowUp', 'ArrowDown'].includes(e.key)) return; e.preventDefault(); const id = h.closest('.pr-row').dataset.id, o = S.prOrder[key], i = o.indexOf(id); setO(CM.move(o, i, i + (e.key === 'ArrowUp' ? -1 : 1)), id, '[data-h]'); };
+    list.onpointerdown = (e) => { const h = e.target.closest('[data-h]'); if (h && (e.button === 0 || e.pointerType !== 'mouse')) prDrag(e, list, key, (o, id) => setO(o, id, '[data-h]')); };
+  }
+  box.querySelector('.pr-act').onclick = async (e) => {
+    const b = e.target.closest('[data-pa]'); if (!b) return;
+    const a = b.dataset.pa;
+    if (a === 'endprev') { S.prPreview = null; delete S.prOrder[r.id]; return render(); }
+    if (preview) return toast('Vorschau: Es wird nichts gespeichert.');
+    if (Date.now() >= r.close) return toast('Die Frist ist abgelaufen.', true);
+    const d = doc(), M = membersOf(r), me = idOf(S.me), o = S.prOrder[r.id], tok = d.tok || randTok();
+    const go = async (patch, prog, msg) => {
+      b.disabled = true;
+      try {
+        await S.store.put('meta', myDocId('pr', r.id), { ...patch, tok });
+        await S.store.put('meta', 'pr', { rounds: { [r.id]: { prog: { [tok]: prog } } } });
+        toast(msg);
+      } catch { toast('Speichern fehlgeschlagen. Bitte noch einmal versuchen.', true); }
+      b.disabled = false; render(true);
+    };
+    if (a === 'submit') {
+      const err = CM.ballotError(o, M, me); if (err) return toast(CM.BALLOT_ERR[err], true);
+      const start = d.start || S.prStart[r.id];
+      const send = () => go({ final: o, finalAt: S.store.ts(), draft: o, draftAt: S.store.ts(), skip: false }, true, 'Ranking abgegeben. Bis zur Frist kannst du es noch ändern.');
+      if (start && JSON.stringify(start) === JSON.stringify(o)) return confirmDlg('Zufällige Startreihenfolge abgeben?', 'Du hast die Reihenfolge noch nicht verändert. Willst du sie wirklich genau so abgeben?', 'Trotzdem abgeben', () => { closeDlg(); send(); });
+      return send();
+    }
+    if (a === 'withdraw') return confirmDlg('Abgabe zurückziehen?', 'Dein Ranking zählt dann nicht mehr. Bis zur Frist kannst du neu abgeben.', 'Zurückziehen', () => { closeDlg(); go({ final: null, finalAt: null }, false, 'Abgabe zurückgezogen.'); });
+    if (a === 'skip') return confirmDlg('Diese Runde aussetzen?', 'Du gibst kein Ranking ab und vergibst keine Punkte. Bis zur Frist kannst du es dir anders überlegen.', 'Aussetzen', () => { closeDlg(); go({ skip: true, final: null, finalAt: null }, true, 'Du setzt diese Runde aus.'); });
+    if (a === 'unskip') return go({ skip: false }, false, 'Du bist wieder dabei.');
+  };
+}
+function prResultsHtml(pubs, selId) {
+  const i = pubs.findIndex((r) => r.id === selId), r = pubs[i], prev = i > 0 ? pubs[i - 1] : null;
+  const nm = (id) => nameOf(id) || (r.result.names && r.result.names[id]) || id;
+  const rows = CM.withDelta(r.result.rows.map((x) => ({ ...x, place: x.p })), prev ? prev.result.rows : null).sort((a, b) => a.p - b.p || nm(a.id).localeCompare(nm(b.id)));
+  const dl = (x) => (x.delta === 'new' ? '<span class="dl new">Neu</span>' : x.delta > 0 ? `<span class="dl up" title="${x.delta} ${x.delta === 1 ? 'Platz' : 'Plätze'} besser">▲ ${x.delta}</span>` : x.delta < 0 ? `<span class="dl dn" title="${-x.delta} ${x.delta === -1 ? 'Platz' : 'Plätze'} schlechter">▼ ${-x.delta}</span>` : '<span class="dl eq" title="unverändert">=</span>');
+  const pod = rows.filter((x) => x.p <= 3);
+  return `<section class="pr-res">
+    <div class="pr-res-hd"><div><span class="pk-lbl">Ergebnis</span><h2>${esc(r.name)}</h2><span class="muted small">veröffentlicht ${fmtDT(r.publishedAt)} · ${r.result.valid} Rankings</span></div>
+    ${pubs.length > 1 ? `<div class="seg pr-seg">${pubs.map((x) => `<button type="button" data-prsel="${esc(x.id)}" class="${x.id === r.id ? 'on' : ''}">${esc(String(x.name).split(' – ')[0])}</button>`).join('')}</div>` : ''}</div>
+    <div class="pr-pod">${pod.map((x) => `<div class="pp p${x.p}">${picAva(nm(x.id), 'ava lg')}<b class="pp-pl">${x.p}</b><span class="pp-nm">${esc(nm(x.id))}</span><span class="pp-sc">${dec1(x.s)}</span></div>`).join('')}</div>
+    <div class="pr-tbl${prev ? ' has-dl' : ''}">
+      <div class="pr-tr th"><span>Platz</span>${prev ? '<span>±</span>' : ''}<span>Spieler</span><span>Punkte</span><span title="Anzahl Bewertungen">Bew.</span></div>
+      ${rows.map((x) => `<div class="pr-tr${nm(x.id) === S.me ? ' pr-me' : ''}"><b class="pr-pl">${x.p}</b>${prev ? dl(x) : ''}<span class="pr-who">${picAva(nm(x.id), 'ava sm')}<span>${esc(nm(x.id))}</span></span><b>${dec1(x.s)}</b><span>${x.n}</span></div>`).join('')}
+    </div>
+    <p class="muted small">Rangpunkte, keine Prozent: Platz 1 auf einem Ranking gibt 100, der letzte Platz 0. Pro Spieler zählt der Durchschnitt aller erhaltenen Bewertungen.</p></section>`;
+}
+const prInfo = () => `<details class="frame pr-info"><summary>Wie wird gerechnet und wer sieht was?</summary>
+  <p>Jeder sortiert alle anderen. Platz 1 bekommt 100 Rangpunkte, der letzte Platz 0, dazwischen gleichmäßig verteilt: bei 13 Leuten gibt Platz 7 genau 50. Pro Spieler zählt der Durchschnitt aus allen Bewertungen, die er bekommen hat. Wer nichts abgibt, zählt weder als 0 noch als letzter Platz.</p>
+  <p>Das Ergebnis kommt erst nach der Frist und nur, wenn jeder genug Bewertungen hat (Standard: 5). Gleichstand heißt geteilter Platz. Vor der Abgabe siehst du keine Zwischenstände und keine Liste, wer noch fehlt.</p>
+  <p><b>Vertraulichkeit:</b> Die Seite zeigt nie, wer wen wohin gesetzt hat, auch Nicolas nicht. Technisch liegen die Rankings aber wie alles andere in unserer gemeinsamen Datenbank, die nur das Gruppenpasswort schützt. Wer das Passwort kennt und mit Entwicklerwerkzeugen umgehen kann, könnte sie auslesen. Völlige Anonymität können wir deshalb nicht versprechen.</p></details>`;
+function viewPower(v) {
+  if (!featVisible('power')) return lockedView(v, 'power');
+  roundAuto('pr');
+  const L = rounds('pr'), pubs = CM.published(S.pr.rounds);
+  const prevR = isAdmin() && S.prPreview ? L.find((r) => r.id === S.prPreview) : null;
+  const cur = prevR || openRound('pr');
+  const closed = L.filter((r) => rState(r) === 'closed');
+  const next = L.filter((r) => rState(r) === 'planned').sort((a, b) => a.open - b.open)[0];
+  const selId = S.prSel && pubs.some((r) => r.id === S.prSel) ? S.prSel : pubs.length ? pubs[pubs.length - 1].id : null;
+  const ids4 = new Set(); if (cur) membersOf(cur).forEach((x) => ids4.add(x)); pubs.forEach((r) => r.result.rows.forEach((x) => ids4.add(x.id)));
+  loadPics([...ids4]);
+  v.innerHTML = `<section class="page-head"><h1>Power Rankings</h1><p class="muted small">Wen würde die Gruppe als Erstes für ein ernst gemeintes 5v5 picken? Subjektiv, unabhängig von Rang, LP, Karten und Challenge.</p></section>
+    ${previewBar('power')}
+    ${cur ? prBallot(cur, !!prevR) : ''}
+    ${closed.map((r) => `<section class="frame pr-wait"><span class="pk-lbl">${esc(r.name)}</span><p>Die Abgabe ist vorbei. ${r.auto ? 'Das Ergebnis erscheint automatisch, sobald alle genug Bewertungen haben.' : 'Das Ergebnis kommt, sobald Nicolas es freigibt.'}</p></section>`).join('')}
+    ${!cur && next ? `<section class="frame pr-next"><span class="pk-lbl">Nächste Runde</span><h2>${esc(next.name)}</h2><p>Startet ${fmtDT(next.open)}${next.open > Date.now() ? ` · noch ${openCd(next.open)}` : ''}</p></section>` : ''}
+    ${selId ? prResultsHtml(pubs, selId) : !cur ? '<section class="frame empty-note">Noch kein Ranking ausgewertet. Bis dahin hält sich jeder für Platz 1.</section>' : ''}
+    ${prInfo()}
+    ${roundAdmin('pr')}`;
+  const box = v.querySelector('.pr-box[data-rid]'); if (box) bindBallot(box, cur, !!prevR);
+  v.querySelectorAll('[data-prsel]').forEach((b) => (b.onclick = () => { S.prSel = b.dataset.prsel; render(true); }));
+  bindRoundAdmin(v);
+}
+
+// ---------- Spielerkarten ----------
+const TIER_COL = { legendary: '#f2c14e', elite: '#0ac8b9', gold: '#c8aa6e', silver: '#c4ccd4', bronze: '#c08457', base: '#8a8577' };
+function prPlace(id) {
+  const pubs = CM.published(S.pr.rounds), r = pubs[pubs.length - 1];
+  const x = r && r.result.rows.find((y) => y.id === id);
+  return x ? { p: x.p, name: r.name } : null;
+}
+function titlesOf(n) {
+  const p = poll(); if (!p.released) return [];
+  return awardCats().filter((c) => { const cnt = {}; Object.values(p.votes || {}).forEach((m) => { const x = m && m[c.id]; if (x) cnt[x] = (cnt[x] || 0) + 1; }); const max = Math.max(0, ...Object.values(cnt)); return max > 0 && cnt[n] === max; }).map((c) => c.t);
+}
+function cardData(n) {
+  const id = idOf(n), p = profOf(n), pubs = CM.published(S.cards.rounds), last = pubs[pubs.length - 1], prevE = pubs[pubs.length - 2];
+  const res = last && last.result && last.result[id];
+  const o = res ? res.o : null, prevO = prevE && prevE.result && prevE.result[id] ? prevE.result[id].o : null;
+  return { n, id, p, a: (res && res.a) || {}, an: (res && res.n) || {}, o, tier: CM.tierOf(o, CARD), f: (res && res.f) || {}, fn: (res && res.fn) || {}, ed: last ? last.name : '',
+    dO: o != null && prevO != null ? o - prevO : null, tol: !!(S.cards.tol && S.cards.tol[id]), rating: !!openRound('cards') };
+}
+const accOf = (n) => { const a = S.stats && S.stats.accounts && S.stats.accounts[riotOf(n)]; return a || null; };
+function cardHtml(c, big) {
+  const t = c.tier ? c.tier.id : 'base', pic = S.pics[c.id], pr = prPlace(c.id), acc = accOf(c.n), tl = titlesOf(c.n);
+  const fun = !c.p.hideFun && CARD.fun.some((x) => c.f[x.id] != null);
+  return `<article class="pc t-${t}${c.tol ? ' tol' : ''}${big ? ' pc-lg' : ''}" data-pc="${esc(c.id)}" tabindex="0" role="button" aria-pressed="false" aria-label="Spielerkarte ${esc(c.n)}, antippen zum Umdrehen" style="--c:${colorOf(c.n)};--tc:${TIER_COL[t]}">
+   <div class="pc-in">
+    <div class="pc-face pc-front">
+      <div class="pc-art${pic ? '' : ' none'}" ${pic ? `style="background-image:url('${pic}')"` : ''}>${pic ? '' : `<span class="pc-ini">${esc(c.n.slice(0, 2).toUpperCase())}</span>`}</div>
+      <div class="pc-top"><b class="pc-ovr">${c.o ?? '–'}</b><span class="pc-tier">${c.tier ? esc(c.tier.t) : c.rating ? 'Bewertung läuft' : 'Basiskarte'}</span>${c.p.main ? `<span class="pc-role">${esc(c.p.main)}</span>` : ''}${c.p.second ? `<span class="pc-role s">${esc(c.p.second)}</span>` : ''}</div>
+      ${c.p.flag ? `<span class="pc-flag">${c.p.flag}</span>` : ''}${c.tol ? '<span class="pc-tol">Team of the LAN</span>' : ''}
+      <div class="pc-name"><b>${esc(c.n)}</b>${c.p.nick ? `<i>„${esc(c.p.nick)}“</i>` : ''}</div>
+      <ul class="pc-at">${CARD.attrs.map((x) => `<li><b>${c.a[x.id] == null ? '–' : CM.cardRound(c.a[x.id])}</b><span>${x.id}</span></li>`).join('')}</ul>
+      <span class="pc-brand">pYo · DK27${c.ed ? ' · ' + esc(String(c.ed).split(' – ')[0]) : ''}</span>
+    </div>
+    <div class="pc-face pc-back">
+      <b class="pc-bn">${esc(c.n)}</b>
+      <dl class="pc-kv"><dt>OVR</dt><dd>${c.o ?? 'noch offen'}${c.dO ? ` <small>(${c.dO > 0 ? '+' : '−'}${Math.abs(c.dO)})</small>` : ''}</dd>
+        <dt>Power Ranking</dt><dd>${pr ? `Platz ${pr.p}` : '–'}</dd>
+        <dt>Solo/Duo</dt><dd>${acc ? esc(rankTxt(acc.solo)) : '–'}</dd><dt>Flex</dt><dd>${acc ? esc(rankTxt(acc.flex)) : '–'}</dd>
+        ${tl.length ? `<dt>Titel</dt><dd>${tl.map(esc).join(', ')}</dd>` : ''}</dl>
+      ${fun ? `<ul class="pc-fun">${CARD.fun.map((x) => `<li><span>${esc(x.t)}</span><b>${c.f[x.id] == null ? '–' : CM.cardRound(c.f[x.id])}</b></li>`).join('')}</ul>` : ''}
+      <a class="btn ghost sm pc-det" href="#spieler/${encodeURIComponent(c.id)}">Details</a>
+    </div>
+   </div></article>`;
+}
+function bindCards(root) {
+  const flip = (el) => { const on = !el.classList.contains('flip'); el.classList.toggle('flip', on); el.setAttribute('aria-pressed', on); };
+  root.addEventListener('click', (e) => { if (e.target.closest('a,button,input,select')) return; const el = e.target.closest('.pc'); if (el) flip(el); });
+  root.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('pc')) { e.preventDefault(); flip(e.target); } });
+}
+const ROLE_ORDER = Object.fromEntries(EV.ROLE_IDS.map((r, i) => [r, i]));
+function viewCards(v) {
+  if (!featVisible('cards')) return lockedView(v, 'cards');
+  roundAuto('cards');
+  const r = openRound('cards'), me = idOf(S.me);
+  const doc = r && membersOf(r).includes(me) ? watchMine('cards', r.id) : null;
+  const done = r && doc ? membersOf(r).filter((x) => x !== me && CM.rateState(doc.r && doc.r[x], CARD) === 'done').length : 0;
+  const sort = S.cSort || 'name', rf = S.cRole || '';
+  let list = NAMES.map(cardData);
+  if (rf) list = list.filter((c) => c.p.main === rf || c.p.second === rf);
+  const last = (x) => (x == null ? 1e9 : x);
+  if (sort === 'ovr') list.sort((a, b) => (a.o == null) - (b.o == null) || (b.o || 0) - (a.o || 0) || a.n.localeCompare(b.n));
+  else if (sort === 'role') list.sort((a, b) => last(ROLE_ORDER[a.p.main]) - last(ROLE_ORDER[b.p.main]) || a.n.localeCompare(b.n));
+  else if (sort === 'pr') list.sort((a, b) => last((prPlace(a.id) || {}).p) - last((prPlace(b.id) || {}).p) || a.n.localeCompare(b.n));
+  else list.sort((a, b) => a.n.localeCompare(b.n));
+  loadPics(NAMES.map(idOf));
+  const pubs = CM.published(S.cards.rounds), ed = pubs[pubs.length - 1];
+  v.innerHTML = `<section class="page-head"><h1>Spielerkarten</h1><p class="muted small">${ed ? `Aktuelle Edition: <b>${esc(ed.name)}</b>. ` : ''}Die Werte geben wir uns gegenseitig, niemand bewertet sich selbst.</p></section>
+    ${previewBar('cards')}
+    ${r ? `<section class="frame pc-scout"><div><span class="pk-lbl">${esc(r.name)}</span><h2>Scouting-Abteilung geöffnet</h2><p class="small">Frist ${fmtDT(r.close)}${r.close > Date.now() ? ` · noch ${openCd(r.close)}` : ''}${doc ? ` · du hast ${done} von ${membersOf(r).length - 1} bewertet` : ''}</p></div>${doc ? '<a class="btn gold" href="#spielerkarten/bewerten">Mitspieler bewerten</a>' : '<span class="muted small">Du bist bei dieser Runde nicht dabei.</span>'}</section>` : ''}
+    <div class="pc-tools"><div class="seg" role="group" aria-label="Sortieren">${[['name', 'Name'], ['role', 'Rolle'], ['ovr', 'OVR'], ['pr', 'Ranking']].map(([k, t]) => `<button type="button" data-cs="${k}" class="${sort === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+      <label class="pc-rf"><span class="vh">Rolle filtern</span><select id="cRole"><option value="">Alle Rollen</option>${EV.ROLES.map((x) => `<option value="${x.id}"${rf === x.id ? ' selected' : ''}>${esc(x.t)}</option>`).join('')}</select></label></div>
+    <div class="pc-grid">${list.length ? list.map((c) => cardHtml(c)).join('') : '<p class="muted">Niemand mit dieser Rolle.</p>'}</div>
+    <details class="frame pr-info"><summary>Wie entstehen die Werte?</summary>
+      <p>In einer Bewertungsrunde gibt jeder den anderen 1 bis 10 Punkte in sechs Kategorien (1 = deutlicher Schwachpunkt, 5 = solide, 10 = herausragend in unserer Gruppe). „Kann ich nicht beurteilen“ zählt nicht. Kartenwert = Durchschnitt × 10, höchstens 99, sichtbar ab ${CARD.min} Bewertungen.</p>
+      <p>OVR = ${CARD.attrs.map((x) => `${x.w} % ${x.id}`).join(' + ')}, kaufmännisch gerundet. Erst wenn alle sechs Werte feststehen. Stufen: ${CARD.tiers.slice().reverse().map((x) => `${x.t} ab ${x.min}`).join(', ')}.</p>
+      <p>Fun-Werte (${CARD.fun.map((x) => x.t).join(', ')}) sind freiwillig und zählen nirgends mit. Im Spielerprofil kannst du sie auf deiner Karte ausblenden. Einzelne Bewertungen zeigt die Seite nie an, technisch liegen sie aber in der gemeinsamen Datenbank.</p></details>
+    ${roundAdmin('cards')}`;
+  v.querySelectorAll('[data-cs]').forEach((b) => (b.onclick = () => { S.cSort = b.dataset.cs; render(true); }));
+  $('#cRole').onchange = (e) => { S.cRole = e.target.value; render(true); };
+  bindCards(v.querySelector('.pc-grid'));
+  bindRoundAdmin(v);
+}
+function viewRate(v) {
+  const r = openRound('cards'), me = idOf(S.me);
+  const back = '<p class="crumbs"><a href="#spielerkarten">‹ Zu den Karten</a></p>';
+  if (!featVisible('cards')) return lockedView(v, 'cards');
+  if (!r) { v.innerHTML = `<section class="page-head">${back}<h1>Mitspieler bewerten</h1></section><section class="frame empty-note">Gerade läuft keine Bewertungsrunde.</section>`; return; }
+  const M = membersOf(r);
+  if (!M.includes(me)) { v.innerHTML = `<section class="page-head">${back}<h1>Mitspieler bewerten</h1></section><section class="frame empty-note">Diese Runde lief schon, als du dazugekommen bist. Ab der nächsten bist du dabei.</section>`; return; }
+  const doc = watchMine('cards', r.id);
+  if (doc === undefined) { v.innerHTML = `<section class="page-head">${back}<h1>Mitspieler bewerten</h1></section><p class="muted">Lade deine Bewertungen …</p>`; return; }
+  const R = doc.r || {}, others = M.filter((x) => x !== me), lbl = { open: 'Offen', part: 'Teilweise', done: 'Bewertet' };
+  const done = others.filter((x) => CM.rateState(R[x], CARD) === 'done').length;
+  loadPics(others);
+  v.innerHTML = `<section class="page-head">${back}<h1>Mitspieler bewerten</h1><p class="muted small">${esc(r.name)} · Frist ${fmtDT(r.close)}${r.close > Date.now() ? ` · noch ${openCd(r.close)}` : ''}</p></section>
+    <section class="frame rt-intro"><p><b>1</b> = deutlicher Schwachpunkt · <b>5</b> = solide · <b>10</b> = herausragend in unserer Gruppe · <b>?</b> = kann ich nicht beurteilen (zählt nicht).</p>
+      <p class="muted small">Du musst nicht alle auf einmal bewerten. Alles wird pro Person gespeichert und lässt sich bis zur Frist ändern. Mit dem Power Ranking hat das nichts zu tun.</p>
+      <div class="pr-prog"><span>${done} von ${others.length} bewertet</span><i style="--p:${Math.round(done / others.length * 100)}%"></i></div></section>
+    <ul class="rt-list">${others.map((id) => { const n = nameOf(id) || id, st = CM.rateState(R[id], CARD); return `<li class="rt-p st-${st}"><button type="button" data-rt="${esc(id)}">${picAva(n, 'ava')}<span><b>${esc(n)}</b><small>${lbl[st]}</small></span><span class="rt-go">${st === 'open' ? 'Bewerten' : 'Ändern'} ›</span></button></li>`; }).join('')}</ul>`;
+  v.querySelector('.rt-list').onclick = (e) => { const b = e.target.closest('[data-rt]'); if (b) rateDlg(r, b.dataset.rt); };
+}
+function rateDlg(r, tid) {
+  if (Date.now() >= r.close) return toast('Die Frist ist abgelaufen.', true);
+  const did = myDocId('cards', r.id), doc = S.mine[did] || {}, cur = (doc.r && doc.r[tid]) || {}, n = nameOf(tid) || tid;
+  const scale = (name, val, q) => `<div class="rt-scale" role="radiogroup" aria-label="${esc(name)}">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((x) => `<label><input type="radio" name="${name}" value="${x}"${val === x ? ' checked' : ''}><span>${x}</span></label>`).join('')}${q ? `<label class="q" title="Kann ich nicht beurteilen"><input type="radio" name="${name}" value="0"${val === 0 ? ' checked' : ''}><span>?</span></label>` : ''}<button type="button" class="rt-clr" data-clr="${name}" aria-label="Auswahl löschen">×</button></div>`;
+  const f = cur.f || {};
+  openDlg(`<form class="dlg-form rt-dlg" id="rtForm"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
+    <h2>${picAva(n, 'ava')} ${esc(n)} bewerten</h2>
+    <p class="muted small">1 = deutlicher Schwachpunkt · 5 = solide · 10 = herausragend in unserer Gruppe · ? = kann ich nicht beurteilen</p>
+    ${CARD.attrs.map((a) => `<fieldset class="rt-row"><legend><b>${esc(a.t)}</b> <span class="muted">${a.id}</span><small>${esc(a.d)}</small></legend>${scale(a.id, cur[a.id], true)}</fieldset>`).join('')}
+    ${tid === idOf(S.me) || profOf(n).hideFun ? '' : `<details class="rt-fun"${CARD.fun.some((x) => f[x.id] != null) ? ' open' : ''}><summary>Fun-Werte (freiwillig, zählen nirgends mit)</summary>
+      ${CARD.fun.map((a) => `<fieldset class="rt-row"><legend><b>${esc(a.t)}</b></legend>${scale('f_' + a.id, f[a.id], false)}</fieldset>`).join('')}</details>`}
+    <p class="err" id="rtErr"></p>
+    <div class="dlg-actions"><button type="button" class="btn ghost" data-close>Abbrechen</button><span class="sp"></span><button type="submit" class="btn ghost" data-next="0">Speichern</button><button type="submit" class="btn gold" data-next="1">Speichern &amp; weiter</button></div></form>`);
+  $('#dlgBody').querySelectorAll('[data-close]').forEach((x) => (x.onclick = closeDlg));
+  $('#rtForm').onclick = (e) => { const c = e.target.closest('[data-clr]'); if (c) $('#rtForm').querySelectorAll(`input[name="${c.dataset.clr}"]`).forEach((i) => { i.checked = false; }); };
+  $('#rtForm').onsubmit = async (e) => {
+    e.preventDefault();
+    if (Date.now() >= r.close) { $('#rtErr').textContent = 'Die Frist ist abgelaufen.'; return; }
+    const val = (nm) => { const c = $('#rtForm').querySelector(`input[name="${nm}"]:checked`); return c ? +c.value : null; };
+    const x = {}; CARD.attrs.forEach((a) => { x[a.id] = val(a.id); });
+    const fx = {}; CARD.fun.forEach((a) => { fx[a.id] = val('f_' + a.id); });
+    if (tid === idOf(S.me)) { $('#rtErr').textContent = 'Selbstbewertung ist nicht vorgesehen.'; return; }
+    const btns = $('#rtForm').querySelectorAll('[type=submit]'); btns.forEach((b) => { b.disabled = true; });
+    const tok = doc.tok || randTok(), nx = e.submitter && e.submitter.dataset.next === '1';
+    try {
+      await S.store.put('meta', did, { r: { [tid]: { ...x, f: fx, at: S.store.ts() } }, tok });
+      if (!doc.tok) await S.store.put('meta', 'cards', { rounds: { [r.id]: { prog: { [tok]: true } } } });
+      S.mine[did] = { ...doc, tok, r: { ...(doc.r || {}), [tid]: { ...x, f: fx, at: Date.now() } } };
+      toast(`${n} gespeichert.`);
+      const others = membersOf(r).filter((y) => y !== idOf(S.me)), R = S.mine[did].r;
+      const i = others.indexOf(tid), nxt = [...others.slice(i + 1), ...others.slice(0, i)].find((y) => CM.rateState(R[y], CARD) !== 'done');
+      if (nx && nxt) rateDlg(r, nxt); else { closeDlg(); render(true); }
+    } catch { $('#rtErr').textContent = 'Speichern fehlgeschlagen. Bist du online?'; btns.forEach((b) => { b.disabled = false; }); }
+  };
+}
+function viewPlayer(v) {
+  if (!featVisible('cards')) return lockedView(v, 'cards');
+  const id = routeArg(), n = nameOf(id);
+  if (!n) { v.innerHTML = '<section class="page-head"><p class="crumbs"><a href="#spielerkarten">‹ Alle Karten</a></p><h1>Spieler nicht gefunden</h1></section>'; return; }
+  loadPics([id]);
+  const c = cardData(n), own = n === S.me, acc = accOf(n);
+  const eds = CM.published(S.cards.rounds).map((r) => ({ name: r.name, o: r.result[id] ? r.result[id].o : null, at: r.publishedAt }));
+  const ch = (q) => { try { const st = chStand(q), row = st.rows.find((x) => x.n === n); return row ? `pYo Score ${CH.fmtScore(row.score)}${row.qual ? ` · Platz ${row.place}` : ' · noch nicht qualifiziert'}` : ''; } catch { return ''; } };
+  const bar = (val) => `<i class="pd-bar"><i style="width:${val == null ? 0 : Math.min(100, val)}%"></i></i>`;
+  v.innerHTML = `<section class="page-head"><p class="crumbs"><a href="#spielerkarten">‹ Alle Karten</a></p><h1>${esc(n)}</h1></section>${previewBar('cards')}
+    <div class="pd">
+      <div class="pd-card">${cardHtml(c, true)}<p class="muted small">Antippen dreht die Karte um.</p>
+        <div class="pd-act">
+          ${featVisible('h2h') ? `<a class="btn ghost" href="#duell/${encodeURIComponent(id)}">Vergleichen</a>` : '<button type="button" class="btn ghost" disabled title="Kommt mit Head-to-Head">Vergleichen</button>'}
+          <button type="button" class="btn gold" id="pdPng">Karte speichern</button>
+          ${own || isAdmin() ? '<button type="button" class="btn ghost" id="pdPic">Foto ändern</button><button type="button" class="btn ghost" id="pdProf">Profil bearbeiten</button>' : ''}
+        </div></div>
+      <div class="pd-info">
+        <section class="frame"><h2>Werte ${c.ed ? `<small class="muted">${esc(c.ed)}</small>` : ''}</h2>
+          ${CARD.attrs.map((a) => `<div class="pd-at"><span><b>${a.id}</b> ${esc(a.t)}</span>${bar(c.a[a.id])}<b>${c.a[a.id] == null ? '–' : CM.cardRound(c.a[a.id])}</b><small>${c.an[a.id] || 0} Bew.</small></div>`).join('')}
+          <p class="muted small">${c.o == null ? (c.rating ? 'Bewertung läuft. Der OVR erscheint, wenn alle sechs Werte genug Bewertungen haben.' : 'Noch keine veröffentlichten Werte.') : `OVR ${c.o} (${esc(c.tier.t)})${c.dO ? `, ${c.dO > 0 ? '+' : '−'}${Math.abs(c.dO)} zur vorigen Edition` : ''}.`}</p></section>
+        <section class="frame"><h2>Profil</h2>${profSummary(n)}${c.tol ? '<p class="pc-tol-l">Team of the LAN</p>' : ''}</section>
+        <section class="frame"><h2>Ranked</h2><dl class="pd-kv"><dt>Solo/Duo</dt><dd>${acc ? esc(rankTxt(acc.solo)) : '–'}${ch('s') ? `<small>${esc(ch('s'))}</small>` : ''}</dd><dt>Flex</dt><dd>${acc ? esc(rankTxt(acc.flex)) : '–'}${ch('f') ? `<small>${esc(ch('f'))}</small>` : ''}</dd>
+          <dt>Power Ranking</dt><dd>${prPlace(id) ? `Platz ${prPlace(id).p} <small>${esc(prPlace(id).name)}</small>` : '–'}</dd>${titlesOf(n).length ? `<dt>Titel</dt><dd>${titlesOf(n).map(esc).join(', ')}</dd>` : ''}</dl></section>
+        ${!c.p.hideFun && CARD.fun.some((x) => c.f[x.id] != null) ? `<section class="frame"><h2>Fun-Werte <small class="muted">zählen nirgends mit</small></h2>${CARD.fun.map((a) => `<div class="pd-at"><span>${esc(a.t)}</span>${bar(c.f[a.id])}<b>${c.f[a.id] == null ? '–' : CM.cardRound(c.f[a.id])}</b><small>${c.fn[a.id] || 0} Bew.</small></div>`).join('')}</section>` : ''}
+        ${eds.length > 1 ? `<section class="frame"><h2>Editionen</h2><ul class="pd-eds">${eds.map((x) => `<li><span>${esc(x.name)}</span><b>${x.o ?? '–'}</b></li>`).join('')}</ul></section>` : ''}
+      </div></div>`;
+  bindCards(v.querySelector('.pd-card'));
+  $('#pdPng').onclick = () => cardPng(n);
+  if ($('#pdPic')) $('#pdPic').onclick = () => picDlg(n);
+  if ($('#pdProf')) $('#pdProf').onclick = () => playerProfileDlg(n);
+}
+function picDlg(n) {
+  if (n !== S.me && !isAdmin()) return;
+  const id = idOf(n), cur = S.pics[id];
+  openDlg(`<div class="dlg-form pic-dlg"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button><h2>Kartenfoto · ${esc(n)}</h2>
+    <p class="muted small">Am besten ein Foto, auf dem nur ${n === S.me ? 'du' : esc(n)} zu sehen ${n === S.me ? 'bist' : 'ist'}. Es erscheint nur hier für die Gruppe, nicht für Gäste.</p>
+    <div class="pic-crop"><canvas id="picCv" width="480" height="640" aria-label="Bildausschnitt, zum Verschieben ziehen"></canvas></div>
+    <label for="picZoom">Zoom</label><input type="range" id="picZoom" min="1" max="4" step="0.01" value="1">
+    <p class="err" id="picErr"></p>
+    <div class="dlg-actions"><label class="btn ghost" for="picFile">Bild wählen</label><input type="file" id="picFile" accept="image/*" class="vh">${cur ? '<button type="button" class="btn danger" id="picDel">Foto entfernen</button>' : ''}<span class="sp"></span><button type="button" class="btn gold" id="picOk" disabled>Speichern</button></div></div>`);
+  $('#dlgBody [data-close]').onclick = closeDlg;
+  const cv = $('#picCv'), g = cv.getContext('2d'), W = 480, H = 640; let img = null, z = 1, ox = 0, oy = 0;
+  const draw = () => {
+    g.fillStyle = '#0a1428'; g.fillRect(0, 0, W, H); if (!img) return;
+    const s = Math.max(W / img.naturalWidth, H / img.naturalHeight) * z, dw = img.naturalWidth * s, dh = img.naturalHeight * s;
+    ox = Math.min(0, Math.max(W - dw, ox)); oy = Math.min(0, Math.max(H - dh, oy));
+    g.drawImage(img, ox, oy, dw, dh);
+  };
+  const setImg = (src, fresh) => { const im = new Image(); im.onload = () => { img = im; z = 1; $('#picZoom').value = 1; const s = Math.max(W / im.naturalWidth, H / im.naturalHeight); ox = (W - im.naturalWidth * s) / 2; oy = (H - im.naturalHeight * s) / 2; draw(); $('#picOk').disabled = !fresh; }; im.onerror = () => { $('#picErr').textContent = 'Das Bild konnte nicht geladen werden.'; }; im.src = src; };
+  draw(); if (cur) setImg(cur, false);
+  $('#picFile').onchange = (e) => { const f = e.target.files[0]; if (!f) return; if (f.size > 25e6) { $('#picErr').textContent = 'Das Bild ist zu groß.'; return; } $('#picErr').textContent = ''; setImg(URL.createObjectURL(f), true); };
+  $('#picZoom').oninput = (e) => { if (!img) return; const nz = +e.target.value, cx = W / 2, cy = H / 2; ox = cx - (cx - ox) * nz / z; oy = cy - (cy - oy) * nz / z; z = nz; draw(); $('#picOk').disabled = false; };
+  cv.onpointerdown = (e) => {
+    if (!img) return; e.preventDefault(); cv.setPointerCapture(e.pointerId);
+    const k = W / cv.clientWidth; let x0 = e.clientX, y0 = e.clientY;
+    cv.onpointermove = (m) => { ox += (m.clientX - x0) * k; oy += (m.clientY - y0) * k; x0 = m.clientX; y0 = m.clientY; draw(); $('#picOk').disabled = false; };
+    cv.onpointerup = cv.onpointercancel = () => { cv.onpointermove = null; };
+  };
+  $('#picOk').onclick = async () => {
+    let d = cv.toDataURL('image/webp', 0.82); if (!d.startsWith('data:image/webp')) d = cv.toDataURL('image/jpeg', 0.85);
+    if (d.length > 900000) d = cv.toDataURL('image/jpeg', 0.7);
+    $('#picOk').disabled = true;
+    try { await S.store.put('meta', 'pic-' + id, { d, at: Date.now(), by: S.me }, { who: S.me, action: 'pic', text: `hat das Kartenfoto von ${n} geändert` }, false); S.pics[id] = dataToUrl(d); closeDlg(); toast('Foto gespeichert.'); render(true); }
+    catch { $('#picErr').textContent = 'Speichern fehlgeschlagen.'; $('#picOk').disabled = false; }
+  };
+  if ($('#picDel')) $('#picDel').onclick = () => confirmDlg('Foto entfernen?', 'Die Karte zeigt dann wieder Initialen. Du kannst jederzeit ein neues Foto hochladen.', 'Entfernen', async () => {
+    try { await S.store.put('meta', 'pic-' + id, { d: null, at: Date.now(), by: S.me }, { who: S.me, action: 'pic', text: `hat das Kartenfoto von ${n} entfernt` }, false); S.pics[id] = null; closeDlg(); toast('Foto entfernt.'); render(true); }
+    catch { toast('Entfernen fehlgeschlagen.', true); }
+  }, () => picDlg(n));
+}
+async function cardPng(n) {
+  const c = cardData(n), W = 1080, H = 1440, t = c.tier ? c.tier.id : 'base', tc = TIER_COL[t];
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+  try { await Promise.all(['900 150px Cinzel', '700 84px Cinzel', '600 34px Inter', '700 40px Inter'].map((f) => document.fonts.load(f))); } catch {}
+  g.fillStyle = '#030c17'; g.fillRect(0, 0, W, H);
+  const M = 36, AH = 930;
+  g.save(); g.beginPath(); g.rect(M, M, W - 2 * M, AH); g.clip();
+  const pic = S.pics[c.id];
+  if (pic) {
+    const im = await new Promise((ok) => { const x = new Image(); x.onload = () => ok(x); x.onerror = () => ok(null); x.src = pic; });
+    if (im) { const s = Math.max((W - 2 * M) / im.naturalWidth, AH / im.naturalHeight), dw = im.naturalWidth * s, dh = im.naturalHeight * s; g.drawImage(im, M + (W - 2 * M - dw) / 2, M + Math.min(0, (AH - dh) * 0.3), dw, dh); }
+  } else {
+    const rg = g.createRadialGradient(W / 2, 420, 40, W / 2, 420, 520); rg.addColorStop(0, colorOf(n)); rg.addColorStop(1, '#010a13'); g.fillStyle = rg; g.fillRect(M, M, W - 2 * M, AH);
+    g.fillStyle = 'rgba(240,230,210,.85)'; g.font = '900 260px Cinzel, serif'; g.textAlign = 'center'; g.fillText(n.slice(0, 2).toUpperCase(), W / 2, 560);
+  }
+  const fade = g.createLinearGradient(0, 520, 0, M + AH); fade.addColorStop(0, 'rgba(3,12,23,0)'); fade.addColorStop(1, 'rgba(3,12,23,1)'); g.fillStyle = fade; g.fillRect(M, 520, W - 2 * M, AH - 484);
+  const top = g.createLinearGradient(0, M, 0, 380); top.addColorStop(0, 'rgba(1,10,19,.75)'); top.addColorStop(1, 'rgba(1,10,19,0)'); g.fillStyle = top; g.fillRect(M, M, W - 2 * M, 344);
+  g.restore();
+  g.strokeStyle = tc; g.lineWidth = 6; g.strokeRect(M - 12, M - 12, W - 2 * M + 24, H - 2 * M + 24);
+  g.strokeStyle = 'rgba(240,230,210,.25)'; g.lineWidth = 2; g.strokeRect(M + 6, M + 6, W - 2 * M - 12, H - 2 * M - 12);
+  g.textAlign = 'left'; g.fillStyle = tc; g.font = '900 150px Cinzel, serif'; if (c.o != null) g.fillText(String(c.o), 80, 210);
+  g.font = '700 38px Inter, sans-serif'; g.fillStyle = '#f0e6d2'; g.fillText((c.tier ? c.tier.t : c.rating ? 'Bewertung läuft' : 'Basiskarte').toUpperCase(), 84, 262);
+  g.font = '700 34px Inter, sans-serif'; g.fillStyle = '#a09b8c'; g.fillText([c.p.main, c.p.second].filter(Boolean).join(' · '), 84, 310);
+  if (c.p.flag) { g.font = '72px sans-serif'; g.textAlign = 'right'; g.fillText(c.p.flag, W - 80, 150); }
+  if (c.tol) { g.textAlign = 'right'; g.font = '700 30px Inter, sans-serif'; g.fillStyle = '#f2c14e'; g.fillText('TEAM OF THE LAN', W - 80, 210); }
+  g.textAlign = 'center'; g.fillStyle = '#f0e6d2'; g.font = '700 96px Cinzel, serif'; g.fillText(n, W / 2, 1010);
+  if (c.p.nick) { g.font = 'italic 500 38px Inter, sans-serif'; g.fillStyle = '#c8aa6e'; g.fillText(`„${c.p.nick}“`, W / 2, 1062); }
+  CARD.attrs.forEach((a, i) => {
+    const col = i % 3, row = Math.floor(i / 3), x = 230 + col * 310, y = 1170 + row * 120;
+    g.fillStyle = '#f0e6d2'; g.font = '700 70px Cinzel, serif'; g.textAlign = 'right'; g.fillText(c.a[a.id] == null ? '–' : String(CM.cardRound(c.a[a.id])), x, y);
+    g.fillStyle = '#a09b8c'; g.font = '700 32px Inter, sans-serif'; g.textAlign = 'left'; g.fillText(a.id, x + 18, y - 4);
+  });
+  g.fillStyle = 'rgba(200,170,110,.7)'; g.font = '600 26px Inter, sans-serif'; g.textAlign = 'center'; g.fillText(`pYo · Dänemark 2027${c.ed ? ' · ' + c.ed : ''}`, W / 2, H - 58);
+  let url; try { url = cv.toDataURL('image/png'); } catch { return toast('Die Karte konnte nicht als Bild erzeugt werden.', true); }
+  openDlg(`<div class="dlg-form png-dlg"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button><h2>Karte speichern</h2>
+    <img src="${url}" alt="Spielerkarte von ${esc(n)}" class="png-prev">
+    <p class="muted small">1080 × 1440 Pixel. Die Karte entsteht nur auf deinem Gerät, nichts wird hochgeladen. Klappt der Download nicht, halte das Bild gedrückt (Handy) oder nutze Rechtsklick → „Bild speichern unter“.</p>
+    <div class="dlg-actions">${navigator.share ? '<button type="button" class="btn ghost" id="pngShare">Teilen</button>' : ''}<span class="sp"></span><a class="btn gold" download="pyo-karte-${esc(c.id)}.png" href="${url}">Herunterladen</a></div></div>`);
+  $('#dlgBody [data-close]').onclick = closeDlg;
+  if ($('#pngShare')) $('#pngShare').onclick = async () => {
+    try { const b = await (await fetch(url)).blob(), f = new File([b], `pyo-karte-${c.id}.png`, { type: 'image/png' }); if (navigator.canShare && !navigator.canShare({ files: [f] })) throw new Error('x'); await navigator.share({ files: [f], title: `pYo-Karte ${n}` }); }
+    catch (e) { if (e && e.name !== 'AbortError') toast('Teilen geht hier nicht, nutz „Herunterladen“.', true); }
+  };
+}
+// Admin-Übersicht der Kartenfotos
+function picAdmin() {
+  if (!isAdmin()) return '';
+  loadPics(NAMES.map(idOf));
+  return `<section class="frame adm"><h2>Kartenfotos</h2><p class="muted small">Jeder kann sein eigenes Foto im Spielerprofil auf der Kartenseite ändern. Du kannst es für alle.</p>
+    <ul class="pic-adm">${NAMES.map((n) => { const id = idOf(n), u = S.pics[id]; return `<li>${u === undefined ? '<span class="ava sm"></span>' : picAva(n, 'ava sm')}<span>${esc(n)}</span><small class="muted">${u === undefined ? '…' : u ? 'Foto' : 'Initialen'}</small><button type="button" class="btn ghost sm" data-pic="${esc(n)}">Ändern</button></li>`; }).join('')}</ul></section>`;
 }
 
 // ---------- Zweitaccounts ein/aus (gilt für Rangliste, LP-Verlauf und Statistik, pro Gerät) ----------
