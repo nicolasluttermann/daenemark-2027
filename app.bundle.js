@@ -608,218 +608,52 @@ function line(d, an, bn) {
 }
 
 return {fromStats,summary,duels,range,within,line}})();
-const MKT=(()=>{
-// pYo Börse: Pool-Tippspiel mit virtuellen pYo Coins. Reine Logik ohne Browser-Abhängigkeiten (in Node getestet).
-// Dokument meta/bank:
-//   mk   { mid: { q, opts:[{id,t}], cat, open, close, decide, rule, src, tie, status: draft|planned|settled|cancelled, lockedAt?, result?, cancel?, review? } }
-//   bets { mid: { u: { o, a, at, id, p:{o,a,at}|null } } }   – aktive Auswahl je Person und Markt; a=0 = zurückgezogen
-//   acc  { u: { s: Startguthaben, at } }                     – genau eine Startgutschrift je Person
-//   jr   "JSON-Liste"                                         – Buchungsjournal (nur anhängen), enthält die Vorgangs-IDs
-// Kontostände werden immer aus Startgutschrift, aktiven Tipps und Abrechnungen abgeleitet, nie separat hochgezählt.
-
-const MK = { start: 10000, min: 50, max: 1000, quick: [50, 100, 250, 500, 1000], maxOpts: 20 };
-const STATE_LABEL = { draft: 'Entwurf', planned: 'Geplant', open: 'Offen', closed: 'Geschlossen', settled: 'Ausgewertet', cancelled: 'Storniert' };
-const CANCEL_TXT = { none: 'Es gab keine gültigen Tipps.', onesided: 'Alle Coins lagen auf derselben Antwort.', nowinner: 'Niemand lag richtig.' };
-const ERR = {
-  dup: 'Schon erledigt.', nomarket: 'Diesen Markt gibt es nicht.', notopen: 'Der Markt ist noch nicht offen.', closed: 'Tippschluss ist vorbei.',
-  member: 'Nur Mitglieder können tippen.', option: 'Diese Antwort gibt es nicht.', int: 'Bitte ganze Coins eingeben.',
-  min: `Mindesteinsatz sind ${MK.min} Coins.`, max: `Höchstens ${MK.max.toLocaleString('de-DE')} Coins pro Markt.`, funds: 'So viele Coins hast du nicht frei.',
-  same: 'Das ist schon dein Tipp.', nobet: 'Du hast hier keinen Tipp.', state: 'Das geht in diesem Status nicht.', negative: 'Die Korrektur würde ein Konto ins Minus bringen.',
-};
-
-// Firestore-Zeitstempel, Zahl oder null → Millisekunden
-const ms = (x) => (x == null ? null : typeof x === 'number' ? x : typeof x.toMillis === 'function' ? x.toMillis() : x.seconds != null ? x.seconds * 1000 + Math.floor((x.nanoseconds || 0) / 1e6) : Number.isFinite(+x) ? +x : null);
-const closeOf = (m) => Math.min(m.close, ms(m.lockedAt) ?? Infinity);
-function mState(m, now) {
-  if (!m) return 'none';
-  if (['draft', 'settled', 'cancelled'].includes(m.status)) return m.status;
-  if (now < m.open) return 'planned';
-  return now < closeOf(m) ? 'open' : 'closed';
+const Kitchen=(()=>{// Planwerte für die Einkaufsliste, kein Live-Preisvergleich.
+const foods=[
+ ['Nudeln','g',2.4],['Spaghetti','g',2.4],['Reis','g',3],['Kartoffeln','kg',1.8],['Mehl','g',1],['Zucker','g',1.5],['Haferflocken','g',2],
+ ['Rinderhack','g',13],['Hackfleisch','g',10],['Hähnchenbrust','g',11],['Hähnchen','g',10],['Speck','g',14],['Salami','g',16],['Tofu','g',8],
+ ['Tomaten','g',3.5],['Paprika','Stück',1],['Gurke','Stück',1],['Zwiebeln','Stück',.25],['Knoblauch','Zehen',.1],['Brokkoli','g',3.5],['Zucchini','Stück',1],
+ ['Milch','l',1.2],['Sahne','ml',5],['Joghurt','g',2.5],['Butter','g',10],['Käse','g',10],['Gouda','g',9],['Parmesan','g',22],['Mozzarella','Packungen',1.1],
+ ['Eier','Stück',.32],['Brötchen','Stück',.45],['Brot','Stück',2.8],['Toast','Packungen',1.8],['Öl','ml',3],['Olivenöl','ml',10],['Tomatenmark','g',6],
+ ['Gehackte Tomaten','Dosen',1],['Kidneybohnen','Dosen',1],['Mais','Dosen',1],['Passierte Tomaten','ml',2],['Pizza','Stück',3],['Tortillas','Packungen',2.5],
+ ['Salz','g',1],['Pfeffer','g',24],['Ketchup','ml',4],['Wasser','l',.5],['Cola','l',1.5],['Kaffee','g',18]
+]
+const units=['g','kg','ml','l','Stück','Packungen','Dosen','Flaschen','Zehen','Bund','EL','TL']
+const norm=s=>s.trim().toLowerCase().replace(/\s+/g,' ')
+const base=u=>({kg:'g',l:'ml'}[u]||u)
+const factor=u=>['kg','l'].includes(u)?1000:1
+const lookup=name=>foods.find(([n])=>norm(n)===norm(name))
+function estimate(name,qty,unit){
+ const entry=lookup(name)
+ if(!entry||base(entry[1])!==base(unit))return null
+ return Math.round(entry[2]*qty*factor(unit)*100/(['g','ml'].includes(base(unit))?1000:1))
+}
+function groceries(meals){
+ const groups=new Map()
+ for(const m of meals)for(const item of m.ingredients||[]){
+  if(!item?.name||!units.includes(item.unit)||!(item.qty>0))continue
+  const u=base(item.unit),id='food_'+encodeURIComponent(norm(item.name)+'|'+u).replaceAll('.','%2E')
+  const g=groups.get(id)||{id,name:item.name,qty:0,unit:u,cents:0,unknown:false,dishes:new Set()}
+  g.qty+=item.qty*factor(item.unit)
+  if(item.cost==null)g.unknown=true
+  else g.cents+=item.cost
+  g.dishes.add(m.dish)
+  groups.set(id,g)
+ }
+ return Array.from(groups.values(),g=>{
+  const amount=Math.round(g.qty*1000)/1000
+  const large=['g','ml'].includes(g.unit)&&amount>=1000
+  return {...g,amount,qty:large?amount/1000:amount,unit:large?(g.unit==='g'?'kg':'l'):g.unit,dishes:[...g.dishes]}
+ }).sort((a,b)=>a.name.localeCompare(b.name,'de'))
 }
 
-// gültige Version eines Tipps: was vor Tippschluss (Serverzeit) beim Server ankam
-function validBet(b, m) {
-  if (!b) return null;
-  const c = closeOf(m), at = ms(b.at);
-  const v = at != null && at < c ? b : b.p && ms(b.p.at) != null && ms(b.p.at) < c ? b.p : null;
-  return v && v.a > 0 ? { o: v.o, a: v.a } : null;
-}
-function stakes(bank, mid) {
-  const m = ((bank || {}).mk || {})[mid], L = ((bank || {}).bets || {})[mid] || {};
-  if (!m) return [];
-  return Object.entries(L).map(([u, b]) => { const v = validBet(b, m); return v ? { u, o: v.o, a: v.a, id: (b && b.id) || u } : null; }).filter(Boolean)
-    .sort((x, y) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0));
-}
-const hasBets = (bank, mid) => Object.keys(((bank || {}).bets || {})[mid] || {}).length > 0;
-function shares(st, opts) {
-  const pool = st.reduce((s, x) => s + x.a, 0);
-  return { pool, n: new Set(st.map((x) => x.u)).size, opts: opts.map((o) => { const L = st.filter((x) => x.o === o.id), c = L.reduce((s, x) => s + x.a, 0); return { id: o.id, t: o.t, coins: c, n: L.length, pct: pool ? c / pool : null }; }) };
-}
-
-// Abrechnung: Brutto = Pool × Einsatz / Gewinnerpool, ganzzahlig abgerundet; Rest-Coins nach größtem Nachkommaanteil, dann stabiler Tipp-ID
-function payout(st, win) {
-  if (!st.length) return { cancel: 'none' };
-  if (new Set(st.map((s) => s.o)).size < 2) return { cancel: 'onesided' };
-  const pool = st.reduce((s, x) => s + x.a, 0), W = st.filter((s) => s.o === win), wpool = W.reduce((s, x) => s + x.a, 0);
-  if (!wpool) return { cancel: 'nowinner' };
-  let given = 0;
-  const rows = W.map((s) => { const num = pool * s.a, base = Math.floor(num / wpool); given += base; return { s, base, rem: num % wpool }; });
-  let left = pool - given;
-  rows.sort((x, y) => y.rem - x.rem || (x.s.id < y.s.id ? -1 : x.s.id > y.s.id ? 1 : 0));
-  for (const r of rows) { if (left <= 0) break; if (r.rem > 0) { r.base++; left--; } }
-  const pay = {}; for (const r of rows) pay[r.s.u] = (pay[r.s.u] || 0) + r.base;
-  const paid = Object.values(pay).reduce((s, x) => s + x, 0);
-  return { pool, wpool, pay, winners: W.length, check: paid === pool };
-}
-// Vorschau für die eigene Auswahl; der bisherige eigene Tipp wird vorher herausgerechnet
-function estimate(st, u, o, a) {
-  const others = st.filter((s) => s.u !== u), pool = others.reduce((s, x) => s + x.a, 0) + a, on = others.filter((s) => s.o === o).reduce((s, x) => s + x.a, 0) + a;
-  const gross = a > 0 ? Math.floor(pool * a / on) : 0;
-  return { gross, net: gross - a, pool, on, counter: others.some((s) => s.o !== o) };
-}
-
-// Kontostände: verfügbar, gebunden, Gesamt = verfügbar + gebunden, Gewinn/Verlust = Gesamt − Start
-function balances(bank, users = []) {
-  const B = bank || {}, mk = B.mk || {}, bets = B.bets || {}, acc = B.acc || {}, out = {};
-  const get = (u) => out[u] || (out[u] = { u, has: !!acc[u], start: acc[u] ? acc[u].s : MK.start, won: 0, bound: 0 });
-  users.forEach(get); Object.keys(acc).forEach(get);
-  for (const [mid, m] of Object.entries(mk)) {
-    for (const [u, b] of Object.entries(bets[mid] || {})) {
-      if (!b) continue;
-      const x = get(u), v = validBet(b, m);
-      if (m.status === 'settled') x.won += ((m.result && m.result.pay && m.result.pay[u]) || 0) - (v ? v.a : 0);
-      else if (m.status !== 'cancelled') x.bound += Math.max(b.a || 0, v ? v.a : 0);
-    }
-  }
-  for (const x of Object.values(out)) { x.total = x.start + x.won; x.avail = x.total - x.bound; x.net = x.total - x.start; }
-  return out;
-}
-function leaderboard(bal) {
-  const L = Object.values(bal).sort((a, b) => b.total - a.total || String(a.u).localeCompare(String(b.u), 'de'));
-  L.forEach((x, i) => { x.place = i && L[i - 1].total === x.total ? L[i - 1].place : i + 1; });
-  return L;
-}
-// Kontrolle: Summe aller Konten (inkl. gebundener Coins) = Summe der Startgutschriften; jede Abrechnung zahlt genau den Pool aus
-function audit(bank) {
-  const B = bank || {}, bal = balances(B), starts = Object.values(B.acc || {}).reduce((s, x) => s + x.s, 0);
-  const totals = Object.values(bal).reduce((s, x) => s + x.total, 0);
-  const markets = Object.entries(B.mk || {}).filter(([, m]) => m.status === 'settled').map(([mid, m]) => {
-    const pool = stakes(B, mid).reduce((s, x) => s + x.a, 0), paid = Object.values((m.result && m.result.pay) || {}).reduce((s, x) => s + x, 0);
-    return { mid, pool, paid, ok: pool === paid };
-  });
-  const neg = Object.values(bal).filter((x) => x.avail < 0).map((x) => x.u);
-  return { ok: starts === totals && markets.every((x) => x.ok) && !neg.length, starts, totals, markets, neg };
-}
-
-// Journal
-const journal = (bank) => { try { const j = JSON.parse((bank || {}).jr || '[]'); return Array.isArray(j) ? j : []; } catch { return []; } };
-const jrAdd = (bank, entries) => JSON.stringify([...journal(bank), ...entries]);
-const seenOp = (bank, op) => !!op && journal(bank).some((e) => e.id === op || e.op === op);
-
-// Tipp abgeben, ändern (Betrag/Antwort) oder zurückziehen (o = null). Gibt { patch } oder { err } zurück.
-function placeBet(bank, { u, mid, o, a, op, now, stamp, users }) {
-  const B = bank || {};
-  if (seenOp(B, op)) return { err: 'dup' };
-  const m = (B.mk || {})[mid]; if (!m) return { err: 'nomarket' };
-  const st = mState(m, now); if (st === 'planned' || st === 'draft') return { err: 'notopen' }; if (st !== 'open') return { err: 'closed' };
-  if (!users.includes(u)) return { err: 'member' };
-  const cur = ((B.bets || {})[mid] || {})[u] || null, had = cur && cur.a > 0 ? cur.a : 0;
-  if (o == null) { if (!had) return { err: 'nobet' }; a = 0; }
-  else {
-    if (!m.opts.some((x) => x.id === o)) return { err: 'option' };
-    if (!Number.isInteger(a)) return { err: 'int' };
-    if (a < MK.min) return { err: 'min' };
-    if (a > MK.max) return { err: 'max' };
-    if (cur && cur.o === o && cur.a === a) return { err: 'same' };
-    const bal = balances(B, users)[u];
-    if (a - had > bal.avail) return { err: 'funds' };
-  }
-  const prev = cur ? (ms(cur.at) != null && ms(cur.at) < closeOf(m) ? { o: cur.o ?? null, a: cur.a || 0, at: cur.at } : cur.p || null) : null;
-  const patch = { bets: { [mid]: { [u]: { o: o ?? null, a, at: stamp, id: (cur && cur.id) || op, p: prev } } } };
-  const E = [];
-  if (!(B.acc || {})[u]) { patch.acc = { [u]: { s: MK.start, at: stamp } }; E.push({ id: op + ':s', op, t: now, u, k: 'start', a: MK.start }); }
-  E.push({ id: op, t: now, u, m: mid, k: o == null ? 'withdraw' : had ? 'change' : 'bet', o: o ?? null, a, d: a - had });
-  patch.jr = jrAdd(B, E);
-  return { patch };
-}
-
-// Abrechnen (Admin, nach Tippschluss). Ohne Gewinner, bei einseitigem oder leerem Pool wird automatisch storniert.
-function settle(bank, { mid, win, reason, src, by, op, now, stamp }) {
-  const B = bank || {};
-  if (seenOp(B, op)) return { err: 'dup' };
-  const m = (B.mk || {})[mid]; if (!m) return { err: 'nomarket' };
-  if (mState(m, now) !== 'closed') return { err: 'state' };
-  if (!m.opts.some((x) => x.id === win)) return { err: 'option' };
-  const st = stakes(B, mid), r = payout(st, win);
-  if (r.cancel) return cancel(B, { mid, reason: CANCEL_TXT[r.cancel], auto: r.cancel, by, op, now, stamp });
-  const E = st.map((s) => ({ id: op + ':' + s.u, op, t: now, u: s.u, m: mid, k: s.o === win ? 'win' : 'loss', s: s.a, a: r.pay[s.u] || 0 }));
-  E.push({ id: op, t: now, m: mid, k: 'settle', o: win, pool: r.pool });
-  return { patch: { mk: { [mid]: { status: 'settled', result: { win, reason: reason || '', src: src || '', by, at: stamp, pool: r.pool, wpool: r.wpool, pay: r.pay } } }, jr: jrAdd(B, E) }, res: r };
-}
-// Stornieren: alle Einsätze vollständig zurück (auch vor dem Tippschluss möglich). Ausgewertete Märkte nur über correct().
-function cancel(bank, { mid, reason, auto, by, op, now, stamp }) {
-  const B = bank || {};
-  if (seenOp(B, op)) return { err: 'dup' };
-  const m = (B.mk || {})[mid]; if (!m) return { err: 'nomarket' };
-  if (['settled', 'cancelled', 'draft'].includes(m.status)) return { err: 'state' };
-  const E = Object.entries((B.bets || {})[mid] || {}).map(([u, b]) => { const v = validBet(b, m), a = Math.max((b && b.a) || 0, v ? v.a : 0); return a ? { id: op + ':' + u, op, t: now, u, m: mid, k: 'refund', a } : null; }).filter(Boolean);
-  E.push({ id: op, t: now, m: mid, k: 'cancel' });
-  return { patch: { mk: { [mid]: { status: 'cancelled', cancel: { reason: reason || '', auto: auto || null, by, at: stamp } } }, jr: jrAdd(B, E) }, cancelled: auto || 'manual' };
-}
-// Korrektur eines ausgewerteten Markts per Gegenbuchung: neue Gewinnantwort oder (win = null) Storno mit voller Erstattung.
-// Würde danach ein Konto ins Minus rutschen, wird nichts gebucht und der Markt zur manuellen Klärung markiert.
-function correct(bank, { mid, win, reason, by, op, now, stamp, users = [] }) {
-  const B = bank || {};
-  if (seenOp(B, op)) return { err: 'dup' };
-  const m = (B.mk || {})[mid]; if (!m || m.status !== 'settled') return { err: 'state' };
-  const st = stakes(B, mid);
-  let pay, status = 'settled';
-  if (win == null) { pay = Object.fromEntries(st.map((s) => [s.u, s.a])); status = 'cancelled'; }
-  else { const r = payout(st, win); if (r.cancel) { pay = Object.fromEntries(st.map((s) => [s.u, s.a])); status = 'cancelled'; } else pay = r.pay; }
-  const old = m.result.pay || {}, us = [...new Set([...Object.keys(old), ...Object.keys(pay)])];
-  pay = { ...Object.fromEntries(us.map((u) => [u, 0])), ...pay }; // Firestore führt Maps zusammen: alte Empfänger ausdrücklich auf 0
-  const E = us.map((u) => ({ id: op + ':' + u, op, t: now, u, m: mid, k: 'corr', a: (pay[u] || 0) - (old[u] || 0) })).filter((e) => e.a);
-  // Probe: Kontostände nach der Korrektur
-  const trial = JSON.parse(JSON.stringify({ ...B, jr: '' }));
-  trial.mk[mid].result = { ...m.result, pay };
-  const neg = Object.values(balances(trial, users)).filter((x) => x.avail < 0).map((x) => x.u);
-  if (neg.length) return { err: 'negative', neg, patch: { mk: { [mid]: { review: { reason: reason || '', neg, at: stamp, by } } } } };
-  E.push({ id: op, t: now, m: mid, k: 'correct', o: win ?? null });
-  const hist = [...(m.result.hist || []), { win: m.result.win, pay: old, reason: m.result.reason, at: m.result.at }];
-  const result = { ...m.result, win: status === 'settled' ? win : m.result.win, pay, reason: reason || '', by, at: stamp, hist, corrected: true };
-  const patch = { mk: { [mid]: { status: 'settled', result, review: null } }, jr: jrAdd(B, E) };
-  if (status === 'cancelled') patch.mk[mid].result.void = true;
-  return { patch };
-}
-// Vorzeitig sperren (Ergebnis vorzeitig bekannt): Tippschluss sofort
-function lock(bank, { mid, now, stamp }) {
-  const m = ((bank || {}).mk || {})[mid]; if (!m || mState(m, now) !== 'open') return { err: 'state' };
-  return { patch: { mk: { [mid]: { lockedAt: stamp } } } };
-}
-
-// Markt prüfen (Admin-Formular)
-function marketErrors(m, now, planning) {
-  const e = [];
-  if (!String(m.q || '').trim()) e.push('Frage fehlt.');
-  const o = (m.opts || []).map((x) => String(x.t || '').trim());
-  if (o.length < 2) e.push('Mindestens zwei Antworten.');
-  if (o.length > MK.maxOpts) e.push(`Höchstens ${MK.maxOpts} Antworten.`);
-  if (o.some((x) => !x)) e.push('Leere Antwort.');
-  if (new Set(o.map((x) => x.toLowerCase())).size !== o.length) e.push('Antworten müssen eindeutig sein.');
-  if (!(m.open < m.close)) e.push('Eröffnung muss vor dem Tippschluss liegen.');
-  if (!(m.close <= m.decide)) e.push('Tippschluss muss vor dem Ereignis liegen.');
-  if (planning && !(m.close > now)) e.push('Tippschluss liegt in der Vergangenheit.');
-  return e;
-}
-
-return {MK,STATE_LABEL,CANCEL_TXT,ERR,ms,closeOf,mState,validBet,stakes,hasBets,shares,payout,estimate,balances,leaderboard,audit,journal,seenOp,placeBet,settle,cancel,correct,lock,marketErrors}})();
-
+return {foods,units,estimate,lookup,groceries}})();
 const {extend,roadOpen,splitCash,fewerTransfers}=(()=>{
 const stations=[
  [100,'Der Grind beginnt','challenge','Regeln ansehen'],
  [75,'Große Klappe, kleiner Championpool','power-ranking','Team sortieren','power'],
  [50,'Scouting-Abteilung eröffnet','spielerkarten/bewerten','Mitspieler bewerten','cards'],
- [30,'Die pYo Börse öffnet','prognosen','Ersten Tipp abgeben','market'],
+ [30,'Was spielen wir in Houstrup?','spiele','Spiel vorschlagen'],
  [14,'Zeit für persönliche Differenzen','duell','Rivalen auswählen','h2h'],
  [7,'Letzter Reality Check','power-ranking','Finales Ranking abgeben','power'],
  [3,'Wer hat die Mehrfachsteckdose?','technik','Packliste prüfen'],
@@ -928,34 +762,6 @@ function fewerTransfers(bal,greedy){
  }
  visit(0,[])
  return best
-}
-
-function starters(names, fullHistory=false) {
-  const opening=Date.parse('2027-02-27T15:00:00+01:00')
-  const rows=[
-    ['solo','Live-Prognose · Wer gewinnt die SoloQ-Challenge?', [...names,'Geteilter Sieg','Niemand qualifiziert'],'Eingefrorene SoloQ-Endtabelle','Höchster offizieller Score unter Qualifizierten. Bereits gespielte Partien zählen mit.'],
-    ['serie','Live-Prognose · Wer hat die längste SoloQ-Siegesserie?', [...names,'Gleichstand','Niemand qualifiziert'],'Vollständiger SoloQ-Spielverlauf','Längste ununterbrochene Siegesserie qualifizierter Spieler in der Challenge.'],
-    ['penta','Schafft jemand während der LAN einen Pentakill?', ['Ja','Nein'],'Bestätigter Matchverlauf oder Clip','Nur abgeschlossene Solo/Duo-, Flex- oder interne 5v5-Spiele der LAN. Bei unklarer Datenlage stornieren.'],
-    ['dauer','Wie lange dauert das erste interne 5v5?', ['Unter 25:00','25:00 bis 34:59','Ab 35:00'],'Bestätigter Endbildschirm','Erste abgeschlossene interne Partie, Spielzeit ohne Lobby. Bei Ausfall Erstattung.'],
-    ['anzahl','Wie viele gültige interne 5v5 spielen wir insgesamt?', ['0–4','5–9','10–14','15 oder mehr'],'Bestätigte Runden','Nur dokumentierte, abgeschlossene interne 5v5. Keine Remakes.']
-  ]
-  return Object.fromEntries(rows.filter(([k])=>k!=='serie'||fullHistory).map(([k,q,a,src,rule])=>{
-    const ranked=['solo','serie'].includes(k)
-    return ['dk27_'+k,{q,src,rule,cat:ranked?'Challenge':'LAN',status:'draft',open:opening,
-      close:Date.parse(ranked?'2027-03-15T15:00:00+01:00':'2027-03-29T14:00:00+02:00'),
-      decide:Date.parse(ranked?'2027-03-29T12:00:00+02:00':'2027-04-05T12:00:00+02:00'),
-      tie:ranked?'Bei Gleichstand die gemeinsame Option werten.':'Bei fehlendem Nachweis erstatten.',
-      opts:a.map((t,i)=>({t,id:'o'+i}))}]
-  }))
-}
-function addDrafts(bank, drafts, now, by){
-  const existing=bank?.mk||{}, mk={}
-  for(const [id,m] of Object.entries(drafts)){
-    const norm=q=>String(q).split('·').pop().trim().toLowerCase()
-    if(existing[id]||bank?.imported?.[id]||m.close<=now||Object.values(existing).some(x=>x&&norm(x.q)===norm(m.q)))continue
-    mk[id]={...m,createdAt:now,by,status:'draft'}
-  }
-  return Object.keys(mk).length?{mk, imported:Object.fromEntries(Object.keys(mk).map(k=>[k,true]))}:null
 }
 
 const modes=[
@@ -1191,19 +997,9 @@ function extend(c){
  }
  const enabled=k=>admin||S.ev.extra?.[k]===true
  if(r==='admin'&&admin){
-  const flags=[['teams','LAN-Teams'],['pick','Zusatzfragen'],['orga','Orga-Hilfen'],['story','Wrapped'],['inbox','Postfach']]
+  const flags=[['pick','Zusatzfragen'],['orga','Orga-Hilfen'],['inbox','Postfach']]
   const a=add(box('LAN-Erweiterungen',flags.map(([k,t])=>'<label><input type="checkbox" data-extra="'+k+'"'+check(S.ev.extra?.[k])+'>'+t+'</label>').join('')+'<p>Freigabe zeigt die Werkzeuge. Private Eingaben und Sitzplätze bleiben ohne persönliches Backend gesperrt.</p><a href="#meilensteine">Road to Houstrup bearbeiten</a>',true))
   a.querySelectorAll('[data-extra]').forEach(x=>x.onchange=safe(()=>setup({extra:{[x.dataset.extra]:x.checked}})))
- }
- if(r==='prognosen'&&admin){
-  const a=add(box('Startmärkte vorbereiten','<p>Vier Entwürfe ohne Einsätze. Die SoloQ-Prognose berücksichtigt den laufenden Wettbewerb. Vor dem Planen alle Fristen prüfen.</p><label><input type="checkbox">Vollständige SoloQ-Historie geprüft – Siegesserie ergänzen</label>'+btn('draft','Fehlende Entwürfe anlegen')+'<p role="status"></p>',true))
-  act(a,'draft',async()=>{
-   if(!navigator.onLine)throw Error('Bitte online erneut versuchen.')
-   const drafts=starters(names,el(a,'input').checked)
-   if(names.length>18)throw Error('Teilnehmerfeld zu groß für die aktuellen Antwortlimits.')
-   const added=await S.store.tx('meta','bank',d=>addDrafts(d,drafts,Date.now(),S.me))
-   S.mkF='draft';render(true);toast(added?'Entwürfe angelegt.':'Keine fehlenden Vorlagen mit offener Frist.')
-  })
  }
  const road=schedule(S.ev,CM)
  const active=road.filter(x=>x.active)
@@ -1249,10 +1045,10 @@ function extend(c){
  }
  if(window.LAN_CONFIG?.personalApi)privateTools(c,add,{act,btn,box,safe,el,options,stamp})
  if(r==='haus')add(box('Sitzplan','<p>Sitzplatzvergabe gesperrt – Nicolas verteilt die Plätze</p><p>Zimmerwünsche und Fahrten benötigen ein verifiziertes Konto.</p>',true))
- if(r==='teams'&&enabled('teams'))teamUI(c,add,key)
+ if(r==='teams'&&admin)teamUI(c,add,key)
  if(r==='pickem'&&enabled('pick'))pickUI(c,add,setup)
  if(enabled('orga'))orga(c,add,key)
- if(['community','heute'].includes(r)&&enabled('story'))story(c,add)
+ if(r==='wrapped'&&Date.now()>=Date.parse('2027-04-05T18:00+02:00')&&S.wrapScope!=='ch')story(c,add)
  if(r==='hilfe')add(box('Als App installieren','<p>iPhone oder iPad · In Safari „Teilen“ und „Zum Home-Bildschirm“ wählen.</p><p>Android · In Chrome das Menü öffnen und „App installieren“ oder „Zum Startbildschirm hinzufügen“ wählen.</p><p>Am Computer das Installationssymbol in der Adressleiste verwenden, sofern verfügbar. Für Änderungen brauchst du eine Verbindung.</p>',true),true)
 }
 
@@ -1269,7 +1065,7 @@ function teamUI(c,add,key){
  roster.map(p=>'<div class="lan-person"><label><input type="checkbox" value="'+p.id+'"'+check(prefs[p.id]?.here)+'>'+esc(p.n)+' · '+Math.round(h.elo[p.id]??1000)+'</label><select aria-label="Rolle für heute">'+options(roleOptions,prefs[p.id]?.temp,esc)+'</select><select aria-label="Team fixieren">'+options([['','Frei'],['a','Blau'],['b','Rot']],prefs[p.id]?.side,esc)+'</select><small>'+esc(p.txt)+' · '+esc(p.main|| (p.fill?'Fill':'Profil fehlt'))+' · OVR '+(p.ovr??'–')+'</small></div>').join('')+
  '<label>Modus<select id="lanmode">'+options(modes,prefs.mode,esc)+'</select></label><p data-info></p><label>Quelle für höchste gegen niedrigste Elo<select id="source"><option value="rank">Riot</option><option value="elo">LAN-Elo</option></select></label>'+
  '<p>Für den lokalen Captains Draft die Captains auf Blau und Rot fixieren. Bei fehlenden Profilen Fill nur mit Zustimmung setzen.</p>'+btn('roll','Teams ansehen')+'<section data-out></section><p>Modellschätzung vor dem Spiel · 75 % Rang, 25 % OVR. Pro gewerteter Partie wechseln 5 Prozentpunkte vom Rang zur LAN-Elo, maximal 50. Fehlende Werte zählen neutral.</p>'+
- rounds.map((r,i)=>'<p>Runde '+(i+1)+' · '+esc(r.mode)+' · '+(r.cancel?'Abbruch':r.win==='a'?'Blau gewinnt':r.win==='b'?'Rot gewinnt':'läuft')+' '+(admin?btn('a'+i,'Blau')+btn('b'+i,'Rot')+btn('x'+i,'Remake'):'')+'</p>').join(''),true),true)
+ rounds.map((r,i)=>'<p>Runde '+(i+1)+' · '+esc(r.mode)+' · '+(r.cancel?'Abbruch':r.win==='a'?'Blau gewinnt':r.win==='b'?'Rot gewinnt':'läuft')+' '+(admin?btn('a'+i,'Blau')+btn('b'+i,'Rot')+btn('x'+i,'Remake'):'')+'</p>').join(''),false))
  const out=el(panel,'[data-out]'),mode=el(panel,'#lanmode')
  const list=()=>roster.map((p,i)=>{
   const row=panel.querySelectorAll('.lan-person')[i], [role,side]=row.querySelectorAll('select')
@@ -1356,53 +1152,13 @@ function orga(c,add,key){
  const {r,S,admin,esc,names,toast}=c
  if(r==='technik'){
   const items=['PC','Monitor und Standfuß','Netz- und Displaykabel','LAN-Kabel','Maus und Mauspad','Tastatur','Headset','Ladekabel','Ausweis','Kleidung','Hygieneartikel','Handtücher','Bettwäsche',...S.gear.filter(g=>g.who?.includes(S.me)).map(g=>'Gruppe · '+g.name)]
-  for(const dir of ['Hinfahrt','Rückfahrt']){
+  for(const dir of ['Hinfahrt']){
    const state=read(key+dir,[])
    const a=add(box('Packliste · '+dir,'<p>Nur auf diesem Browser gespeichert. Auf geteilten Geräten einsehbar.</p><progress max="'+items.length+'"></progress>'+items.map(x=>'<label><input type="checkbox" value="'+esc(x)+'"'+check(state.includes(x))+'>'+esc(x)+'</label>').join('')))
    const checked=()=>[...a.querySelectorAll('input:checked')].map(e=>e.value)
    el(a,'progress').value=checked().length
    a.onchange=()=>{write(key+dir,checked());el(a,'progress').value=checked().length}
   }
- }
- if(['essen','einkauf'].includes(r)){
-  const meals=S.meals.filter(m=>m.dish)
-  if(!meals.length)return
-  const recipes=S.ev.recipes||{}
-  if(admin&&r==='essen')for(const m of meals){
-   const rec=recipes[m.id]||{}
-   const a=add(box('Rezept · '+esc(m.dish),'<form><label>Basisportionen<input name="base" type="number" min="1" value="'+(Number(rec.base)||4)+'" required></label><label>Geplante Portionen<input name="count" type="number" min="1" value="'+(Number(rec.count)||names.length)+'" required></label><label>Eine Zutat pro Zeile · Name, Menge, Einheit, Vorrat, Packungsgröße und optional Variante mit | trennen<textarea name="lines" rows="5" placeholder="Nudeln | 500 | g | 250 | 500">'+esc(rec.lines||'')+'</textarea></label>'+save+'</form>'))
-   el(a,'form').onsubmit=safe(async e=>{
-    const d={...Object.fromEntries(new FormData(e.target)),dish:m.dish}
-    purchases(parse(d))
-    await S.store.put('meta','event',{recipes:{[m.id]:d}});toast('Rezept gespeichert.')
-   })
-  }
-  function parse(d){
-   const num=x=>Number(String(x).replace(',','.'))
-   return d.lines.split('\n').filter(l=>l.trim()).map(l=>{
-    const [name,qty,unit,stock,pack,variant]=l.split('|').map(s=>s.trim())
-    if(!['g','kg','ml','l','Stück'].includes(unit))throw Error('Einheiten g, kg, ml, l oder Stück verwenden.')
-    return {...d,name,qty:num(qty),unit,stock:num(stock),pack:num(pack),variant}
-   })
-  }
-  let rows
-  try{rows=purchases(meals.flatMap(m=>recipes[m.id]?.dish===m.dish?parse(recipes[m.id]):[]))}
-  catch(err){add(box('Zutaten prüfen',esc(err.message),true));return}
-  if(!rows.length)return
-  const a=add(box('Rezeptbedarf',rows.map((g,i)=>'<p><b>'+esc(g.name)+' · '+esc(g.meals.join(', '))+'</b><br>'+g.qty.toFixed(1)+' '+esc(g.unit)+' − '+g.stock+' Vorrat = '+g.need.toFixed(1)+' · '+g.packs+' Packungen à '+g.pack+' '+esc(g.unit)+' '+(admin&&g.packs?btn('buy'+i,'Einkauf aktualisieren'):'')+'</p>').join('')+'<p>Gekaufte Einträge bleiben unverändert. Bitte Teilkäufe im Vorrat berücksichtigen.</p>',true))
-  rows.forEach((g,i)=>act(a,'buy'+i,async()=>{
-   const id='recipe-'+encodeURIComponent(g.key)
-   const ok=await S.store.tx('shop',id,d=>d?.done||d&&d.generated!==g.key?null:{name:g.name,qty:String(g.packs),unit:'Pkg. à '+g.pack+' '+g.unit,generated:g.key,cat:'Sonstiges',at:Date.now(),done:false,by:S.me})
-   toast(ok?'Einkauf aktualisiert.':'Bereits gekauft oder manuell angelegt.')
-  }))
- }
- if(r==='kasse'){
-  const a=add(box('DKK in Euro umrechnen','<form><label>Betrag in DKK<input inputmode="decimal" required name="dkk"></label><label>Abrechnungskurs · DKK pro Euro<input inputmode="decimal" required name="rate"></label><button class="btn ghost sm">Berechnen</button><output></output></form>'))
-  el(a,'form').onsubmit=safe(e=>{
-   const [dkk,rate]=[...new FormData(e.target).values()].map(x=>Number(x.replace(',','.')))
-   if(!(dkk>0&&rate>0))throw Error('Bitte Betrag und Kurs prüfen.')
-   el(a,'output').textContent=' '+(dkk/rate).toFixed(2).replace('.',',')+' € · Noch keine Buchung'
-  })
  }
 }
 function story(c,add){
@@ -1449,7 +1205,15 @@ function story(c,add){
  })
 }
 
-return {extend,roadOpen,splitCash,fewerTransfers}})()
+return {extend,roadOpen,splitCash,fewerTransfers}})();
+
+
+
+
+
+
+
+
 
 const CFG = window.LAN_CONFIG || {};
 const BASE_NAMES = ['Dolze', 'Lasse', 'Menko', 'Faho', 'Jojo', 'Timmy', 'Matze', 'Mewes', 'Paul', 'Nils', 'Pascal', 'Tjorven', 'Maxi', 'Nicolas'];
@@ -1674,7 +1438,7 @@ function start() {
     if (route() === 'verlauf') render(); else { const b = $('#view .hist-btn'); if (b) { b.remove(); histButton(route()); } } }, fail);
   S.store.onFun((f) => { S.fun = f || {}; syncNames(); pwGuard(); mirror(); header(); render(true); }, fail);
   S.store.onColl('shop', (l) => { S.shop = l; mirror(); if (['einkauf', 'heute'].includes(route())) render(true); }, fail);
-  S.store.onColl('meals', (l) => { S.meals = l; mirror(); if (['essen', 'heute'].includes(route())) render(true); }, fail);
+  S.store.onColl('meals', (l) => { S.meals = l; mirror(); if (['essen', 'einkauf','heute'].includes(route())) render(true); }, fail);
   S.store.onColl('gear', (l) => { S.gear = l; mirror(); S.gearLoaded = true; if (route() === 'technik') render(true); }, fail);
   S.store.onColl('cash', (l) => { S.cash = l; if (route() === 'kasse') render(true); }, fail);
   S.store.onDoc('meta', 'strikes', (x) => { S.strikes = x || {}; strikeHeader(); mirror(); const d = dlg(); if (d.open && $('#dlgBody .dlg-strike') && !($('#skText') && $('#skText').value) && document.activeElement !== $('#skWho')) sternDlg(); }, fail);
@@ -1684,17 +1448,16 @@ function start() {
   S.store.onDoc('meta', 'poll', (x) => { S.poll = x || {}; if (route() === 'awards' && !dlg().open && !S.awDirty) render(true); }, fail);
   S.store.onDoc('meta', 'live', (x) => { S.live = x; liveDot(); if (['rangliste', 'heute', 'statistik'].includes(route())) render(true); }, fail);
   setInterval(() => { liveDot(); if (route() === 'rangliste' && !dlg().open) render(true); }, 60000);
-  S.store.onDoc('meta', 'event', (x) => { S.ev = EV.eventCfg(x); navFeat(); if (['community', 'admin', 'duell', 'prognosen', 'spieler'].includes(route()) && !dlg().open) render(true); }, fail);
+  S.store.onDoc('meta', 'event', (x) => { S.ev = EV.eventCfg(x); navFeat(); if (['community','admin','duell','teams','meilensteine','spieler','wrapped'].includes(route()) && !dlg().open) render(true); }, fail);
   S.store.onDoc('meta', 'pr', (x) => { S.pr = x || {}; roundAuto('pr'); if (['power-ranking', 'community', 'admin'].includes(route()) && !dlg().open && !S.prDrag) render(true); }, fail);
-  S.store.onDoc('meta', 'bank', (x) => {
-    S.bank = x || {}; navFeat();
-    if (route() !== 'prognosen' && route() !== 'community') return;
-    if (!dlg().open) render(true); else if ($('#bxPrev') && dlg()._bxUpd) dlg()._bxUpd();
-  }, fail);
+  if(!S.guest){
+    S.store.onDoc('meta','gameIdeas',x=>{S.ideas=x||{};if(route()==='spiele'&&!dlg().open)render(true)},fail)
+    S.store.onDoc('meta','foodChecks',x=>{S.foodChecks=x?.items||{};if(route()==='einkauf'&&!dlg().open)render(true)},fail)
+  }
   S.store.onDoc('meta', 'cards', (x) => { S.cards = x || {}; roundAuto('cards'); if (['spielerkarten', 'spieler', 'community', 'admin', 'power-ranking'].includes(route()) && !dlg().open && !S.prDrag) render(true); }, fail);
   S.store.onDoc('meta', 'profiles', (x) => { S.prof = (x && x.p) || {}; if (['community', 'spielerkarten', 'spieler', 'power-ranking'].includes(route()) && !dlg().open && !S.prDrag) render(true); }, fail);
-  S.store.onDoc('meta', 'challenge', (x) => { S.ch = x || {}; if (['challenge', 'rangliste', 'duell'].includes(route()) && !dlg().open) render(true); }, fail);
-  S.store.onDoc('meta', 'stats', (x) => { S.stats = x; if (['rangliste', 'statistik', 'teams', 'pickem', 'duell'].includes(route()) && !S.pkDirty && !dlg().open) render(true); }, fail);
+  S.store.onDoc('meta', 'challenge', (x) => { S.ch = x || {}; if (['challenge','rangliste','duell','statistik','wrapped'].includes(route()) && !dlg().open) render(true); }, fail);
+  S.store.onDoc('meta', 'stats', (x) => { S.stats = x; if (['rangliste', 'statistik', 'teams', 'pickem', 'duell','wrapped'].includes(route()) && !S.pkDirty && !dlg().open) render(true); }, fail);
   loadChamps();
   header();
   window.addEventListener('hashchange', () => render());
@@ -1712,6 +1475,13 @@ function start() {
 }
 
 function header() {
+  const toggle=$('#viewSwitch')
+  toggle.hidden=S.me!==ADMIN||S.guest
+  toggle.textContent=S.normalView?'Spieleransicht':'⚙ Admin'
+  toggle.title=S.normalView?'Zurück zum Admin-Modus':'Zur Spieleransicht wechseln'
+  toggle.setAttribute('aria-pressed',String(!!S.normalView))
+  toggle.onclick=switchView
+  $('#gamesLink').hidden=!!S.guest
   $('#meName').textContent = S.me;
   $('#meAva').outerHTML = ava(S.me, 'ava').replace('class="ava"', 'class="ava" id="meAva"');
   strikeHeader();
@@ -1817,12 +1587,14 @@ const routeFull = () => (location.hash || (dayOf(nowM()) >= 0 && dayOf(nowM()) <
 const route = () => routeFull().split('/')[0];
 const routeArg = () => { try { return decodeURIComponent(routeFull().split('/').slice(1).join('/')); } catch { return ''; } };
 
-const GUEST_HIDE = ['kasse', 'awards', 'mitfahrer', 'verlauf', 'community', 'admin', 'power-ranking', 'spielerkarten', 'spieler', 'duell', 'prognosen', 'meilensteine'];
+const GUEST_HIDE = ['kasse', 'awards', 'mitfahrer', 'verlauf', 'community', 'admin', 'power-ranking', 'spielerkarten', 'spieler', 'duell', 'prognosen', 'spiele', 'meilensteine'];
 // Menüpunkte für Community-Bereiche erst zeigen, wenn sie offen sind (Admin sieht die Vorschau)
 function navFeat() { document.querySelectorAll('#nav [data-fv]').forEach((a) => (a.hidden = !!S.guest || !featVisible(a.dataset.fv))); }
 function render(soft) {
+  wrapBanner();
   if (S.guest && GUEST_HIDE.includes(route())) { location.hash = '#heute'; return; }
   const r = route();
+  if(soft&&r==='spiele'&&document.activeElement?.closest?.('.talk'))return;
   if (!soft) { S.pkDirty = false; S.awDirty = false; }
   document.querySelectorAll('#nav [data-r]').forEach((a) => a.classList.toggle('on', a.dataset.r.split(' ').includes(r)));
   if ($('#infoBtn')) $('#infoBtn').classList.toggle('on', r === 'hilfe');
@@ -1834,8 +1606,8 @@ function render(soft) {
   const v = $('#view');
   const keepScroll = v.querySelector('.cal-scroll');
   const sc = keepScroll ? [keepScroll.scrollLeft, keepScroll.scrollTop] : null;
-  ({ heute: viewToday, kalender: viewCal, programm: viewList, essen: viewMeals, einkauf: viewShop, technik: viewGear, kasse: viewCash, rangliste: viewRank, challenge: viewChallenge, statistik: viewStats, teams: viewTeams, verlauf: viewLog, awards: viewAwards, pickem: viewPicks, haus: viewHouse, mitfahrer: viewProps, hilfe: viewHelp, community: viewCommunity, admin: viewAdmin, 'power-ranking': viewPower, spielerkarten: (x) => (routeArg() === 'bewerten' ? viewRate(x) : viewCards(x)), spieler: viewPlayer, duell: viewDuel, prognosen: viewMarket, meilensteine: (x) => lockedView(x, 'milestones') }[r] || viewCal)(v);
-  if (!S.guest) extend({v,r,S,names:NAMES,admin:isAdmin(),idOf,profOf,scoreOf,cardData,h2hGames,CM,EV,esc,toast,render,featOn,featVisible,T_ARRIVE,T_LEAVE,bxBal});
+  ({ heute: viewToday, kalender: viewCal, programm: viewList, essen: viewMeals, einkauf: viewShop, technik: viewGear, kasse: viewCash, rangliste: viewRank, challenge: viewChallenge, statistik: viewStats, teams: viewTeams, verlauf: viewLog, awards: viewAwards, pickem: viewPicks, haus: viewHouse, mitfahrer: viewProps, hilfe: viewHelp, community: viewCommunity, admin: viewAdmin, 'power-ranking': viewPower, spielerkarten: (x) => (routeArg() === 'bewerten' ? viewRate(x) : viewCards(x)), spieler: viewPlayer, duell: viewDuel, spiele: viewGames, wrapped: viewWrapped, prognosen: viewCommunity, meilensteine: (x) => lockedView(x, 'milestones') }[r] || viewCal)(v);
+  if (!S.guest) extend({v,r,S,names:NAMES,admin:isAdmin(),idOf,profOf,scoreOf,cardData,h2hGames,CM,EV,esc,toast,render,featOn,featVisible,T_ARRIVE,T_LEAVE});
   const ns = v.querySelector('.cal-scroll'); if (ns && sc) { ns.scrollLeft = sc[0]; ns.scrollTop = sc[1]; }
   histButton(r);
   if ($('#dlg').open && $('#dlg').dataset.ev) refreshEventDlg();
@@ -2143,8 +1915,8 @@ async function logClick(e) {
     const o = e.target.closest('[data-ev]'); if (o) eventDlg(o.dataset.ev);
 }
 // Verlauf pro Seite: kleiner Knopf im Seitenkopf, öffnet nur die Änderungen dieser Seite
-const PAGE_LOG = { heute: ['cal', 'meal'], kalender: ['cal', 'comment'], programm: ['cal', 'comment'], essen: ['meal'], einkauf: ['shop'], technik: ['gear'], kasse: ['cash'], rangliste: ['riot', 'person'], teams: ['teams'], 'power-ranking': ['pr'], spielerkarten: ['cards', 'pic'], prognosen: ['market'], admin: ['event', 'pr', 'cards', 'pic'] };
-const PAGE_T = { hilfe: 'Hilfe', mitfahrer: 'Mitfahrer', heute: 'Heute', kalender: 'Kalender', programm: 'Listenansicht', essen: 'Kochplan', einkauf: 'Einkauf', technik: 'Technik', kasse: 'Kasse', rangliste: 'Rangliste', challenge: 'Challenge', community: 'Community', admin: 'Admin', 'power-ranking': 'Power Rankings', spielerkarten: 'Spielerkarten', spieler: 'Spielerkarte', duell: 'Head-to-Head', prognosen: 'pYo Börse', statistik: 'Statistik', teams: 'Teamgenerator' };
+const PAGE_LOG = { heute: ['cal', 'meal'], kalender: ['cal', 'comment'], programm: ['cal', 'comment'], essen: ['meal'], einkauf: ['shop'], technik: ['gear'], kasse: ['cash'], rangliste: ['riot', 'person'], teams: ['teams'], 'power-ranking': ['pr'], spielerkarten: ['cards', 'pic'], admin: ['event', 'pr', 'cards', 'pic'] };
+const PAGE_T = { hilfe: 'Hilfe', mitfahrer: 'Mitfahrer', heute: 'Heute', kalender: 'Kalender', programm: 'Listenansicht', essen: 'Kochplan', einkauf: 'Einkauf', technik: 'Technik', kasse: 'Kasse', rangliste: 'Rangliste', challenge: 'Challenge', community: 'Community', admin: 'Admin', 'power-ranking': 'Power Rankings', spielerkarten: 'Spielerkarten', spieler: 'Spielerkarte', duell: 'Head-to-Head', wrapped: 'pYo Wrapped', spiele: 'Spiele', statistik: 'Statistik', teams: 'Teamgenerator' };
 const logGrp = (a) => (['create', 'edit', 'delete'].includes(a) ? 'cal' : a === 'comment' ? 'comment' : String(a).split('-')[0]);
 function pageLog(r) { const g = PAGE_LOG[r] || []; return S.log.filter((l) => g.includes(logGrp(l.action))); }
 function histButton(r) {
@@ -2200,7 +1972,7 @@ function viewHelp(v) {
   <div class="help">
   ${sec('Allgemein', [
     ['Anmelden:', 'Gruppenpasswort, dann deinen Namen wählen und mit deinem eigenen Passwort einloggen. Vergessen? Nicolas setzt es zurück.'],
-    ['Profil:', 'Klick oben rechts auf dein Bild: Main-Champion wählen, Passwort ändern, Person vorschlagen, abmelden.'],
+    ['Profil:', 'Klick oben rechts auf dein Bild: Main-Champion wählen, Passwort ändern, abmelden.'],
     ['Verlauf:', 'Der Knopf „Verlauf“ oben auf einer Seite zeigt, wer dort was geändert hat.'],
     ['Logo:', 'Ein Klick auf das DK-27-Logo spielt das Intro mit Karte und Musik noch mal ab.'],
     ['Gäste:', 'Können alles ansehen, aber nichts ändern. Kasse, Titel, Mitfahrer und Verlauf sehen sie nicht.'],
@@ -2229,7 +2001,6 @@ function viewHelp(v) {
     ['Power Rankings:', 'In einer Runde sortierst du alle anderen danach, wen du zuerst ins Team holen würdest (ziehen, Pfeile oder „Platz …“). Der Entwurf speichert sich selbst, zählt aber erst nach „Ranking abgeben“. Platz 1 gibt 100 Rangpunkte, der letzte 0. Das Ergebnis kommt nach der Frist, einzelne Rankings zeigt die Seite nie.'],
     ['Spielerkarten:', 'Sammelkarten mit sechs Werten, die ihr euch gegenseitig gebt (1–10, ab 5 Bewertungen sichtbar), daraus der OVR. Antippen dreht die Karte um, „Details“ zeigt alles und speichert die Karte als Bild. Foto und Fun-Werte steuerst du selbst.'],
     ['Head-to-Head:', 'Zwei Spieler nebeneinander: alle Spiele im gewählten Zeitraum (Solo/Duo oder Flex) und darunter die direkten Duelle, also nur Spiele, in denen ihr beide wart, getrennt nach miteinander und gegeneinander. Der Link lässt sich teilen, öffnen können ihn nur Mitglieder. Custom Games sind nicht dabei.'],
-    ['pYo Börse:', 'Tippspiel mit virtuellen pYo Coins (10.000 Start, nur Spielgeld). Pro Frage ein gemeinsamer Pool: Wer richtig liegt, teilt ihn sich nach Einsatz. 50 bis 1.000 Coins pro Markt, bis zum Tippschluss änderbar. „Markt vorschlagen“ schickt Nicolas eine Idee.'],
     ['Pick’em:', 'Vom 7.3. (18 Uhr) bis zur Anreise tippen, wer in der LAN-Woche welche Kategorie gewinnt, getrennt für Solo/Duo und Flex. Auflösung am 4.4. um 18 Uhr mit Platz 1–3, ein Punkt pro richtigem Sieger.'],
   ])}
   ${sec('Sonstiges', [
@@ -2293,6 +2064,10 @@ const T_PK_OPEN = Date.UTC(2027, 2, 7, 17, 0), T_AW_OPEN = Date.UTC(2027, 2, 29,
 const otTxt = (t) => { const x = Math.max(0, Math.floor((t - Date.now()) / 1000)); return `${Math.floor(x / 86400)}T ${p2(Math.floor(x / 3600) % 24)}:${p2(Math.floor(x / 60) % 60)}:${p2(x % 60)}`; };
 const openCd = (t) => `<span class="ocd" data-ot="${t}">${otTxt(t)}</span>`;
 setInterval(() => {
+  if(Date.now()>=WRAP_AT&&$('#wrapLink')?.textContent?.includes('🔒')){
+    if($('#dlgBody .wrap-cover'))closeDlg()
+    wrapBanner()
+  }
   let due = false;
   document.querySelectorAll('[data-ot]').forEach((e) => { const t = +e.dataset.ot; if (Date.now() >= t) due = true; e.textContent = otTxt(t); });
   if (due && !dlg().open) render(true); // Zeitpunkt erreicht: Seite neu aufbauen, damit Felder bedienbar werden
@@ -2395,7 +2170,7 @@ function viewAwards(v) {
   const nVoted = Object.keys(voted).filter((n) => voted[n]).length;
   const tok = myToken(false), mine = (tok && votes[tok]) || {};
   const lockedElsewhere = voted[S.me] && !tok;
-  const admin = S.me === ADMIN, early = Date.now() < T_AW_OPEN;
+  const admin = isAdmin(), early = Date.now() < T_AW_OPEN;
   const head = `<section class="page-head"><h1>Titel</h1></section>${klBlock()}<h2 class="sec-h">Titel-Abstimmung <small class="muted">anonym · ${nVoted} von ${NAMES.length} haben abgestimmt</small></h2>${early ? `<div class="pk-lock aw-lock"><span>Abstimmen ab 29.3. um 12 Uhr · noch</span>${openCd(T_AW_OPEN)}</div>` : ''}`;
   const adminBar = admin ? `<div class="aw-admin frame"><span>${p.released ? 'Ergebnisse sind für alle sichtbar.' : 'Ergebnisse sind verborgen.'}</span>
       <button type="button" class="btn ${p.released ? 'ghost' : 'gold'} sm" id="awRel">${p.released ? 'Wieder verbergen' : 'Ergebnisse freigeben'}</button>
@@ -2649,10 +2424,11 @@ function profileDlg() {
   openDlg(`<div class="dlg-prof">
     <button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
     <div class="prof-top">${ava(S.me, 'ava lg')}<div><h2>${esc(S.me)}</h2><p class="muted">Main: ${esc(champName(cur))}</p></div></div>
+    ${S.me===ADMIN&&!S.guest?`<button type="button" class="btn gold" id="profileSwitch">${S.normalView?'Zurück zum Admin-Modus':'Zur Spieleransicht wechseln'}</button>`:''}
     <h3>Wähle deinen Main</h3>
     <input id="chSearch" type="search" placeholder="Champion suchen …" autocomplete="off" aria-label="Champion suchen">
     <div class="champs">${(CH_LIST || PROFILE_POOL.map((id) => ({ id, name: champName(id) }))).map((c) => `<button type="button" class="champ ${c.id === cur ? 'on' : ''}" data-c="${esc(c.id)}" data-q="${esc(c.name.toLowerCase())}" title="${esc(c.name)}"><img src="${DD}loading/${encodeURIComponent(c.id)}_0.jpg" alt="" loading="lazy"><i>${esc(c.name)}</i></button>`).join('')}</div>
-    <div class="dlg-actions"><button type="button" class="btn ghost" id="addP">${ICON.plus} Person vorschlagen</button><button type="button" class="btn ghost" id="ppEdit">Spielerprofil</button>${isAdmin() ? '<a class="btn ghost" href="#admin" id="admLink">Admin</a>' : ''}<button type="button" class="btn ghost" id="pwSet">${ICON.lock} ${pwOf(S.me) ? 'Passwort ändern' : 'Passwort festlegen'}</button><span class="sp"></span><button type="button" class="btn ghost" id="logout">Abmelden / Name wechseln</button></div>
+    <div class="dlg-actions"><button type="button" class="btn ghost" id="ppEdit">Spielerprofil</button>${isAdmin() ? '<a class="btn ghost" href="#admin" id="admLink">Admin</a>' : ''}<button type="button" class="btn ghost" id="pwSet">${ICON.lock} ${pwOf(S.me) ? 'Passwort ändern' : 'Passwort festlegen'}</button><span class="sp"></span><button type="button" class="btn ghost" id="logout">Abmelden / Name wechseln</button></div>
   </div>`);
   $('#dlgBody [data-close]').onclick = closeDlg;
   $('#dlgBody .champs').onclick = async (e) => {
@@ -2660,7 +2436,7 @@ function profileDlg() {
     try { await S.store.setMain(S.me, b.dataset.c); S.fun.mains = { ...(S.fun.mains || {}), [S.me]: b.dataset.c }; header(); profileDlg(); } catch { toast('Nicht gespeichert.', true); }
   };
   $('#chSearch').oninput = (e) => { const q = e.target.value.trim().toLowerCase(); $('#dlgBody .champs').querySelectorAll('.champ').forEach((b) => (b.hidden = !!q && !b.dataset.q.includes(q))); };
-  $('#addP').onclick = () => { closeDlg(); location.hash = '#mitfahrer'; setTimeout(propDlg, 50); };
+  if($('#profileSwitch'))$('#profileSwitch').onclick=switchView
   $('#pwSet').onclick = pwSetDlg;
   $('#ppEdit').onclick = () => playerProfileDlg(S.me);
   if ($('#admLink')) $('#admLink').onclick = closeDlg;
@@ -2715,7 +2491,8 @@ function addPersonDlg(done) {
 // anonym: voted{Name:true} zeigt nur, wer schon abgestimmt hat; die Stimmen liegen unter ballots{Zufallsschlüssel: y|n|a},
 // der Schlüssel bleibt nur im Browser der Person (localStorage dk27-pv)
 const props = () => Object.entries((S.votes && S.votes.props) || {}).map(([id, p]) => ({ id, ...p })).filter((p) => p && p.name && p.state !== 'gone');
-const myBallot = (id) => (lsGet('dk27-pv') || {})[id];
+const ballotKey=()=> 'dk27-pv2-'+idOf(S.me)
+const myBallot = id => (lsGet(ballotKey())||{})[id];
 function tally(p) { const c = { y: 0, n: 0, a: 0 }; for (const v of Object.values(p.ballots || {})) if (c[v] != null) c[v]++; return c; }
 function propState(p) {
   const voted = p.voted || {}, missing = NAMES.filter((n) => !voted[n] && n !== p.name);
@@ -2748,8 +2525,9 @@ function viewProps(v) {
       <div class="prop-h">${ava(p.name, 'ava')}<div><h2>${esc(p.name)}</h2><p class="muted small">vorgeschlagen von ${esc(p.by)} · ${ago(p.at)}</p></div>
         <span class="prop-st">${st === 'yes' ? 'Dabei' : st === 'no' ? 'Abgelehnt' : `${NAMES.length - missing.length - (NAMES.includes(p.name) ? 1 : 0)} von ${NAMES.filter((n) => n !== p.name).length} abgestimmt`}</span></div>
       ${p.note ? `<p class="prop-note">${esc(p.note)}</p>` : ''}
-      ${st === 'open' && elsewhere ? '<p class="muted small">Du hast auf einem anderen Gerät abgestimmt.</p>' : ''}
+      ${st === 'open' && elsewhere ? '<p class="muted small">Deine Stimme zählt. Kein sicherer Profilschlüssel auf diesem Gerät.</p>' : ''}
       ${st === 'open' && !elsewhere ? `<div class="prop-vote" role="group" aria-label="Deine Stimme (anonym)">${['y', 'n', 'a'].map((k) => `<button type="button" class="pv pv-${k} ${mine === k ? 'on' : ''}" data-pv="${k}" data-id="${esc(p.id)}" aria-pressed="${mine === k}">${k === 'y' ? 'Ja, soll mit' : k === 'n' ? 'Nein' : 'Enthaltung'}</button>`).join('')}</div>` : ''}
+      ${st==='open'&&mine&&v2[S.me]?`<button type="button" class="link sm" data-pv="undo" data-id="${esc(p.id)}">Meine Stimme zurücknehmen</button>`:''}
       <div class="prop-tally"><span class="t-y">${cnt.y} Ja</span><span class="t-n">${cnt.n} Nein</span><span class="t-a">${cnt.a} Enthaltung</span></div>
 
       ${st === 'open' && p.by === S.me ? `<button type="button" class="link sm" data-pdel="${esc(p.id)}">Vorschlag zurückziehen</button>` : ''}
@@ -2766,9 +2544,24 @@ function viewProps(v) {
     if (b) {
       const p = props().find((x) => x.id === b.dataset.id); if (!p || propState(p) !== 'open') return;
       if ((p.voted || {})[S.me] && !myBallot(p.id)) return;
-      let tok = myBallot(p.id); const fresh = !tok;
-      if (fresh) { tok = hex(crypto.getRandomValues(new Uint8Array(12))); lsSet('dk27-pv', { ...(lsGet('dk27-pv') || {}), [p.id]: tok }); }
-      try { await S.store.put('meta', 'votes', { props: { [p.id]: { voted: { [S.me]: true }, ballots: { [tok]: b.dataset.pv } } } }, null, true); } catch { toast('Nicht gespeichert.', true); }
+      const action=b.dataset.pv, undo=action==='undo', me=S.me
+      let tok=myBallot(p.id)
+      if(undo&&(!tok||!confirm('Eigene Stimme zurücknehmen? Du kannst erneut abstimmen.')))return
+      if(!tok){
+        tok=hex(crypto.getRandomValues(new Uint8Array(12)))
+        lsSet(ballotKey(),{...(lsGet(ballotKey())||{}),[p.id]:tok})
+        if(myBallot(p.id)!==tok)return toast('Browser-Speicher nicht verfügbar.',true)
+      }
+      try{
+        const ok=await S.store.tx('meta','votes',doc=>{
+          const x=doc?.props?.[p.id]
+          if(!x||x.state==='gone'||propState(x)!=='open')return null
+          const own=!!x.voted?.[me], has=['y','n','a'].includes(x.ballots?.[tok])
+          if(own!==has||undo&&!own)return null
+          return {props:{[p.id]:{voted:{[me]:!undo},ballots:{[tok]:undo?null:action}}}}
+        })
+        toast(ok?(undo?'Stimme zurückgenommen.':'Stimme gespeichert.'):'Abstimmung geändert. Bitte neu laden.',!ok)
+      }catch{toast('Nicht gespeichert.',true)}
       return;
     }
     const d = e.target.closest('[data-pdel]');
@@ -2809,6 +2602,9 @@ const qtyLabel = (i) => [i.qty, i.unit].filter((x) => x !== '' && x != null).joi
 
 function viewShop(v) {
   const f = S.shopFilter;
+  const food=Kitchen.groceries(S.meals).map(x=>({...x,done:(S.foodChecks?.[x.id]||0)>=x.amount}))
+  const foodDone=food.filter(x=>x.done).length
+
   const all = S.shop.slice().sort((a, b) => (a.done - b.done) || (a.at || 0) - (b.at || 0));
   const done = all.filter((i) => i.done).length;
   const shown = all.filter((i) => f === 'all' || (f === 'open' ? !i.done : i.done));
@@ -2823,9 +2619,10 @@ function viewShop(v) {
     <button class="btn gold" type="submit">${ICON.plus}<span>Dazu</span></button>
   </form>
   <div class="shop-bar"><div class="seg">${[['all', 'Alles'], ['open', 'Offen'], ['done', 'Gekauft']].map(([k, t]) => `<button type="button" data-sf="${k}" class="${f === k ? 'on' : ''}">${t}</button>`).join('')}</div>
-    <div class="prog"><span>${done} von ${all.length} gekauft</span><i><b style="width:${all.length ? done / all.length * 100 : 0}%"></b></i></div></div>
+    <div class="prog"><span>${done+foodDone} von ${all.length+food.length} gekauft</span><i><b style="width:${(done+foodDone)/Math.max(1,all.length+food.length)*100}%"></b></i></div></div>
+  ${foodPanel(food,f)}
   ${shown.length ? cats.map((c) => { const it = shown.filter((i) => (i.cat || 'Sonstiges') === c); return it.length ? `<section class="shop-cat"><h2>${esc(c)} <small>${it.length}</small></h2><ul class="shop">${it.map(shopRow).join('')}</ul></section>` : ''; }).join('')
-    : `<p class="empty-note">${all.length ? 'Nichts in dieser Ansicht.' : 'Die Liste ist noch leer. Trag oben das Erste ein.'}</p>`}`;
+    : food.length?'': `<p class="empty-note">${all.length ? 'Nichts in dieser Ansicht.' : 'Die Liste ist noch leer. Trag oben das Erste ein.'}</p>`}`;
   $('#shopAdd').onsubmit = async (e) => {
     e.preventDefault();
     const name = $('#sName').value.trim(); if (!name) return;
@@ -2835,6 +2632,13 @@ function viewShop(v) {
     catch { toast('Nicht gespeichert.', true); }
   };
   v.onclick = async (e) => {
+    const grocery=e.target.closest('[data-food]')
+    if(grocery){
+      const x=food.find(i=>i.id===grocery.dataset.food)
+      if(!x||S.guest)return
+      try{await S.store.put('meta','foodChecks',{items:{[x.id]:x.done?0:x.amount}})}catch{toast('Nicht gespeichert.',true)}
+      return
+    }
     const sf = e.target.closest('[data-sf]'); if (sf) { S.shopFilter = sf.dataset.sf; return render(); }
     const row = e.target.closest('[data-item]'); if (!row) return;
     const it = S.shop.find((x) => x.id === row.dataset.item); if (!it) return;
@@ -2924,7 +2728,7 @@ function viewMeals(v) {
     ${MEAL_SLOTS.map(([k, t, def]) => {
       const m = byId[d + '-' + k];
       return m ? `<button type="button" class="meal set" data-meal="${d}-${k}"><span class="ml">${t}<small>${esc(m.time || def)}</small></span>
-          <span class="mb"><b>${esc(m.dish)}</b>${m.note ? `<span class="muted">${esc(m.note)}</span>` : ''}
+          <span class="mb"><b>${esc(m.dish)}</b>${m.ingredients?.length?`<small>${m.ingredients.length} Zutaten · im Einkauf</small>`:''}${m.note ? `<span class="muted">${esc(m.note)}</span>` : ''}
           <span class="cooks">${(m.cooks || []).map((c) => `<span class="ck">${ava(c, 'ava xs')}${esc(c)}</span>`).join('') || '<span class="muted">Koch gesucht</span>'}</span></span></button>`
         : `<button type="button" class="meal" data-meal="${d}-${k}"><span class="ml">${t}<small>${def}</small></span><span class="muted">${ICON.plus} Eintragen</span></button>`;
     }).join('')}</section>`).join('')}</div>`;
@@ -2941,14 +2745,19 @@ function mealForm(id) {
     <label for="mDish">Was gibt es?</label><input id="mDish" maxlength="80" required value="${esc(m ? m.dish : '')}">
     <div class="grid3"><div><label for="mTime">Uhrzeit</label><input id="mTime" type="time" step="900" value="${esc(m && m.time ? m.time : slot[2])}"></div>
     <div style="grid-column:span 2"><label for="mNote">Notiz</label><input id="mNote" maxlength="120" value="${esc(m ? m.note || '' : '')}"></div></div>
+    <fieldset class="ingredients"><legend>Zutaten für das ganze Gericht</legend><p class="muted small">Menge und Gesamtpreis pro Zutat. Vorschläge in Euro kannst du ändern. Alles erscheint automatisch im Einkauf.</p>
+    <datalist id="foodNames">${Kitchen.foods.map(([n])=>`<option value="${esc(n)}"></option>`).join('')}</datalist>
+    <ul id="ingredients"></ul><div class="food-total"><button class="btn ghost sm" id="foodAdd" type="button">+ Zutat</button><b id="foodEstimate"></b></div><p id="foodErr" class="err"></p></fieldset>
     <label>Wer kocht?</label><div class="pick-names">${NAMES.map((n) => `<button type="button" class="pn ${cooks.has(n) ? 'on' : ''}" data-cook="${esc(n)}" aria-pressed="${cooks.has(n)}">${ava(n, 'ava xs')}${esc(n)}</button>`).join('')}</div>
     <div class="dlg-actions">${m ? '<button type="button" class="btn danger" id="mDel">Löschen</button>' : ''}<span class="sp"></span><button class="btn gold" type="submit">Speichern</button></div></form>`);
   $('#dlgBody [data-close]').onclick = closeDlg;
   $('#dlgBody .pick-names').onclick = (e) => { const b = e.target.closest('[data-cook]'); if (!b) return; const n = b.dataset.cook; cooks.has(n) ? cooks.delete(n) : cooks.add(n); b.classList.toggle('on'); b.setAttribute('aria-pressed', cooks.has(n)); };
+  const getIngredients=mealEditor(m)
   $('#mForm').onsubmit = async (e) => {
     e.preventDefault();
     const nu = { day, slot: k, dish: $('#mDish').value.trim(), time: $('#mTime').value, note: $('#mNote').value.trim(), cooks: NAMES.filter((n) => cooks.has(n)) };
     if (!nu.dish) return;
+    try{nu.ingredients=getIngredients()}catch(error){$('#foodErr').textContent=error.message;return}
     const data = m ? nu : { ...nu, by: S.me, at: Date.now() };
     try { await S.store.put('meals', id, data, { who: S.me, action: m ? 'meal-edit' : 'meal-add', before: m ? mealSnap(m) : null, after: mealSnap(nu) }); closeDlg(); toast('Gespeichert.'); }
     catch { toast('Nicht gespeichert.', true); }
@@ -2996,9 +2805,7 @@ function viewRank(v) {
   ${liveGroups().length ? `<section class="frame lv-box"><h2><i class="dot"></i> Gerade im Spiel</h2>${liveBlock()}</section>` : ''}
   ${lan ? '' : compBanner()}
   ${lpChart(lan)}
-  <div class="rank-tools"><button type="button" class="btn ghost sm" id="rAdd">${ICON.plus} Person vorschlagen</button></div>
   <div class="rank">${rows.map((r, i) => rankRow(r, i, lan)).join('')}</div>`;
-  $('#rAdd').onclick = () => { location.hash = '#mitfahrer'; setTimeout(propDlg, 50); };
   bindAltToggle();
   v.onclick = (e) => {
     const cm = e.target.closest('[data-cm]'); if (cm) { S.chartMode = cm.dataset.cm; return render(true); }
@@ -3127,7 +2934,7 @@ function accountsDlg(n) {
     <ul class="alts">${alts.map((a, i) => `<li><span>${esc(a)}</span><a href="${opgg(a)}" target="_blank" rel="noopener">op.gg</a><button type="button" class="ico" data-rm="${i}" aria-label="Account entfernen">${ICON.x}</button></li>`).join('') || '<li class="muted">noch keine</li>'}</ul>
     <div class="row-add"><input id="aAlt" maxlength="40" placeholder="Zweitaccount#Tag" autocomplete="off"><button type="button" class="btn ghost" id="aAdd">${ICON.plus} Hinzufügen</button></div>
     <p class="err" id="aErr" role="alert"></p>
-    <div class="dlg-actions">${S.me === ADMIN && n !== S.me && pwOf(n) ? '<button type="button" class="btn danger" id="aPwReset">Passwort zurücksetzen</button>' : ''}<span class="sp"></span><button class="btn gold" type="submit">Speichern</button></div></form>`);
+    <div class="dlg-actions">${isAdmin() && n !== S.me && pwOf(n) ? '<button type="button" class="btn danger" id="aPwReset">Passwort zurücksetzen</button>' : ''}<span class="sp"></span><button class="btn gold" type="submit">Speichern</button></div></form>`);
   if ($('#aPwReset')) $('#aPwReset').onclick = () => confirmDlg('Passwort zurücksetzen?', `${esc(n)} kann sich danach ohne eigenes Passwort anmelden und ein neues festlegen.`, 'Zurücksetzen',
     async () => { const all = { ...(S.fun.pw || {}), [n]: null }; try { await S.store.setFun({ pw: { [n]: null } }); S.fun.pw = all; toast('Zurückgesetzt.'); closeDlg(); } catch { toast('Nicht gespeichert.', true); } }, () => accountsDlg(n));
   $('#dlgBody [data-close]').onclick = closeDlg;
@@ -3444,8 +3251,7 @@ function cashForm(c) {
     <label for="caPayer">Bezahlt von</label><select id="caPayer">${NAMES.map((n) => `<option ${n === (c ? c.payer : S.me) ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
     <label>${settleKind ? 'An' : 'Für wen'} <span class="sel-tools"><button type="button" class="link sm" data-all>alle</button> <button type="button" class="link sm" data-none>keiner</button></span></label>
     <div class="pick-names">${NAMES.map((n) => `<button type="button" class="pn ${sel.has(n) ? 'on' : ''}" data-for="${esc(n)}" aria-pressed="${sel.has(n)}">${ava(n, 'ava xs')}${esc(n)}</button>`).join('')}</div>
-    ${!settleKind && (S.ev.extra?.orga || c?.parts || c?.dkk) ? `<details class="lan"><summary>DKK und abweichende Anteile</summary>
-      <label>Originalbetrag in DKK · oben tatsächlichen Eurobetrag eintragen<input id="caDkk" inputmode="decimal" value="${c?.dkk ? esc(c.dkk/100) : ''}"></label>
+    ${!settleKind && (S.ev.extra?.orga || c?.parts || c?.dkk) ? `<details class="lan"><summary>Abweichende Anteile</summary>
       <label>Aufteilung<select id="caHow"><option value="equal">Gleichmäßig</option><option value="weight">Gewichte</option><option value="fixed" ${c?.parts?'selected':''}>Teilbeträge in Euro</option></select></label>
       ${NAMES.map((n,i)=>`<label>${esc(n)}<input id="part${i}" inputmode="decimal" value="${c?.parts&&c.for.includes(n)?esc(c.parts[c.for.indexOf(n)]/100):''}"></label>`).join('')}
       <p>Nur ausgewählte Personen zählen. Bei Gewichten zum Beispiel 2 und 1 eingeben.</p></details>` : ''}
@@ -3466,8 +3272,6 @@ function cashForm(c) {
     const nu = { title: $('#caTitle').value.trim(), amount, payer: $('#caPayer').value, for: NAMES.filter((n) => sel.has(n)), kind: c ? c.kind || 'expense' : 'expense' };
     if ($('#caHow')) {
       const mode=$('#caHow').value
-      nu.dkk=$('#caDkk').value.trim()?parseEur($('#caDkk').value):0
-      if(nu.dkk===null){$('#caErr').textContent='DKK-Betrag prüfen.';return}
       try {nu.parts=mode==='equal'?null:splitCash(amount,nu.for.map(n=>parseEur($('#part'+NAMES.indexOf(n)).value)),mode==='fixed')}
       catch(err){$('#caErr').textContent=err.message;return}
     }
@@ -3593,11 +3397,12 @@ function chAwardVal(a) {
 }
 function chHof(st, q) {
   const peaks = Object.fromEntries(chPlayers().map((p) => [p.n, p.peak && p.peak[q]]));
-  const list = CH.awards(st, peaks, CHS);
+  const allAwards=CH.awards(st,peaks,CHS)
+  const list=['chosen','elo','grind','unstop','kda','gepaeck','hard','otp','social'].map(id=>allAwards.find(a=>a.id===id)).filter(Boolean).map(a=>a.id==='chosen'?{...a,t:'Höchster pYo-Score',d:'Beste gewichtete Winrate'}:a);
   return `<details class="frame ch-hof"${S.chHof === false ? '' : ' open'}><summary><h2>Hall of Fame &amp; Shame <small>${CH.QUEUE_NAME[q]}</small></h2></summary>
     <div class="ch-hof-g">${list.map((a) => `<div class="ch-aw${a.who.length ? '' : ' none'}"><span class="ch-aw-e" aria-hidden="true">${a.e}</span><div><b>${esc(a.t)}</b><small>${esc(a.d)}</small>
       ${a.who.length ? `<span class="ch-aw-w">${a.who.map((n) => `<span class="st-n">${ava(n, 'ava xs')}${esc(n)}</span>`).join('')}</span><span class="ch-aw-v">${esc(chAwardVal(a))}</span>` : '<span class="ch-aw-v muted">noch offen</span>'}</div></div>`).join('')}</div>
-    <p class="muted small">Leistungswerte (Tode, KDA, Assists, Champion-Anteil, Hardstuck) erst ab ${CHS.min} Spielen. Der Elo-König zählt den höchsten Rang, den der Abgleich während der Challenge gesehen hat. Kein Einfluss auf die Wertung.</p></details>`;
+    <p class="muted small">Leistungswerte (KDA, Assists, Champion-Anteil, Hardstuck) erst ab ${CHS.min} Spielen. Der Elo-König zählt den höchsten Rang, den der Abgleich während der Challenge gesehen hat. Kein Einfluss auf die Wertung.</p></details>`;
 }
 function viewChallenge(v) {
   const q = chQ(), st = chStand(q), state = chState(), d = S.ch || {};
@@ -3707,14 +3512,14 @@ function chDlg(n) {
 // Vertrauensmodell (von Nicolas so gewählt): wie der Rest der Seite prüft die Seite selbst, wer was darf.
 // Firestore kennt nur das Gruppenpasswort, nicht die einzelne Person.
 S.ev = EV.eventCfg(null); S.prof = {};
-const isAdmin = () => S.me === ADMIN && !S.guest;
+const isAdmin = () => S.me === ADMIN && !S.guest && !S.normalView;
 let idMemo = { k: '', v: null };
 const ids = () => { const k = NAMES.join('|'); if (idMemo.k !== k) idMemo = { k, v: EV.idMap(NAMES) }; return idMemo.v; };
 const idOf = (n) => ids().byName[n];
 const nameOf = (id) => ids().byId[id];
 const profOf = (n) => EV.cleanProfile(S.prof[idOf(n)]);
 // Bereich offen: Schalter, „alle sichtbar“ oder eine geplante Runde ist gestartet/ausgewertet
-const featOn = (id) => !!(S.ev.features[id] || roadOpen(S.ev,id) || S.ev.allOpen || (id === 'power' && liveRound('pr')) || (id === 'cards' && liveRound('cards')) || (id === 'market' && liveMarket()));
+const featOn = (id) => id==="h2h" ? !S.guest : !!(S.ev.features[id] || roadOpen(S.ev,id) || S.ev.allOpen || (id === 'power' && liveRound('pr')) || (id === 'cards' && liveRound('cards')));
 const featVisible = (id) => featOn(id) || isAdmin();
 const featPreview = (id) => !featOn(id) && isAdmin();
 const previewBar = (id) => (featPreview(id) ? `<p class="cm-prev">${ICON.lock} Vorschau nur für dich: „${esc(EV.FEATURES.find((f) => f.id === id).t)}“ ist für die anderen noch nicht freigeschaltet. <a href="#admin">Schalter</a></p>` : '');
@@ -3725,11 +3530,11 @@ function lockedView(v, id) {
     <section class="frame cm-locked"><span class="cm-lock">${ICON.lock}</span><h2>Noch gesperrt</h2><p>${esc(f.d)}</p><p class="muted small">Wird freigeschaltet, sobald es so weit ist. Zurück zur <a href="#community">Community-Übersicht</a>.</p></section>`;
 }
 function viewCommunity(v) {
-  const tiles = EV.FEATURES.filter((f) => f.id !== 'milestones').map((f) => {
+  const tiles = EV.FEATURES.filter(f=>['cards','power'].includes(f.id)).map((f) => {
     const on = featOn(f.id), see = featVisible(f.id);
     return `<${see ? `a href="#${f.route}"` : 'div'} class="frame cm-tile${on ? '' : ' off'}"><span class="cm-st">${on ? 'Offen' : isAdmin() ? 'Vorschau' : 'Gesperrt'}</span><h2>${esc(f.t)}</h2><p>${esc(f.d)}</p>${see ? '<span class="cm-go">Öffnen ›</span>' : `<span class="cm-go muted">${ICON.lock} kommt noch</span>`}</${see ? 'a' : 'div'}>`;
   }).join('');
-  v.innerHTML = `<section class="page-head"><h1>Community</h1><p class="muted small">Alles, was wir übereinander denken, tippen und vergleichen.</p></section>
+  v.innerHTML = `<section class="page-head"><h1>Community</h1><p class="muted small">Spielerprofile, Power Rankings und Spielerkarten.</p></section>
     <div class="cm-grid">${tiles}</div>
     <section class="frame cm-me"><h2>Dein Spielerprofil</h2><p class="muted small">Rollen, Flagge und Spitzname nutzt die Seite für Spielerkarten, Vergleich und Teamgenerator.</p>
       ${profSummary(S.me)}<button type="button" class="btn ghost sm" id="cmProf">Profil bearbeiten</button>${isAdmin() ? ' <a class="btn ghost sm" href="#admin">Admin-Einstellungen</a>' : ''}</section>`;
@@ -3775,8 +3580,8 @@ function viewAdmin(v) {
   v.innerHTML = `<section class="page-head"><h1>Admin</h1><p class="muted small">Nur für dich sichtbar. Event: <b>${esc(E.id)}</b> · Zeitzone ${esc(E.tz)}</p></section>
     <section class="frame adm"><h2>Funktionen freischalten</h2>
       <p class="muted small">Ausgeschaltet sehen nur du (als Vorschau) die Bereiche. Einschalten löst keine Runden, Märkte oder Gutschriften aus.</p>
-      ${EV.FEATURES.map((f) => `<label class="adm-sw"><input type="checkbox" data-feat="${f.id}"${E.features[f.id] ? ' checked' : ''}><span><b>${esc(f.t)}</b><small>${esc(f.d)}</small></span></label>`).join('')}
-      <label class="adm-sw all"><input type="checkbox" data-all${E.allOpen ? ' checked' : ''}><span><b>Alle fünf Bereiche sofort verfügbar</b><small>Ändert nur, was man sieht. Fristen, Abstimmungen und Coins bleiben unberührt.</small></span></label>
+      ${EV.FEATURES.filter(f=>!['market','h2h'].includes(f.id)).map((f) => `<label class="adm-sw"><input type="checkbox" data-feat="${f.id}"${E.features[f.id] ? ' checked' : ''}><span><b>${esc(f.t)}</b><small>${esc(f.d)}</small></span></label>`).join('')}
+      <label class="adm-sw all"><input type="checkbox" data-all${E.allOpen ? ' checked' : ''}><span><b>Alle Bereiche sofort verfügbar</b><small>Ändert nur, was man sieht. Fristen, Abstimmungen und Coins bleiben unberührt.</small></span></label>
       <p class="muted small" id="admSt"></p></section>
     <section class="frame adm"><h2>Rechte</h2><p class="small">Wie bisher entscheidet die Seite selbst, wer was darf: Admin bist nur du (${esc(ADMIN)}), alle anderen bearbeiten nur ihre eigenen Einträge. Der Server prüft nur das Gruppenpasswort, nicht die einzelne Person. So hast du es entschieden („ich vertraue den anderen“).</p></section>
     <section class="frame adm"><h2>Runden</h2><p class="small">Runden legst du direkt auf der jeweiligen Seite an, unten im Bereich „Runden verwalten“: <a href="#power-ranking">Power Rankings</a> · <a href="#spielerkarten">Spielerkarten und Team of the LAN</a>.</p></section>
@@ -4169,7 +3974,7 @@ function prResultsHtml(pubs, selId) {
   const dl = (x) => (x.delta === 'new' ? '<span class="dl new">Neu</span>' : x.delta > 0 ? `<span class="dl up" title="${x.delta} ${x.delta === 1 ? 'Platz' : 'Plätze'} besser">▲ ${x.delta}</span>` : x.delta < 0 ? `<span class="dl dn" title="${-x.delta} ${x.delta === -1 ? 'Platz' : 'Plätze'} schlechter">▼ ${-x.delta}</span>` : '<span class="dl eq" title="unverändert">=</span>');
   const pod = rows.filter((x) => x.p <= 3);
   return `<section class="pr-res">
-    <div class="pr-res-hd"><div><span class="pk-lbl">Ergebnis</span><h2>${esc(r.name)}</h2><span class="muted small">veröffentlicht ${fmtDT(r.publishedAt)} · ${r.result.valid} Rankings</span></div>
+    <div class="pr-res-hd"><div><span class="pk-lbl">Ergebnis</span><h2>${esc(r.name)}</h2><span class="muted small">${r.id.startsWith('sample')?'Simuliert zum':'Veröffentlicht'} ${fmtDT(r.publishedAt)} · ${r.result.valid} Rankings</span></div>
     ${pubs.length > 1 ? `<div class="seg pr-seg">${pubs.map((x) => `<button type="button" data-prsel="${esc(x.id)}" class="${x.id === r.id ? 'on' : ''}">${esc(String(x.name).split(' – ')[0])}</button>`).join('')}</div>` : ''}</div>
     <div class="pr-pod">${pod.map((x) => `<div class="pp p${x.p}">${picAva(nm(x.id), 'ava lg')}<b class="pp-pl">${x.p}</b><span class="pp-nm">${esc(nm(x.id))}</span><span class="pp-sc">${dec1(x.s)}</span></div>`).join('')}</div>
     <div class="pr-tbl${prev ? ' has-dl' : ''}">
@@ -4185,7 +3990,7 @@ const prInfo = () => `<details class="frame pr-info"><summary>Wie wird gerechnet
 function viewPower(v) {
   if (!featVisible('power')) return lockedView(v, 'power');
   roundAuto('pr');
-  const L = rounds('pr'), pubs = CM.published(S.pr.rounds);
+  const L=rounds('pr'), pubs=isAdmin()&&S.demoPower?sampleRounds():CM.published(S.pr.rounds);
   const prevR = isAdmin() && S.prPreview ? L.find((r) => r.id === S.prPreview) : null;
   const cur = prevR || openRound('pr');
   const closed = L.filter((r) => rState(r) === 'closed');
@@ -4194,13 +3999,14 @@ function viewPower(v) {
   const ids4 = new Set(); if (cur) membersOf(cur).forEach((x) => ids4.add(x)); pubs.forEach((r) => r.result.rows.forEach((x) => ids4.add(x.id)));
   loadPics([...ids4]);
   v.innerHTML = `<section class="page-head"><h1>Power Rankings</h1><p class="muted small">Wen würde die Gruppe als Erstes für ein ernst gemeintes 5v5 picken? Subjektiv, unabhängig von Rang, LP, Karten und Challenge.</p></section>
-    ${previewBar('power')}
+    ${previewBar('power')}${previewTools('pr')}
     ${cur ? prBallot(cur, !!prevR) : ''}
     ${closed.map((r) => `<section class="frame pr-wait"><span class="pk-lbl">${esc(r.name)}</span><p>Die Abgabe ist vorbei. ${r.auto ? 'Das Ergebnis erscheint automatisch, sobald alle genug Bewertungen haben.' : 'Das Ergebnis kommt, sobald Nicolas es freigibt.'}</p></section>`).join('')}
     ${!cur && next ? `<section class="frame pr-next"><span class="pk-lbl">Nächste Runde</span><h2>${esc(next.name)}</h2><p>Startet ${fmtDT(next.open)}${next.open > Date.now() ? ` · noch ${openCd(next.open)}` : ''}</p></section>` : ''}
     ${selId ? prResultsHtml(pubs, selId) : !cur ? '<section class="frame empty-note">Noch kein Ranking ausgewertet. Bis dahin hält sich jeder für Platz 1.</section>' : ''}
     ${prInfo()}
     ${roundAdmin('pr')}`;
+  bindPreview('pr');
   const box = v.querySelector('.pr-box[data-rid]'); if (box) bindBallot(box, cur, !!prevR);
   v.querySelectorAll('[data-prsel]').forEach((b) => (b.onclick = () => { S.prSel = b.dataset.prsel; render(true); }));
   bindRoundAdmin(v);
@@ -4262,7 +4068,7 @@ function viewCards(v) {
   const doc = r && membersOf(r).includes(me) ? watchMine('cards', r.id) : null;
   const done = r && doc ? membersOf(r).filter((x) => x !== me && CM.rateState(doc.r && doc.r[x], CARD) === 'done').length : 0;
   const sort = S.cSort || 'name', rf = S.cRole || '';
-  let list = NAMES.map(cardData);
+  let list = NAMES.map(isAdmin()&&S.demoCards?demoCard:cardData);
   if (rf) list = list.filter((c) => c.p.main === rf || c.p.second === rf);
   const last = (x) => (x == null ? 1e9 : x);
   if (sort === 'ovr') list.sort((a, b) => (a.o == null) - (b.o == null) || (b.o || 0) - (a.o || 0) || a.n.localeCompare(b.n));
@@ -4272,7 +4078,7 @@ function viewCards(v) {
   loadPics(NAMES.map(idOf));
   const pubs = CM.published(S.cards.rounds), ed = pubs[pubs.length - 1];
   v.innerHTML = `<section class="page-head"><h1>Spielerkarten</h1><p class="muted small">${ed ? `Aktuelle Edition: <b>${esc(ed.name)}</b>. ` : ''}Die Werte geben wir uns gegenseitig, niemand bewertet sich selbst.</p></section>
-    ${previewBar('cards')}
+    ${previewBar('cards')}${previewTools('cards')}
     ${r ? `<section class="frame pc-scout"><div><span class="pk-lbl">${esc(r.name)}</span><h2>Scouting-Abteilung geöffnet</h2><p class="small">Frist ${fmtDT(r.close)}${r.close > Date.now() ? ` · noch ${openCd(r.close)}` : ''}${doc ? ` · du hast ${done} von ${membersOf(r).length - 1} bewertet` : ''}</p></div>${doc ? '<a class="btn gold" href="#spielerkarten/bewerten">Mitspieler bewerten</a>' : '<span class="muted small">Du bist bei dieser Runde nicht dabei.</span>'}</section>` : ''}
     <div class="pc-tools"><div class="seg" role="group" aria-label="Sortieren">${[['name', 'Name'], ['role', 'Rolle'], ['ovr', 'OVR'], ['pr', 'Ranking']].map(([k, t]) => `<button type="button" data-cs="${k}" class="${sort === k ? 'on' : ''}">${t}</button>`).join('')}</div>
       <label class="pc-rf"><span class="vh">Rolle filtern</span><select id="cRole"><option value="">Alle Rollen</option>${EV.ROLES.map((x) => `<option value="${x.id}"${rf === x.id ? ' selected' : ''}>${esc(x.t)}</option>`).join('')}</select></label></div>
@@ -4283,6 +4089,7 @@ function viewCards(v) {
       <p>Fun-Werte (${CARD.fun.map((x) => x.t).join(', ')}) sind freiwillig und zählen nirgends mit. Im Spielerprofil kannst du sie auf deiner Karte ausblenden. Einzelne Bewertungen zeigt die Seite nie an, technisch liegen sie aber in der gemeinsamen Datenbank.</p></details>
     ${roundAdmin('cards')}`;
   v.querySelectorAll('[data-cs]').forEach((b) => (b.onclick = () => { S.cSort = b.dataset.cs; render(true); }));
+  bindPreview('cards');
   $('#cRole').onchange = (e) => { S.cRole = e.target.value; render(true); };
   bindCards(v.querySelector('.pc-grid'));
   bindRoundAdmin(v);
@@ -4350,7 +4157,7 @@ function viewPlayer(v) {
   const eds = CM.published(S.cards.rounds).map((r) => ({ name: r.name, o: r.result[id] ? r.result[id].o : null, at: r.publishedAt }));
   const ch = (q) => { try { const st = chStand(q), row = st.rows.find((x) => x.n === n); return row && row.g ? `pYo Score ${CH.fmtScore(row.score)}${row.q ? ` · Platz ${row.place}` : ' · noch nicht qualifiziert'}` : ''; } catch { return ''; } };
   const bar = (val) => `<i class="pd-bar"><i style="width:${val == null ? 0 : Math.min(100, val)}%"></i></i>`;
-  v.innerHTML = `<section class="page-head"><p class="crumbs"><a href="#spielerkarten">‹ Alle Karten</a></p><h1>${esc(n)}</h1></section>${previewBar('cards')}
+  v.innerHTML = `<section class="page-head"><p class="crumbs"><a href="#spielerkarten">‹ Alle Karten</a></p><h1>${esc(n)}</h1></section>${previewBar('cards')}${previewTools('cards')}
     <div class="pd">
       <div class="pd-card">${cardHtml(c, true)}<p class="muted small">Antippen dreht die Karte um.</p>
         <div class="pd-act">
@@ -4466,10 +4273,10 @@ function picAdmin() {
 
 // ---------- Head-to-Head ----------
 // Nur bereits synchronisierte Daten: Challenge-Zeiträume aus meta/challenge (Hauptaccounts), LAN-Woche aus stats.matches. Nie gemischt.
-const H2H_P = [['ch', 'Gesamte Challenge'], ['30', 'Letzte 30 Tage'], ['7', 'Letzte 7 Tage'], ['lan', 'LAN-Woche'], ['custom', 'Eigener Bereich']];
+const H2H_P = [['recent','Weitere erfasste Spiele'],['ch', 'Gesamte Challenge'], ['30', 'Letzte 30 Tage'], ['7', 'Letzte 7 Tage'], ['lan', 'LAN-Woche'], ['custom', 'Eigener Bereich']];
 const H2H_ROLE = [['', 'Alle Rollen'], ['T', 'Top'], ['J', 'Jungle'], ['M', 'Mid'], ['B', 'Bot'], ['U', 'Support']];
 function h2hGames(n, src) {
-  if (src === 'lan') {
+  if (src === 'lan'||src==='recent') {
     const M = (S.stats && S.stats.matches && S.stats.matches[riotOf(n)]) || {};
     return Object.entries(M).map(([id, m]) => H.fromStats(id, m)).filter((x) => x.q);
   }
@@ -4486,7 +4293,8 @@ const h2hGo = (A, B) => { const h = '#duell' + (A || B ? '/' + (A ? idOf(A) : '-
 const ymd = (t) => { const b = CH.berlin(t); return `${b.y}-${p2(b.mo)}-${p2(b.d)}`; };
 const ymdTs = (s, plus = 0) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? CM.berlinTs(+m[1], +m[2], +m[3] + plus, 0, 0) : NaN; };
 function h2hRange() {
-  const k = S.h2hP || 'ch', c = S.h2hC || {}, from = ymdTs(c.from), to = ymdTs(c.to, 1);
+  const k = S.h2hP || 'recent', c = S.h2hC || {}, from = ymdTs(c.from), to = ymdTs(c.to, 1);
+  if(k==='recent')return {k,src:'recent',from:0,to:Date.now()+1}
   return { k, ...H.range(k, Date.now(), { start: CHS.start, end: CHS.end }, { start: T_ARRIVE, end: T_LEAVE }, Number.isFinite(from) && Number.isFinite(to) ? { from, to } : null) };
 }
 const hhDT = (t) => chDate(t, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -4505,18 +4313,18 @@ function viewDuel(v) {
     return `<div class="hh-p ${side}" style="--c:${colorOf(n)}">${picAva(n, 'ava lg')}<b>${esc(n)}</b>${p.nick ? `<i class="muted">„${esc(p.nick)}“</i>` : ''}
       <span class="hh-roles">${p.main ? roleChip(p.main, 'main') : ''}${roleChip(p.second)}${p.fill ? '<span class="role-chip">Fill</span>' : ''}</span></div>`;
   };
-  const bounds = R.from >= R.to ? '' : R.k === 'custom' ? `${chDate(R.from)} bis ${chDate(R.to - 1)}` : `${hhDT(R.from)} bis ${R.to >= now ? 'jetzt' : hhDT(R.to)}`;
+  const bounds = R.src==='recent'?'Letzte synchronisierte Spiele':R.from >= R.to ? '' : R.k === 'custom' ? `${chDate(R.from)} bis ${chDate(R.to - 1)}` : `${hhDT(R.from)} bis ${R.to >= now ? 'jetzt' : hhDT(R.to)}`;
   const custom = R.k === 'custom' ? `<div class="hh-cust"><label>Von <input type="date" id="hhFrom" min="${ymd(CHS.start)}" max="${ymd(CHS.end - 1)}" value="${esc((S.h2hC || {}).from || '')}"></label><label>Bis <input type="date" id="hhTo" min="${ymd(CHS.start)}" max="${ymd(CHS.end - 1)}" value="${esc((S.h2hC || {}).to || '')}"></label></div>` : '';
   let body = '';
   if (!A || !B) body = `<section class="frame hh-empty"><p>${!A && !B ? 'Wähle zwei Spieler aus.' : 'Wähle noch einen zweiten Spieler.'}</p></section>`;
   else {
     const empty = R.from >= R.to || R.from > now
-      ? (R.src === 'lan' ? `Die LAN-Woche beginnt am ${chDate(T_ARRIVE)} um ${chAt(T_ARRIVE)} Uhr. Vorher gibt es hier keine LAN-Spiele.` : now < CHS.start ? `Die Challenge startet am ${chDate(CHS.start)} um ${chAt(CHS.start)} Uhr. Vorher gibt es hier noch keine Spiele.` : 'In diesem Zeitraum gibt es keine Spiele.')
+      ? (R.src === 'lan' ? `Die LAN-Woche beginnt am ${chDate(T_ARRIVE)} um ${chAt(T_ARRIVE)} Uhr. Vorher gibt es hier keine LAN-Spiele.` : R.src==='ch'&&now < CHS.start ? `Die Challenge startet am ${chDate(CHS.start)} um ${chAt(CHS.start)} Uhr. Vorher gibt es hier noch keine Spiele.` : 'In diesem Zeitraum gibt es keine Spiele.')
       : '';
     const gA = h2hGames(A, R.src), gB = h2hGames(B, R.src);
     body = h2hContext(A, B, q, R) + (empty ? `<section class="frame hh-empty"><p>${esc(empty)}</p></section>` : h2hCompare(A, B, H.within(gA, R, q), H.within(gB, R, q), q, R) + h2hDuels(A, B, H.within(gA, R), H.within(gB, R)));
   }
-  v.innerHTML = `<section class="page-head"><h1>Head-to-Head</h1><p class="muted small">Wer carried hier eigentlich wen?</p></section>${previewBar('h2h')}
+  v.innerHTML = `<section class="page-head"><a href="#statistik">← Statistik</a><h1>Head-to-Head</h1><p class="muted small">Wer carried hier eigentlich wen?</p></section>${previewBar('h2h')}
     <section class="frame hh-pick">
       <div class="hh-vs">${prof(A, 'a')}<span class="hh-vsx" aria-hidden="true">VS</span>${prof(B, 'b')}</div>
       <div class="hh-sel"><label class="vh" for="hhA">Spieler A</label><select id="hhA">${opt(A, B)}</select>
@@ -4527,7 +4335,7 @@ function viewDuel(v) {
     <section class="hh-ctl">
       <div class="seg" aria-label="Queue">${[['s', 'Solo/Duo'], ['f', 'Flex']].map(([k, t]) => `<button type="button" data-hq="${k}" class="${q === k ? 'on' : ''}" aria-pressed="${q === k}">${t}</button>`).join('')}</div>
       <div class="hh-per"><label class="vh" for="hhP">Zeitraum</label><select id="hhP">${H2H_P.map(([k, t]) => `<option value="${k}"${R.k === k ? ' selected' : ''}>${t}</option>`).join('')}</select>${custom}</div>
-      ${bounds ? `<p class="muted small hh-b">${esc(bounds)}${R.src === 'lan' ? ' · nur Ranked-Spiele der Hauptaccounts' : ' · gewertete Challenge-Spiele der Hauptaccounts'}</p>` : ''}
+      ${bounds ? `<p class="muted small hh-b">${esc(bounds)}${R.src !== 'ch' ? ' · nur Ranked-Spiele der Hauptaccounts' : ' · gewertete Challenge-Spiele der Hauptaccounts'}</p>` : ''}
     </section>
     ${body}`;
   const sel = (k) => $('#hh' + k).value;
@@ -4568,7 +4376,7 @@ function h2hContext(A, B, q, R) {
 function h2hCompare(A, B, gA0, gB0, q, R) {
   const role = S.h2hRole || '';
   const gA = role ? gA0.filter((x) => x.pos === role) : gA0, gB = role ? gB0.filter((x) => x.pos === role) : gB0;
-  const a = H.summary(gA), b = H.summary(gB);
+  const a=H.summary(gA), b=H.summary(gB), ax=gameExtras(gA), bx=gameExtras(gB);
   const cov = (m, s) => (m.n < s.g && s.g ? `<small>aus ${m.n} von ${s.g} Spielen</small>` : '');
   const small = (s) => (s.g < 10 ? `<small class="hh-small">kleine Stichprobe</small>` : '');
   const bars = (x, y, max) => { const M = max ?? Math.max(x || 0, y || 0); return M > 0 ? [x == null ? null : x / M, y == null ? null : y / M] : [null, null]; };
@@ -4587,6 +4395,11 @@ function h2hCompare(A, B, gA0, gB0, q, R) {
     ${!both ? `<p class="muted">Keiner von euch hat in diesem Zeitraum ${role ? 'auf dieser Rolle ' : ''}${CH.QUEUE_NAME[q]} gespielt.</p>` : `
     <div class="hh-r hh-head"><span class="hh-l"></span><div class="hh-v a"><b>${esc(A)}</b>${small(a)}</div><div class="hh-v b"><b>${esc(B)}</b>${small(b)}</div></div>
     ${num('Spiele', a.g, b.g, String)}
+    ${num('Verschiedene Champions',ax.pool,bx.pool,String)}
+    ${num('Spielstunden',ax.duration,bx.duration,x=>x==null?'–':hhN(x/3600))}
+    ${num('Längstes Spiel',ax.longest,bx.longest,hhDur)}
+    ${num('Längste Niederlagenserie',ax.worst,bx.worst,String)}
+    ${num('Kills gesamt',a.K,b.K,String)}${num('Tode gesamt',a.D,b.D,String)}${num('Assists gesamt',a.A,b.A,String)}
     ${num('Siege', a.w, b.w, String)}
     ${num('Niederlagen', a.l, b.l, String)}
     ${num('Winrate', a.wr, b.wr, hhPct, 1)}
@@ -4627,319 +4440,6 @@ function h2hDuels(A, B, gA, gB) {
   </section>`;
 }
 
-// ---------- pYo Börse (Prediction Market) ----------
-// Alles in meta/bank; jede Buchung läuft als Firestore-Transaktion mit Vorgangs-ID (siehe market.mjs).
-const BX_CAT = ['Challenge', 'LAN', 'League', 'Sonstiges'];
-const coins = (x) => (x == null ? '–' : Math.round(x).toLocaleString('de-DE'));
-const sgn = (x) => (x > 0 ? '+' + coins(x) : x < 0 ? '−' + coins(-x) : '±0');
-const bxUsers = () => NAMES.map(idOf);
-const bxMarkets = () => Object.entries((S.bank && S.bank.mk) || {}).filter(([, m]) => m && m.q).map(([id, m]) => ({ id, ...m }));
-const liveMarket = () => bxMarkets().some((m) => m.status !== 'draft');
-const bxBal = () => MKT.balances(S.bank, bxUsers());
-const bxOpt = (m, o) => ((m.opts || []).find((x) => x.id === o) || {}).t || '?';
-async function bxTx(fn, logEntry) {
-  let res = null;
-  await S.store.tx('meta', 'bank', (d) => { res = fn(d || {}); return res && !res.err ? res.patch : null; }, logEntry || null);
-  return res || { err: 'state' };
-}
-function viewMarket(v) {
-  if (!featVisible('market')) return lockedView(v, 'market');
-  const B = S.bank || {}, now = Date.now(), me = idOf(S.me), bal = bxBal(), my = bal[me] || { start: MKT.MK.start, total: MKT.MK.start, avail: MKT.MK.start, bound: 0, net: 0 };
-  const all = bxMarkets().map((m) => ({ ...m, st: MKT.mState(m, now) })).filter((m) => m.st !== 'draft' || isAdmin());
-  const mine = (m) => { const b = ((B.bets || {})[m.id] || {})[me]; return !!(b && (b.a > 0 || MKT.validBet(b, m))); };
-  const F = S.mkF || 'open';
-  const filt = { open: (m) => m.st === 'open' || m.st === 'planned', mine, closed: (m) => m.st === 'closed', done: (m) => m.st === 'settled' || m.st === 'cancelled', draft: (m) => m.st === 'draft' };
-  const order = { open: 0, planned: 1, closed: 2, settled: 3, cancelled: 4, draft: 5 };
-  const L = all.filter(filt[F] || filt.open).sort((a, b) => order[a.st] - order[b.st] || (a.st === 'settled' || a.st === 'cancelled' ? b.close - a.close : a.close - b.close));
-  const cnt = (k) => all.filter(filt[k]).length;
-  const tabs = [['open', 'Offen'], ['mine', 'Meine Tipps'], ['closed', 'Geschlossen'], ['done', 'Ergebnisse'], ...(isAdmin() ? [['draft', 'Entwürfe']] : [])];
-  const lb = MKT.leaderboard(Object.fromEntries(Object.entries(bal).filter(([u]) => nameOf(u))));
-  const sug = Object.entries(B.sugg || {}).filter(([, x]) => x && x.q);
-  v.innerHTML = `<section class="page-head"><h1>pYo Börse</h1><p class="muted small">Prediction Market · nur virtuelle pYo Coins, kein echtes Geld</p></section>${previewBar('market')}
-    <section class="frame bx-acc" aria-label="Dein Konto">
-      <div class="bx-k"><span>Verfügbar</span><b>${coins(my.avail)}</b></div>
-      <div class="bx-k"><span>Gebunden</span><b>${coins(my.bound)}</b></div>
-      <div class="bx-k"><span>Gesamtstand</span><b>${coins(my.total)}</b></div>
-      <div class="bx-k"><span>Gewinn/Verlust</span><b class="${my.net > 0 ? 'pos' : my.net < 0 ? 'neg' : ''}">${sgn(my.net)}</b></div>
-      <div class="bx-acts"><button type="button" class="btn ghost sm" id="bxJr">Kontoauszug</button><button type="button" class="btn ghost sm" id="bxSug">Markt vorschlagen</button></div>
-      <p class="muted small bx-start">Startguthaben ${coins(MKT.MK.start)} pYo Coins, genau einmal${my.has ? '' : ' (wird bei deinem ersten Tipp gutgeschrieben)'}. Nur Spielgeld: nichts kaufen, nichts auszahlen, nichts übertragen, keine Verbindung zur Kasse.</p>
-    </section>
-    <section class="frame bx-rules"><h2>So funktioniert's</h2>
-      <p>Alle Tipps landen in einem gemeinsamen Pool. Wer richtig liegt, teilt sich den Pool anteilig nach Einsatz mit den anderen richtigen Tipps. Die angezeigte Rückzahlung kann sich bis zum Tippschluss ändern.</p>
-      <details><summary>Alle Regeln</summary><ul class="small">
-        <li>Pro Markt eine Antwort, ${MKT.MK.min} bis ${coins(MKT.MK.max)} Coins, ganze Zahlen. Bis zum Tippschluss kannst du Betrag und Antwort ändern oder den Tipp zurückziehen.</li>
-        <li>Es zählt, was vor dem Tippschluss beim Server angekommen ist, nicht die Uhr deines Handys. Ein zu spät angekommener Tipp zählt nicht, das Geld kommt zurück.</li>
-        <li>Rückzahlung = Pool × dein Einsatz / Einsätze auf die richtige Antwort. Abgerundet, übrige Coins gehen an die größten Reste. Keine Gebühr.</li>
-        <li>Lag niemand richtig, lagen alle Coins auf einer Antwort, gab es keine Tipps oder fällt das Ereignis aus: Storno, alle bekommen ihren Einsatz zurück.</li>
-        <li>Die Seite zeigt nie, wer wie viel worauf gesetzt hat, nur Anteile am Pool. Die Daten liegen aber wie alles hier hinter dem Gruppenpasswort, eine echte Geheimhaltung gibt es nicht.</li>
-        <li>Die Börse hat keinen Einfluss auf Titel, Challenge-Preise, Pick'ems oder die Mitfahrerabstimmung.</li></ul></details>
-    </section>
-    <div class="seg bx-f" role="tablist">${tabs.map(([k, t]) => `<button type="button" role="tab" data-mkf="${k}" class="${F === k ? 'on' : ''}" aria-selected="${F === k}">${t}<i>${cnt(k) || ''}</i></button>`).join('')}</div>
-    <div class="bx-list">${L.length ? L.map((m) => bxCard(m, now, me)).join('') : `<section class="frame bx-empty"><p class="muted">${{ open: 'Gerade ist kein Markt offen.', mine: 'Du hast noch nichts getippt.', closed: 'Kein Markt wartet auf sein Ergebnis.', done: 'Noch keine Ergebnisse.', draft: 'Keine Entwürfe.' }[F] || ''}</p></section>`}</div>
-    <section class="frame bx-lb"><h2>Rangliste <small class="muted">nach Gesamtstand</small></h2>
-      <ol class="bx-lbl">${lb.map((x) => `<li class="${x.u === me ? 'bx-me' : ''}"><b class="bx-pl">${x.place}</b>${picAva(nameOf(x.u), 'ava sm')}<span>${esc(nameOf(x.u))}</span><b class="bx-tot">${coins(x.total)}</b><small class="${x.net > 0 ? 'pos' : x.net < 0 ? 'neg' : 'muted'}">${sgn(x.net)}</small></li>`).join('')}</ol>
-      <p class="muted small">Gleicher Stand teilt den Platz. Offene Tipps zählen mit ihrem Einsatz, mögliche Gewinne erst nach der Auswertung.</p></section>
-    ${sug.some(([, x]) => x.by === S.me) ? `<section class="frame"><h2>Deine Vorschläge</h2><ul class="bx-sugl">${sug.filter(([, x]) => x.by === S.me).map(([, x]) => `<li><span>${esc(x.q)}</span><small class="muted">${{ new: 'wartet auf Nicolas', taken: 'als Markt übernommen', rejected: 'abgelehnt' }[x.state] || ''}</small></li>`).join('')}</ul></section>` : ''}
-    ${isAdmin() ? bxAdmin(sug) : ''}`;
-  v.querySelectorAll('[data-mkf]').forEach((b) => (b.onclick = () => { S.mkF = b.dataset.mkf; render(true); }));
-  $('#bxJr').onclick = bxJournalDlg;
-  $('#bxSug').onclick = bxSuggestDlg;
-  v.querySelectorAll('[data-bet]').forEach((b) => (b.onclick = () => bxBetDlg(b.dataset.bet)));
-  v.querySelectorAll('[data-bxa]').forEach((b) => (b.onclick = () => bxAdminAct(b.dataset.bxa, b.closest('[data-mid]') ? b.closest('[data-mid]').dataset.mid : b.dataset.id)));
-}
-function bxCard(m, now, me) {
-  const B = S.bank || {}, st = m.st, sh = MKT.shares(MKT.stakes(B, m.id), m.opts || []), cur = ((B.bets || {})[m.id] || {})[me], val = MKT.validBet(cur, m);
-  const win = st === 'settled' && !(m.result && m.result.void) ? m.result.win : null, closeT = MKT.closeOf(m);
-  const when = st === 'planned' ? `Öffnet ${fmtDT(m.open)}` : st === 'open' ? `Tippschluss ${fmtDT(closeT)}` : st === 'closed' ? `Geschlossen seit ${fmtDT(closeT)}${m.decide ? ` · Ergebnis erwartet ${fmtD(m.decide)}` : ''}` : st === 'draft' ? `Entwurf · Tippschluss ${fmtDT(m.close)}` : `Tippschluss war ${fmtD(closeT)}`;
-  const mineO = val ? val.o : cur && cur.a > 0 ? cur.o : null;
-  let own = '';
-  if (st === 'open' && cur && cur.a > 0) { const e = MKT.estimate(MKT.stakes(B, m.id), me, cur.o, cur.a); own = `Dein Tipp: <b>${coins(cur.a)}</b> auf „${esc(bxOpt(m, cur.o))}“ · bei Treffer etwa <b>${coins(e.gross)}</b> zurück (Gewinn ${sgn(e.net)})${e.counter ? '' : ' · noch keine Gegenposition, bleibt das so, gibt es alles zurück'}`; }
-  else if (st === 'closed' && val) own = `Dein Tipp: <b>${coins(val.a)}</b> auf „${esc(bxOpt(m, val.o))}“ · wartet auf das Ergebnis`;
-  else if (st === 'settled' && val) { const pay = (m.result.pay || {})[me] || 0; own = m.result.void ? `Storniert nach Auswertung: dein Einsatz von ${coins(val.a)} ist zurück.` : pay ? `Treffer: <b>${coins(pay)}</b> zurück (Einsatz ${coins(val.a)}, Gewinn ${sgn(pay - val.a)})` : `Daneben: Einsatz von ${coins(val.a)} ist weg.`; }
-  else if (st === 'cancelled' && (val || (cur && cur.a > 0))) own = `Storniert: dein Einsatz von ${coins((val || cur).a)} ist zurück.`;
-  if (cur && cur.a > 0 && st !== 'open' && MKT.ms(cur.at) != null && MKT.ms(cur.at) >= closeT) own += `<br><span class="neg">Deine letzte Änderung kam erst nach dem Tippschluss beim Server an und zählt nicht.</span>`;
-  const late = st === 'closed' || st === 'settled' || st === 'cancelled';
-  const btn = (a, t, cls = 'ghost') => `<button type="button" class="btn ${cls} sm" data-bxa="${a}">${t}</button>`;
-  const adm = !isAdmin() ? '' : ({
-    draft: btn('edit', 'Bearbeiten') + btn('plan', 'Planen', 'gold') + btn('del', 'Löschen', 'danger'),
-    planned: (MKT.hasBets(B, m.id) ? '' : btn('edit', 'Bearbeiten') + btn('todraft', 'Zurück zu Entwurf')) + btn('cancel', 'Stornieren', 'danger'),
-    open: (MKT.hasBets(B, m.id) ? '' : btn('edit', 'Bearbeiten')) + btn('lock', 'Sofort sperren') + btn('cancel', 'Stornieren', 'danger'),
-    closed: btn('settle', 'Abrechnen', 'gold') + btn('cancel', 'Stornieren', 'danger'),
-    settled: btn('correct', 'Korrigieren'),
-  }[st] || '');
-  return `<article class="frame bx-m st-${st}${late ? ' late' : ''}" data-mid="${esc(m.id)}">
-    <div class="bx-top"><span class="rd-st">${MKT.STATE_LABEL[st]}</span>${m.cat ? `<span class="bx-cat">${esc(m.cat)}</span>` : ''}<span class="bx-when">${when}</span></div>
-    <h3>${esc(m.q)}</h3>
-    <p class="bx-pool">${sh.pool ? `Pool <b>${coins(sh.pool)}</b> Coins · ${sh.n} ${sh.n === 1 ? 'Person tippt' : 'Personen tippen'}` : 'Noch keine Tipps'}</p>
-    <ul class="bx-opts">${sh.opts.map((o) => `<li class="${o.id === mineO ? 'bx-me' : ''}${o.id === win ? ' win' : ''}"><span class="bx-ot">${esc(o.t)}${o.id === win ? ' <em>✓ Ergebnis</em>' : ''}${o.id === mineO ? ' <em class="bx-mine">dein Tipp</em>' : ''}</span>
-      <span class="bx-ov">${o.pct == null ? '–' : `${hhN(o.pct * 100)} % <small>Anteil am Pool · ${coins(o.coins)}</small>`}</span><i class="bx-bar"><i style="width:${o.pct == null ? 0 : Math.round(o.pct * 1000) / 10}%"></i></i></li>`).join('')}</ul>
-    ${own ? `<p class="bx-own">${own}</p>` : ''}
-    ${st === 'settled' ? `<p class="small bx-res">Ergebnis${m.result.corrected ? ' (korrigiert)' : ''}: ${m.result.void ? 'storniert, alle Einsätze zurück' : `„${esc(bxOpt(m, m.result.win))}“`}${m.result.reason ? ` · ${esc(m.result.reason)}` : ''}${m.result.src ? ` · Quelle: ${esc(m.result.src)}` : ''}</p>` : ''}
-    ${st === 'cancelled' ? `<p class="small bx-res">Storniert${m.cancel && m.cancel.reason ? ': ' + esc(m.cancel.reason) : ''}. Alle Einsätze wurden vollständig erstattet.</p>` : ''}
-    ${m.review && isAdmin() ? `<p class="small neg">Zur manuellen Klärung markiert: eine Korrektur hätte ${m.review.neg ? m.review.neg.length : ''} Konto ins Minus gebracht.</p>` : ''}
-    <details class="bx-det"><summary>Regeln dieses Markts</summary><dl class="small">
-      ${m.rule ? `<dt>Auswertung</dt><dd>${esc(m.rule)}</dd>` : ''}${m.src ? `<dt>Datenquelle</dt><dd>${esc(m.src)}</dd>` : ''}${m.tie ? `<dt>Gleichstand</dt><dd>${esc(m.tie)}</dd>` : ''}
-      <dt>Zeiten</dt><dd>Eröffnung ${fmtDT(m.open)} · Tippschluss ${fmtDT(m.close)}${m.decide ? ` · Entscheidung erwartet ${fmtDT(m.decide)}` : ''}</dd></dl></details>
-    <div class="bx-act">${st === 'open' && NAMES.includes(S.me) ? `<button type="button" class="btn gold" data-bet="${esc(m.id)}">${cur && cur.a > 0 ? 'Tipp ändern' : 'Tippen'}</button>` : ''}${adm}</div>
-  </article>`;
-}
-function bxBetDlg(mid) {
-  const m0 = (S.bank.mk || {})[mid]; if (!m0) return;
-  const me = idOf(S.me), op = randTok();
-  let pick = null, amt = null;
-  const cur0 = ((S.bank.bets || {})[mid] || {})[me];
-  if (cur0 && cur0.a > 0) { pick = cur0.o; amt = cur0.a; }
-  openDlg(`<form class="dlg-form bx-dlg" id="bxForm" novalidate><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
-    <h2>Tippen</h2><p class="bx-q">${esc(m0.q)}</p>
-    <fieldset class="bx-pick"><legend>Deine Antwort</legend>${m0.opts.map((o) => `<label class="bx-o"><input type="radio" name="bxO" value="${esc(o.id)}"${o.id === pick ? ' checked' : ''}><span>${esc(o.t)}</span></label>`).join('')}</fieldset>
-    <label for="bxA">Einsatz in Coins</label>
-    <div class="bx-quick">${MKT.MK.quick.map((q) => `<button type="button" class="btn ghost sm" data-qa="${q}">${coins(q)}</button>`).join('')}<button type="button" class="btn ghost sm" data-qa="max">Max</button></div>
-    <input type="number" id="bxA" inputmode="numeric" min="${MKT.MK.min}" max="${MKT.MK.max}" step="1" value="${amt || ''}" placeholder="${MKT.MK.min} bis ${coins(MKT.MK.max)}">
-    <div class="bx-prev" id="bxPrev" aria-live="polite"></div>
-    <p class="err" id="bxErr" role="alert"></p>
-    <div class="dlg-actions">${cur0 && cur0.a > 0 ? '<button type="button" class="btn danger" id="bxDel">Tipp zurückziehen</button>' : ''}<span class="sp"></span><button type="button" class="btn ghost" data-close>Abbrechen</button><button class="btn gold" type="submit" id="bxOk">Bestätigen</button></div></form>`);
-  dlg().dataset.mk = mid;
-  const get = () => { const m = (S.bank.mk || {})[mid], B = S.bank, cur = ((B.bets || {})[mid] || {})[me], had = cur && cur.a > 0 ? cur.a : 0, bal = bxBal()[me] || { avail: MKT.MK.start }; return { m, cur, had, bal, max: Math.min(MKT.MK.max, bal.avail + had) }; };
-  const upd = () => {
-    const { m, cur, had, bal, max } = get(), o = ($('#bxForm input[name=bxO]:checked') || {}).value || null, raw = $('#bxA').value.trim(), a = raw === '' ? null : Number(raw);
-    let h = '';
-    if (!m || MKT.mState(m, Date.now()) !== 'open') h = '<p class="neg">Dieser Markt ist nicht mehr offen.</p>';
-    else if (max < MKT.MK.min && !had) h = `<p class="neg">Du hast nur ${coins(bal.avail)} Coins frei, der Mindesteinsatz sind ${MKT.MK.min}.</p>`;
-    else if (o && a != null && Number.isInteger(a) && a >= MKT.MK.min && a <= max) {
-      const d = a - had, e = MKT.estimate(MKT.stakes(S.bank, mid), me, o, a);
-      h = `<p>${d > 0 ? `Zusätzlich reserviert: <b>${coins(d)}</b>` : d < 0 ? `Frei werden: <b>${coins(-d)}</b>` : 'Betrag unverändert'} · danach verfügbar: <b>${coins(bal.avail - d)}</b></p>
-        <p>Bei Treffer etwa <b>${coins(e.gross)}</b> zurück: Einsatz ${coins(a)} + Gewinn <b>${coins(e.net)}</b>. Kann sich bis zum Tippschluss ändern.</p>
-        ${e.counter ? '' : '<p class="muted">Auf die anderen Antworten hat noch niemand gesetzt. Bleibt das so, wird der Markt storniert und alle bekommen ihren Einsatz zurück.</p>'}`;
-    } else h = `<p class="muted">${had ? `Dein Tipp: ${coins(had)} auf „${esc(bxOpt(m, cur.o))}“. ` : ''}Frei: ${coins(bal.avail)} Coins · möglich bis ${coins(Math.max(0, max))}.</p>`;
-    $('#bxPrev').innerHTML = h;
-  };
-  dlg()._bxUpd = upd;
-  $('#dlgBody').querySelectorAll('[data-close]').forEach((x) => (x.onclick = closeDlg));
-  $('#bxForm').querySelectorAll('input[name=bxO]').forEach((x) => (x.onchange = upd));
-  $('#bxA').oninput = upd;
-  $('#bxForm').querySelectorAll('[data-qa]').forEach((b) => (b.onclick = () => { const { max } = get(); $('#bxA').value = b.dataset.qa === 'max' ? Math.max(0, max) : b.dataset.qa; upd(); }));
-  const send = async (o, a, btn) => {
-    btn.disabled = true; $('#bxErr').textContent = ''; const old = btn.textContent; btn.textContent = 'Wird gespeichert …';
-    try {
-      const r = await bxTx((d) => MKT.placeBet(d, { u: me, mid, o, a, op, now: Date.now(), stamp: S.store.ts(), users: bxUsers() }));
-      if (r.err && r.err !== 'dup') { $('#bxErr').textContent = MKT.ERR[r.err] || 'Nicht gespeichert.'; btn.disabled = false; btn.textContent = old; return; }
-      closeDlg(); toast(o == null ? 'Tipp zurückgezogen.' : 'Tipp gespeichert.'); render(true);
-    } catch { $('#bxErr').textContent = 'Nicht gespeichert: keine Verbindung zum Server. Dein Tipp ist nicht angekommen.'; btn.disabled = false; btn.textContent = old; }
-  };
-  $('#bxForm').onsubmit = (e) => {
-    e.preventDefault();
-    const o = ($('#bxForm input[name=bxO]:checked') || {}).value, raw = $('#bxA').value.trim(), a = Number(raw);
-    if (!o) { $('#bxErr').textContent = 'Bitte eine Antwort wählen.'; return; }
-    if (raw === '' || !Number.isInteger(a)) { $('#bxErr').textContent = MKT.ERR.int; return; }
-    if (a < MKT.MK.min) { $('#bxErr').textContent = MKT.ERR.min; return; }
-    if (a > MKT.MK.max) { $('#bxErr').textContent = MKT.ERR.max; return; }
-    if (a > get().max) { $('#bxErr').textContent = MKT.ERR.funds; return; }
-    send(o, a, $('#bxOk'));
-  };
-  if ($('#bxDel')) $('#bxDel').onclick = () => send(null, 0, $('#bxDel'));
-  upd();
-}
-const BX_K = { start: 'Startguthaben', bet: 'Tipp abgegeben', change: 'Tipp geändert', withdraw: 'Tipp zurückgezogen', win: 'Treffer', loss: 'Daneben', refund: 'Erstattet (Storno)', corr: 'Korrektur' };
-function bxJournalDlg() {
-  const me = idOf(S.me), mk = (S.bank && S.bank.mk) || {}, b = bxBal()[me] || { avail: MKT.MK.start, bound: 0, total: MKT.MK.start, net: 0 };
-  const J = MKT.journal(S.bank).filter((e) => e.u === me && BX_K[e.k]).reverse();
-  const amt = (e) => e.k === 'start' ? `+${coins(e.a)}` : e.k === 'bet' ? `${coins(e.a)} gebunden` : e.k === 'change' ? `jetzt ${coins(e.a)} (${e.d > 0 ? coins(e.d) + ' mehr gebunden' : e.d < 0 ? coins(-e.d) + ' frei' : 'gleicher Betrag'})` : e.k === 'withdraw' ? `${coins(-e.d)} frei` : e.k === 'win' ? `${coins(e.a)} zurück (${sgn(e.a - e.s)})` : e.k === 'loss' ? `−${coins(e.s)}` : e.k === 'refund' ? `${coins(e.a)} zurück` : sgn(e.a);
-  openDlg(`<div class="dlg-form bx-jr"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button><h2>Kontoauszug</h2>
-    <p class="small">Verfügbar ${coins(b.avail)} · gebunden ${coins(b.bound)} · Gesamt ${coins(b.total)} · ${sgn(b.net)} seit Start</p>
-    ${J.length ? `<ol class="bx-jl">${J.map((e) => { const m = mk[e.m]; return `<li><span class="muted">${esc(fmtD(e.t))}</span><span><b>${BX_K[e.k]}</b>${m ? `<small>${esc(m.q)}${e.o && m.opts ? ` · „${esc(bxOpt(m, e.o))}“` : ''}</small>` : ''}</span><b class="bx-ja">${amt(e)}</b></li>`; }).join('')}</ol>` : '<p class="muted">Noch keine Buchungen.</p>'}
-    <div class="dlg-actions"><span class="sp"></span><button type="button" class="btn ghost" data-close>Schließen</button></div></div>`);
-  $('#dlgBody').querySelectorAll('[data-close]').forEach((x) => (x.onclick = closeDlg));
-}
-function bxSuggestDlg() {
-  openDlg(`<form class="dlg-form" id="sgForm"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button><h2>Markt vorschlagen</h2>
-    <p class="muted small">Nicolas prüft jeden Vorschlag, erst danach entsteht ein Markt. Bitte nichts über vertrauliche Abstimmungen, Privates oder Bloßstellendes.</p>
-    <label for="sgQ">Frage <span class="req">Pflicht</span></label><input id="sgQ" maxlength="160" autocomplete="off">
-    <label for="sgO">Antworten, eine pro Zeile</label><textarea id="sgO" rows="4" maxlength="600"></textarea>
-    <label for="sgN">Woran erkennt man das Ergebnis? (optional)</label><input id="sgN" maxlength="200" autocomplete="off">
-    <p class="err" id="sgErr"></p><div class="dlg-actions"><button type="button" class="btn ghost" data-close>Abbrechen</button><span class="sp"></span><button class="btn gold" type="submit">Einreichen</button></div></form>`);
-  $('#dlgBody').querySelectorAll('[data-close]').forEach((x) => (x.onclick = closeDlg));
-  $('#sgForm').onsubmit = async (e) => {
-    e.preventDefault();
-    const q = $('#sgQ').value.trim(), opts = [...new Set($('#sgO').value.split('\n').map((x) => x.trim()).filter(Boolean))].slice(0, MKT.MK.maxOpts);
-    if (!q) { $('#sgErr').textContent = 'Bitte eine Frage eingeben.'; return; }
-    const btn = e.submitter || $('#sgForm .btn.gold'); btn.disabled = true;
-    try { await S.store.put('meta', 'bank', { sugg: { ['s' + Date.now().toString(36) + randTok().slice(0, 4)]: { q, opts, note: $('#sgN').value.trim(), by: S.me, at: S.store.ts(), state: 'new' } } }); closeDlg(); toast('Vorschlag eingereicht.'); render(true); }
-    catch { $('#sgErr').textContent = 'Nicht gespeichert: keine Verbindung.'; btn.disabled = false; }
-  };
-}
-// ---------- Börse: Admin ----------
-function bxAdmin(sug) {
-  const au = MKT.audit(S.bank), open = sug.filter(([, x]) => x.state === 'new');
-  return `<section class="frame adm bx-adm"><h2>Märkte verwalten <small class="muted">nur für dich</small></h2>
-    <p class="muted small">Neue Märkte starten als Entwurf. „Planen“ veröffentlicht sie, ab der Eröffnung kann getippt werden. Ab dem ersten Tipp sind Frage, Antworten, Fristen und Regeln fest; bei einem Fehler stornieren und neu anlegen. Einzelne Einsätze siehst auch du nicht.</p>
-    <div class="rd-new"><button type="button" class="btn gold sm" data-bxa="new">Neuer Markt</button></div>
-    <h3>Vorschläge</h3>${open.length ? `<ul class="rd-list">${open.map(([id, x]) => `<li class="rd-row"><div><b>${esc(x.q)}</b><small class="muted">${esc(x.by || '')}${x.opts && x.opts.length ? ' · ' + x.opts.map(esc).join(' / ') : ''}${x.note ? ' · ' + esc(x.note) : ''}</small></div>
-      <div class="rd-acts"><button type="button" class="btn ghost sm" data-bxa="take" data-id="${esc(id)}">Als Entwurf übernehmen</button><button type="button" class="btn danger sm" data-bxa="reject" data-id="${esc(id)}">Ablehnen</button></div></li>`).join('')}</ul>` : '<p class="muted small">Keine offenen Vorschläge.</p>'}
-    <h3>Kontrolle</h3><p class="small ${au.ok ? '' : 'neg'}">${au.ok ? '✓' : '✗'} Summe aller Konten inklusive gebundener Coins: ${coins(au.totals)} · Startgutschriften: ${coins(au.starts)}${au.markets.length ? ` · ${au.markets.filter((x) => x.ok).length} von ${au.markets.length} Abrechnungen zahlen genau den Pool aus` : ''}${au.neg.length ? ` · ${au.neg.length} Konto im Minus` : ''}</p>
-  </section>`;
-}
-const bxLog = (text) => ({ who: S.me, action: 'market', text });
-function bxAdminAct(a, mid) {
-  if (!isAdmin()) return;
-  const m = mid ? { id: mid, ...((S.bank.mk || {})[mid] || {}) } : null;
-  if (a === 'new') return bxForm(null);
-  if (a === 'edit') return bxForm(m);
-  if (a === 'take') { const x = (S.bank.sugg || {})[mid]; return bxForm(null, { q: x.q, opts: (x.opts || []).map((t, i) => ({ id: 'o' + (i + 1), t })), rule: x.note || '', sugg: mid }); }
-  if (a === 'reject') return confirmDlg('Vorschlag ablehnen?', esc((S.bank.sugg || {})[mid].q), 'Ablehnen', async () => { await S.store.put('meta', 'bank', { sugg: { [mid]: { state: 'rejected' } } }); closeDlg(); render(true); });
-  if (a === 'plan') {
-    const err = MKT.marketErrors(m, Date.now(), true);
-    if (err.length) return toast(err.join(' '), true);
-    return confirmDlg('Markt veröffentlichen?', `„${esc(m.q)}“ wird für alle sichtbar und öffnet ${m.open <= Date.now() ? 'sofort' : 'am ' + esc(fmtDT(m.open))}. Tippschluss ${esc(fmtDT(m.close))}.`, 'Planen', async () => {
-      const r = await bxTx((d) => { const x = (d.mk || {})[mid]; if (!x || x.status !== 'draft') return { err: 'state' }; const now = Date.now(), e = MKT.marketErrors(x, now, true); if (e.length) return { err: 'state' }; return { patch: { mk: { [mid]: { status: 'planned', open: Math.max(x.open, now), plannedAt: S.store.ts() } } } }; }, bxLog(`hat den Markt „${m.q}“ veröffentlicht`));
-      closeDlg(); toast(r.err ? 'Ging nicht, Status hat sich geändert.' : 'Markt geplant.', !!r.err); render(true);
-    });
-  }
-  if (a === 'todraft') return bxTxSimple(mid, (x, d) => (MKT.hasBets(d, mid) ? null : { status: 'draft' }), `hat „${m.q}“ zurück in die Entwürfe genommen`, 'Wieder Entwurf.');
-  if (a === 'del') return confirmDlg('Entwurf löschen?', `„${esc(m.q)}“ wird entfernt.`, 'Löschen', async () => { await bxTxSimple(mid, (x, d) => (x.status === 'draft' && !MKT.hasBets(d, mid) ? { q: null, deleted: true } : null), null, 'Entwurf gelöscht.'); closeDlg(); });
-  if (a === 'lock') return confirmDlg('Markt sofort sperren?', 'Ab jetzt kann niemand mehr tippen oder ändern. Wenn das Ergebnis vorzeitig bekannt war, danach stornieren, damit alle ihren Einsatz zurückbekommen.', 'Sperren', async () => {
-    const r = await bxTx((d) => MKT.lock(d, { mid, now: Date.now(), stamp: S.store.ts() }), bxLog(`hat den Markt „${m.q}“ vorzeitig gesperrt`)); closeDlg(); toast(r.err ? 'Ging nicht.' : 'Gesperrt.', !!r.err); render(true);
-  });
-  if (a === 'cancel') return bxReasonDlg('Markt stornieren', 'Alle Einsätze gehen vollständig zurück. Das lässt sich nicht rückgängig machen.', 'Stornieren', async (reason) => {
-    const op = randTok();
-    return bxTx((d) => MKT.cancel(d, { mid, reason, by: S.me, op, now: Date.now(), stamp: S.store.ts() }), bxLog(`hat den Markt „${m.q}“ storniert: ${reason}`));
-  });
-  if (a === 'settle') return bxSettleDlg(m);
-  if (a === 'correct') return bxSettleDlg(m, true);
-}
-async function bxTxSimple(mid, fn, logText, okMsg) {
-  const r = await bxTx((d) => { const x = (d.mk || {})[mid]; const p = x && fn(x, d); return p ? { patch: { mk: { [mid]: p } } } : { err: 'state' }; }, logText ? bxLog(logText) : null);
-  toast(r.err ? 'Ging nicht, Status hat sich geändert.' : okMsg, !!r.err); render(true);
-}
-function bxReasonDlg(title, text, okLabel, run) {
-  openDlg(`<form class="dlg-form" id="rsForm"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button><h2>${title}</h2><p class="muted small">${text}</p>
-    <label for="rsT">Begründung <span class="req">Pflicht</span></label><input id="rsT" maxlength="200" autocomplete="off">
-    <p class="err" id="rsErr"></p><div class="dlg-actions"><button type="button" class="btn ghost" data-close>Abbrechen</button><span class="sp"></span><button class="btn danger" type="submit">${okLabel}</button></div></form>`);
-  $('#dlgBody').querySelectorAll('[data-close]').forEach((x) => (x.onclick = closeDlg));
-  $('#rsForm').onsubmit = async (e) => {
-    e.preventDefault(); const t = $('#rsT').value.trim(); if (!t) { $('#rsErr').textContent = 'Bitte kurz begründen.'; return; }
-    const btn = e.submitter || $('#rsForm .btn.danger'); btn.disabled = true;
-    try { const r = await run(t); if (r && r.err && r.err !== 'dup') { $('#rsErr').textContent = MKT.ERR[r.err] || 'Ging nicht.'; btn.disabled = false; return; } closeDlg(); toast('Erledigt.'); render(true); }
-    catch { $('#rsErr').textContent = 'Nicht gespeichert: keine Verbindung.'; btn.disabled = false; }
-  };
-}
-// Abrechnen bzw. korrigieren: nur Summen, keine Einsätze einzelner Personen
-function bxSettleDlg(m, corr) {
-  const op = randTok(), st = MKT.stakes(S.bank, m.id);
-  openDlg(`<form class="dlg-form" id="stForm"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
-    <h2>${corr ? 'Ergebnis korrigieren' : 'Markt abrechnen'}</h2><p class="bx-q">${esc(m.q)}</p>
-    ${m.rule ? `<p class="small"><b>Auswertung:</b> ${esc(m.rule)}</p>` : ''}${m.tie ? `<p class="small"><b>Gleichstand:</b> ${esc(m.tie)}</p>` : ''}
-    <fieldset class="bx-pick"><legend>${corr ? 'Richtige Antwort' : 'Gewinnende Antwort'}</legend>${m.opts.map((o) => `<label class="bx-o"><input type="radio" name="stO" value="${esc(o.id)}"${corr && m.result && m.result.win === o.id ? ' disabled' : ''}><span>${esc(o.t)}</span></label>`).join('')}${corr ? '<label class="bx-o"><input type="radio" name="stO" value=""><span>Storno: alle Einsätze zurück</span></label>' : ''}</fieldset>
-    <label for="stR">Begründung <span class="req">Pflicht</span></label><input id="stR" maxlength="200" autocomplete="off">
-    ${corr ? '' : `<label for="stS">Quelle</label><input id="stS" maxlength="200" value="${esc(m.src || '')}" autocomplete="off">`}
-    <div class="bx-prev" id="stPrev" aria-live="polite"></div>
-    <label class="chk"><input type="checkbox" id="stChk"> Ich habe Antwort, Begründung und Prüfsumme kontrolliert.</label>
-    <p class="err" id="stErr"></p>
-    <div class="dlg-actions"><button type="button" class="btn ghost" data-close>Abbrechen</button><span class="sp"></span><button class="btn gold" type="submit">Endgültig buchen</button></div></form>`);
-  $('#dlgBody').querySelectorAll('[data-close]').forEach((x) => (x.onclick = closeDlg));
-  const upd = () => {
-    const o = ($('#stForm input[name=stO]:checked') || {}).value;
-    if (o == null) { $('#stPrev').innerHTML = `<p class="muted">Pool ${coins(st.reduce((s, x) => s + x.a, 0))} Coins aus ${st.length} Tipps.</p>`; return; }
-    if (o === '') { $('#stPrev').innerHTML = `<p>Alle ${st.length} Einsätze (${coins(st.reduce((s, x) => s + x.a, 0))} Coins) gehen zurück.</p>`; return; }
-    const r = MKT.payout(st, o);
-    $('#stPrev').innerHTML = r.cancel ? `<p class="neg">Wird storniert: ${MKT.CANCEL_TXT[r.cancel]} Alle Einsätze gehen zurück.</p>`
-      : `<p>Pool <b>${coins(r.pool)}</b> · auf „${esc(bxOpt(m, o))}“ <b>${coins(r.wpool)}</b> (${r.winners} ${r.winners === 1 ? 'Tipp' : 'Tipps'}) · Auszahlung gesamt <b>${coins(Object.values(r.pay).reduce((s, x) => s + x, 0))}</b> ${r.check ? '✓ Prüfsumme = Pool' : '✗ Prüfsumme stimmt nicht'}</p>`;
-  };
-  $('#stForm').querySelectorAll('input[name=stO]').forEach((x) => (x.onchange = upd)); upd();
-  $('#stForm').onsubmit = async (e) => {
-    e.preventDefault();
-    const o = ($('#stForm input[name=stO]:checked') || {}).value, reason = $('#stR').value.trim();
-    if (o == null) { $('#stErr').textContent = 'Bitte eine Antwort wählen.'; return; }
-    if (!reason) { $('#stErr').textContent = 'Bitte begründen.'; return; }
-    if (!$('#stChk').checked) { $('#stErr').textContent = 'Bitte die Kontrolle bestätigen.'; return; }
-    const btn = e.submitter || $('#stForm .btn.gold'); btn.disabled = true;
-    try {
-      const r = await bxTx((d) => corr ? MKT.correct(d, { mid: m.id, win: o || null, reason, by: S.me, op, now: Date.now(), stamp: S.store.ts(), users: bxUsers() })
-        : MKT.settle(d, { mid: m.id, win: o, reason, src: $('#stS').value.trim(), by: S.me, op, now: Date.now(), stamp: S.store.ts() }),
-        bxLog(corr ? `hat das Ergebnis von „${m.q}“ korrigiert: ${reason}` : `hat „${m.q}“ abgerechnet: ${reason}`));
-      if (r.err === 'negative') { await S.store.put('meta', 'bank', r.patch, bxLog(`Korrektur von „${m.q}“ blockiert (Konto im Minus), zur Klärung markiert`)); $('#stErr').textContent = `Blockiert: ${MKT.ERR.negative} Der Markt ist zur manuellen Klärung markiert.`; btn.disabled = false; render(true); return; }
-      if (r.err && r.err !== 'dup') { $('#stErr').textContent = MKT.ERR[r.err] || 'Ging nicht.'; btn.disabled = false; return; }
-      closeDlg(); const au = MKT.audit(S.bank); toast(r.cancelled ? 'Storniert, alle Einsätze zurück.' : au.ok ? 'Gebucht. Kontrolle: alle Coins da.' : 'Gebucht, aber die Kontrolle meldet eine Abweichung!', !au.ok); render(true);
-    } catch { $('#stErr').textContent = 'Nicht gebucht: keine Verbindung.'; btn.disabled = false; }
-  };
-}
-function bxForm(m, pre) {
-  const isNew = !m, x = m || pre || {}, dt = (t) => (Number.isFinite(t) ? CM.toLocal(t) : '');
-  openDlg(`<form class="dlg-form" id="mkForm"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
-    <h2>${isNew ? 'Neuer Markt' : 'Markt bearbeiten'}</h2>
-    <label for="mkQ">Frage <span class="req">Pflicht</span></label><input id="mkQ" maxlength="160" value="${esc(x.q || '')}" autocomplete="off">
-    <label for="mkO">Antworten, eine pro Zeile (2 bis ${MKT.MK.maxOpts}, eindeutig; an „Unentschieden“, „Niemand“ oder „Sonstige“ denken)</label><textarea id="mkO" rows="5">${esc((x.opts || []).map((o) => o.t).join('\n'))}</textarea>
-    <label for="mkC">Kategorie</label><select id="mkC">${BX_CAT.map((c) => `<option${x.cat === c ? ' selected' : ''}>${c}</option>`).join('')}</select>
-    <div class="row2"><div><label for="mkOp">Eröffnung</label><input type="datetime-local" id="mkOp" value="${dt(x.open)}"></div><div><label for="mkCl">Tippschluss</label><input type="datetime-local" id="mkCl" value="${dt(x.close)}"></div></div>
-    <label for="mkD">Entscheidung erwartet (nach dem Tippschluss)</label><input type="datetime-local" id="mkD" value="${dt(x.decide)}">
-    <label for="mkR">Auswertungsregel</label><textarea id="mkR" rows="2" maxlength="400">${esc(x.rule || '')}</textarea>
-    <label for="mkS">Datenquelle</label><input id="mkS" maxlength="200" value="${esc(x.src || '')}" autocomplete="off">
-    <label for="mkT">Regel bei Gleichstand</label><input id="mkT" maxlength="200" value="${esc(x.tie || '')}" autocomplete="off">
-    <p class="err" id="mkErr"></p>
-    <div class="dlg-actions"><button type="button" class="btn ghost" data-close>Abbrechen</button><span class="sp"></span><button class="btn gold" type="submit">${isNew ? 'Als Entwurf anlegen' : 'Speichern'}</button></div></form>`);
-  $('#dlgBody').querySelectorAll('[data-close]').forEach((y) => (y.onclick = closeDlg));
-  $('#mkForm').onsubmit = async (e) => {
-    e.preventDefault();
-    const lines = $('#mkO').value.split('\n').map((t) => t.trim()).filter(Boolean);
-    const old = (m && m.opts) || [];
-    const opts = lines.map((t, i) => ({ id: (old.find((o) => o.t === t) || {}).id || 'o' + (i + 1) + randTok().slice(0, 3), t }));
-    const y = { q: $('#mkQ').value.trim(), opts, cat: $('#mkC').value, open: CM.fromLocal($('#mkOp').value), close: CM.fromLocal($('#mkCl').value), decide: CM.fromLocal($('#mkD').value), rule: $('#mkR').value.trim(), src: $('#mkS').value.trim(), tie: $('#mkT').value.trim() };
-    const err = MKT.marketErrors(y, Date.now(), m && m.status === 'planned'); if (err.length) { $('#mkErr').textContent = err.join(' '); return; }
-    const mid = m ? m.id : 'm' + Date.now().toString(36);
-    const btn = e.submitter || $('#mkForm .btn.gold'); btn.disabled = true;
-    try {
-      const r = await bxTx((d) => {
-        const cur = (d.mk || {})[mid];
-        if (!isNew && (!cur || MKT.hasBets(d, mid) || ['settled', 'cancelled'].includes(cur.status))) return { err: 'state' };
-        const patch = { mk: { [mid]: isNew ? { ...y, status: 'draft', createdAt: Date.now(), by: S.me } : y } };
-        if (pre && pre.sugg) patch.sugg = { [pre.sugg]: { state: 'taken', mid } };
-        return { patch };
-      }, !isNew && m.status === 'planned' ? bxLog(`hat den Markt „${y.q}“ geändert`) : null);
-      if (r.err) { $('#mkErr').textContent = 'Nicht mehr änderbar: inzwischen wurde getippt oder der Markt ist abgeschlossen.'; btn.disabled = false; return; }
-      closeDlg(); toast(isNew ? 'Entwurf angelegt.' : 'Gespeichert.'); if (isNew) S.mkF = 'draft'; render(true);
-    } catch { $('#mkErr').textContent = 'Speichern fehlgeschlagen.'; btn.disabled = false; }
-  };
-}
-
 // ---------- Zweitaccounts ein/aus (gilt für Rangliste, LP-Verlauf und Statistik, pro Gerät) ----------
 const withAlts = () => !!lsGet('dk27-alts');
 const altToggle = () => `<label class="alt-tg"><input type="checkbox" id="altTg" ${withAlts() ? 'checked' : ''}><span class="sw"></span>Zweitaccounts mitzählen</label>`;
@@ -4978,12 +4478,24 @@ function liveBlock() {
 // ---------- Statistik ----------
 const POS_DE = { TOP: 'Top', JUNGLE: 'Jungle', MIDDLE: 'Mid', BOTTOM: 'Bot', UTILITY: 'Support' };
 function statGames() {
+  const scope=S.stScope||'recent'
+  if(scope==='ch'){
+    const games=new Map()
+    for(const p of chPlayers())for(const x of p.list){
+      if(x.t<CHS.start||x.t>=CHS.end||S.stQ==='solo'&&x.q!=='s'||S.stQ==='flex'&&x.q!=='f')continue
+      const g=games.get(x.id)||{id:x.id,q:x.q==='s'?420:440,t:x.t,dur:x.dur||0,ps:[]}
+      if(!g.ps.some(y=>y.n===p.n))g.ps.push({...x,n:p.n,rid:p.rid,pos:({T:'TOP',J:'JUNGLE',M:'MIDDLE',B:'BOTTOM',U:'UTILITY'})[x.pos]||''})
+      games.set(x.id,g)
+    }
+    return [...games.values()].sort((a,b)=>a.t-b.t).map(g=>({...g,teams:[g.ps.filter(p=>p.w),g.ps.filter(p=>!p.w)].filter(a=>a.length)}))
+  }
   const M = (S.stats && S.stats.matches) || {}, owner = {};
-  for (const n of NAMES) for (const id of acctsOf(n)) owner[id] = n;
+  for (const n of NAMES) for (const id of (scope==='lan'?[riotOf(n)]:acctsOf(n))) if(id)owner[id]=n;
   const q = S.stQ || 'all', games = {};
   for (const [rid, ms] of Object.entries(M)) {
     const n = owner[rid]; if (!n) continue;
     for (const [mid, m] of Object.entries(ms || {})) {
+      if(![420,440].includes(m[5])||scope==='lan'&&!(m[6]>=T_ARRIVE&&m[6]<T_LEAVE))continue
       if (q !== 'all' && m[5] !== (q === 'solo' ? 420 : 440)) continue;
       const G = games[mid] || (games[mid] = { id: mid, q: m[5], t: m[6] || 0, dur: m[7] || 0, ps: [] });
       if (G.ps.some((p) => p.n === n)) continue;
@@ -5042,13 +4554,15 @@ function viewStats(v) {
   const pentas = allP.filter((p) => p.multi >= 5).length, quadras = allP.filter((p) => p.multi === 4).length;
   const ppl = Object.values(C.P).sort((a, b) => b.g - a.g);
   const players = NAMES.filter((n) => C.P[n]);
-  const head = `<section class="page-head"><h1>Statistik</h1>
-    <p class="muted small">${lan ? 'Ranked-Spiele seit LAN-Start' : 'Letzte Ranked-Spiele je Account'}${st && st.updatedAt ? ' · aktualisiert ' + ago(st.updatedAt) : ''}</p>
-    <div class="st-tools"><div class="seg">${[['all', 'Alle'], ['solo', 'Solo/Duo'], ['flex', 'Flex']].map(([k, t]) => `<button type="button" data-q="${k}" class="${q === k ? 'on' : ''}">${t}</button>`).join('')}</div>${altToggle()}</div></section>`;
+  const source=S.stScope||'recent'
+  const head = `<section class="page-head"><h1>Statistik</h1>${duelLauncher()}
+    <div class="seg source65">${[['recent','Weitere erfasste Spiele'],['ch','Challenge'],['lan','LAN-Woche']].map(([k,t])=>`<button data-period="${k}" class="${source===k?'on':''}">${t}</button>`).join('')}</div>
+    <p class="muted small">${source==='lan'?'LAN · Hauptaccounts':source==='ch'?'Gewertete Challenge-Spiele · Hauptaccounts':'Letzte synchronisierte Ranked-Spiele · kann sich mit LAN und Challenge überschneiden'}${st && st.updatedAt ? ' · aktualisiert ' + ago(st.updatedAt) : ''}</p>
+    <div class="st-tools"><div class="seg">${[['all', 'Alle'], ['solo', 'Solo/Duo'], ['flex', 'Flex']].map(([k, t]) => `<button type="button" data-q="${k}" class="${q === k ? 'on' : ''}">${t}</button>`).join('')}</div>${source==='recent'?altToggle():''}</div></section>`;
   if (!games.length) { v.innerHTML = head + `<section class="frame st-empty"><p class="muted">Noch keine Ranked-Spiele erfasst.</p></section>`; bindStats(v); return; }
 
   // Kennzahlen
-  const kpi = [[games.length, 'Spiele'], [together.length, 'Zusammen gespielt'], [grpW.g ? pct(grpW.w, grpW.g) + ' %' : '–', 'Winrate zusammen'], [hours + ' h', 'Spielzeit'], [tot.k, 'Kills'], [pentas || quadras ? `${pentas} / ${quadras}` : '0', 'Penta / Quadra']];
+  const kpi = [[games.length, 'Spiele'],[Object.keys(C.champs).length,'Champions'], [together.length, 'Zusammen gespielt'], [grpW.g ? pct(grpW.w, grpW.g) + ' %' : '–', 'Winrate zusammen'], [games.some(g=>g.dur)?hours+' h':'–', 'Spielzeit'], [tot.k, 'Kills'], [source==='ch'?'–':pentas || quadras ? `${pentas} / ${quadras}` : '0', 'Penta / Quadra']];
   // Duo-Matrix
   const cell = (a, b) => { if (a === b) return '<td class="self"></td>'; const x = C.pairs[pairKey(a, b)]; if (!x) return '<td class="nil"></td>'; const r = x.w / x.g; return `<td style="--h:${Math.round(r * 120)}" title="${esc(a)} + ${esc(b)}: ${x.w} Siege aus ${x.g} Spielen"><b>${pct(x.w, x.g)}</b><small>${x.g}</small></td>`; };
   const mx = players.length > 1 ? `<div class="mx-wrap"><table class="mx"><thead><tr><th></th>${players.map((n) => `<th><span>${esc(n)}</span></th>`).join('')}</tr></thead>
@@ -5081,25 +4595,25 @@ function viewStats(v) {
     rec('Meiste Tode', (p) => p.d, (x) => x + ' Tode'),
     rec('Beste KDA', (p) => (p.k + p.a) / Math.max(1, p.d), (x) => x.toFixed(1) + ' KDA'),
     rec('Meiste Assists', (p) => p.a, (x) => x + ' Assists'),
-    rec('Meister Schaden', (p) => p.dmg || null, (x) => Math.round(x / 1000) + 'k Schaden'),
+    rec('Höchster Schaden', (p) => p.dmg || null, (x) => Math.round(x / 1000) + 'k Schaden'),
     rec('Meiste CS/Min', (p, G) => (p.cs != null && G.dur ? p.cs / (G.dur / 60) : null), (x) => x.toFixed(1) + ' CS/Min'),
-    rec('Längstes Spiel', (p, G) => G.dur, (x) => Math.round(x / 60) + ' Min.'),
-    rec('Schnellster Sieg', (p, G) => (p.w ? G.dur : null), (x) => Math.round(x / 60) + ' Min.', false),
+    rec('Längstes Spiel', (p, G) => G.dur||null, (x) => Math.round(x / 60) + ' Min.'),
+    rec('Schnellster Sieg', (p, G) => (p.w ? G.dur||null : null), (x) => Math.round(x / 60) + ' Min.', false),
   ].filter(Boolean);
   const streakW = ppl.slice().sort((a, b) => b.ws - a.ws)[0], streakL = ppl.slice().sort((a, b) => b.ls - a.ls)[0];
   const vsL = Object.entries(C.vs).sort((a, b) => b[1].g - a[1].g).slice(0, 6);
 
   v.innerHTML = head + `
   <div class="st-kpi">${kpi.map(([n, l]) => `<div class="frame"><b>${n}</b><small>${l}</small></div>`).join('')}</div>
+  <section class="frame st-pl"><h2>Spieler <small>Antippen für Details</small></h2><div class="mx-wrap"><table class="ct"><thead><tr><th>Spieler</th><th>Spiele</th><th>Winrate</th><th>KDA</th><th>WR allein / zusammen</th><th>Meist mit</th><th>Bester Partner</th><th>Main</th><th>Rolle</th><th>Serie S / N</th></tr></thead><tbody>${pRows}</tbody></table></div></section>
+  <details class="stat65" open><summary>Teams und Siegquoten</summary>
   <div class="st-grid">
     <section class="frame"><h2>Beste Duos</h2>${duoList(1)}</section>
     <section class="frame"><h2>Schlechteste Duos</h2>${duoList(-1)}</section>
     ${trioL.length ? `<section class="frame"><h2>Beste Trios</h2><ol class="st-list">${trioL.map(([k, x]) => `<li><span class="st-who">${names2(k)}</span>${wrCell(x)}<small>${x.g} Sp.</small></li>`).join('')}</ol></section>` : ''}
     <section class="frame"><h2>Winrate nach Gruppengröße</h2>${stackRows}</section>
   </div>
-  ${mx ? `<section class="frame st-mx"><h2>Wer mit wem <small>Winrate zusammen · Spiele</small></h2>${mx}</section>` : ''}
-  <section class="frame st-pl"><h2>Spieler <small>Antippen für Details</small></h2><div class="mx-wrap"><table class="ct"><thead><tr><th>Spieler</th><th>Spiele</th><th>Winrate</th><th>KDA</th><th>WR allein / zusammen</th><th>Meist mit</th><th>Bester Partner</th><th>Main</th><th>Rolle</th><th>Serie S / N</th></tr></thead><tbody>${pRows}</tbody></table></div></section>
-  <div class="st-grid">
+  </details><details class="stat65"><summary>Champions, Uhrzeiten und Rekorde</summary><div class="st-grid">
     ${comboL.length ? `<section class="frame"><h2>Beste Champion-Kombis</h2><ol class="st-list">${comboL.map(([k, x]) => `<li><span class="st-who">${combo(k)}</span>${wrCell(x)}<small>${x.g} Sp.</small></li>`).join('')}</ol></section>` : ''}
     <section class="frame"><h2>Champions der Gruppe</h2><ol class="st-list">${chL.map((c) => `<li><span class="st-who">${champIcon(c.c, 'ci xs')}<span>${esc(champName(c.c))}<small class="muted"> · ${Object.entries(c.who).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([n, k]) => esc(n) + (k > 1 ? ' ' + k + '×' : '')).join(', ')}</small></span></span>${wrCell(c)}<small>${c.g} Sp.</small></li>`).join('')}</ol></section>
     <section class="frame"><h2>Winrate nach Uhrzeit</h2>${todRows}</section>
@@ -5107,11 +4621,19 @@ function viewStats(v) {
       ${streakW && streakW.ws > 1 ? `<li><small>Längste Siegesserie</small><span>${ava(streakW.n, 'ava xs')}<b>${esc(streakW.n)}</b> ${streakW.ws} Siege</span></li>` : ''}
       ${streakL && streakL.ls > 1 ? `<li><small>Längste Pechsträhne</small><span>${ava(streakL.n, 'ava xs')}<b>${esc(streakL.n)}</b> ${streakL.ls} Niederlagen</span></li>` : ''}</ul></section>
     ${vsL.length ? `<section class="frame"><h2>Gegeneinander</h2><ol class="st-list">${vsL.map(([k, x]) => { const [a, b] = k.split('|'); return `<li><span class="st-who"><span class="st-n">${ava(a, 'ava xs')}${esc(a)}</span><b class="h2h">${x.wins[a] || 0} : ${x.wins[b] || 0}</b><span class="st-n">${ava(b, 'ava xs')}${esc(b)}</span></span><small>${x.g} Sp.</small></li>`; }).join('')}</ol></section>` : ''}
-  </div>`;
+  </div></details>
+  ${mx ? `<section class="frame st-mx"><h2>Wer mit wem <small>Winrate zusammen · Spiele</small></h2>${mx}</section>` : ''}`;
   bindStats(v, C);
 }
-function bindStats(v, C) {
-  bindAltToggle();
+function bindStats(v,C) {
+  bindAltToggle()
+  if(!S.guest)$('#vsStart').onclick=()=>{
+    const a=$('#vsA').value,b=$('#vsB').value
+    if(!b||a===b)return toast('Bitte zwei verschiedene Spieler wählen.',true)
+    S.h2hP=S.stScope||'recent';S.h2hQ=S.stQ==='flex'?'f':'s'
+    h2hGo(nameOf(a),nameOf(b))
+  }
+  v.querySelectorAll('[data-period]').forEach(b=>b.onclick=()=>{S.stScope=b.dataset.period;render(true)})
   v.onclick = (e) => {
     const qb = e.target.closest('[data-q]'); if (qb) { S.stQ = qb.dataset.q; return render(true); }
     const r = e.target.closest('[data-p]'); if (r && C) statPlayerDlg(C, r.dataset.p);
@@ -5153,4 +4675,288 @@ document.addEventListener('click', (e) => {
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') navClose(); });
 window.addEventListener('scroll', () => { if (Math.abs(scrollY - (S.navY || 0)) > 40) navClose(); }, { passive: true });
+
+
+function switchView(){
+  if(S.me!==ADMIN||S.guest)return
+  S.normalView=!S.normalView
+  S.prPreview=null;S.demoCards=false;S.demoPower=false
+  closeDlg();header()
+  if(route()==='admin'&&S.normalView)location.hash='#community'
+  else render()
+  toast(S.normalView?'Spieleransicht · du bleibst Nicolas':'Admin-Modus aktiv')
+}
+function gameLink(s){
+  if(!s)return ''
+  try{const u=new URL(s);return ['http:','https:'].includes(u.protocol)?u.href:''}catch{return ''}
+}
+function gameForm(g){
+  const field=(k,t,attr='')=>`<label>${t}<input name="${k}" ${attr} value="${esc(g?.[k]||'')}"></label>`
+  openDlg(`<form class="dlg-form lan" id="gameForm"><button class="x" type="button" data-close>${ICON.x}</button><h2>${g?'Spiel bearbeiten':'Spiel vorschlagen'}</h2>
+  ${field('title','Spielname','required maxlength="72"')}${field('url','Link','type="url" maxlength="400" placeholder="https://…"')}
+  <div class="game-fields">${field('price','Preis','maxlength="30" placeholder="Kostenlos oder 9,99 €"')}${field('size','Spielerzahl','maxlength="25" placeholder="4–12"')}${field('genre','Genre','maxlength="40"')}</div>
+  <label>Warum passt es zur LAN?<textarea name="note" maxlength="450">${esc(g?.note)}</textarea></label>
+  <p class="err" role="alert"></p><button class="btn gold">Speichern</button></form>`)
+  $('#gameForm [data-close]').onclick=closeDlg
+  $('#gameForm').onsubmit=async e=>{
+    e.preventDefault()
+    const info=Object.fromEntries([...new FormData(e.target)].map(([k,v])=>[k,v.trim()]))
+    const err=$('#gameForm .err')
+    if(!info.title||info.url&&!gameLink(info.url)){err.textContent='Bitte Namen und Link prüfen.';return}
+    const id=g?.id||randTok()
+    try{
+      const ok=await S.store.tx('meta','gameIdeas',d=>{
+        const items=d?.items||{}
+        if(g&&items[id]?.by!==S.me&&!isAdmin())return null
+        if(Object.entries(items).some(([k,x])=>k!==id&&!x.removed&&x.title.toLowerCase()===info.title.toLowerCase()))return null
+        return {items:{[id]:g?info:{...info,by:S.me,at:Date.now()}}}
+      })
+      if(!ok){err.textContent='Spiel bereits vorgeschlagen oder nicht mehr verfügbar.';return}
+      closeDlg();render(true)
+    }catch{err.textContent='Speichern fehlgeschlagen.'}
+  }
+}
+function viewGames(v){
+  const me=idOf(S.me),all=Object.entries(S.ideas?.items||{}).filter(([,g])=>!g.removed)
+  const score=g=>Object.values(g.votes||{}).reduce((s,x)=>s+Number(x),0)
+  all.sort(([,a],[,b])=>Number(!!b.star)-Number(!!a.star)||score(b)-score(a)||b.at-a.at)
+  const card=([id,g])=>{
+    const yes=Object.entries(g.join||{}).filter(([,x])=>x).map(([k])=>nameOf(k)).filter(Boolean)
+    const comments=Object.values(g.comments||{}).sort((a,b)=>a.at-b.at)
+    const button=(k,label,on)=>`<button type="button" class="btn ghost sm" data-ga="${k}" aria-pressed="${!!on}">${label}</button>`
+    const count=x=>Object.values(g.votes||{}).filter(y=>y===x).length
+    return `<article class="frame play-card ${g.star?'star':''}" data-game="${esc(id)}">
+      <small>${g.star?'★ LAN-FAVORIT · ':''}Von ${esc(g.by)}</small><h2>${esc(g.title)}</h2>
+      <p class="game-tags">${[g.genre,g.size?g.size+' Spieler':'',g.price].filter(Boolean).map(x=>'<span>'+esc(x)+'</span>').join('')}</p>
+      <p>${esc(g.note)}</p>${gameLink(g.url)?`<a href="${esc(gameLink(g.url))}" target="_blank" rel="noopener noreferrer">Zum Spiel ↗</a>`:''}
+      <div class="play-actions">${button('up','👍 '+count(1),g.votes?.[me]===1)}${button('down','👎 '+count(-1),g.votes?.[me]===-1)}${button('join','Bin dabei · '+yes.length,g.join?.[me])}</div>
+      <p class="muted small">${yes.map(esc).join(' · ')||'Noch keine Zusagen'}</p>
+      <details ${S.chatOpen?.[id]?'open':''}><summary>Kommentare (${comments.length})</summary>
+      ${comments.map(x=>`<p><b>${esc(x.by)}</b> · <small>${esc(fmtD(x.at))}</small><br>${esc(x.text)}</p>`).join('')}
+      <form class="talk"><input maxlength="400" placeholder="Kommentar schreiben" required aria-label="Kommentar"><button class="btn gold sm">Senden</button></form></details>
+      <div class="play-actions">${isAdmin()?button('star',g.star?'★ Entfernen':'☆ Favorit',g.star):''}${isAdmin()||g.by===S.me?button('edit','Bearbeiten')+button('remove','Zurückziehen'):''}</div></article>`
+  }
+  v.innerHTML=`<section class="page-head"><h1>Spiele für die LAN</h1><p class="muted">Favoriten zuerst, dann nach Daumenbilanz. Nochmal tippen nimmt deine Stimme zurück.</p><button class="btn gold" id="gameAdd">+ Spiel vorschlagen</button></section>
+  <div class="play-grid">${all.map(card).join('')||'<section class="frame lan">Was spielen wir außer League? Mach den ersten Vorschlag.</section>'}</div>`
+  $('#gameAdd').onclick=()=>gameForm()
+  S.chatOpen??={};S.chatText??={}
+  v.querySelectorAll('[data-game]').forEach(row=>{
+    const id=row.dataset.game,form=row.querySelector('form'),input=form.querySelector('input')
+    row.querySelector('details').ontoggle=e=>S.chatOpen[id]=e.target.open
+    input.value=S.chatText[id]||'';input.oninput=()=>S.chatText[id]=input.value
+    async function patch(fn){
+      try{
+        const ok=await S.store.tx('meta','gameIdeas',d=>{
+          const x=d?.items?.[id];if(!x||x.removed)return null
+          const change=fn(x);return change?{items:{[id]:change}}:null
+        })
+        if(!ok)toast('Nicht mehr verfügbar.',true)
+        return ok
+      }catch{toast('Speichern fehlgeschlagen.',true);return false}
+    }
+    form.onsubmit=async e=>{
+      e.preventDefault();const text=input.value.trim();if(!text||input.disabled)return
+      const k=randTok();input.disabled=true
+      if(await patch(()=>({comments:{[k]:{text,at:Date.now(),by:S.me}}}))){delete S.chatText[id];S.chatOpen[id]=true;render()}
+      input.disabled=false
+    }
+    row.onclick=e=>{
+      const a=e.target.closest('[data-ga]')?.dataset.ga
+      if(!a)return
+      const g=S.ideas.items[id]
+      if(a==='edit')return gameForm({...g,id})
+      if(a==='remove'&&!confirm('Spielvorschlag zurückziehen?'))return
+      patch(x=>{
+        if(a==='star')return isAdmin()?{star:!x.star}:null
+        if(a==='remove')return isAdmin()||x.by===S.me?{removed:true}:null
+        if(a==='join')return {join:{[me]:!x.join?.[me]}}
+        const vote=a==='up'?1:-1
+        return {votes:{[me]:x.votes?.[me]===vote?0:vote}}
+      })
+    }
+  })
+}
+
+
+function mealEditor(m) {
+  const box=$('#ingredients'), total=$('#foodEstimate')
+  const decimal=x=>Number(x.trim().replace(',','.'))
+  function rows(strict=false){
+    const items=[]
+    for(const row of box.querySelectorAll('.food-line')){
+      const [n,q,u,c]=row.querySelectorAll('input,select')
+      if(!n.value.trim()&&!q.value&&!c.value)continue
+      const qty=decimal(q.value),cost=c.value.trim()?Math.round(decimal(c.value)*100):null
+      if(!n.value.trim()||!Number.isFinite(qty)||qty<=0||qty>1000000||cost!==null&&(!Number.isSafeInteger(cost)||cost<0)){
+        if(strict){row.querySelector('input').focus();throw Error('Zutat, Menge und Preis prüfen.')}
+        continue
+      }
+      items.push({name:n.value.trim(),qty,unit:u.value,cost,manual:row.dataset.manual==='yes'})
+    }
+    return items
+  }
+  function update(){
+    const a=rows()
+    total.textContent=a.length?'Ca. '+eur(a.reduce((s,x)=>s+(x.cost||0),0))+(a.some(x=>x.cost==null)?' · teilweise ohne Preis':''):''
+  }
+  function add(item={},focus=false){
+    const row=document.createElement('li')
+    row.className='food-line'
+    row.innerHTML='<input aria-label="Zutat" placeholder="z. B. Nudeln" list="foodNames" maxlength="60"><input aria-label="Menge" inputmode="decimal" placeholder="Menge"><select aria-label="Einheit">'+Kitchen.units.map(u=>'<option>'+u+'</option>').join('')+'</select><input aria-label="Geschätzter Gesamtpreis in Euro" inputmode="decimal" placeholder="ca. €"><button class="link" type="button" aria-label="Zutat entfernen">×</button>'
+    box.append(row)
+    const [n,q,u,c]=row.querySelectorAll('input,select')
+    n.value=item.name||'';q.value=item.qty==null?'':String(item.qty).replace('.',',');u.value=item.unit||'Stück'
+    c.value=item.cost==null?'':(item.cost/100).toFixed(2).replace('.',',')
+    if(item.manual)row.dataset.manual='yes'
+    function suggest(){
+      const cost=Kitchen.estimate(n.value,decimal(q.value),u.value)
+      if(row.dataset.manual!=='yes')c.value=cost!=null&&decimal(q.value)>0&&Number.isFinite(cost)?(cost/100).toFixed(2).replace('.',','):''
+      update()
+    }
+    n.oninput=()=>{const f=Kitchen.lookup(n.value);if(f)u.value=f[1];suggest()}
+    q.oninput=u.onchange=suggest
+    c.oninput=()=>{row.dataset.manual=c.value?'yes':'no';update()}
+    c.onblur=()=>{if(!c.value)suggest()}
+    row.querySelector('button').onclick=()=>{row.remove();update()}
+    row.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();add({},true)}}
+    if(focus)n.focus()
+  }
+  for(const item of m?.ingredients?.length?m.ingredients:[{}])add(item)
+  $('#foodAdd').onclick=()=>add({},true)
+  update()
+  return ()=>rows(true)
+}
+function foodPanel(items,filter){
+  if(!items.length)return ''
+  const sum=items.reduce((s,x)=>s+x.cents,0)
+  return `<section class="frame grocery"><div class="food-total"><h2>Aus dem Kochplan</h2><b>ca. ${eur(sum)}</b></div>
+  <p class="muted small">Planwert für alle Gerichte${items.some(x=>x.unknown)?' · unvollständig, Preise fehlen':''} · keine Buchung in der Kasse</p>
+  <ul class="shop">${items.filter(x=>filter==='all'||x.done===(filter==='done')).map(x=>`<li class="si ${x.done?'done':''}"><button type="button" class="tick" data-food="${esc(x.id)}" aria-label="${esc(x.name)} gekauft" aria-pressed="${x.done}">${x.done?'✓':''}</button><div class="si-main"><b>${esc(x.name)}</b> <span class="qty">${x.qty.toLocaleString('de-DE')} ${esc(x.unit)}</span><small class="si-meta">${x.dishes.map(esc).join(' · ')}</small></div><span>${x.unknown?(x.cents?'ab '+eur(x.cents):'Preis offen'):'ca. '+eur(x.cents)}</span></li>`).join('')}</ul></section>`
+}
+
+
+
+function sampleRounds(){
+  const members=NAMES.map(idOf)
+  return CM.PR_TEMPLATES.map((t,i)=>{
+    const close=CM.berlinTs(...t.close),r={members,close,min:5}
+    const docs=Object.fromEntries(members.map((id,j)=>{
+      const order=members.filter(k=>k!==id).sort((a,b)=>hashN(i+'-'+j+'-'+a)%997-hashN(i+'-'+j+'-'+b)%997)
+      return [id,{final:order,finalAt:close-60000}]
+    }))
+    return {id:'sample'+i,name:t.name,result:CM.packPr(CM.prResult(r,docs)),publishedAt:close}
+  })
+}
+function previewTools(k){
+  if(!isAdmin())return ''
+  const power=k==='pr',active=power?S.demoPower:S.demoCards
+  const topics=power?['Erster Eindruck und Rollen','Entwicklung seit Januar','Aktuelle Form vor der LAN','Leistung vor Ort']:['Grundwerte für alle sechs Kategorien','Fortschritt seit der ersten Bewertung']
+  return `<section class="frame sandbox65"><small>NUR FÜR DICH · VORSCHAU</small>
+    <h2>${power?'Vier Runden im Vergleich':'Scouting und Kartenwerte'}</h2>
+    <p>${power?'Sortiere die Gruppe in der Vorschau eines Entwurfs oder vergleiche hier die Beispielergebnisse.':'Teste, wie sich Bewertungen auf Gesamtwert und Kartenstufe auswirken.'} Die Vorschau verändert weder Abstimmungen noch Freigaben.</p>
+    <button class="btn gold sm" id="sampleSwitch">${active?'Beispieldaten ausblenden':'Mit Beispieldaten ausprobieren'}</button>
+    <details><summary>Rundenplan und Kriterien</summary>${RK[k].tpl.map((t,i)=>{
+      const r=rounds(k).find(x=>x.name===t.name)
+      return `<p><b>${esc(r?.name||t.name)}</b> · ${esc(r?CM.ROUND_LABEL[rState(r)]:'Vorlage')}<br>${fmtDT(r?.open||CM.berlinTs(...t.open))} bis ${fmtDT(r?.close||CM.berlinTs(...t.close))}<br>${topics[i]}</p>`
+    }).join('')}</details>
+    ${active?'<b class="sampleLabel">BEISPIELDATEN · keine echten Stimmen</b>':''}
+    ${active&&!power?`<label>Spieler<select id="samplePlayer">${NAMES.map(n=>`<option ${n===S.testPlayer?'selected':''}>${esc(n)}</option>`).join('')}</select></label><div id="sampleMetrics"></div>`:''}
+    </section>`
+}
+function demoCard(n){
+ const c=cardData(n)
+ const a=Object.fromEntries(CARD.attrs.map((x,i)=>[x.id,S.testStats?.[c.id]?.[x.id]??(48+hashN(n+x.id)%48)]))
+ const o=CM.ovr(a,CARD)
+ return {...c,a,o,tier:CM.tierOf(o,CARD),ed:'DEMO',dO:null,rating:false}
+}
+function bindPreview(k){
+  if(!isAdmin())return
+  const power=k==='pr'
+  $('#sampleSwitch').onclick=()=>{if(power)S.demoPower=!S.demoPower;else S.demoCards=!S.demoCards;render(true)}
+  if(power||!S.demoCards)return
+  const select=$('#samplePlayer')
+  select.onchange=()=>{S.testPlayer=select.value;render(true)}
+  const n=select.value||NAMES[0],c=demoCard(n)
+  $('#sampleMetrics').innerHTML=`<h3>${esc(n)} · OVR <b id="sampleOvr">${c.o} · ${esc(c.tier?.t)}</b></h3>${CARD.attrs.map(x=>`<label>${esc(x.t)} · ${x.w}% <small>${esc(x.d)}</small><input type="range" min="10" max="99" value="${c.a[x.id]}" data-skill="${x.id}"><output>${c.a[x.id]}</output></label>`).join('')}<button class="btn ghost sm" id="sampleReset">Zurücksetzen</button>`
+  $('#sampleReset').onclick=()=>{S.testStats={};render(true)}
+  $('#sampleMetrics').oninput=e=>{
+    const key=e.target.dataset.skill
+    if(!key)return
+    S.testStats??={};S.testStats[c.id]??={};S.testStats[c.id][key]=+e.target.value
+    e.target.nextElementSibling.textContent=e.target.value
+    const next=demoCard(n);$('#sampleOvr').textContent=next.o+' · '+next.tier.t
+    const tile=document.querySelector('.pc-grid [data-pc="'+c.id+'"]')
+    if(tile)tile.outerHTML=cardHtml(next)
+  }
+}
+function gameExtras(games){
+  const pool=new Set(),roles={},champs={},time=games.filter(g=>g.dur>0)
+  let loss=0,worst=0
+  for(const g of [...games].sort((a,b)=>a.t-b.t)){
+    if(g.c){pool.add(g.c);bump(champs,g.c,g.w)}
+    if(g.pos)bump(roles,g.pos,g.w)
+    loss=g.w?0:loss+1;worst=Math.max(worst,loss)
+  }
+  return {pool:pool.size,roles,champs,worst,duration:time.length?time.reduce((a,g)=>a+g.dur,0):null,longest:time.length?Math.max(...time.map(g=>g.dur)):null}
+}
+function duelLauncher(){
+  if(S.guest)return ''
+  const opts=n=>NAMES.map(x=>`<option value="${idOf(x)}" ${x===n?'selected':''}>${esc(x)}</option>`).join('')
+  return `<section class="frame versus"><b>Head-to-Head</b><select aria-label="Erster Spieler" id="vsA">${opts(S.me)}</select><span>vs.</span><select id="vsB" aria-label="Gegner"><option value="">Gegner wählen</option>${opts()}</select><button type="button" class="btn gold sm" id="vsStart">Vergleich starten</button></section>`
+}
+const WRAP_AT=Date.parse('2027-04-05T18:00:00+02:00')
+function wrapLock(){
+  openDlg(`<div class="dlg-form wrap-cover"><button type="button" class="x" data-close>${ICON.x}</button><small>pYo · HOUSTRUP 2027</small><h2>🔒 pYo Wrapped</h2><p>Eure LAN-Woche und die Ranked-Challenge im Rückblick.</p><h2>${openCd(WRAP_AT)}</h2><p>5. April 2027 · 18 Uhr deutscher Zeit</p></div>`)
+  $('#dlgBody [data-close]').onclick=closeDlg
+}
+function wrapBanner(){
+  const b=$('#wrapLink')
+  b.textContent=(Date.now()<WRAP_AT?'🔒 ':'')+'pYo Wrapped'
+  b.onclick=e=>{if(Date.now()<WRAP_AT){e.preventDefault();wrapLock()}}
+}
+function viewWrapped(v){
+  if(Date.now()<WRAP_AT){
+    v.innerHTML=`<section class="frame wrap-cover"><h1>🔒 pYo Wrapped</h1><h2>${openCd(WRAP_AT)}</h2><p>5. April 2027 · 18 Uhr</p></section>`
+    return
+  }
+  const scope=S.wrapScope||'lan',lan=scope==='lan'
+  const source=lan?'lan':'ch',groups=NAMES.map(n=>[n,h2hGames(n,source).filter(g=>lan?g.t>=T_ARRIVE&&g.t<T_LEAVE:g.t>=CHS.start&&g.t<CHS.end)])
+  const all=groups.flatMap(([,g])=>g),unique=new Set(all.map(x=>x.id))
+  const hours=g=>g==null?'–':hhN(g/3600,1)+' h'
+  const summary=gameExtras(all)
+  const podium=(a,fn)=>Object.entries(a).sort((a,b)=>b[1].g-a[1].g).map(([k,x])=>`<li><span>${esc(fn(k))}</span><b>${x.g} · ${hhPct(x.w/x.g)}</b></li>`).join('')||'<li>Keine Einträge</li>'
+  const metric=(t,val)=>`<div><small>${t}</small><b>${val}</b></div>`
+  const rounds=lan?(S.ev?.lanRounds||[]).filter(r=>r.win&&!r.cancel):[]
+  const standings=lan?{}:{s:chStand('s'),f:chStand('f')}
+  const profile=([name,games])=>{
+    const u=idOf(name),x=H.summary(games),e=gameExtras(games),duos={},vs={}
+    const mine=rounds.filter(r=>[...r.a,...r.b].some(p=>p.id===u))
+    const wins=mine.filter(r=>r[r.win]?.some(p=>p.id===u)).length
+    for(const [other,list] of groups){
+      if(other===name)continue
+      const d=H.duels(games,list)
+      if(d.together.g)duos[other]=d.together
+      if(d.against.g)vs[other]={g:d.against.g,w:d.against.a}
+    }
+    const queue=['s','f'].map(q=>{
+      const y=H.summary(games.filter(g=>g.q===q)),p=standings[q]?.rows.find(r=>r.n===name)
+      return y.g?`<p><b>${CH.QUEUE_NAME[q]}</b> · ${y.w} Siege / ${y.l} Niederlagen · ${hhPct(y.wr)} ${p?' · pYo '+CH.fmtScore(p.score)+(p.q?' · Platz '+p.place:' · nicht qualifiziert'):''}</p>`:''
+    }).join('')
+    return `<details class="frame recap65" style="--player:${colorOf(name)}" ${S.wrapName===name?'open':''}><summary>${ava(name,'ava')}<b>${esc(name)}</b> <span>${games.length} Spiele · ${hhPct(x.wr)}</span></summary>
+    ${mine.length?`<p>Internes 5v5 · ${wins} Siege aus ${mine.length} Partien</p>`:''}
+    ${!games.length?'<p>Keine passenden Ranked-Spiele erfasst.</p>':`${queue}
+    <div class="numbers65">${metric('Spielzeit',hours(e.duration))}${metric('Längstes Spiel',hhDur(e.longest))}${metric('Championpool',e.pool)}${metric('K / D / A',x.K+' / '+x.D+' / '+x.A)}${metric('KDA',x.ratio==='perfect'?'Perfect':hhN(x.ratio,2))}${metric('Kill-Beteiligung',hhPct(x.kp.v))}${metric('CS/min',hhN(x.csm.v))}${metric('Schaden/min',hhN(x.dpm.v,0))}${metric('Vision/min',hhN(x.vpm.v,2))}${metric('Siegesserie',x.streak)}${metric('Niederlagenserie',e.worst)}${metric('Ø Kills',hhN(x.k))}</div>
+    <p>Letzte Spiele ${hhDots(x.last10)}</p>
+    <div class="play-grid">${[['Champions',e.champs,champName],['Rollen',e.roles,k=>H2H_ROLE.find(z=>z[0]===k)?.[1]||k],['Zusammengespielt',duos,k=>k],['Gegeneinander',vs,k=>k]].map(([label,data,fn])=>`<div><h3>${label}</h3><small>Spiele · Siegquote</small><ul>${podium(data,fn)}</ul></div>`).join('')}</div>`}</details>`
+  }
+  v.innerHTML=`<section class="frame wrap-cover"><small>pYo · DÄNEMARK 2027</small><h1>${lan?'Eine Woche Houstrup':'Eure Ranked-Challenge'}</h1>
+   <div class="seg"><button data-wscope="lan" class="${lan?'on':''}">LAN-Woche</button><button data-wscope="ch" class="${lan?'':'on'}">Challenge</button></div>
+   <div class="numbers65">${metric('Matches',unique.size)}${metric('Personenstunden',hours(summary.duration))}${metric('Champions',summary.pool)}${metric('Längstes Spiel',hhDur(summary.longest))}</div></section>
+   <p class="muted small">Solo/Duo und Flex · Hauptaccounts · nur erfasste Spiele. Fehlende Zeit- und Leistungswerte bleiben unberücksichtigt.</p>
+   <button id="expandAll" class="btn ghost sm">Alle aufklappen</button>${groups.map(profile).join('')}`
+  v.querySelectorAll('[data-wscope]').forEach(b=>b.onclick=()=>{S.wrapScope=b.dataset.wscope;render(true)})
+  $('#expandAll').onclick=e=>{const nodes=[...v.querySelectorAll('.recap65')],open=nodes.some(x=>!x.open);nodes.forEach(x=>x.open=open);e.target.textContent=open?'Alle schließen':'Alle aufklappen'}
+}
+
+
 boot();

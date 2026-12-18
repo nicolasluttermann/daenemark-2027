@@ -1,5 +1,5 @@
 import {privateTools} from './private.mjs'
-import {starters,addDrafts} from './markets.mjs'
+
 import {schedule,stations,questions,number,winners,purchases,recap} from './logic.mjs'
 import {generate,history,modes} from './teams.mjs'
 const stamp=t=>new Date(t).toLocaleString('de-DE',{timeZone:'Europe/Berlin',dateStyle:'medium',timeStyle:'short'})
@@ -38,19 +38,9 @@ export function extend(c){
  }
  const enabled=k=>admin||S.ev.extra?.[k]===true
  if(r==='admin'&&admin){
-  const flags=[['teams','LAN-Teams'],['pick','Zusatzfragen'],['orga','Orga-Hilfen'],['story','Wrapped'],['inbox','Postfach']]
+  const flags=[['pick','Zusatzfragen'],['orga','Orga-Hilfen'],['inbox','Postfach']]
   const a=add(box('LAN-Erweiterungen',flags.map(([k,t])=>'<label><input type="checkbox" data-extra="'+k+'"'+check(S.ev.extra?.[k])+'>'+t+'</label>').join('')+'<p>Freigabe zeigt die Werkzeuge. Private Eingaben und Sitzplätze bleiben ohne persönliches Backend gesperrt.</p><a href="#meilensteine">Road to Houstrup bearbeiten</a>',true))
   a.querySelectorAll('[data-extra]').forEach(x=>x.onchange=safe(()=>setup({extra:{[x.dataset.extra]:x.checked}})))
- }
- if(r==='prognosen'&&admin){
-  const a=add(box('Startmärkte vorbereiten','<p>Vier Entwürfe ohne Einsätze. Die SoloQ-Prognose berücksichtigt den laufenden Wettbewerb. Vor dem Planen alle Fristen prüfen.</p><label><input type="checkbox">Vollständige SoloQ-Historie geprüft – Siegesserie ergänzen</label>'+btn('draft','Fehlende Entwürfe anlegen')+'<p role="status"></p>',true))
-  act(a,'draft',async()=>{
-   if(!navigator.onLine)throw Error('Bitte online erneut versuchen.')
-   const drafts=starters(names,el(a,'input').checked)
-   if(names.length>18)throw Error('Teilnehmerfeld zu groß für die aktuellen Antwortlimits.')
-   const added=await S.store.tx('meta','bank',d=>addDrafts(d,drafts,Date.now(),S.me))
-   S.mkF='draft';render(true);toast(added?'Entwürfe angelegt.':'Keine fehlenden Vorlagen mit offener Frist.')
-  })
  }
  const road=schedule(S.ev,CM)
  const active=road.filter(x=>x.active)
@@ -96,10 +86,10 @@ export function extend(c){
  }
  if(window.LAN_CONFIG?.personalApi)privateTools(c,add,{act,btn,box,safe,el,options,stamp})
  if(r==='haus')add(box('Sitzplan','<p>Sitzplatzvergabe gesperrt – Nicolas verteilt die Plätze</p><p>Zimmerwünsche und Fahrten benötigen ein verifiziertes Konto.</p>',true))
- if(r==='teams'&&enabled('teams'))teamUI(c,add,key)
+ if(r==='teams'&&admin)teamUI(c,add,key)
  if(r==='pickem'&&enabled('pick'))pickUI(c,add,setup)
  if(enabled('orga'))orga(c,add,key)
- if(['community','heute'].includes(r)&&enabled('story'))story(c,add)
+ if(r==='wrapped'&&Date.now()>=Date.parse('2027-04-05T18:00+02:00')&&S.wrapScope!=='ch')story(c,add)
  if(r==='hilfe')add(box('Als App installieren','<p>iPhone oder iPad · In Safari „Teilen“ und „Zum Home-Bildschirm“ wählen.</p><p>Android · In Chrome das Menü öffnen und „App installieren“ oder „Zum Startbildschirm hinzufügen“ wählen.</p><p>Am Computer das Installationssymbol in der Adressleiste verwenden, sofern verfügbar. Für Änderungen brauchst du eine Verbindung.</p>',true),true)
 }
 
@@ -116,7 +106,7 @@ function teamUI(c,add,key){
  roster.map(p=>'<div class="lan-person"><label><input type="checkbox" value="'+p.id+'"'+check(prefs[p.id]?.here)+'>'+esc(p.n)+' · '+Math.round(h.elo[p.id]??1000)+'</label><select aria-label="Rolle für heute">'+options(roleOptions,prefs[p.id]?.temp,esc)+'</select><select aria-label="Team fixieren">'+options([['','Frei'],['a','Blau'],['b','Rot']],prefs[p.id]?.side,esc)+'</select><small>'+esc(p.txt)+' · '+esc(p.main|| (p.fill?'Fill':'Profil fehlt'))+' · OVR '+(p.ovr??'–')+'</small></div>').join('')+
  '<label>Modus<select id="lanmode">'+options(modes,prefs.mode,esc)+'</select></label><p data-info></p><label>Quelle für höchste gegen niedrigste Elo<select id="source"><option value="rank">Riot</option><option value="elo">LAN-Elo</option></select></label>'+
  '<p>Für den lokalen Captains Draft die Captains auf Blau und Rot fixieren. Bei fehlenden Profilen Fill nur mit Zustimmung setzen.</p>'+btn('roll','Teams ansehen')+'<section data-out></section><p>Modellschätzung vor dem Spiel · 75 % Rang, 25 % OVR. Pro gewerteter Partie wechseln 5 Prozentpunkte vom Rang zur LAN-Elo, maximal 50. Fehlende Werte zählen neutral.</p>'+
- rounds.map((r,i)=>'<p>Runde '+(i+1)+' · '+esc(r.mode)+' · '+(r.cancel?'Abbruch':r.win==='a'?'Blau gewinnt':r.win==='b'?'Rot gewinnt':'läuft')+' '+(admin?btn('a'+i,'Blau')+btn('b'+i,'Rot')+btn('x'+i,'Remake'):'')+'</p>').join(''),true),true)
+ rounds.map((r,i)=>'<p>Runde '+(i+1)+' · '+esc(r.mode)+' · '+(r.cancel?'Abbruch':r.win==='a'?'Blau gewinnt':r.win==='b'?'Rot gewinnt':'läuft')+' '+(admin?btn('a'+i,'Blau')+btn('b'+i,'Rot')+btn('x'+i,'Remake'):'')+'</p>').join(''),false))
  const out=el(panel,'[data-out]'),mode=el(panel,'#lanmode')
  const list=()=>roster.map((p,i)=>{
   const row=panel.querySelectorAll('.lan-person')[i], [role,side]=row.querySelectorAll('select')
@@ -203,53 +193,13 @@ function orga(c,add,key){
  const {r,S,admin,esc,names,toast}=c
  if(r==='technik'){
   const items=['PC','Monitor und Standfuß','Netz- und Displaykabel','LAN-Kabel','Maus und Mauspad','Tastatur','Headset','Ladekabel','Ausweis','Kleidung','Hygieneartikel','Handtücher','Bettwäsche',...S.gear.filter(g=>g.who?.includes(S.me)).map(g=>'Gruppe · '+g.name)]
-  for(const dir of ['Hinfahrt','Rückfahrt']){
+  for(const dir of ['Hinfahrt']){
    const state=read(key+dir,[])
    const a=add(box('Packliste · '+dir,'<p>Nur auf diesem Browser gespeichert. Auf geteilten Geräten einsehbar.</p><progress max="'+items.length+'"></progress>'+items.map(x=>'<label><input type="checkbox" value="'+esc(x)+'"'+check(state.includes(x))+'>'+esc(x)+'</label>').join('')))
    const checked=()=>[...a.querySelectorAll('input:checked')].map(e=>e.value)
    el(a,'progress').value=checked().length
    a.onchange=()=>{write(key+dir,checked());el(a,'progress').value=checked().length}
   }
- }
- if(['essen','einkauf'].includes(r)){
-  const meals=S.meals.filter(m=>m.dish)
-  if(!meals.length)return
-  const recipes=S.ev.recipes||{}
-  if(admin&&r==='essen')for(const m of meals){
-   const rec=recipes[m.id]||{}
-   const a=add(box('Rezept · '+esc(m.dish),'<form><label>Basisportionen<input name="base" type="number" min="1" value="'+(Number(rec.base)||4)+'" required></label><label>Geplante Portionen<input name="count" type="number" min="1" value="'+(Number(rec.count)||names.length)+'" required></label><label>Eine Zutat pro Zeile · Name, Menge, Einheit, Vorrat, Packungsgröße und optional Variante mit | trennen<textarea name="lines" rows="5" placeholder="Nudeln | 500 | g | 250 | 500">'+esc(rec.lines||'')+'</textarea></label>'+save+'</form>'))
-   el(a,'form').onsubmit=safe(async e=>{
-    const d={...Object.fromEntries(new FormData(e.target)),dish:m.dish}
-    purchases(parse(d))
-    await S.store.put('meta','event',{recipes:{[m.id]:d}});toast('Rezept gespeichert.')
-   })
-  }
-  function parse(d){
-   const num=x=>Number(String(x).replace(',','.'))
-   return d.lines.split('\n').filter(l=>l.trim()).map(l=>{
-    const [name,qty,unit,stock,pack,variant]=l.split('|').map(s=>s.trim())
-    if(!['g','kg','ml','l','Stück'].includes(unit))throw Error('Einheiten g, kg, ml, l oder Stück verwenden.')
-    return {...d,name,qty:num(qty),unit,stock:num(stock),pack:num(pack),variant}
-   })
-  }
-  let rows
-  try{rows=purchases(meals.flatMap(m=>recipes[m.id]?.dish===m.dish?parse(recipes[m.id]):[]))}
-  catch(err){add(box('Zutaten prüfen',esc(err.message),true));return}
-  if(!rows.length)return
-  const a=add(box('Rezeptbedarf',rows.map((g,i)=>'<p><b>'+esc(g.name)+' · '+esc(g.meals.join(', '))+'</b><br>'+g.qty.toFixed(1)+' '+esc(g.unit)+' − '+g.stock+' Vorrat = '+g.need.toFixed(1)+' · '+g.packs+' Packungen à '+g.pack+' '+esc(g.unit)+' '+(admin&&g.packs?btn('buy'+i,'Einkauf aktualisieren'):'')+'</p>').join('')+'<p>Gekaufte Einträge bleiben unverändert. Bitte Teilkäufe im Vorrat berücksichtigen.</p>',true))
-  rows.forEach((g,i)=>act(a,'buy'+i,async()=>{
-   const id='recipe-'+encodeURIComponent(g.key)
-   const ok=await S.store.tx('shop',id,d=>d?.done||d&&d.generated!==g.key?null:{name:g.name,qty:String(g.packs),unit:'Pkg. à '+g.pack+' '+g.unit,generated:g.key,cat:'Sonstiges',at:Date.now(),done:false,by:S.me})
-   toast(ok?'Einkauf aktualisiert.':'Bereits gekauft oder manuell angelegt.')
-  }))
- }
- if(r==='kasse'){
-  const a=add(box('DKK in Euro umrechnen','<form><label>Betrag in DKK<input inputmode="decimal" required name="dkk"></label><label>Abrechnungskurs · DKK pro Euro<input inputmode="decimal" required name="rate"></label><button class="btn ghost sm">Berechnen</button><output></output></form>'))
-  el(a,'form').onsubmit=safe(e=>{
-   const [dkk,rate]=[...new FormData(e.target).values()].map(x=>Number(x.replace(',','.')))
-   if(!(dkk>0&&rate>0))throw Error('Bitte Betrag und Kurs prüfen.')
-   el(a,'output').textContent=' '+(dkk/rate).toFixed(2).replace('.',',')+' € · Noch keine Buchung'
-  })
  }
 }
 function story(c,add){

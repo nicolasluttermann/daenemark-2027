@@ -6,7 +6,6 @@
 <title>pYo · Dänemark 2027</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="lan/icon180.png">
-<link rel="stylesheet" href="lan/app.css">
 <script defer src="lan/install.js"></script>
 <meta name="claude:search" content="Planungsseite für eine LAN-Woche im Ferienhaus: ein dunkler Wochenkalender im Gaming-Look mit Kommentaren, Daumen und Änderungsverlauf, dazu Kochplan, Einkaufsliste, League-Rangliste, Team-Generator, Infoseite zum Haus.">
 <meta name="robots" content="noindex,nofollow">
@@ -16,6 +15,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css?v=48">
+<link rel="stylesheet" href="lan/app.css?v=65">
 </head>
 <body>
 <div id="bg" aria-hidden="true"></div>
@@ -54,10 +54,12 @@
       <a href="#kalender" data-r="kalender programm">Kalender</a>
       <div class="ng" data-r="essen einkauf technik kasse mitfahrer"><button type="button" class="ngb" aria-expanded="false">Orga<svg class="car" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
         <div class="ngm"><a href="#essen">Kochplan</a><a href="#einkauf">Einkauf</a><a href="#technik">Technik</a><a href="#kasse">Kasse</a><a href="#mitfahrer">Mitfahrer</a></div></div>
-      <div class="ng" data-r="rangliste challenge statistik teams pickem community power-ranking spielerkarten spieler duell prognosen"><button type="button" class="ngb" aria-expanded="false">League<svg class="car" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
-        <div class="ngm"><a href="#rangliste">Rangliste</a><a href="#challenge">Challenge</a><a href="#statistik">Statistik</a><a href="#teams">Teamgenerator</a><a href="#pickem">Pick'em</a><a href="#community">Community</a><a href="#duell" data-fv="h2h" hidden>Head-to-Head</a><a href="#prognosen" data-fv="market" hidden>pYo Börse</a></div></div>
+      <div class="ng" data-r="rangliste challenge statistik teams pickem community power-ranking spielerkarten spieler duell"><button type="button" class="ngb" aria-expanded="false">League<svg class="car" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+        <div class="ngm"><a href="#rangliste">Rangliste</a><a href="#challenge">Challenge</a><a href="#statistik">Statistik</a><a href="#teams">Teamgenerator</a><a href="#pickem">Pick'em</a><a href="#community">Community</a></div></div>
       <a href="#awards" data-r="awards">Titel</a>
       <a href="#haus" data-r="haus">Haus</a>
+      <a href="#wrapped" data-r="wrapped" id="wrapLink">🔒 pYo Wrapped</a>
+      <a href="#spiele" data-r="spiele" id="gamesLink">Spiele</a>
     </nav>
     <a href="#hilfe" id="infoBtn" class="info-btn" title="So funktioniert die Seite" aria-label="Hilfe: alle Funktionen">i</a>
     <button id="twBtn" class="jam-btn tw-btn" type="button" title="Twitch: nillepilletv" aria-label="Twitch-Kanal nillepilletv"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.3 2 3 5.4v13.9h4.7V22h2.7l2.6-2.7h3.8l5.2-5.2V2H4.3zm15.9 11.2-2.9 2.9h-4.7l-2.5 2.5v-2.5H6.2V3.8h14v9.4zM17.3 7v5.2h-1.8V7h1.8zm-4.9 0v5.2h-1.8V7h1.8z" fill="currentColor"/></svg></button>
@@ -66,7 +68,7 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h6l-1 8 9-12h-6z" fill="currentColor"/></svg>
       <span id="sternTotal">0</span>
     </button>
-    <button id="meBtn" class="me" type="button"><span class="ava" id="meAva"></span><span id="meName"></span></button>
+    <button type="button" id="viewSwitch" hidden></button><button id="meBtn" class="me" type="button"><span class="ava" id="meAva"></span><span id="meName"></span></button>
   </header>
   <div id="jamBar" class="jambar scroll" hidden></div>
   <div id="demoBar" class="demo" hidden>Demo-Modus: Einträge werden nur in diesem Browser gespeichert, bis die Datenbank verbunden ist.</div>
@@ -79,6 +81,6 @@
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="config.js?v=4"></script>
-<script type="module" src="app.bundle.js?v=64"></script>
+<script type="module" src="app.bundle.js?v=65"></script>
 </body>
 </html>

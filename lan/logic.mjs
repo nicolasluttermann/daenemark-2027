@@ -2,7 +2,7 @@ export const stations=[
  [100,'Der Grind beginnt','challenge','Regeln ansehen'],
  [75,'Große Klappe, kleiner Championpool','power-ranking','Team sortieren','power'],
  [50,'Scouting-Abteilung eröffnet','spielerkarten/bewerten','Mitspieler bewerten','cards'],
- [30,'Die pYo Börse öffnet','prognosen','Ersten Tipp abgeben','market'],
+ [30,'Was spielen wir in Houstrup?','spiele','Spiel vorschlagen'],
  [14,'Zeit für persönliche Differenzen','duell','Rivalen auswählen','h2h'],
  [7,'Letzter Reality Check','power-ranking','Finales Ranking abgeben','power'],
  [3,'Wer hat die Mehrfachsteckdose?','technik','Packliste prüfen'],
