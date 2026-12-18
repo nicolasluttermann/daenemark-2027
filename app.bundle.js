@@ -1464,7 +1464,12 @@ const syncNames = () => {
 };
 const hashN = (n) => [...String(n)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 const CHAMP_LABEL = { LeeSin: 'Lee Sin', MissFortune: 'Miss Fortune', Kaisa: "Kai'Sa" };
-const DEFAULT_MAIN = ['Darius', 'Ezreal', 'Thresh', 'Yasuo', 'Jinx', 'Teemo', 'Garen', 'Ahri', 'LeeSin', 'Zed', 'Lux', 'Ekko', 'Vi', 'Jhin'];
+const DEFAULT_MAIN = {
+  Dolze: 'Riven', Lasse: 'Rumble', Menko: 'Syndra', Faho: 'Yone', Jojo: 'Kaisa',
+  Timmy: 'Soraka', Matze: 'Nocturne', Mewes: 'Taric', Paul: 'Thresh', Nils: 'Smolder',
+  Pascal: 'Tristana', Tjorven: 'Sion', Maxi: 'Thresh', Nicolas: 'Jhin',
+};
+const PROFILE_POOL = [...new Set([...CHAMPS,...Object.values(DEFAULT_MAIN)])];
 const COLORS = ['#0ac8b9', '#c8aa6e', '#e84057', '#5b8cff', '#9b6bff', '#3fd17a', '#ff8a3d', '#ff5fb7', '#46d3ff', '#e8d26b', '#b0e04a', '#ff6b6b', '#7ee0c3', '#d9a0ff'];
 const DD = 'https://ddragon.leagueoflegends.com/cdn/img/champion/';
 
@@ -1518,7 +1523,7 @@ function sha256js(str) { // Fallback, falls crypto.subtle fehlt
 }
 const sha = async (s) => { try { return [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, '0')).join(''); } catch { return sha256js(s); } };
 const colorOf = (n) => { const i = NAMES.indexOf(n); return COLORS[(i >= 0 ? i : hashN(n)) % COLORS.length]; };
-const defMain = (n) => { const i = BASE_NAMES.indexOf(n); return i >= 0 ? DEFAULT_MAIN[i] : CHAMPS[hashN(n) % CHAMPS.length]; };
+const defMain = (n) => Object.hasOwn(DEFAULT_MAIN, n) ? DEFAULT_MAIN[n] : CHAMPS[hashN(n) % CHAMPS.length];
 const mainOf = (n) => (S.fun.mains && S.fun.mains[n]) || defMain(n);
 const champName = (c) => (CH_NAMES && CH_NAMES[c]) || CHAMP_LABEL[c] || c;
 const ava = (n, cls = 'ava') => `<span class="${cls}" style="--c:${colorOf(n)};background-image:url('${DD}loading/${mainOf(n)}_0.jpg')" data-i="${esc((n || '?')[0])}"></span>`;
@@ -2646,7 +2651,7 @@ function profileDlg() {
     <div class="prof-top">${ava(S.me, 'ava lg')}<div><h2>${esc(S.me)}</h2><p class="muted">Main: ${esc(champName(cur))}</p></div></div>
     <h3>Wähle deinen Main</h3>
     <input id="chSearch" type="search" placeholder="Champion suchen …" autocomplete="off" aria-label="Champion suchen">
-    <div class="champs">${(CH_LIST || CHAMPS.map((id) => ({ id, name: champName(id) }))).map((c) => `<button type="button" class="champ ${c.id === cur ? 'on' : ''}" data-c="${esc(c.id)}" data-q="${esc(c.name.toLowerCase())}" title="${esc(c.name)}"><img src="${DD}loading/${encodeURIComponent(c.id)}_0.jpg" alt="" loading="lazy"><i>${esc(c.name)}</i></button>`).join('')}</div>
+    <div class="champs">${(CH_LIST || PROFILE_POOL.map((id) => ({ id, name: champName(id) }))).map((c) => `<button type="button" class="champ ${c.id === cur ? 'on' : ''}" data-c="${esc(c.id)}" data-q="${esc(c.name.toLowerCase())}" title="${esc(c.name)}"><img src="${DD}loading/${encodeURIComponent(c.id)}_0.jpg" alt="" loading="lazy"><i>${esc(c.name)}</i></button>`).join('')}</div>
     <div class="dlg-actions"><button type="button" class="btn ghost" id="addP">${ICON.plus} Person vorschlagen</button><button type="button" class="btn ghost" id="ppEdit">Spielerprofil</button>${isAdmin() ? '<a class="btn ghost" href="#admin" id="admLink">Admin</a>' : ''}<button type="button" class="btn ghost" id="pwSet">${ICON.lock} ${pwOf(S.me) ? 'Passwort ändern' : 'Passwort festlegen'}</button><span class="sp"></span><button type="button" class="btn ghost" id="logout">Abmelden / Name wechseln</button></div>
   </div>`);
   $('#dlgBody [data-close]').onclick = closeDlg;
@@ -2677,7 +2682,7 @@ async function loadChamps() {
       CH_LIST = Object.values(j.data).map((c) => ({ id: c.id, name: c.name })).sort((a, b) => a.name.localeCompare(b.name, 'de'));
       lsSet('dk27-champs', { t: Date.now(), v: DD_VER, l: CH_LIST });
     }
-  } catch { CH_LIST = CHAMPS.map((id) => ({ id, name: CHAMP_LABEL[id] || id })); }
+  } catch { CH_LIST = PROFILE_POOL.map((id) => ({ id, name: CHAMP_LABEL[id] || id })); }
   CH_NAMES = Object.fromEntries(CH_LIST.map((c) => [c.id, c.name]));
   return CH_LIST;
 }
