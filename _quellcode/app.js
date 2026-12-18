@@ -1,5 +1,6 @@
 import { createStore, overlaps } from './store.js';
 import * as CH from './challenge.mjs';
+import * as EV from './event.mjs';
 
 const CFG = window.LAN_CONFIG || {};
 const BASE_NAMES = ['Dolze', 'Lasse', 'Menko', 'Faho', 'Jojo', 'Timmy', 'Matze', 'Mewes', 'Paul', 'Nils', 'Pascal', 'Tjorven', 'Maxi', 'Nicolas'];
@@ -229,6 +230,8 @@ function start() {
   S.store.onDoc('meta', 'poll', (x) => { S.poll = x || {}; if (route() === 'awards' && !dlg().open && !S.awDirty) render(true); }, fail);
   S.store.onDoc('meta', 'live', (x) => { S.live = x; liveDot(); if (['rangliste', 'heute', 'statistik'].includes(route())) render(true); }, fail);
   setInterval(() => { liveDot(); if (route() === 'rangliste' && !dlg().open) render(true); }, 60000);
+  S.store.onDoc('meta', 'event', (x) => { S.ev = EV.eventCfg(x); if (['community', 'admin'].includes(route()) && !dlg().open) render(true); }, fail);
+  S.store.onDoc('meta', 'profiles', (x) => { S.prof = (x && x.p) || {}; if (['community'].includes(route()) && !dlg().open) render(true); }, fail);
   S.store.onDoc('meta', 'challenge', (x) => { S.ch = x || {}; if (['challenge', 'rangliste'].includes(route()) && !dlg().open) render(true); }, fail);
   S.store.onDoc('meta', 'stats', (x) => { S.stats = x; if (['rangliste', 'statistik', 'teams', 'pickem'].includes(route()) && !S.pkDirty) render(true); }, fail);
   loadChamps();
@@ -349,9 +352,11 @@ function jamDlg() {
   };
 }
 
-const route = () => (location.hash || (dayOf(nowM()) >= 0 && dayOf(nowM()) < NDAYS ? '#heute' : '#kalender')).slice(1);
+const routeFull = () => (location.hash || (dayOf(nowM()) >= 0 && dayOf(nowM()) < NDAYS ? '#heute' : '#kalender')).slice(1);
+const route = () => routeFull().split('/')[0];
+const routeArg = () => { try { return decodeURIComponent(routeFull().split('/').slice(1).join('/')); } catch { return ''; } };
 
-const GUEST_HIDE = ['kasse', 'awards', 'mitfahrer', 'verlauf'];
+const GUEST_HIDE = ['kasse', 'awards', 'mitfahrer', 'verlauf', 'community', 'admin', 'power-ranking', 'spielerkarten', 'spieler', 'duell', 'prognosen', 'meilensteine'];
 function render(soft) {
   if (S.guest && GUEST_HIDE.includes(route())) { location.hash = '#heute'; return; }
   const r = route();
@@ -365,7 +370,7 @@ function render(soft) {
   const v = $('#view');
   const keepScroll = v.querySelector('.cal-scroll');
   const sc = keepScroll ? [keepScroll.scrollLeft, keepScroll.scrollTop] : null;
-  ({ heute: viewToday, kalender: viewCal, programm: viewList, essen: viewMeals, einkauf: viewShop, technik: viewGear, kasse: viewCash, rangliste: viewRank, challenge: viewChallenge, statistik: viewStats, teams: viewTeams, verlauf: viewLog, awards: viewAwards, pickem: viewPicks, haus: viewHouse, mitfahrer: viewProps, hilfe: viewHelp }[r] || viewCal)(v);
+  ({ heute: viewToday, kalender: viewCal, programm: viewList, essen: viewMeals, einkauf: viewShop, technik: viewGear, kasse: viewCash, rangliste: viewRank, challenge: viewChallenge, statistik: viewStats, teams: viewTeams, verlauf: viewLog, awards: viewAwards, pickem: viewPicks, haus: viewHouse, mitfahrer: viewProps, hilfe: viewHelp, community: viewCommunity, admin: viewAdmin, 'power-ranking': (x) => lockedView(x, 'power'), spielerkarten: (x) => lockedView(x, 'cards'), spieler: (x) => lockedView(x, 'cards'), duell: (x) => lockedView(x, 'h2h'), prognosen: (x) => lockedView(x, 'market'), meilensteine: (x) => lockedView(x, 'milestones') }[r] || viewCal)(v);
   const ns = v.querySelector('.cal-scroll'); if (ns && sc) { ns.scrollLeft = sc[0]; ns.scrollTop = sc[1]; }
   histButton(r);
   if ($('#dlg').open && $('#dlg').dataset.ev) refreshEventDlg();
@@ -674,7 +679,7 @@ async function logClick(e) {
 }
 // Verlauf pro Seite: kleiner Knopf im Seitenkopf, öffnet nur die Änderungen dieser Seite
 const PAGE_LOG = { heute: ['cal', 'meal'], kalender: ['cal', 'comment'], programm: ['cal', 'comment'], essen: ['meal'], einkauf: ['shop'], technik: ['gear'], kasse: ['cash'], rangliste: ['riot', 'person'], teams: ['teams'] };
-const PAGE_T = { hilfe: 'Hilfe', mitfahrer: 'Mitfahrer', heute: 'Heute', kalender: 'Kalender', programm: 'Listenansicht', essen: 'Kochplan', einkauf: 'Einkauf', technik: 'Technik', kasse: 'Kasse', rangliste: 'Rangliste', challenge: 'Challenge', statistik: 'Statistik', teams: 'Teamgenerator' };
+const PAGE_T = { hilfe: 'Hilfe', mitfahrer: 'Mitfahrer', heute: 'Heute', kalender: 'Kalender', programm: 'Listenansicht', essen: 'Kochplan', einkauf: 'Einkauf', technik: 'Technik', kasse: 'Kasse', rangliste: 'Rangliste', challenge: 'Challenge', community: 'Community', admin: 'Admin', statistik: 'Statistik', teams: 'Teamgenerator' };
 const logGrp = (a) => (['create', 'edit', 'delete'].includes(a) ? 'cal' : a === 'comment' ? 'comment' : String(a).split('-')[0]);
 function pageLog(r) { const g = PAGE_LOG[r] || []; return S.log.filter((l) => g.includes(logGrp(l.action))); }
 function histButton(r) {
@@ -755,10 +760,11 @@ function viewHelp(v) {
     ['Gerade im Spiel:', 'Zeigt, wer gerade League spielt und mit wem.'],
     ['Statistik:', 'Duos, Trios, Champion-Kombis, Uhrzeiten, Rekorde und wer gegen wen gewinnt.'],
     ['Teamgenerator:', 'Teams fair nach Rang (Solo oder Flex) oder zufällig bilden, auch nur ein Team aus der Auswahl.'],
-    ['Pick’em:', 'Vor der Anreise tippen, wer in der LAN-Woche welche Kategorie gewinnt, getrennt für Solo/Duo und Flex. Auflösung am 4.4. um 18 Uhr mit Platz 1–3, ein Punkt pro richtigem Sieger.'],
+    ['Community:', 'Sammelt Power Rankings, Spielerkarten, Head-to-Head und den Prediction Market. Die Bereiche werden nach und nach freigeschaltet. Dort pflegst du auch dein Spielerprofil mit Rollen, Flagge und Spitzname.'],
+    ['Pick’em:', 'Vom 7.3. (18 Uhr) bis zur Anreise tippen, wer in der LAN-Woche welche Kategorie gewinnt, getrennt für Solo/Duo und Flex. Auflösung am 4.4. um 18 Uhr mit Platz 1–3, ein Punkt pro richtigem Sieger.'],
   ])}
   ${sec('Sonstiges', [
-    ['Titel:', 'Oben das Markier-Spiel, darunter die anonyme Abstimmung für die Titel der Woche. Ergebnisse gibt Nicolas frei.'],
+    ['Titel:', 'Oben das Markier-Spiel, darunter die anonyme Abstimmung für die Titel der Woche. Abstimmen geht ab 29.3. um 12 Uhr. Ergebnisse gibt Nicolas frei.'],
     ['Haus:', 'Alle Infos zum Ferienhaus, Ausstattung und Adresse.'],
   ])}
   </div>`;
@@ -811,6 +817,16 @@ setInterval(() => {
   const els = document.querySelectorAll('[data-cd]'); if (!els.length) return;
   const c = cdParts(); if (!c) return;
   els.forEach((e) => { const k = e.dataset.cd; e.textContent = k === 'd' ? c[k] : p2(c[k]); });
+}, 1000);
+
+// Freischaltungen (deutsche Zeit): Pick'em-Tipps ab 07.03.2027 18 Uhr, Titel-Abstimmung ab 29.03.2027 12 Uhr (Markier-Spiel geht immer)
+const T_PK_OPEN = Date.UTC(2027, 2, 7, 17, 0), T_AW_OPEN = Date.UTC(2027, 2, 29, 10, 0);
+const otTxt = (t) => { const x = Math.max(0, Math.floor((t - Date.now()) / 1000)); return `${Math.floor(x / 86400)}T ${p2(Math.floor(x / 3600) % 24)}:${p2(Math.floor(x / 60) % 60)}:${p2(x % 60)}`; };
+const openCd = (t) => `<span class="ocd" data-ot="${t}">${otTxt(t)}</span>`;
+setInterval(() => {
+  let due = false;
+  document.querySelectorAll('[data-ot]').forEach((e) => { const t = +e.dataset.ot; if (Date.now() >= t) due = true; e.textContent = otTxt(t); });
+  if (due && !dlg().open) render(true); // Zeitpunkt erreicht: Seite neu aufbauen, damit Felder bedienbar werden
 }, 1000);
 
 // ---------- Markier-Spiel oben auf „Titel“ ----------
@@ -910,8 +926,8 @@ function viewAwards(v) {
   const nVoted = Object.keys(voted).filter((n) => voted[n]).length;
   const tok = myToken(false), mine = (tok && votes[tok]) || {};
   const lockedElsewhere = voted[S.me] && !tok;
-  const admin = S.me === ADMIN;
-  const head = `<section class="page-head"><h1>Titel</h1></section>${klBlock()}<h2 class="sec-h">Titel-Abstimmung <small class="muted">anonym · ${nVoted} von ${NAMES.length} haben abgestimmt</small></h2>`;
+  const admin = S.me === ADMIN, early = Date.now() < T_AW_OPEN;
+  const head = `<section class="page-head"><h1>Titel</h1></section>${klBlock()}<h2 class="sec-h">Titel-Abstimmung <small class="muted">anonym · ${nVoted} von ${NAMES.length} haben abgestimmt</small></h2>${early ? `<div class="pk-lock aw-lock"><span>Abstimmen ab 29.3. um 12 Uhr · noch</span>${openCd(T_AW_OPEN)}</div>` : ''}`;
   const adminBar = admin ? `<div class="aw-admin frame"><span>${p.released ? 'Ergebnisse sind für alle sichtbar.' : 'Ergebnisse sind verborgen.'}</span>
       <button type="button" class="btn ${p.released ? 'ghost' : 'gold'} sm" id="awRel">${p.released ? 'Wieder verbergen' : 'Ergebnisse freigeben'}</button>
       <button type="button" class="btn ghost sm" id="awCats">Kategorien bearbeiten</button></div>` : '';
@@ -931,13 +947,13 @@ function viewAwards(v) {
     ${lockedElsewhere ? '<p class="empty-note">Du hast schon auf einem anderen Gerät abgestimmt.</p>' : `<form id="awForm"><div class="aw-grid">${cats.map((c) => `<label class="aw frame ${mine[c.id] ? 'set' : ''}" style="${mine[c.id] ? `--c:${colorOf(mine[c.id])}` : ''}">
         <span class="aw-t">${esc(c.t)}</span>
         ${mine[c.id] ? ava(mine[c.id], 'ava') : '<span class="ava aw-q">?</span>'}
-        <select data-cat="${esc(c.id)}"><option value="">– niemand –</option>${opts.map((n) => `<option ${mine[c.id] === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`).join('')}</div>
-      <div class="aw-go"><button class="btn gold" type="submit">${voted[S.me] ? 'Stimmen aktualisieren' : 'Abstimmen'}</button>${voted[S.me] ? '<span class="muted small">Du hast abgestimmt.</span>' : ''}</div></form>`}`;
+        <select data-cat="${esc(c.id)}"${early ? ' disabled' : ''}><option value="">– niemand –</option>${opts.map((n) => `<option ${mine[c.id] === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`).join('')}</div>
+      <div class="aw-go">${early ? '<span class="muted small">Abstimmen kannst du ab 29.3. um 12 Uhr.</span>' : `<button class="btn gold" type="submit">${voted[S.me] ? 'Stimmen aktualisieren' : 'Abstimmen'}</button>${voted[S.me] ? '<span class="muted small">Du hast abgestimmt.</span>' : ''}`}</div></form>`}`;
     const f = $('#awForm');
     if (f) {
       f.onchange = (e) => { S.awDirty = true; const sel = e.target.closest('select'); if (!sel) return; const l = sel.closest('.aw'); const n = sel.value; l.classList.toggle('set', !!n); l.style.setProperty('--c', n ? colorOf(n) : ''); l.querySelector('.ava').outerHTML = n ? ava(n, 'ava') : '<span class="ava aw-q">?</span>'; };
       f.onsubmit = async (e) => {
-        e.preventDefault();
+        e.preventDefault(); if (Date.now() < T_AW_OPEN) return toast('Abstimmen geht erst ab 29.3. um 12 Uhr.', true);
         const m = {}; f.querySelectorAll('select[data-cat]').forEach((sel) => { m[sel.dataset.cat] = sel.value; });
         if (!Object.values(m).some(Boolean)) return toast('Wähl mindestens eine Kategorie.', true);
         const t = myToken(true);
@@ -1017,14 +1033,14 @@ function pickLeaders(tot) {
 }
 const fmtPick = (id, v) => (id === 'lp' || id === 'lpmin' ? sign(v) : v) + (PICK_UNIT[id] || '');
 function viewPicks(v) {
-  const Q = pkQ(), locked = Date.now() >= T_ARRIVE, done = pkResolved(), picks = pk()[Q.f] || {}, mine = picks[S.me] || {};
+  const Q = pkQ(), locked = Date.now() >= T_ARRIVE, early = Date.now() < T_PK_OPEN, done = pkResolved(), picks = pk()[Q.f] || {}, mine = picks[S.me] || {};
   const tippers = NAMES.filter((n) => picks[n] && Object.values(picks[n]).some(Boolean));
   const tot = lanTotals(Q), hasData = !!tot, lead = pickLeaders(tot);
   const pts = (n) => PICKS.filter(([id]) => lead[id] && picks[n] && lead[id].names.includes(picks[n][id])).length;
   const seg = `<div class="seg pk-q">${Object.entries(PK_Q).map(([k, x]) => `<button type="button" data-pq="${k}" class="${Q === x ? 'on' : ''}">${x.t}</button>`).join('')}</div>`;
-  const status = done ? `Aufgelöst am 4.4. um 18 Uhr` : locked ? `Tipps geschlossen · Auflösung am 4.4. um 18 Uhr${S.stats && S.stats.updatedAt ? ' · Stand ' + ago(S.stats.updatedAt) : ''}` : `${tippers.length} von ${NAMES.length} haben für ${Q.t} getippt`;
+  const status = done ? `Aufgelöst am 4.4. um 18 Uhr` : locked ? `Tipps geschlossen · Auflösung am 4.4. um 18 Uhr${S.stats && S.stats.updatedAt ? ' · Stand ' + ago(S.stats.updatedAt) : ''}` : early ? 'Tippen geht ab 7.3. um 18 Uhr los' : `${tippers.length} von ${NAMES.length} haben für ${Q.t} getippt`;
   const head = `<section class="page-head"><h1>Pick'em</h1><p class="muted small">${status}</p>
-    ${locked ? '' : `<div class="pk-lock"><span>Tipps schließen bei der Anreise</span>${countdown()}</div>`}</section>${seg}`;
+    ${locked ? '' : early ? `<div class="pk-lock"><span>Freischaltung in</span>${openCd(T_PK_OPEN)}</div>` : `<div class="pk-lock"><span>Tipps schließen bei der Anreise</span>${countdown()}</div>`}</section>${seg}`;
   const board = locked && tippers.length ? `<section class="pk-board frame"><h2>Tipp-Rangliste ${Q.t}${done ? '' : ' <small class="muted">vorläufig</small>'}</h2><ol>${tippers.map((n) => [n, pts(n)]).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([n, p], i) => `<li style="--c:${colorOf(n)}"><span class="pl">${i + 1}</span>${ava(n, 'ava sm')}<b>${esc(n)}</b><span class="pk-pts">${p}<small> / ${PICKS.length}</small></span></li>`).join('')}</ol></section>` : '';
   const podium = (id, L) => `<div class="pk-pod"><span class="pk-pod-t">${done ? 'Endstand' : 'Zwischenstand'}</span>${L ? L.top.slice(0, 5).map((x) => `<div class="pk-row r${x.r}"><span class="pk-rk">${x.r}</span>${ava(x.n, 'ava xs')}<b>${esc(x.n)}</b><small>${fmtPick(id, x.v)}</small></div>`).join('') + (L.top.length > 5 ? `<span class="muted small">+${L.top.length - 5} weitere gleichauf</span>` : '') : '<span class="muted small">noch offen</span>'}</div>`;
   const card = ([id, t]) => {
@@ -1035,11 +1051,11 @@ function viewPicks(v) {
       <span class="pk-t">${esc(t)}</span>
       ${hasData ? podium(id, L) : ''}
       ${locked ? `<div class="pk-who">${Object.entries(groups).sort((a, b) => b[1].length - a[1].length).map(([p, ns]) => `<span class="pk-g ${L && L.names.includes(p) ? 'hit' : ''}" title="${ns.map(esc).join(', ')} → ${esc(p)}">${ava(p, 'ava xs')}${esc(p)} <small>${ns.length}×</small></span>`).join('') || '<span class="muted small">keine Tipps</span>'}</div>${my ? `<p class="pk-my">Dein Tipp: <b>${esc(my)}</b>${L && L.names.includes(my) ? ' ✓' : ''}</p>` : ''}`
-        : `<select data-pk="${id}"><option value="">– kein Tipp –</option>${NAMES.map((n) => `<option ${my === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`}
+        : `<select data-pk="${id}"${early ? ' disabled' : ''}><option value="">– kein Tipp –</option>${NAMES.map((n) => `<option ${my === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`}
     </article>`;
   };
   v.innerHTML = `${head}${board}${locked ? `<div class="pk-grid">${PICKS.map(card).join('')}</div>` : `<form id="pkForm"><div class="pk-grid">${PICKS.map(card).join('')}</div>
-    <div class="aw-go"><button class="btn gold" type="submit">${picks[S.me] ? `${Q.t}-Tipps aktualisieren` : `${Q.t}-Tipps abgeben`}</button>${tippers.length ? `<span class="pk-tip">${tippers.map((n) => ava(n, 'ava xs')).join('')}</span>` : ''}</div></form>`}`;
+    <div class="aw-go">${early ? '<span class="muted small">Ab 7.3. um 18 Uhr kannst du hier tippen.</span>' : `<button class="btn gold" type="submit">${picks[S.me] ? `${Q.t}-Tipps aktualisieren` : `${Q.t}-Tipps abgeben`}</button>`}${tippers.length ? `<span class="pk-tip">${tippers.map((n) => ava(n, 'ava xs')).join('')}</span>` : ''}</div></form>`}`;
   $('#view .pk-q').onclick = (e) => {
     const b = e.target.closest('[data-pq]'); if (!b || b.dataset.pq === (S.pkQ || 'solo')) return;
     if (S.pkDirty) return toast(`Erst die ${Q.t}-Tipps speichern.`, true);
@@ -1050,6 +1066,7 @@ function viewPicks(v) {
     f.onchange = (e) => { S.pkDirty = true; const sel = e.target.closest('select'); if (!sel) return; const c = sel.closest('.pk'); c.classList.toggle('set', !!sel.value); c.style.setProperty('--c', sel.value ? colorOf(sel.value) : ''); };
     f.onsubmit = async (e) => {
       e.preventDefault(); if (Date.now() >= T_ARRIVE) return toast('Tipps sind geschlossen.', true);
+      if (Date.now() < T_PK_OPEN) return toast('Tippen geht erst ab 7.3. um 18 Uhr.', true);
       const m = {}; f.querySelectorAll('select[data-pk]').forEach((sel) => { m[sel.dataset.pk] = sel.value; });
       S.pkDirty = false;
       try { await S.store.put('meta', 'pickem', { [Q.f]: { [S.me]: m } }, null, true); toast(`${Q.t}-Tipps gespeichert.`); } catch { toast('Nicht gespeichert.', true); }
@@ -1166,7 +1183,7 @@ function profileDlg() {
     <h3>Wähle deinen Main</h3>
     <input id="chSearch" type="search" placeholder="Champion suchen …" autocomplete="off" aria-label="Champion suchen">
     <div class="champs">${(CH_LIST || CHAMPS.map((id) => ({ id, name: champName(id) }))).map((c) => `<button type="button" class="champ ${c.id === cur ? 'on' : ''}" data-c="${esc(c.id)}" data-q="${esc(c.name.toLowerCase())}" title="${esc(c.name)}"><img src="${DD}loading/${encodeURIComponent(c.id)}_0.jpg" alt="" loading="lazy"><i>${esc(c.name)}</i></button>`).join('')}</div>
-    <div class="dlg-actions"><button type="button" class="btn ghost" id="addP">${ICON.plus} Person vorschlagen</button><button type="button" class="btn ghost" id="pwSet">${ICON.lock} ${pwOf(S.me) ? 'Passwort ändern' : 'Passwort festlegen'}</button><span class="sp"></span><button type="button" class="btn ghost" id="logout">Abmelden / Name wechseln</button></div>
+    <div class="dlg-actions"><button type="button" class="btn ghost" id="addP">${ICON.plus} Person vorschlagen</button><button type="button" class="btn ghost" id="ppEdit">Spielerprofil</button>${isAdmin() ? '<a class="btn ghost" href="#admin" id="admLink">Admin</a>' : ''}<button type="button" class="btn ghost" id="pwSet">${ICON.lock} ${pwOf(S.me) ? 'Passwort ändern' : 'Passwort festlegen'}</button><span class="sp"></span><button type="button" class="btn ghost" id="logout">Abmelden / Name wechseln</button></div>
   </div>`);
   $('#dlgBody [data-close]').onclick = closeDlg;
   $('#dlgBody .champs').onclick = async (e) => {
@@ -1176,6 +1193,8 @@ function profileDlg() {
   $('#chSearch').oninput = (e) => { const q = e.target.value.trim().toLowerCase(); $('#dlgBody .champs').querySelectorAll('.champ').forEach((b) => (b.hidden = !!q && !b.dataset.q.includes(q))); };
   $('#addP').onclick = () => { closeDlg(); location.hash = '#mitfahrer'; setTimeout(propDlg, 50); };
   $('#pwSet').onclick = pwSetDlg;
+  $('#ppEdit').onclick = () => playerProfileDlg(S.me);
+  if ($('#admLink')) $('#admLink').onclick = closeDlg;
   if (!CH_LIST) loadChamps().then(() => { if (dlg().open && $('#chSearch') && !$('#chSearch').value) profileDlg(); });
   $('#logout').onclick = () => { lsSet('dk27-auth', { key: S.key, name: null }); location.hash = ''; location.reload(); };
 }
@@ -2195,6 +2214,91 @@ function chDlg(n) {
   $('#dlgBody [data-close]').onclick = closeDlg;
   $('#dlgBody .ch-dlg-top .seg').onclick = (e) => { const b = e.target.closest('[data-dq]'); if (b) { S.chDq = b.dataset.dq; chDlg(n); } };
   bindChChart($('#dlgBody .ch-chart'), r);
+}
+
+// ---------- Community-Grundlage: Event, Funktionsschalter, Profile ----------
+// Vertrauensmodell (von Nicolas so gewählt): wie der Rest der Seite prüft die Seite selbst, wer was darf.
+// Firestore kennt nur das Gruppenpasswort, nicht die einzelne Person.
+S.ev = EV.eventCfg(null); S.prof = {};
+const isAdmin = () => S.me === ADMIN && !S.guest;
+let idMemo = { k: '', v: null };
+const ids = () => { const k = NAMES.join('|'); if (idMemo.k !== k) idMemo = { k, v: EV.idMap(NAMES) }; return idMemo.v; };
+const idOf = (n) => ids().byName[n];
+const nameOf = (id) => ids().byId[id];
+const profOf = (n) => EV.cleanProfile(S.prof[idOf(n)]);
+const featOn = (id) => !!(S.ev.features[id] || S.ev.allOpen);
+const featVisible = (id) => featOn(id) || isAdmin();
+const featPreview = (id) => !featOn(id) && isAdmin();
+const previewBar = (id) => (featPreview(id) ? `<p class="cm-prev">${ICON.lock} Vorschau nur für dich: „${esc(EV.FEATURES.find((f) => f.id === id).t)}“ ist für die anderen noch nicht freigeschaltet. <a href="#admin">Schalter</a></p>` : '');
+const roleChip = (id, cls = '') => (id ? `<span class="role-chip ${cls}">${esc(EV.roleName(id))}</span>` : '');
+function lockedView(v, id) {
+  const f = EV.FEATURES.find((x) => x.id === id);
+  v.innerHTML = `<section class="page-head"><h1>${esc(f.t)}</h1></section>
+    <section class="frame cm-locked"><span class="cm-lock">${ICON.lock}</span><h2>Noch gesperrt</h2><p>${esc(f.d)}</p><p class="muted small">Wird freigeschaltet, sobald es so weit ist. Zurück zur <a href="#community">Community-Übersicht</a>.</p></section>`;
+}
+function viewCommunity(v) {
+  const tiles = EV.FEATURES.filter((f) => f.id !== 'milestones').map((f) => {
+    const on = featOn(f.id), see = featVisible(f.id);
+    return `<${see ? `a href="#${f.route}"` : 'div'} class="frame cm-tile${on ? '' : ' off'}"><span class="cm-st">${on ? 'Offen' : isAdmin() ? 'Vorschau' : 'Gesperrt'}</span><h2>${esc(f.t)}</h2><p>${esc(f.d)}</p>${see ? '<span class="cm-go">Öffnen ›</span>' : `<span class="cm-go muted">${ICON.lock} kommt noch</span>`}</${see ? 'a' : 'div'}>`;
+  }).join('');
+  v.innerHTML = `<section class="page-head"><h1>Community</h1><p class="muted small">Alles, was wir übereinander denken, tippen und vergleichen.</p></section>
+    <div class="cm-grid">${tiles}</div>
+    <section class="frame cm-me"><h2>Dein Spielerprofil</h2><p class="muted small">Rollen, Flagge und Spitzname nutzt die Seite für Spielerkarten, Vergleich und Teamgenerator.</p>
+      ${profSummary(S.me)}<button type="button" class="btn ghost sm" id="cmProf">Profil bearbeiten</button>${isAdmin() ? ' <a class="btn ghost sm" href="#admin">Admin-Einstellungen</a>' : ''}</section>`;
+  $('#cmProf').onclick = () => playerProfileDlg(S.me);
+}
+function profSummary(n) {
+  const p = profOf(n);
+  return `<div class="cm-ps">${ava(n, 'ava')}<div><b>${esc(n)}</b>${p.flag ? ` <span class="flag">${p.flag}</span>` : ''}${p.nick ? ` <i class="muted">„${esc(p.nick)}“</i>` : ''}
+    <div class="cm-roles">${p.main ? roleChip(p.main, 'main') : '<span class="muted small">Keine Hauptrolle</span>'}${roleChip(p.second)}${p.fill ? '<span class="role-chip">Fill</span>' : ''}</div></div></div>`;
+}
+function playerProfileDlg(n) {
+  if (n !== S.me && !isAdmin()) return;
+  const p = profOf(n);
+  const opt = (sel, none) => `<option value="">${none}</option>` + EV.ROLES.map((r) => `<option value="${r.id}"${sel === r.id ? ' selected' : ''}>${esc(r.t)}</option>`).join('');
+  const box = (name, list) => EV.ROLES.map((r) => `<label class="chk"><input type="checkbox" name="${name}" value="${r.id}"${list.includes(r.id) ? ' checked' : ''}> ${esc(r.t)}</label>`).join('');
+  openDlg(`<form class="dlg-form" id="ppForm"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
+    <h2>Spielerprofil · ${esc(n)}</h2>
+    <div class="row2"><div><label for="ppMain">Hauptrolle</label><select id="ppMain">${opt(p.main, '– keine –')}</select></div>
+      <div><label for="ppSec">Nebenrolle</label><select id="ppSec">${opt(p.second, '– keine –')}</select></div></div>
+    <label class="chk"><input type="checkbox" id="ppFill"${p.fill ? ' checked' : ''}> Ich spiele auch Fill</label>
+    <label>Weitere Rollen, die gehen</label><div class="chks">${box('also', p.also)}</div>
+    <label>Rollen, die ich auf keinen Fall spiele</label><div class="chks">${box('no', p.no)}</div>
+    <div class="row2"><div><label for="ppFlag">Flagge <span class="opt">optional</span></label><select id="ppFlag"><option value="">– keine –</option>${EV.FLAGS.map((f) => `<option${p.flag === f ? ' selected' : ''}>${f}</option>`).join('')}</select></div>
+      <div><label for="ppNick">Spitzname <span class="opt">optional, max. 24 Zeichen</span></label><input id="ppNick" maxlength="24" value="${esc(p.nick)}" autocomplete="off"></div></div>
+    <label class="chk"><input type="checkbox" id="ppFun"${p.hideFun ? ' checked' : ''}> Fun-Werte auf meiner Karte ausblenden</label>
+    <p class="err" id="ppErr"></p>
+    <div class="dlg-actions"><span class="sp"></span><button class="btn gold" type="submit">Speichern</button></div></form>`);
+  $('#dlgBody [data-close]').onclick = closeDlg;
+  $('#ppForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const vals = (name) => [...document.querySelectorAll(`#ppForm input[name=${name}]:checked`)].map((x) => x.value);
+    const raw = { main: $('#ppMain').value, second: $('#ppSec').value, fill: $('#ppFill').checked, also: vals('also'), no: vals('no'), flag: $('#ppFlag').value, nick: $('#ppNick').value, hideFun: $('#ppFun').checked };
+    const errs = EV.profileErrors(raw); if (errs.length) { $('#ppErr').textContent = errs.join(' '); return; }
+    const clean = EV.cleanProfile(raw), id = idOf(n), btn = e.submitter || $('#ppForm .btn.gold');
+    btn.disabled = true;
+    try { await S.store.put('meta', 'profiles', { p: { [id]: { ...clean, name: n, at: Date.now(), by: S.me } } }); S.prof = { ...S.prof, [id]: { ...clean, name: n } }; closeDlg(); toast('Profil gespeichert.'); render(true); }
+    catch { $('#ppErr').textContent = 'Speichern fehlgeschlagen. Bitte noch einmal versuchen.'; btn.disabled = false; }
+  };
+}
+function viewAdmin(v) {
+  if (!isAdmin()) { location.hash = '#community'; return; }
+  const E = S.ev;
+  v.innerHTML = `<section class="page-head"><h1>Admin</h1><p class="muted small">Nur für dich sichtbar. Event: <b>${esc(E.id)}</b> · Zeitzone ${esc(E.tz)}</p></section>
+    <section class="frame adm"><h2>Funktionen freischalten</h2>
+      <p class="muted small">Ausgeschaltet sehen nur du (als Vorschau) die Bereiche. Einschalten löst keine Runden, Märkte oder Gutschriften aus.</p>
+      ${EV.FEATURES.map((f) => `<label class="adm-sw"><input type="checkbox" data-feat="${f.id}"${E.features[f.id] ? ' checked' : ''}><span><b>${esc(f.t)}</b><small>${esc(f.d)}</small></span></label>`).join('')}
+      <label class="adm-sw all"><input type="checkbox" data-all${E.allOpen ? ' checked' : ''}><span><b>Alle fünf Bereiche sofort verfügbar</b><small>Ändert nur, was man sieht. Fristen, Abstimmungen und Coins bleiben unberührt.</small></span></label>
+      <p class="muted small" id="admSt"></p></section>
+    <section class="frame adm"><h2>Rechte</h2><p class="small">Wie bisher entscheidet die Seite selbst, wer was darf: Admin bist nur du (${esc(ADMIN)}), alle anderen bearbeiten nur ihre eigenen Einträge. Der Server prüft nur das Gruppenpasswort, nicht die einzelne Person. So hast du es entschieden („ich vertraue den anderen“).</p></section>`;
+  v.onchange = async (e) => {
+    const f = e.target.closest('[data-feat]'), all = e.target.closest('[data-all]'); if (!f && !all) return;
+    const patch = f ? { features: { [f.dataset.feat]: f.checked } } : { allOpen: all.checked };
+    e.target.disabled = true; $('#admSt').textContent = 'Speichere …';
+    try { await S.store.put('meta', 'event', { ...patch, id: S.ev.id, at: Date.now(), by: S.me }, { who: S.me, action: 'event-feature', text: f ? `${EV.FEATURES.find((x) => x.id === f.dataset.feat).t}: ${f.checked ? 'an' : 'aus'}` : `Alle Bereiche sichtbar: ${all.checked ? 'an' : 'aus'}` }); $('#admSt').textContent = 'Gespeichert.'; }
+    catch { e.target.checked = !e.target.checked; $('#admSt').textContent = 'Speichern fehlgeschlagen.'; }
+    e.target.disabled = false;
+  };
 }
 
 // ---------- Zweitaccounts ein/aus (gilt für Rangliste, LP-Verlauf und Statistik, pro Gerät) ----------
