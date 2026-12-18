@@ -77,7 +77,7 @@ const mainOf = (n) => (S.fun.mains && S.fun.mains[n]) || defMain(n);
 const champName = (c) => (CH_NAMES && CH_NAMES[c]) || CHAMP_LABEL[c] || c;
 const ava = (n, cls = 'ava') => `<span class="${cls}" style="--c:${colorOf(n)};background-image:url('${DD}loading/${mainOf(n)}_0.jpg')" data-i="${esc((n || '?')[0])}"></span>`;
 // Gruppenfoto (Anmeldeseite, Kalender, Ende des Intros). Zum Austauschen nur diese eine Datei ersetzen.
-const CREW_IMG = 'img/pyo-dk2027-v3.webp';
+const CREW_IMG = 'img/pyo-dk2027-v4.webp';
 document.querySelectorAll('img.crew-src').forEach((im) => {
   im.onload = () => { (im.decode ? im.decode() : Promise.resolve()).catch(() => {}).then(() => im.closest('.crew-hero,.crew-ban').classList.add('on')); };
   im.onerror = () => im.closest('.crew-hero,.crew-ban').classList.add('gone');
