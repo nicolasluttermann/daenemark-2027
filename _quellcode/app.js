@@ -751,7 +751,7 @@ function viewHelp(v) {
   ])}
   ${sec('League', [
     ['Rangliste:', 'Ränge und LP aller, automatisch von Riot abgeglichen, mit LP-Graph (X-Achse: Spiele oder Datum). Der Schalter blendet Zweitaccounts ein.'],
-    ['Challenge:', 'Ranked-Challenge vom 19.12. bis 28.3. nach pYo Score, einer gewichteten Winrate: (Siege + 50) ÷ (Spiele + 100) × 100. Solo/Duo und Flex getrennt, ab 50 Spielen qualifiziert. Ein Klick auf einen Spieler zeigt Score-Verlauf, Serien, Champions und was er für Platz 1 bräuchte. Darunter die Hall of Fame &amp; Shame.'],
+    ['Challenge:', 'Ranked-Challenge vom 19.12. (18 Uhr) bis 28.3. (18 Uhr) nach pYo Score, einer gewichteten Winrate: (Siege + 50) ÷ (Spiele + 100) × 100. Solo/Duo und Flex getrennt, ab 50 Spielen qualifiziert. Ein Klick auf einen Spieler zeigt Score-Verlauf, Serien, Champions und was er für Platz 1 bräuchte. Darunter die Hall of Fame &amp; Shame.'],
     ['Gerade im Spiel:', 'Zeigt, wer gerade League spielt und mit wem.'],
     ['Statistik:', 'Duos, Trios, Champion-Kombis, Uhrzeiten, Rekorde und wer gegen wen gewinnt.'],
     ['Teamgenerator:', 'Teams fair nach Rang (Solo oder Flex) oder zufällig bilden, auch nur ein Team aus der Auswahl.'],
@@ -1586,7 +1586,7 @@ function lpChart(lan) {
       ${small ? '' : `<text x="${X(last[0]) + 8}" y="${ly[n]}">${esc(n)} ${sign(last[1])}</text>`}</g>`;
   }).join('');
   const since = S.stats && S.stats.hist ? Math.min(...Object.values(S.stats.hist).map((h) => (h && h[0] ? h[0].t : Infinity))) : null;
-  const sub = lan ? 'seit LAN-Start' : compOn() ? 'seit Start der Challenge (19.12.)' : since && isFinite(since) ? 'seit ' + new Date(since).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' }) : '';
+  const sub = lan ? 'seit LAN-Start' : compOn() ? 'seit Start der Challenge (19.12., 18 Uhr)' : since && isFinite(since) ? 'seit ' + new Date(since).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' }) : '';
   const tot = tracked.map(({ n, pts }) => ({ n, g: tm ? (pts[pts.length - 1][3] ?? 0) : pts[pts.length - 1][0], lp: pts[pts.length - 1][1] })).sort((a, b) => b.lp - a.lp || b.g - a.g);
   return `<section class="chart frame">
     <div class="chart-h"><h2>LP-Verlauf <small>${sub}</small></h2>
@@ -1980,6 +1980,7 @@ const COMP_START = CHS.start, COMP_END = CHS.end;
 const compOn = () => { const n = Date.now(); return n >= COMP_START && !(S.stats && S.stats.phase === 'lan'); };
 const chQ = () => (S.chQ === 'f' ? 'f' : 's');
 const chState = () => { const n = Date.now(); return n < CHS.start ? 'pre' : n < CHS.end ? 'run' : 'done'; };
+const chAt = (t) => { const b = CH.berlin(t); return b.mi ? `${p2(b.h)}:${p2(b.mi)}` : String(b.h); };
 const chDate = (t, o) => new Date(t).toLocaleString('de-DE', { timeZone: 'Europe/Berlin', ...(o || { day: 'numeric', month: 'numeric', year: 'numeric' }) });
 const chPct = (w, g) => (g ? (Math.round(w / g * 1000) / 10).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' %' : '–');
 const chDec = (x, n = 1) => x.toLocaleString('de-DE', { minimumFractionDigits: n, maximumFractionDigits: n });
@@ -2018,7 +2019,7 @@ setInterval(() => { document.querySelectorAll('[data-ccd]').forEach((e) => { e.t
 // Banner auf der Rangliste
 function compBanner() {
   const state = chState(), lead = (q) => { const r = CH.standings(chPlayers(), q, CHS).ranked[0]; return `${CH.QUEUE_NAME[q]}: ${r ? `<b>${esc(r.n)}</b> ${CH.fmtScore(r.score)}` : '–'}`; };
-  const sub = state === 'pre' ? `Start in ${chCd()} · ${chDate(CHS.start, { day: 'numeric', month: 'numeric' })} um 0 Uhr`
+  const sub = state === 'pre' ? `Start in ${chCd()} · ${chDate(CHS.start, { day: 'numeric', month: 'numeric' })} um ${chAt(CHS.start)} Uhr`
     : state === 'run' ? `Ende in ${chCd()} · ${lead('s')} · ${lead('f')}` : `${S.ch && S.ch.frozen ? 'Endstand' : 'Beendet'} · ${lead('s')} · ${lead('f')}`;
   return `<a class="comp-ban" href="#challenge"><span class="comp-ico">${ICON.trophy}</span><span class="comp-t"><b>pYo-Score-Challenge</b><small>${sub}</small></span><span class="comp-go">Zur Challenge ›</span></a>`;
 }
@@ -2102,13 +2103,13 @@ function viewChallenge(v) {
     [totalG, 'Spiele ' + CH.QUEUE_NAME[q]],
   ];
   v.innerHTML = `<section class="page-head"><h1>Challenge</h1>
-    <p class="muted small">pYo Score · ${chDate(CHS.start, { day: 'numeric', month: 'numeric' })} bis ${chDate(CHS.end - 1000, { day: 'numeric', month: 'numeric', year: 'numeric' })}${d.updatedAt ? ` · Daten von ${chDate(d.updatedAt, { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })} Uhr (${ago(d.updatedAt)})` : ''}</p>
+    <p class="muted small">pYo Score · ${chDate(CHS.start, { day: 'numeric', month: 'numeric' })}, ${chAt(CHS.start)} Uhr bis ${chDate(CHS.end - 1000, { day: 'numeric', month: 'numeric', year: 'numeric' })}, ${chAt(CHS.end)} Uhr${d.updatedAt ? ` · Daten von ${chDate(d.updatedAt, { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })} Uhr (${ago(d.updatedAt)})` : ''}</p>
     <div class="st-tools"><div class="seg ch-q">${[['s', 'Solo/Duo'], ['f', 'Flex']].map(([k, t]) => `<button type="button" data-chq="${k}" class="${q === k ? 'on' : ''}">${t}</button>`).join('')}</div></div></section>
   <div class="st-kpi ch-kpi">${kpi.map(([n, l], i) => `<div class="frame${i ? '' : ' ch-cdt'}"><b>${n}</b><small>${l}</small></div>`).join('')}</div>
   <section class="frame ch-table">
     <div class="ch-head"><span class="ch-pl">#</span><span>Spieler · aktueller Rang</span><span class="ch-sc">pYo Score <button type="button" class="ch-i" data-chinfo aria-label="Was ist der pYo Score?" title="Was ist der pYo Score?">i</button></span>
       <span class="ch-sub"><span class="ch-c">Spiele</span><span class="ch-c">S</span><span class="ch-c">N</span><span class="ch-c">Winrate</span><span class="ch-c">Serie</span><span class="ch-c">Letzte 10</span><span class="ch-c">Seit gestern</span></span></div>
-    ${st.ranked.length ? st.ranked.map((r) => chRow(r, q)).join('') : `<p class="muted ch-empty">${state === 'pre' ? `Die Challenge startet am ${chDate(CHS.start, { day: 'numeric', month: 'numeric' })} um 0 Uhr.` : `Noch niemand hat ${CHS.min} ${CH.QUEUE_NAME[q]}-Spiele.`}</p>`}
+    ${st.ranked.length ? st.ranked.map((r) => chRow(r, q)).join('') : `<p class="muted ch-empty">${state === 'pre' ? `Die Challenge startet am ${chDate(CHS.start, { day: 'numeric', month: 'numeric' })} um ${chAt(CHS.start)} Uhr.` : `Noch niemand hat ${CHS.min} ${CH.QUEUE_NAME[q]}-Spiele.`}</p>`}
   </section>
   ${st.open.length ? `<section class="frame ch-table ch-open"><h2>Noch nicht qualifiziert <small>ab ${CHS.min} Spielen in der Wertung</small></h2>${st.open.map((r) => chRow(r, q)).join('')}</section>` : ''}
   ${chHow()}

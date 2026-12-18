@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import * as C from '../../_quellcode/challenge.mjs';
 
 const S = C.settings();
-const T0 = Date.parse('2026-12-19T00:00:00+01:00');
+const T0 = S.start;
 let nid = 0;
 const games = (q, w, l, t = T0 + 3600e3, c = 'Ahri') => [...Array(w + l)].map((_, i) => ({ id: 'EUW1_' + ++nid, q, t: t + i * 3600e3, w: i < w ? 1 : 0, c, k: 5, d: 4, a: 7 }));
 
@@ -14,8 +14,8 @@ test('Score: alle vorgegebenen Testfälle', () => {
 });
 
 test('Einstellungen: Zeitraum in deutscher Zeit, Gewichtung änderbar', () => {
-  assert.equal(new Date(S.start).toISOString(), '2026-12-18T23:00:00.000Z');
-  assert.equal(new Date(S.end).toISOString(), '2027-03-28T22:00:00.000Z'); // 28.03. 23:59:59 Sommerzeit, exklusiv
+  assert.equal(new Date(S.start).toISOString(), '2026-12-19T17:00:00.000Z'); // 19.12. 18 Uhr
+  assert.equal(new Date(S.end).toISOString(), '2027-03-28T16:00:00.000Z'); // 28.03. 18 Uhr Sommerzeit, exklusiv
   const S2 = C.settings({ virtualWins: 25, virtualGames: 50, minGames: 30 });
   assert.equal(C.fmtScore(C.score(10, 10, S2)), '58,33');
   assert.equal(S2.min, 30);
@@ -78,7 +78,7 @@ test('Filter: nur 420/440 im Zeitraum, Remakes raus, frühe Aufgabe zählt als N
   assert.equal(C.classify(mk(440, T0, { win: true }), 'ME', S).m.q, 'f');
   for (const q of [400, 430, 450, 1700, 0, 830, 490]) assert.equal(C.classify(mk(q, T0 + 1e6, { win: true }), 'ME', S).skip, 'queue');
   assert.equal(C.classify(mk(420, T0 - 1, { win: true }), 'ME', S).skip, 'zeit');
-  assert.ok(C.classify(mk(420, S.end - 1, { win: true }), 'ME', S).m); // 28.03. 23:59:59,999 zählt
+  assert.ok(C.classify(mk(420, S.end - 1, { win: true }), 'ME', S).m); // 28.03. 17:59:59,999 zählt
   assert.equal(C.classify(mk(420, S.end, { win: true }), 'ME', S).skip, 'zeit');
   assert.equal(C.classify(mk(420, T0 + 1e6, { win: false }, { remake: true, dur: 200 }), 'ME', S).skip, 'remake');
   const ff = C.classify(mk(420, T0 + 1e6, { win: false }, { ff: true, dur: 900 }), 'ME', S);
@@ -129,7 +129,7 @@ test('Tagesstände und deutscher Tageswechsel', () => {
   assert.equal(new Date(C.berlinMidnight(Date.parse('2027-03-29T00:30:00+02:00'))).toISOString(), '2027-03-28T22:00:00.000Z');
   const P = [{ n: 'A', list: games('s', 2, 1) }];
   const d = C.dailySnapshots(P, S, T0 + 2.5 * 864e5);
-  assert.deepEqual(Object.keys(d), ['2026-12-19', '2026-12-20']);
+  assert.deepEqual(Object.keys(d), ['2026-12-19', '2026-12-20', '2026-12-21']); // Start 19.12. 18 Uhr + 60 h = 22.12. 6 Uhr
   assert.equal(JSON.parse(d['2026-12-19']).s[0][3], 3);
   const all = C.dailySnapshots(P, S, S.end + 864e5);
   assert.equal(Object.keys(all).length, 100); // 19.12. bis 28.03.

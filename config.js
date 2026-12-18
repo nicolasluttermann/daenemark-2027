@@ -10,8 +10,8 @@ window.LAN_CONFIG = {
   spotify: { clientId: "68e6d525ea9642fcb58d3ff88bbe96bf" },
   // pYo-Score-Challenge: hier Zeitraum, Gewichtung und Mindestspiele ändern (danach in index.html die Zahl bei config.js?v= erhöhen)
   challenge: {
-    start: "2026-12-19T00:00:00+01:00", // Beginn (deutsche Zeit, +01:00 = Winterzeit)
-    end: "2027-03-28T23:59:59+02:00",   // letzte Sekunde, in der ein Spiel noch beginnen darf (+02:00 = Sommerzeit)
+    start: "2026-12-19T18:00:00+01:00", // Beginn (deutsche Zeit, +01:00 = Winterzeit)
+    end: "2027-03-28T17:59:59+02:00",   // letzte Sekunde, in der ein Spiel noch beginnen darf (+02:00 = Sommerzeit)
     virtualWins: 50,                     // pYo Score = (Siege + virtualWins) / (Spiele + virtualGames) × 100
     virtualGames: 100,
     minGames: 50                         // Mindestspiele je Queue für die Wertung

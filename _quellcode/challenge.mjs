@@ -2,8 +2,8 @@
 // Die Einstellungen stehen zentral in config.js unter LAN_CONFIG.challenge. Was dort fehlt, kommt aus DEFAULTS.
 
 export const DEFAULTS = {
-  start: '2026-12-19T00:00:00+01:00', // erstes Spiel, das zählt (Spielbeginn, deutsche Zeit)
-  end: '2027-03-28T23:59:59+02:00',   // letzte Sekunde, in der ein Spiel noch beginnen darf (am 28.03. gilt schon Sommerzeit)
+  start: '2026-12-19T18:00:00+01:00', // erstes Spiel, das zählt (Spielbeginn, deutsche Zeit)
+  end: '2027-03-28T17:59:59+02:00',   // letzte Sekunde, in der ein Spiel noch beginnen darf (am 28.03. gilt schon Sommerzeit)
   virtualWins: 50,                     // pYo Score = (Siege + virtualWins) / (Spiele + virtualGames) × 100
   virtualGames: 100,
   minGames: 50,                        // so viele Spiele braucht man je Queue für die Wertung
