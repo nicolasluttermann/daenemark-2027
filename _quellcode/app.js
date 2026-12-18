@@ -2,6 +2,8 @@ import { createStore, overlaps } from './store.js';
 import * as CH from './challenge.mjs';
 import * as EV from './event.mjs';
 import * as CM from './community.mjs';
+import * as H from './h2h.mjs';
+import * as MKT from './market.mjs';
 
 const CFG = window.LAN_CONFIG || {};
 const BASE_NAMES = ['Dolze', 'Lasse', 'Menko', 'Faho', 'Jojo', 'Timmy', 'Matze', 'Mewes', 'Paul', 'Nils', 'Pascal', 'Tjorven', 'Maxi', 'Nicolas'];
@@ -231,12 +233,17 @@ function start() {
   S.store.onDoc('meta', 'poll', (x) => { S.poll = x || {}; if (route() === 'awards' && !dlg().open && !S.awDirty) render(true); }, fail);
   S.store.onDoc('meta', 'live', (x) => { S.live = x; liveDot(); if (['rangliste', 'heute', 'statistik'].includes(route())) render(true); }, fail);
   setInterval(() => { liveDot(); if (route() === 'rangliste' && !dlg().open) render(true); }, 60000);
-  S.store.onDoc('meta', 'event', (x) => { S.ev = EV.eventCfg(x); if (['community', 'admin'].includes(route()) && !dlg().open) render(true); }, fail);
+  S.store.onDoc('meta', 'event', (x) => { S.ev = EV.eventCfg(x); navFeat(); if (['community', 'admin', 'duell', 'prognosen', 'spieler'].includes(route()) && !dlg().open) render(true); }, fail);
   S.store.onDoc('meta', 'pr', (x) => { S.pr = x || {}; roundAuto('pr'); if (['power-ranking', 'community', 'admin'].includes(route()) && !dlg().open && !S.prDrag) render(true); }, fail);
+  S.store.onDoc('meta', 'bank', (x) => {
+    S.bank = x || {}; navFeat();
+    if (route() !== 'prognosen' && route() !== 'community') return;
+    if (!dlg().open) render(true); else if ($('#bxPrev') && dlg()._bxUpd) dlg()._bxUpd();
+  }, fail);
   S.store.onDoc('meta', 'cards', (x) => { S.cards = x || {}; roundAuto('cards'); if (['spielerkarten', 'spieler', 'community', 'admin', 'power-ranking'].includes(route()) && !dlg().open && !S.prDrag) render(true); }, fail);
   S.store.onDoc('meta', 'profiles', (x) => { S.prof = (x && x.p) || {}; if (['community', 'spielerkarten', 'spieler', 'power-ranking'].includes(route()) && !dlg().open && !S.prDrag) render(true); }, fail);
-  S.store.onDoc('meta', 'challenge', (x) => { S.ch = x || {}; if (['challenge', 'rangliste'].includes(route()) && !dlg().open) render(true); }, fail);
-  S.store.onDoc('meta', 'stats', (x) => { S.stats = x; if (['rangliste', 'statistik', 'teams', 'pickem'].includes(route()) && !S.pkDirty) render(true); }, fail);
+  S.store.onDoc('meta', 'challenge', (x) => { S.ch = x || {}; if (['challenge', 'rangliste', 'duell'].includes(route()) && !dlg().open) render(true); }, fail);
+  S.store.onDoc('meta', 'stats', (x) => { S.stats = x; if (['rangliste', 'statistik', 'teams', 'pickem', 'duell'].includes(route()) && !S.pkDirty && !dlg().open) render(true); }, fail);
   loadChamps();
   header();
   window.addEventListener('hashchange', () => render());
@@ -360,6 +367,8 @@ const route = () => routeFull().split('/')[0];
 const routeArg = () => { try { return decodeURIComponent(routeFull().split('/').slice(1).join('/')); } catch { return ''; } };
 
 const GUEST_HIDE = ['kasse', 'awards', 'mitfahrer', 'verlauf', 'community', 'admin', 'power-ranking', 'spielerkarten', 'spieler', 'duell', 'prognosen', 'meilensteine'];
+// Menüpunkte für Community-Bereiche erst zeigen, wenn sie offen sind (Admin sieht die Vorschau)
+function navFeat() { document.querySelectorAll('#nav [data-fv]').forEach((a) => (a.hidden = !!S.guest || !featVisible(a.dataset.fv))); }
 function render(soft) {
   if (S.guest && GUEST_HIDE.includes(route())) { location.hash = '#heute'; return; }
   const r = route();
@@ -367,13 +376,14 @@ function render(soft) {
   document.querySelectorAll('#nav [data-r]').forEach((a) => a.classList.toggle('on', a.dataset.r.split(' ').includes(r)));
   if ($('#infoBtn')) $('#infoBtn').classList.toggle('on', r === 'hilfe');
   document.querySelectorAll('#nav .ngm a').forEach((a) => a.classList.toggle('on', a.getAttribute('href') === '#' + r));
+  navFeat();
   if (!soft) navClose();
   $('#crewBan').hidden = r !== 'kalender' && r !== 'heute';
   if (soft && (r === 'haus')) return;
   const v = $('#view');
   const keepScroll = v.querySelector('.cal-scroll');
   const sc = keepScroll ? [keepScroll.scrollLeft, keepScroll.scrollTop] : null;
-  ({ heute: viewToday, kalender: viewCal, programm: viewList, essen: viewMeals, einkauf: viewShop, technik: viewGear, kasse: viewCash, rangliste: viewRank, challenge: viewChallenge, statistik: viewStats, teams: viewTeams, verlauf: viewLog, awards: viewAwards, pickem: viewPicks, haus: viewHouse, mitfahrer: viewProps, hilfe: viewHelp, community: viewCommunity, admin: viewAdmin, 'power-ranking': viewPower, spielerkarten: (x) => (routeArg() === 'bewerten' ? viewRate(x) : viewCards(x)), spieler: viewPlayer, duell: (x) => lockedView(x, 'h2h'), prognosen: (x) => lockedView(x, 'market'), meilensteine: (x) => lockedView(x, 'milestones') }[r] || viewCal)(v);
+  ({ heute: viewToday, kalender: viewCal, programm: viewList, essen: viewMeals, einkauf: viewShop, technik: viewGear, kasse: viewCash, rangliste: viewRank, challenge: viewChallenge, statistik: viewStats, teams: viewTeams, verlauf: viewLog, awards: viewAwards, pickem: viewPicks, haus: viewHouse, mitfahrer: viewProps, hilfe: viewHelp, community: viewCommunity, admin: viewAdmin, 'power-ranking': viewPower, spielerkarten: (x) => (routeArg() === 'bewerten' ? viewRate(x) : viewCards(x)), spieler: viewPlayer, duell: viewDuel, prognosen: viewMarket, meilensteine: (x) => lockedView(x, 'milestones') }[r] || viewCal)(v);
   const ns = v.querySelector('.cal-scroll'); if (ns && sc) { ns.scrollLeft = sc[0]; ns.scrollTop = sc[1]; }
   histButton(r);
   if ($('#dlg').open && $('#dlg').dataset.ev) refreshEventDlg();
@@ -681,8 +691,8 @@ async function logClick(e) {
     const o = e.target.closest('[data-ev]'); if (o) eventDlg(o.dataset.ev);
 }
 // Verlauf pro Seite: kleiner Knopf im Seitenkopf, öffnet nur die Änderungen dieser Seite
-const PAGE_LOG = { heute: ['cal', 'meal'], kalender: ['cal', 'comment'], programm: ['cal', 'comment'], essen: ['meal'], einkauf: ['shop'], technik: ['gear'], kasse: ['cash'], rangliste: ['riot', 'person'], teams: ['teams'], 'power-ranking': ['pr'], spielerkarten: ['cards', 'pic'], admin: ['event', 'pr', 'cards', 'pic'] };
-const PAGE_T = { hilfe: 'Hilfe', mitfahrer: 'Mitfahrer', heute: 'Heute', kalender: 'Kalender', programm: 'Listenansicht', essen: 'Kochplan', einkauf: 'Einkauf', technik: 'Technik', kasse: 'Kasse', rangliste: 'Rangliste', challenge: 'Challenge', community: 'Community', admin: 'Admin', 'power-ranking': 'Power Rankings', spielerkarten: 'Spielerkarten', spieler: 'Spielerkarte', statistik: 'Statistik', teams: 'Teamgenerator' };
+const PAGE_LOG = { heute: ['cal', 'meal'], kalender: ['cal', 'comment'], programm: ['cal', 'comment'], essen: ['meal'], einkauf: ['shop'], technik: ['gear'], kasse: ['cash'], rangliste: ['riot', 'person'], teams: ['teams'], 'power-ranking': ['pr'], spielerkarten: ['cards', 'pic'], prognosen: ['market'], admin: ['event', 'pr', 'cards', 'pic'] };
+const PAGE_T = { hilfe: 'Hilfe', mitfahrer: 'Mitfahrer', heute: 'Heute', kalender: 'Kalender', programm: 'Listenansicht', essen: 'Kochplan', einkauf: 'Einkauf', technik: 'Technik', kasse: 'Kasse', rangliste: 'Rangliste', challenge: 'Challenge', community: 'Community', admin: 'Admin', 'power-ranking': 'Power Rankings', spielerkarten: 'Spielerkarten', spieler: 'Spielerkarte', duell: 'Head-to-Head', prognosen: 'pYo Börse', statistik: 'Statistik', teams: 'Teamgenerator' };
 const logGrp = (a) => (['create', 'edit', 'delete'].includes(a) ? 'cal' : a === 'comment' ? 'comment' : String(a).split('-')[0]);
 function pageLog(r) { const g = PAGE_LOG[r] || []; return S.log.filter((l) => g.includes(logGrp(l.action))); }
 function histButton(r) {
@@ -766,6 +776,8 @@ function viewHelp(v) {
     ['Community:', 'Sammelt Power Rankings, Spielerkarten, Head-to-Head und den Prediction Market. Die Bereiche werden nach und nach freigeschaltet. Dort pflegst du auch dein Spielerprofil mit Rollen, Flagge und Spitzname.'],
     ['Power Rankings:', 'In einer Runde sortierst du alle anderen danach, wen du zuerst ins Team holen würdest (ziehen, Pfeile oder „Platz …“). Der Entwurf speichert sich selbst, zählt aber erst nach „Ranking abgeben“. Platz 1 gibt 100 Rangpunkte, der letzte 0. Das Ergebnis kommt nach der Frist, einzelne Rankings zeigt die Seite nie.'],
     ['Spielerkarten:', 'Sammelkarten mit sechs Werten, die ihr euch gegenseitig gebt (1–10, ab 5 Bewertungen sichtbar), daraus der OVR. Antippen dreht die Karte um, „Details“ zeigt alles und speichert die Karte als Bild. Foto und Fun-Werte steuerst du selbst.'],
+    ['Head-to-Head:', 'Zwei Spieler nebeneinander: alle Spiele im gewählten Zeitraum (Solo/Duo oder Flex) und darunter die direkten Duelle, also nur Spiele, in denen ihr beide wart, getrennt nach miteinander und gegeneinander. Der Link lässt sich teilen, öffnen können ihn nur Mitglieder. Custom Games sind nicht dabei.'],
+    ['pYo Börse:', 'Tippspiel mit virtuellen pYo Coins (10.000 Start, nur Spielgeld). Pro Frage ein gemeinsamer Pool: Wer richtig liegt, teilt ihn sich nach Einsatz. 50 bis 1.000 Coins pro Markt, bis zum Tippschluss änderbar. „Markt vorschlagen“ schickt Nicolas eine Idee.'],
     ['Pick’em:', 'Vom 7.3. (18 Uhr) bis zur Anreise tippen, wer in der LAN-Woche welche Kategorie gewinnt, getrennt für Solo/Duo und Flex. Auflösung am 4.4. um 18 Uhr mit Platz 1–3, ein Punkt pro richtigem Sieger.'],
   ])}
   ${sec('Sonstiges', [
@@ -1838,7 +1850,7 @@ function logItem2(l) {
     case 'riot': head = `hat die Riot-ID von <b>${esc(l.name)}</b> ${l.before ? 'geändert' : 'eingetragen'}`; body = `<p class="muted">${l.before ? `<s>${esc(l.before)}</s> → ` : ''}${esc(l.after) || 'entfernt'}</p>`; break;
     case 'teams': head = `hat Teams gespeichert (${l.mode === 'fair' ? 'fair' : 'zufällig'})`; body = `<p class="muted">${(l.teams || []).map((t) => String(t).split('|').map(esc).join(', ')).join(' <b>vs.</b> ')}</p>`; cls = 'create'; break;
     case 'event-feature': head = `hat „${esc(l.text)}“ geschaltet`; break;
-    case 'pr-round': case 'cards-round': case 'pic': head = esc(l.text || l.action); cls = /gelöscht|entfernt|abgebrochen|verworfen/.test(l.text || '') ? 'delete' : 'edit'; break;
+    case 'pr-round': case 'cards-round': case 'pic': case 'market': head = esc(l.text || l.action); cls = /gelöscht|entfernt|abgebrochen|verworfen/.test(l.text || '') ? 'delete' : 'edit'; break;
     default: head = esc(l.action);
   }
   return `<li class="li ${cls}">${ava(l.who, 'ava sm')}<div><p><b>${esc(l.who)}</b> ${head}</p>${body}<p class="ts" title="${fullTs(l.at)}">${ago(l.at)}</p></div></li>`;
@@ -2234,7 +2246,7 @@ const idOf = (n) => ids().byName[n];
 const nameOf = (id) => ids().byId[id];
 const profOf = (n) => EV.cleanProfile(S.prof[idOf(n)]);
 // Bereich offen: Schalter, „alle sichtbar“ oder eine geplante Runde ist gestartet/ausgewertet
-const featOn = (id) => !!(S.ev.features[id] || S.ev.allOpen || (id === 'power' && liveRound('pr')) || (id === 'cards' && liveRound('cards')));
+const featOn = (id) => !!(S.ev.features[id] || S.ev.allOpen || (id === 'power' && liveRound('pr')) || (id === 'cards' && liveRound('cards')) || (id === 'market' && liveMarket()));
 const featVisible = (id) => featOn(id) || isAdmin();
 const featPreview = (id) => !featOn(id) && isAdmin();
 const previewBar = (id) => (featPreview(id) ? `<p class="cm-prev">${ICON.lock} Vorschau nur für dich: „${esc(EV.FEATURES.find((f) => f.id === id).t)}“ ist für die anderen noch nicht freigeschaltet. <a href="#admin">Schalter</a></p>` : '');
@@ -2316,7 +2328,7 @@ function viewAdmin(v) {
 // Rechte wie überall auf der Seite: die Seite selbst prüft (Option c). Jede Person schreibt ihren Stimmzettel bzw. ihre
 // Kartenbewertungen in ein eigenes Dokument (meta/prb-<runde>-<id>, meta/cr-<runde>-<id>). Die Seite lädt fremde
 // Dokumente nur beim Auswerten und zeigt nie einzelne Stimmen an, auch dem Admin nicht.
-S.pr = {}; S.cards = {}; S.pics = {}; S.mine = {}; S.prOrder = {}; S.prStart = {}; S.prTried = {};
+S.pr = {}; S.cards = {}; S.bank = {}; S.pics = {}; S.mine = {}; S.prOrder = {}; S.prStart = {}; S.prTried = {};
 const CARD = CM.cardCfg(CFG.cards);
 const PI = {
   grip: '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></g></svg>',
@@ -2868,7 +2880,7 @@ function viewPlayer(v) {
   loadPics([id]);
   const c = cardData(n), own = n === S.me, acc = accOf(n);
   const eds = CM.published(S.cards.rounds).map((r) => ({ name: r.name, o: r.result[id] ? r.result[id].o : null, at: r.publishedAt }));
-  const ch = (q) => { try { const st = chStand(q), row = st.rows.find((x) => x.n === n); return row ? `pYo Score ${CH.fmtScore(row.score)}${row.qual ? ` · Platz ${row.place}` : ' · noch nicht qualifiziert'}` : ''; } catch { return ''; } };
+  const ch = (q) => { try { const st = chStand(q), row = st.rows.find((x) => x.n === n); return row && row.g ? `pYo Score ${CH.fmtScore(row.score)}${row.q ? ` · Platz ${row.place}` : ' · noch nicht qualifiziert'}` : ''; } catch { return ''; } };
   const bar = (val) => `<i class="pd-bar"><i style="width:${val == null ? 0 : Math.min(100, val)}%"></i></i>`;
   v.innerHTML = `<section class="page-head"><p class="crumbs"><a href="#spielerkarten">‹ Alle Karten</a></p><h1>${esc(n)}</h1></section>${previewBar('cards')}
     <div class="pd">
@@ -2982,6 +2994,482 @@ function picAdmin() {
   loadPics(NAMES.map(idOf));
   return `<section class="frame adm"><h2>Kartenfotos</h2><p class="muted small">Jeder kann sein eigenes Foto im Spielerprofil auf der Kartenseite ändern. Du kannst es für alle.</p>
     <ul class="pic-adm">${NAMES.map((n) => { const id = idOf(n), u = S.pics[id]; return `<li>${u === undefined ? '<span class="ava sm"></span>' : picAva(n, 'ava sm')}<span>${esc(n)}</span><small class="muted">${u === undefined ? '…' : u ? 'Foto' : 'Initialen'}</small><button type="button" class="btn ghost sm" data-pic="${esc(n)}">Ändern</button></li>`; }).join('')}</ul></section>`;
+}
+
+// ---------- Head-to-Head ----------
+// Nur bereits synchronisierte Daten: Challenge-Zeiträume aus meta/challenge (Hauptaccounts), LAN-Woche aus stats.matches. Nie gemischt.
+const H2H_P = [['ch', 'Gesamte Challenge'], ['30', 'Letzte 30 Tage'], ['7', 'Letzte 7 Tage'], ['lan', 'LAN-Woche'], ['custom', 'Eigener Bereich']];
+const H2H_ROLE = [['', 'Alle Rollen'], ['T', 'Top'], ['J', 'Jungle'], ['M', 'Mid'], ['B', 'Bot'], ['U', 'Support']];
+function h2hGames(n, src) {
+  if (src === 'lan') {
+    const M = (S.stats && S.stats.matches && S.stats.matches[riotOf(n)]) || {};
+    return Object.entries(M).map(([id, m]) => H.fromStats(id, m)).filter((x) => x.q);
+  }
+  const p = chPlayers().find((x) => x.n === n); return p ? p.list : [];
+}
+function h2hSel() {
+  const [a = '', b = ''] = routeArg().split('/');
+  let A = nameOf(a) || '', B = nameOf(b) || '';
+  if (!a && !b && !S.h2hClr && NAMES.includes(S.me)) A = S.me;
+  if (B === A) B = '';
+  return [A, B];
+}
+const h2hGo = (A, B) => { const h = '#duell' + (A || B ? '/' + (A ? idOf(A) : '-') + (B ? '/' + idOf(B) : '') : ''); if (location.hash !== h) location.hash = h; else render(true); };
+const ymd = (t) => { const b = CH.berlin(t); return `${b.y}-${p2(b.mo)}-${p2(b.d)}`; };
+const ymdTs = (s, plus = 0) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? CM.berlinTs(+m[1], +m[2], +m[3] + plus, 0, 0) : NaN; };
+function h2hRange() {
+  const k = S.h2hP || 'ch', c = S.h2hC || {}, from = ymdTs(c.from), to = ymdTs(c.to, 1);
+  return { k, ...H.range(k, Date.now(), { start: CHS.start, end: CHS.end }, { start: T_ARRIVE, end: T_LEAVE }, Number.isFinite(from) && Number.isFinite(to) ? { from, to } : null) };
+}
+const hhDT = (t) => chDate(t, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+const hhN = (x, n = 1) => (x == null ? '–' : x.toLocaleString('de-DE', { minimumFractionDigits: n, maximumFractionDigits: n }));
+const hhPct = (x) => (x == null ? '–' : hhN(x * 100) + ' %');
+const hhDots = (l) => (l.length ? `<span class="hh-dots" aria-label="Letzte ${l.length}: ${l.map((w) => (w ? 'Sieg' : 'Niederlage')).join(', ')}">${l.map((w) => `<i class="${w ? 'w' : 'l'}" aria-hidden="true">${w ? 'S' : 'N'}</i>`).join('')}</span>` : '–');
+const hhDur = (s) => (s ? `${Math.floor(s / 60)}:${p2(Math.round(s % 60))}` : '–');
+function viewDuel(v) {
+  if (!featVisible('h2h')) return lockedView(v, 'h2h');
+  const [A, B] = h2hSel(), q = S.h2hQ === 'f' ? 'f' : 's', R = h2hRange(), now = Date.now();
+  loadPics([A, B].filter(Boolean).map(idOf));
+  const opt = (cur, other) => `<option value="">Spieler wählen</option>${NAMES.map((n) => `<option value="${esc(n)}"${n === cur ? ' selected' : ''}${n === other ? ' disabled' : ''}>${esc(n)}</option>`).join('')}`;
+  const prof = (n, side) => {
+    if (!n) return `<div class="hh-p ${side} empty"><span class="ava lg"></span><b>?</b></div>`;
+    const p = profOf(n);
+    return `<div class="hh-p ${side}" style="--c:${colorOf(n)}">${picAva(n, 'ava lg')}<b>${esc(n)}</b>${p.nick ? `<i class="muted">„${esc(p.nick)}“</i>` : ''}
+      <span class="hh-roles">${p.main ? roleChip(p.main, 'main') : ''}${roleChip(p.second)}${p.fill ? '<span class="role-chip">Fill</span>' : ''}</span></div>`;
+  };
+  const bounds = R.from >= R.to ? '' : R.k === 'custom' ? `${chDate(R.from)} bis ${chDate(R.to - 1)}` : `${hhDT(R.from)} bis ${R.to >= now ? 'jetzt' : hhDT(R.to)}`;
+  const custom = R.k === 'custom' ? `<div class="hh-cust"><label>Von <input type="date" id="hhFrom" min="${ymd(CHS.start)}" max="${ymd(CHS.end - 1)}" value="${esc((S.h2hC || {}).from || '')}"></label><label>Bis <input type="date" id="hhTo" min="${ymd(CHS.start)}" max="${ymd(CHS.end - 1)}" value="${esc((S.h2hC || {}).to || '')}"></label></div>` : '';
+  let body = '';
+  if (!A || !B) body = `<section class="frame hh-empty"><p>${!A && !B ? 'Wähle zwei Spieler aus.' : 'Wähle noch einen zweiten Spieler.'}</p></section>`;
+  else {
+    const empty = R.from >= R.to || R.from > now
+      ? (R.src === 'lan' ? `Die LAN-Woche beginnt am ${chDate(T_ARRIVE)} um ${chAt(T_ARRIVE)} Uhr. Vorher gibt es hier keine LAN-Spiele.` : now < CHS.start ? `Die Challenge startet am ${chDate(CHS.start)} um ${chAt(CHS.start)} Uhr. Vorher gibt es hier noch keine Spiele.` : 'In diesem Zeitraum gibt es keine Spiele.')
+      : '';
+    const gA = h2hGames(A, R.src), gB = h2hGames(B, R.src);
+    body = h2hContext(A, B, q, R) + (empty ? `<section class="frame hh-empty"><p>${esc(empty)}</p></section>` : h2hCompare(A, B, H.within(gA, R, q), H.within(gB, R, q), q, R) + h2hDuels(A, B, H.within(gA, R), H.within(gB, R)));
+  }
+  v.innerHTML = `<section class="page-head"><h1>Head-to-Head</h1><p class="muted small">Wer carried hier eigentlich wen?</p></section>${previewBar('h2h')}
+    <section class="frame hh-pick">
+      <div class="hh-vs">${prof(A, 'a')}<span class="hh-vsx" aria-hidden="true">VS</span>${prof(B, 'b')}</div>
+      <div class="hh-sel"><label class="vh" for="hhA">Spieler A</label><select id="hhA">${opt(A, B)}</select>
+        <button type="button" class="btn ghost sm" id="hhSwap" ${A || B ? '' : 'disabled'} aria-label="Seiten tauschen">⇄ Tauschen</button>
+        <label class="vh" for="hhB">Spieler B</label><select id="hhB">${opt(B, A)}</select></div>
+      <div class="hh-acts"><button type="button" class="btn ghost sm" id="hhClr" ${A || B ? '' : 'disabled'}>Auswahl löschen</button><button type="button" class="btn ghost sm" id="hhShare" ${A && B ? '' : 'disabled'}>Link kopieren</button></div>
+    </section>
+    <section class="hh-ctl">
+      <div class="seg" aria-label="Queue">${[['s', 'Solo/Duo'], ['f', 'Flex']].map(([k, t]) => `<button type="button" data-hq="${k}" class="${q === k ? 'on' : ''}" aria-pressed="${q === k}">${t}</button>`).join('')}</div>
+      <div class="hh-per"><label class="vh" for="hhP">Zeitraum</label><select id="hhP">${H2H_P.map(([k, t]) => `<option value="${k}"${R.k === k ? ' selected' : ''}>${t}</option>`).join('')}</select>${custom}</div>
+      ${bounds ? `<p class="muted small hh-b">${esc(bounds)}${R.src === 'lan' ? ' · nur Ranked-Spiele der Hauptaccounts' : ' · gewertete Challenge-Spiele der Hauptaccounts'}</p>` : ''}
+    </section>
+    ${body}`;
+  const sel = (k) => $('#hh' + k).value;
+  $('#hhA').onchange = () => { S.h2hClr = false; h2hGo(sel('A'), sel('B')); };
+  $('#hhB').onchange = () => { S.h2hClr = false; h2hGo(sel('A'), sel('B')); };
+  $('#hhSwap').onclick = () => h2hGo(B, A);
+  $('#hhClr').onclick = () => { S.h2hClr = true; h2hGo('', ''); };
+  $('#hhShare').onclick = async () => {
+    const url = location.href.split('#')[0] + '#duell/' + idOf(A) + '/' + idOf(B);
+    try { await navigator.clipboard.writeText(url); toast('Link kopiert. Öffnen können ihn nur angemeldete Mitglieder.'); } catch { prompt('Link zum Kopieren:', url); }
+  };
+  v.querySelectorAll('[data-hq]').forEach((b) => (b.onclick = () => { S.h2hQ = b.dataset.hq; render(true); }));
+  $('#hhP').onchange = (e) => { S.h2hP = e.target.value; if (S.h2hP === 'custom' && !S.h2hC) S.h2hC = { from: ymd(Math.max(CHS.start, Math.min(now, CHS.end - 1) - 7 * 864e5)), to: ymd(Math.min(now, CHS.end - 1)) }; render(true); };
+  ['From', 'To'].forEach((k) => { const el = $('#hh' + k); if (el) el.onchange = () => { S.h2hC = { from: $('#hhFrom').value, to: $('#hhTo').value }; render(true); }; });
+  const rf = $('#hhRole'); if (rf) rf.onchange = () => { S.h2hRole = rf.value; render(true); };
+  v.querySelectorAll('[data-hhmore]').forEach((b) => (b.onclick = () => { S.h2hMore = { ...(S.h2hMore || {}), [b.dataset.hhmore]: true }; render(true); }));
+}
+// Kontext: offizielle Werte aus Rangliste und Community, klar getrennt vom Vergleich
+function h2hContext(A, B, q, R) {
+  const P = chPlayers(), pa = P.find((x) => x.n === A), pb = P.find((x) => x.n === B);
+  const rank = (p, n) => { const r = p ? chRank(p, q) : (accOf(n) || {})[q === 'f' ? 'flex' : 'solo']; const t = (p && p.cur && p.cur.t) || (S.stats && S.stats.updatedAt); return `${esc(rankTxt(r))}${t ? `<small>Stand ${esc(fmtD(t))}</small>` : ''}`; };
+  let score = null;
+  if (R.k === 'ch' && Date.now() >= CHS.start) {
+    const st = chStand(q), one = (n) => { const r = st.rows.find((x) => x.n === n); if (!r) return '–'; return r.q ? `${CH.fmtScore(r.score)}<small>Platz ${r.place}</small>` : `${CH.fmtScore(r.score)}<small>noch nicht qualifiziert (${r.g} von ${CHS.min} Spielen)</small>`; };
+    score = [one(A), one(B)];
+  }
+  const ovr = (n) => { const c = cardData(n); return c.o == null ? '–' : `${c.o}<small>${esc(c.ed)}</small>`; };
+  const pr = (n) => { const x = prPlace(idOf(n)); return x ? `Platz ${x.p}<small>${esc(x.name)}</small>` : '–'; };
+  const row = (t, a, b) => `<div class="hh-r ctx"><span class="hh-l">${t}</span><div class="hh-v a"><b>${a}</b></div><div class="hh-v b"><b>${b}</b></div></div>`;
+  return `<section class="frame hh-sec"><h2>Kontext <small class="muted">aus Rangliste und Community</small></h2>
+    ${row(`Aktueller Rang ${CH.QUEUE_NAME[q]}`, rank(pa, A), rank(pb, B))}
+    ${R.src === 'ch' ? (score ? row(`pYo Score ${CH.QUEUE_NAME[q]} (offiziell)`, score[0], score[1]) : `<p class="muted small hh-note">Der offizielle pYo Score steht nur bei „Gesamte Challenge“${Date.now() < CHS.start ? ' und ab dem Start der Challenge' : ''}. Aus kürzeren Zeiträumen wird kein Score berechnet.</p>`) : ''}
+    <h3 class="hh-h3">Veröffentlichte Community-Werte</h3>
+    ${row('OVR (Spielerkarte)', ovr(A), ovr(B))}${row('Power Ranking', pr(A), pr(B))}
+  </section>`;
+}
+// E1: alle Spiele beider Spieler im Zeitraum, unabhängig voneinander
+function h2hCompare(A, B, gA0, gB0, q, R) {
+  const role = S.h2hRole || '';
+  const gA = role ? gA0.filter((x) => x.pos === role) : gA0, gB = role ? gB0.filter((x) => x.pos === role) : gB0;
+  const a = H.summary(gA), b = H.summary(gB);
+  const cov = (m, s) => (m.n < s.g && s.g ? `<small>aus ${m.n} von ${s.g} Spielen</small>` : '');
+  const small = (s) => (s.g < 10 ? `<small class="hh-small">kleine Stichprobe</small>` : '');
+  const bars = (x, y, max) => { const M = max ?? Math.max(x || 0, y || 0); return M > 0 ? [x == null ? null : x / M, y == null ? null : y / M] : [null, null]; };
+  const row = (t, va, vb, ba, bb, ea = '', eb = '') => `<div class="hh-r"><span class="hh-l">${t}</span>
+    <div class="hh-v a"><b>${va}</b>${ea}${ba != null ? `<i class="hh-bar"><i style="width:${Math.round(ba * 100)}%"></i></i>` : ''}</div>
+    <div class="hh-v b"><b>${vb}</b>${eb}${bb != null ? `<i class="hh-bar"><i style="width:${Math.round(bb * 100)}%"></i></i>` : ''}</div></div>`;
+  const num = (t, x, y, f, max, ex = ['', '']) => { const [p, r] = bars(x, y, max); return row(t, f(x), f(y), p, r, ex[0], ex[1]); };
+  const kd = (s) => (s.kdaN ? `${hhN(s.k)} / ${hhN(s.d)} / ${hhN(s.a)}` : '–');
+  const ratio = (s) => (s.ratio == null ? '–' : s.ratio === 'perfect' ? 'Ohne Tod' : hhN(s.ratio, 2));
+  const raw = (s) => (s.kdaN ? `<small>(${s.K} + ${s.A}) / ${s.D}</small>` : '');
+  const rv = (s) => (typeof s.ratio === 'number' ? s.ratio : null);
+  const champs = (s) => (s.champs.length ? `<ul class="hh-ch">${s.champs.map((c) => `<li>${champIcon(c.c, 'ci sm')}<span>${esc(champName(c.c))}</span><small>${c.g} Sp. · ${chPct(c.w, c.g)}</small></li>`).join('')}</ul>` : '–');
+  const both = a.g + b.g;
+  return `<section class="frame hh-sec"><h2>Im Vergleich <small class="muted">${CH.QUEUE_NAME[q]} · alle Spiele im Zeitraum, auch ohne einander</small></h2>
+    <div class="hh-tools"><label for="hhRole" class="small">Rolle</label><select id="hhRole">${H2H_ROLE.map(([k, t]) => `<option value="${k}"${role === k ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
+    ${!both ? `<p class="muted">Keiner von euch hat in diesem Zeitraum ${role ? 'auf dieser Rolle ' : ''}${CH.QUEUE_NAME[q]} gespielt.</p>` : `
+    <div class="hh-r hh-head"><span class="hh-l"></span><div class="hh-v a"><b>${esc(A)}</b>${small(a)}</div><div class="hh-v b"><b>${esc(B)}</b>${small(b)}</div></div>
+    ${num('Spiele', a.g, b.g, String)}
+    ${num('Siege', a.w, b.w, String)}
+    ${num('Niederlagen', a.l, b.l, String)}
+    ${num('Winrate', a.wr, b.wr, hhPct, 1)}
+    ${row('K / D / A pro Spiel', kd(a), kd(b), null, null)}
+    ${(() => { const [p, r] = rv(a) == null || rv(b) == null ? [null, null] : bars(rv(a), rv(b)); return row('KDA-Verhältnis', ratio(a), ratio(b), p, r, raw(a), raw(b)); })()}
+    ${num('CS pro Minute', a.csm.v, b.csm.v, (x) => hhN(x), null, [cov(a.csm, a), cov(b.csm, b)])}
+    ${num('Schaden an Champions pro Minute', a.dpm.v, b.dpm.v, (x) => hhN(x, 0), null, [cov(a.dpm, a), cov(b.dpm, b)])}
+    ${num('Vision Score pro Minute', a.vpm.v, b.vpm.v, (x) => hhN(x, 2), null, [cov(a.vpm, a), cov(b.vpm, b)])}
+    ${num('Kill-Beteiligung', a.kp.v, b.kp.v, hhPct, 1, [cov(a.kp, a), cov(b.kp, b)])}
+    ${num('Längste Siegesserie', a.streak, b.streak, String)}
+    ${row('Letzte 10 <small>(neueste rechts)</small>', hhDots(a.last10), hhDots(b.last10), null, null)}
+    ${row('Meistgespielt', champs(a), champs(b), null, null)}
+    <details class="hh-f"><summary>So wird gerechnet</summary><p class="small">KDA = (Kills + Assists) / Tode, über alle Spiele summiert; ohne Tod steht „Ohne Tod“. Werte pro Minute = Summe der Kennzahl / Summe der Spielminuten. CS = Lane- und Jungle-Minions. Kill-Beteiligung = (Kills + Assists) / Kills des eigenen Teams, nur Spiele mit bekannten Team-Kills über 0. Fehlende Werte zählen nicht als 0, dann steht „aus n von N Spielen“ dabei. Unter zehn Spielen sind die Zahlen wenig aussagekräftig. Unterschiedliche Rollen haben naturgemäß andere Werte, zum Beispiel weniger CS auf Support.</p></details>`}
+  </section>`;
+}
+// E2: nur identische Match-IDs (beide Queues)
+function h2hDuels(A, B, gA, gB) {
+  const d = H.duels(gA, gB), more = S.h2hMore || {};
+  const li = (x, kind) => {
+    const res = kind === 't' ? (x.a.w ? 'Sieg' : 'Niederlage') : `${esc(x.a.w ? A : B)} gewinnt`;
+    return `<li class="${kind === 't' ? (x.a.w ? 'w' : 'l') : x.a.w ? 'wa' : 'wb'}"><span class="hh-dt">${esc(fmtD(x.t))}</span><span class="hh-qn">${CH.QUEUE_NAME[x.q] || ''}</span>
+      <span class="hh-cc">${champIcon(x.a.c, 'ci xs')}<span>${esc(champName(x.a.c))}</span><i>${kind === 't' ? '+' : 'vs'}</i>${champIcon(x.b.c, 'ci xs')}<span>${esc(champName(x.b.c))}</span></span>
+      <span class="hh-du">${hhDur(x.dur)}</span><b class="hh-res">${res}</b></li>`;
+  };
+  const list = (L, kind) => { const all = more[kind], show = all ? L : L.slice(0, 5); return `<ol class="hh-ml">${show.map((x) => li(x, kind)).join('')}</ol>${L.length > show.length ? `<button type="button" class="btn ghost sm" data-hhmore="${kind}">Alle ${L.length} anzeigen</button>` : ''}`; };
+  const T = d.together, V = d.against, none = !T.g && !V.g;
+  let fun = '';
+  if (T.g >= 5 && T.wr < 0.4) fun = 'Vielleicht solltet ihr doch öfter getrennt queuen.';
+  else if (T.g >= 5 && T.wr >= 0.65) fun = 'Vielleicht solltet ihr doch öfter zusammen queuen.';
+  return `<section class="frame hh-sec"><h2>Direkte Duelle <small class="muted">nur Spiele, in denen ihr beide wart · Solo/Duo und Flex</small></h2>
+    ${none ? '<p class="hh-none">Ihr habt euch in diesem Zeitraum noch nicht auf der Kluft getroffen.</p>' : `
+    <p class="hh-line">${esc(H.line(d, A, B))}${fun ? ` <i class="muted">${esc(fun)}</i>` : ''}</p>
+    <div class="hh-duo">
+      <div class="hh-box"><h3>Miteinander</h3>${T.g ? `<p class="hh-big"><b>${T.w}</b> ${T.w === 1 ? 'Sieg' : 'Siege'} · <b>${T.l}</b> ${T.l === 1 ? 'Niederlage' : 'Niederlagen'}</p><p class="small">Gemeinsame Winrate ${hhPct(T.wr)} aus ${T.g} ${T.g === 1 ? 'Spiel' : 'Spielen'}${T.g < 10 ? ' · kleine Stichprobe' : ''}</p>${list(T.list, 't')}` : '<p class="muted small">Noch kein gemeinsames Spiel im selben Team.</p>'}</div>
+      <div class="hh-box"><h3>Gegeneinander</h3>${V.g ? `<p class="hh-big">${esc(A)} <b>${V.a}</b> : <b>${V.b}</b> ${esc(B)}</p><p class="small">${V.g} ${V.g === 1 ? 'Spiel' : 'Spiele'} in verschiedenen Teams (nicht unbedingt auf derselben Lane)</p>${list(V.list, 'v')}` : '<p class="muted small">Noch kein Spiel gegeneinander.</p>'}</div>
+    </div>`}
+    ${d.bad ? `<p class="muted small">${d.bad} ${d.bad === 1 ? 'Partie' : 'Partien'} mit widersprüchlichen Daten ausgeschlossen (unvollständig).</p>` : ''}
+  </section>`;
+}
+
+// ---------- pYo Börse (Prediction Market) ----------
+// Alles in meta/bank; jede Buchung läuft als Firestore-Transaktion mit Vorgangs-ID (siehe market.mjs).
+const BX_CAT = ['Challenge', 'LAN', 'League', 'Sonstiges'];
+const coins = (x) => (x == null ? '–' : Math.round(x).toLocaleString('de-DE'));
+const sgn = (x) => (x > 0 ? '+' + coins(x) : x < 0 ? '−' + coins(-x) : '±0');
+const bxUsers = () => NAMES.map(idOf);
+const bxMarkets = () => Object.entries((S.bank && S.bank.mk) || {}).filter(([, m]) => m && m.q).map(([id, m]) => ({ id, ...m }));
+const liveMarket = () => bxMarkets().some((m) => m.status !== 'draft');
+const bxBal = () => MKT.balances(S.bank, bxUsers());
+const bxOpt = (m, o) => ((m.opts || []).find((x) => x.id === o) || {}).t || '?';
+async function bxTx(fn, logEntry) {
+  let res = null;
+  await S.store.tx('meta', 'bank', (d) => { res = fn(d || {}); return res && !res.err ? res.patch : null; }, logEntry || null);
+  return res || { err: 'state' };
+}
+function viewMarket(v) {
+  if (!featVisible('market')) return lockedView(v, 'market');
+  const B = S.bank || {}, now = Date.now(), me = idOf(S.me), bal = bxBal(), my = bal[me] || { start: MKT.MK.start, total: MKT.MK.start, avail: MKT.MK.start, bound: 0, net: 0 };
+  const all = bxMarkets().map((m) => ({ ...m, st: MKT.mState(m, now) })).filter((m) => m.st !== 'draft' || isAdmin());
+  const mine = (m) => { const b = ((B.bets || {})[m.id] || {})[me]; return !!(b && (b.a > 0 || MKT.validBet(b, m))); };
+  const F = S.mkF || 'open';
+  const filt = { open: (m) => m.st === 'open' || m.st === 'planned', mine, closed: (m) => m.st === 'closed', done: (m) => m.st === 'settled' || m.st === 'cancelled', draft: (m) => m.st === 'draft' };
+  const order = { open: 0, planned: 1, closed: 2, settled: 3, cancelled: 4, draft: 5 };
+  const L = all.filter(filt[F] || filt.open).sort((a, b) => order[a.st] - order[b.st] || (a.st === 'settled' || a.st === 'cancelled' ? b.close - a.close : a.close - b.close));
+  const cnt = (k) => all.filter(filt[k]).length;
+  const tabs = [['open', 'Offen'], ['mine', 'Meine Tipps'], ['closed', 'Geschlossen'], ['done', 'Ergebnisse'], ...(isAdmin() ? [['draft', 'Entwürfe']] : [])];
+  const lb = MKT.leaderboard(Object.fromEntries(Object.entries(bal).filter(([u]) => nameOf(u))));
+  const sug = Object.entries(B.sugg || {}).filter(([, x]) => x && x.q);
+  v.innerHTML = `<section class="page-head"><h1>pYo Börse</h1><p class="muted small">Prediction Market · nur virtuelle pYo Coins, kein echtes Geld</p></section>${previewBar('market')}
+    <section class="frame bx-acc" aria-label="Dein Konto">
+      <div class="bx-k"><span>Verfügbar</span><b>${coins(my.avail)}</b></div>
+      <div class="bx-k"><span>Gebunden</span><b>${coins(my.bound)}</b></div>
+      <div class="bx-k"><span>Gesamtstand</span><b>${coins(my.total)}</b></div>
+      <div class="bx-k"><span>Gewinn/Verlust</span><b class="${my.net > 0 ? 'pos' : my.net < 0 ? 'neg' : ''}">${sgn(my.net)}</b></div>
+      <div class="bx-acts"><button type="button" class="btn ghost sm" id="bxJr">Kontoauszug</button><button type="button" class="btn ghost sm" id="bxSug">Markt vorschlagen</button></div>
+      <p class="muted small bx-start">Startguthaben ${coins(MKT.MK.start)} pYo Coins, genau einmal${my.has ? '' : ' (wird bei deinem ersten Tipp gutgeschrieben)'}. Nur Spielgeld: nichts kaufen, nichts auszahlen, nichts übertragen, keine Verbindung zur Kasse.</p>
+    </section>
+    <section class="frame bx-rules"><h2>So funktioniert's</h2>
+      <p>Alle Tipps landen in einem gemeinsamen Pool. Wer richtig liegt, teilt sich den Pool anteilig nach Einsatz mit den anderen richtigen Tipps. Die angezeigte Rückzahlung kann sich bis zum Tippschluss ändern.</p>
+      <details><summary>Alle Regeln</summary><ul class="small">
+        <li>Pro Markt eine Antwort, ${MKT.MK.min} bis ${coins(MKT.MK.max)} Coins, ganze Zahlen. Bis zum Tippschluss kannst du Betrag und Antwort ändern oder den Tipp zurückziehen.</li>
+        <li>Es zählt, was vor dem Tippschluss beim Server angekommen ist, nicht die Uhr deines Handys. Ein zu spät angekommener Tipp zählt nicht, das Geld kommt zurück.</li>
+        <li>Rückzahlung = Pool × dein Einsatz / Einsätze auf die richtige Antwort. Abgerundet, übrige Coins gehen an die größten Reste. Keine Gebühr.</li>
+        <li>Lag niemand richtig, lagen alle Coins auf einer Antwort, gab es keine Tipps oder fällt das Ereignis aus: Storno, alle bekommen ihren Einsatz zurück.</li>
+        <li>Die Seite zeigt nie, wer wie viel worauf gesetzt hat, nur Anteile am Pool. Die Daten liegen aber wie alles hier hinter dem Gruppenpasswort, eine echte Geheimhaltung gibt es nicht.</li>
+        <li>Die Börse hat keinen Einfluss auf Titel, Challenge-Preise, Pick'ems oder die Mitfahrerabstimmung.</li></ul></details>
+    </section>
+    <div class="seg bx-f" role="tablist">${tabs.map(([k, t]) => `<button type="button" role="tab" data-mkf="${k}" class="${F === k ? 'on' : ''}" aria-selected="${F === k}">${t}<i>${cnt(k) || ''}</i></button>`).join('')}</div>
+    <div class="bx-list">${L.length ? L.map((m) => bxCard(m, now, me)).join('') : `<section class="frame bx-empty"><p class="muted">${{ open: 'Gerade ist kein Markt offen.', mine: 'Du hast noch nichts getippt.', closed: 'Kein Markt wartet auf sein Ergebnis.', done: 'Noch keine Ergebnisse.', draft: 'Keine Entwürfe.' }[F] || ''}</p></section>`}</div>
+    <section class="frame bx-lb"><h2>Rangliste <small class="muted">nach Gesamtstand</small></h2>
+      <ol class="bx-lbl">${lb.map((x) => `<li class="${x.u === me ? 'bx-me' : ''}"><b class="bx-pl">${x.place}</b>${picAva(nameOf(x.u), 'ava sm')}<span>${esc(nameOf(x.u))}</span><b class="bx-tot">${coins(x.total)}</b><small class="${x.net > 0 ? 'pos' : x.net < 0 ? 'neg' : 'muted'}">${sgn(x.net)}</small></li>`).join('')}</ol>
+      <p class="muted small">Gleicher Stand teilt den Platz. Offene Tipps zählen mit ihrem Einsatz, mögliche Gewinne erst nach der Auswertung.</p></section>
+    ${sug.some(([, x]) => x.by === S.me) ? `<section class="frame"><h2>Deine Vorschläge</h2><ul class="bx-sugl">${sug.filter(([, x]) => x.by === S.me).map(([, x]) => `<li><span>${esc(x.q)}</span><small class="muted">${{ new: 'wartet auf Nicolas', taken: 'als Markt übernommen', rejected: 'abgelehnt' }[x.state] || ''}</small></li>`).join('')}</ul></section>` : ''}
+    ${isAdmin() ? bxAdmin(sug) : ''}`;
+  v.querySelectorAll('[data-mkf]').forEach((b) => (b.onclick = () => { S.mkF = b.dataset.mkf; render(true); }));
+  $('#bxJr').onclick = bxJournalDlg;
+  $('#bxSug').onclick = bxSuggestDlg;
+  v.querySelectorAll('[data-bet]').forEach((b) => (b.onclick = () => bxBetDlg(b.dataset.bet)));
+  v.querySelectorAll('[data-bxa]').forEach((b) => (b.onclick = () => bxAdminAct(b.dataset.bxa, b.closest('[data-mid]') ? b.closest('[data-mid]').dataset.mid : b.dataset.id)));
+}
+function bxCard(m, now, me) {
+  const B = S.bank || {}, st = m.st, sh = MKT.shares(MKT.stakes(B, m.id), m.opts || []), cur = ((B.bets || {})[m.id] || {})[me], val = MKT.validBet(cur, m);
+  const win = st === 'settled' && !(m.result && m.result.void) ? m.result.win : null, closeT = MKT.closeOf(m);
+  const when = st === 'planned' ? `Öffnet ${fmtDT(m.open)}` : st === 'open' ? `Tippschluss ${fmtDT(closeT)}` : st === 'closed' ? `Geschlossen seit ${fmtDT(closeT)}${m.decide ? ` · Ergebnis erwartet ${fmtD(m.decide)}` : ''}` : st === 'draft' ? `Entwurf · Tippschluss ${fmtDT(m.close)}` : `Tippschluss war ${fmtD(closeT)}`;
+  const mineO = val ? val.o : cur && cur.a > 0 ? cur.o : null;
+  let own = '';
+  if (st === 'open' && cur && cur.a > 0) { const e = MKT.estimate(MKT.stakes(B, m.id), me, cur.o, cur.a); own = `Dein Tipp: <b>${coins(cur.a)}</b> auf „${esc(bxOpt(m, cur.o))}“ · bei Treffer etwa <b>${coins(e.gross)}</b> zurück (Gewinn ${sgn(e.net)})${e.counter ? '' : ' · noch keine Gegenposition, bleibt das so, gibt es alles zurück'}`; }
+  else if (st === 'closed' && val) own = `Dein Tipp: <b>${coins(val.a)}</b> auf „${esc(bxOpt(m, val.o))}“ · wartet auf das Ergebnis`;
+  else if (st === 'settled' && val) { const pay = (m.result.pay || {})[me] || 0; own = m.result.void ? `Storniert nach Auswertung: dein Einsatz von ${coins(val.a)} ist zurück.` : pay ? `Treffer: <b>${coins(pay)}</b> zurück (Einsatz ${coins(val.a)}, Gewinn ${sgn(pay - val.a)})` : `Daneben: Einsatz von ${coins(val.a)} ist weg.`; }
+  else if (st === 'cancelled' && (val || (cur && cur.a > 0))) own = `Storniert: dein Einsatz von ${coins((val || cur).a)} ist zurück.`;
+  if (cur && cur.a > 0 && st !== 'open' && MKT.ms(cur.at) != null && MKT.ms(cur.at) >= closeT) own += `<br><span class="neg">Deine letzte Änderung kam erst nach dem Tippschluss beim Server an und zählt nicht.</span>`;
+  const late = st === 'closed' || st === 'settled' || st === 'cancelled';
+  const btn = (a, t, cls = 'ghost') => `<button type="button" class="btn ${cls} sm" data-bxa="${a}">${t}</button>`;
+  const adm = !isAdmin() ? '' : ({
+    draft: btn('edit', 'Bearbeiten') + btn('plan', 'Planen', 'gold') + btn('del', 'Löschen', 'danger'),
+    planned: (MKT.hasBets(B, m.id) ? '' : btn('edit', 'Bearbeiten') + btn('todraft', 'Zurück zu Entwurf')) + btn('cancel', 'Stornieren', 'danger'),
+    open: (MKT.hasBets(B, m.id) ? '' : btn('edit', 'Bearbeiten')) + btn('lock', 'Sofort sperren') + btn('cancel', 'Stornieren', 'danger'),
+    closed: btn('settle', 'Abrechnen', 'gold') + btn('cancel', 'Stornieren', 'danger'),
+    settled: btn('correct', 'Korrigieren'),
+  }[st] || '');
+  return `<article class="frame bx-m st-${st}${late ? ' late' : ''}" data-mid="${esc(m.id)}">
+    <div class="bx-top"><span class="rd-st">${MKT.STATE_LABEL[st]}</span>${m.cat ? `<span class="bx-cat">${esc(m.cat)}</span>` : ''}<span class="bx-when">${when}</span></div>
+    <h3>${esc(m.q)}</h3>
+    <p class="bx-pool">${sh.pool ? `Pool <b>${coins(sh.pool)}</b> Coins · ${sh.n} ${sh.n === 1 ? 'Person tippt' : 'Personen tippen'}` : 'Noch keine Tipps'}</p>
+    <ul class="bx-opts">${sh.opts.map((o) => `<li class="${o.id === mineO ? 'bx-me' : ''}${o.id === win ? ' win' : ''}"><span class="bx-ot">${esc(o.t)}${o.id === win ? ' <em>✓ Ergebnis</em>' : ''}${o.id === mineO ? ' <em class="bx-mine">dein Tipp</em>' : ''}</span>
+      <span class="bx-ov">${o.pct == null ? '–' : `${hhN(o.pct * 100)} % <small>Anteil am Pool · ${coins(o.coins)}</small>`}</span><i class="bx-bar"><i style="width:${o.pct == null ? 0 : Math.round(o.pct * 1000) / 10}%"></i></i></li>`).join('')}</ul>
+    ${own ? `<p class="bx-own">${own}</p>` : ''}
+    ${st === 'settled' ? `<p class="small bx-res">Ergebnis${m.result.corrected ? ' (korrigiert)' : ''}: ${m.result.void ? 'storniert, alle Einsätze zurück' : `„${esc(bxOpt(m, m.result.win))}“`}${m.result.reason ? ` · ${esc(m.result.reason)}` : ''}${m.result.src ? ` · Quelle: ${esc(m.result.src)}` : ''}</p>` : ''}
+    ${st === 'cancelled' ? `<p class="small bx-res">Storniert${m.cancel && m.cancel.reason ? ': ' + esc(m.cancel.reason) : ''}. Alle Einsätze wurden vollständig erstattet.</p>` : ''}
+    ${m.review && isAdmin() ? `<p class="small neg">Zur manuellen Klärung markiert: eine Korrektur hätte ${m.review.neg ? m.review.neg.length : ''} Konto ins Minus gebracht.</p>` : ''}
+    <details class="bx-det"><summary>Regeln dieses Markts</summary><dl class="small">
+      ${m.rule ? `<dt>Auswertung</dt><dd>${esc(m.rule)}</dd>` : ''}${m.src ? `<dt>Datenquelle</dt><dd>${esc(m.src)}</dd>` : ''}${m.tie ? `<dt>Gleichstand</dt><dd>${esc(m.tie)}</dd>` : ''}
+      <dt>Zeiten</dt><dd>Eröffnung ${fmtDT(m.open)} · Tippschluss ${fmtDT(m.close)}${m.decide ? ` · Entscheidung erwartet ${fmtDT(m.decide)}` : ''}</dd></dl></details>
+    <div class="bx-act">${st === 'open' && NAMES.includes(S.me) ? `<button type="button" class="btn gold" data-bet="${esc(m.id)}">${cur && cur.a > 0 ? 'Tipp ändern' : 'Tippen'}</button>` : ''}${adm}</div>
+  </article>`;
+}
+function bxBetDlg(mid) {
+  const m0 = (S.bank.mk || {})[mid]; if (!m0) return;
+  const me = idOf(S.me), op = randTok();
+  let pick = null, amt = null;
+  const cur0 = ((S.bank.bets || {})[mid] || {})[me];
+  if (cur0 && cur0.a > 0) { pick = cur0.o; amt = cur0.a; }
+  openDlg(`<form class="dlg-form bx-dlg" id="bxForm" novalidate><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
+    <h2>Tippen</h2><p class="bx-q">${esc(m0.q)}</p>
+    <fieldset class="bx-pick"><legend>Deine Antwort</legend>${m0.opts.map((o) => `<label class="bx-o"><input type="radio" name="bxO" value="${esc(o.id)}"${o.id === pick ? ' checked' : ''}><span>${esc(o.t)}</span></label>`).join('')}</fieldset>
+    <label for="bxA">Einsatz in Coins</label>
+    <div class="bx-quick">${MKT.MK.quick.map((q) => `<button type="button" class="btn ghost sm" data-qa="${q}">${coins(q)}</button>`).join('')}<button type="button" class="btn ghost sm" data-qa="max">Max</button></div>
+    <input type="number" id="bxA" inputmode="numeric" min="${MKT.MK.min}" max="${MKT.MK.max}" step="1" value="${amt || ''}" placeholder="${MKT.MK.min} bis ${coins(MKT.MK.max)}">
+    <div class="bx-prev" id="bxPrev" aria-live="polite"></div>
+    <p class="err" id="bxErr" role="alert"></p>
+    <div class="dlg-actions">${cur0 && cur0.a > 0 ? '<button type="button" class="btn danger" id="bxDel">Tipp zurückziehen</button>' : ''}<span class="sp"></span><button type="button" class="btn ghost" data-close>Abbrechen</button><button class="btn gold" type="submit" id="bxOk">Bestätigen</button></div></form>`);
+  dlg().dataset.mk = mid;
+  const get = () => { const m = (S.bank.mk || {})[mid], B = S.bank, cur = ((B.bets || {})[mid] || {})[me], had = cur && cur.a > 0 ? cur.a : 0, bal = bxBal()[me] || { avail: MKT.MK.start }; return { m, cur, had, bal, max: Math.min(MKT.MK.max, bal.avail + had) }; };
+  const upd = () => {
+    const { m, cur, had, bal, max } = get(), o = ($('#bxForm input[name=bxO]:checked') || {}).value || null, raw = $('#bxA').value.trim(), a = raw === '' ? null : Number(raw);
+    let h = '';
+    if (!m || MKT.mState(m, Date.now()) !== 'open') h = '<p class="neg">Dieser Markt ist nicht mehr offen.</p>';
+    else if (max < MKT.MK.min && !had) h = `<p class="neg">Du hast nur ${coins(bal.avail)} Coins frei, der Mindesteinsatz sind ${MKT.MK.min}.</p>`;
+    else if (o && a != null && Number.isInteger(a) && a >= MKT.MK.min && a <= max) {
+      const d = a - had, e = MKT.estimate(MKT.stakes(S.bank, mid), me, o, a);
+      h = `<p>${d > 0 ? `Zusätzlich reserviert: <b>${coins(d)}</b>` : d < 0 ? `Frei werden: <b>${coins(-d)}</b>` : 'Betrag unverändert'} · danach verfügbar: <b>${coins(bal.avail - d)}</b></p>
+        <p>Bei Treffer etwa <b>${coins(e.gross)}</b> zurück: Einsatz ${coins(a)} + Gewinn <b>${coins(e.net)}</b>. Kann sich bis zum Tippschluss ändern.</p>
+        ${e.counter ? '' : '<p class="muted">Auf die anderen Antworten hat noch niemand gesetzt. Bleibt das so, wird der Markt storniert und alle bekommen ihren Einsatz zurück.</p>'}`;
+    } else h = `<p class="muted">${had ? `Dein Tipp: ${coins(had)} auf „${esc(bxOpt(m, cur.o))}“. ` : ''}Frei: ${coins(bal.avail)} Coins · möglich bis ${coins(Math.max(0, max))}.</p>`;
+    $('#bxPrev').innerHTML = h;
+  };
+  dlg()._bxUpd = upd;
+  $('#dlgBody').querySelectorAll('[data-close]').forEach((x) => (x.onclick = closeDlg));
+  $('#bxForm').querySelectorAll('input[name=bxO]').forEach((x) => (x.onchange = upd));
+  $('#bxA').oninput = upd;
+  $('#bxForm').querySelectorAll('[data-qa]').forEach((b) => (b.onclick = () => { const { max } = get(); $('#bxA').value = b.dataset.qa === 'max' ? Math.max(0, max) : b.dataset.qa; upd(); }));
+  const send = async (o, a, btn) => {
+    btn.disabled = true; $('#bxErr').textContent = ''; const old = btn.textContent; btn.textContent = 'Wird gespeichert …';
+    try {
+      const r = await bxTx((d) => MKT.placeBet(d, { u: me, mid, o, a, op, now: Date.now(), stamp: S.store.ts(), users: bxUsers() }));
+      if (r.err && r.err !== 'dup') { $('#bxErr').textContent = MKT.ERR[r.err] || 'Nicht gespeichert.'; btn.disabled = false; btn.textContent = old; return; }
+      closeDlg(); toast(o == null ? 'Tipp zurückgezogen.' : 'Tipp gespeichert.'); render(true);
+    } catch { $('#bxErr').textContent = 'Nicht gespeichert: keine Verbindung zum Server. Dein Tipp ist nicht angekommen.'; btn.disabled = false; btn.textContent = old; }
+  };
+  $('#bxForm').onsubmit = (e) => {
+    e.preventDefault();
+    const o = ($('#bxForm input[name=bxO]:checked') || {}).value, raw = $('#bxA').value.trim(), a = Number(raw);
+    if (!o) { $('#bxErr').textContent = 'Bitte eine Antwort wählen.'; return; }
+    if (raw === '' || !Number.isInteger(a)) { $('#bxErr').textContent = MKT.ERR.int; return; }
+    if (a < MKT.MK.min) { $('#bxErr').textContent = MKT.ERR.min; return; }
+    if (a > MKT.MK.max) { $('#bxErr').textContent = MKT.ERR.max; return; }
+    if (a > get().max) { $('#bxErr').textContent = MKT.ERR.funds; return; }
+    send(o, a, $('#bxOk'));
+  };
+  if ($('#bxDel')) $('#bxDel').onclick = () => send(null, 0, $('#bxDel'));
+  upd();
+}
+const BX_K = { start: 'Startguthaben', bet: 'Tipp abgegeben', change: 'Tipp geändert', withdraw: 'Tipp zurückgezogen', win: 'Treffer', loss: 'Daneben', refund: 'Erstattet (Storno)', corr: 'Korrektur' };
+function bxJournalDlg() {
+  const me = idOf(S.me), mk = (S.bank && S.bank.mk) || {}, b = bxBal()[me] || { avail: MKT.MK.start, bound: 0, total: MKT.MK.start, net: 0 };
+  const J = MKT.journal(S.bank).filter((e) => e.u === me && BX_K[e.k]).reverse();
+  const amt = (e) => e.k === 'start' ? `+${coins(e.a)}` : e.k === 'bet' ? `${coins(e.a)} gebunden` : e.k === 'change' ? `jetzt ${coins(e.a)} (${e.d > 0 ? coins(e.d) + ' mehr gebunden' : e.d < 0 ? coins(-e.d) + ' frei' : 'gleicher Betrag'})` : e.k === 'withdraw' ? `${coins(-e.d)} frei` : e.k === 'win' ? `${coins(e.a)} zurück (${sgn(e.a - e.s)})` : e.k === 'loss' ? `−${coins(e.s)}` : e.k === 'refund' ? `${coins(e.a)} zurück` : sgn(e.a);
+  openDlg(`<div class="dlg-form bx-jr"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button><h2>Kontoauszug</h2>
+    <p class="small">Verfügbar ${coins(b.avail)} · gebunden ${coins(b.bound)} · Gesamt ${coins(b.total)} · ${sgn(b.net)} seit Start</p>
+    ${J.length ? `<ol class="bx-jl">${J.map((e) => { const m = mk[e.m]; return `<li><span class="muted">${esc(fmtD(e.t))}</span><span><b>${BX_K[e.k]}</b>${m ? `<small>${esc(m.q)}${e.o && m.opts ? ` · „${esc(bxOpt(m, e.o))}“` : ''}</small>` : ''}</span><b class="bx-ja">${amt(e)}</b></li>`; }).join('')}</ol>` : '<p class="muted">Noch keine Buchungen.</p>'}
+    <div class="dlg-actions"><span class="sp"></span><button type="button" class="btn ghost" data-close>Schließen</button></div></div>`);
+  $('#dlgBody').querySelectorAll('[data-close]').forEach((x) => (x.onclick = closeDlg));
+}
+function bxSuggestDlg() {
+  openDlg(`<form class="dlg-form" id="sgForm"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button><h2>Markt vorschlagen</h2>
+    <p class="muted small">Nicolas prüft jeden Vorschlag, erst danach entsteht ein Markt. Bitte nichts über vertrauliche Abstimmungen, Privates oder Bloßstellendes.</p>
+    <label for="sgQ">Frage <span class="req">Pflicht</span></label><input id="sgQ" maxlength="160" autocomplete="off">
+    <label for="sgO">Antworten, eine pro Zeile</label><textarea id="sgO" rows="4" maxlength="600"></textarea>
+    <label for="sgN">Woran erkennt man das Ergebnis? (optional)</label><input id="sgN" maxlength="200" autocomplete="off">
+    <p class="err" id="sgErr"></p><div class="dlg-actions"><button type="button" class="btn ghost" data-close>Abbrechen</button><span class="sp"></span><button class="btn gold" type="submit">Einreichen</button></div></form>`);
+  $('#dlgBody').querySelectorAll('[data-close]').forEach((x) => (x.onclick = closeDlg));
+  $('#sgForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const q = $('#sgQ').value.trim(), opts = [...new Set($('#sgO').value.split('\n').map((x) => x.trim()).filter(Boolean))].slice(0, MKT.MK.maxOpts);
+    if (!q) { $('#sgErr').textContent = 'Bitte eine Frage eingeben.'; return; }
+    const btn = e.submitter || $('#sgForm .btn.gold'); btn.disabled = true;
+    try { await S.store.put('meta', 'bank', { sugg: { ['s' + Date.now().toString(36) + randTok().slice(0, 4)]: { q, opts, note: $('#sgN').value.trim(), by: S.me, at: S.store.ts(), state: 'new' } } }); closeDlg(); toast('Vorschlag eingereicht.'); render(true); }
+    catch { $('#sgErr').textContent = 'Nicht gespeichert: keine Verbindung.'; btn.disabled = false; }
+  };
+}
+// ---------- Börse: Admin ----------
+function bxAdmin(sug) {
+  const au = MKT.audit(S.bank), open = sug.filter(([, x]) => x.state === 'new');
+  return `<section class="frame adm bx-adm"><h2>Märkte verwalten <small class="muted">nur für dich</small></h2>
+    <p class="muted small">Neue Märkte starten als Entwurf. „Planen“ veröffentlicht sie, ab der Eröffnung kann getippt werden. Ab dem ersten Tipp sind Frage, Antworten, Fristen und Regeln fest; bei einem Fehler stornieren und neu anlegen. Einzelne Einsätze siehst auch du nicht.</p>
+    <div class="rd-new"><button type="button" class="btn gold sm" data-bxa="new">Neuer Markt</button></div>
+    <h3>Vorschläge</h3>${open.length ? `<ul class="rd-list">${open.map(([id, x]) => `<li class="rd-row"><div><b>${esc(x.q)}</b><small class="muted">${esc(x.by || '')}${x.opts && x.opts.length ? ' · ' + x.opts.map(esc).join(' / ') : ''}${x.note ? ' · ' + esc(x.note) : ''}</small></div>
+      <div class="rd-acts"><button type="button" class="btn ghost sm" data-bxa="take" data-id="${esc(id)}">Als Entwurf übernehmen</button><button type="button" class="btn danger sm" data-bxa="reject" data-id="${esc(id)}">Ablehnen</button></div></li>`).join('')}</ul>` : '<p class="muted small">Keine offenen Vorschläge.</p>'}
+    <h3>Kontrolle</h3><p class="small ${au.ok ? '' : 'neg'}">${au.ok ? '✓' : '✗'} Summe aller Konten inklusive gebundener Coins: ${coins(au.totals)} · Startgutschriften: ${coins(au.starts)}${au.markets.length ? ` · ${au.markets.filter((x) => x.ok).length} von ${au.markets.length} Abrechnungen zahlen genau den Pool aus` : ''}${au.neg.length ? ` · ${au.neg.length} Konto im Minus` : ''}</p>
+  </section>`;
+}
+const bxLog = (text) => ({ who: S.me, action: 'market', text });
+function bxAdminAct(a, mid) {
+  if (!isAdmin()) return;
+  const m = mid ? { id: mid, ...((S.bank.mk || {})[mid] || {}) } : null;
+  if (a === 'new') return bxForm(null);
+  if (a === 'edit') return bxForm(m);
+  if (a === 'take') { const x = (S.bank.sugg || {})[mid]; return bxForm(null, { q: x.q, opts: (x.opts || []).map((t, i) => ({ id: 'o' + (i + 1), t })), rule: x.note || '', sugg: mid }); }
+  if (a === 'reject') return confirmDlg('Vorschlag ablehnen?', esc((S.bank.sugg || {})[mid].q), 'Ablehnen', async () => { await S.store.put('meta', 'bank', { sugg: { [mid]: { state: 'rejected' } } }); closeDlg(); render(true); });
+  if (a === 'plan') {
+    const err = MKT.marketErrors(m, Date.now(), true);
+    if (err.length) return toast(err.join(' '), true);
+    return confirmDlg('Markt veröffentlichen?', `„${esc(m.q)}“ wird für alle sichtbar und öffnet ${m.open <= Date.now() ? 'sofort' : 'am ' + esc(fmtDT(m.open))}. Tippschluss ${esc(fmtDT(m.close))}.`, 'Planen', async () => {
+      const r = await bxTx((d) => { const x = (d.mk || {})[mid]; if (!x || x.status !== 'draft') return { err: 'state' }; const now = Date.now(), e = MKT.marketErrors(x, now, true); if (e.length) return { err: 'state' }; return { patch: { mk: { [mid]: { status: 'planned', open: Math.max(x.open, now), plannedAt: S.store.ts() } } } }; }, bxLog(`hat den Markt „${m.q}“ veröffentlicht`));
+      closeDlg(); toast(r.err ? 'Ging nicht, Status hat sich geändert.' : 'Markt geplant.', !!r.err); render(true);
+    });
+  }
+  if (a === 'todraft') return bxTxSimple(mid, (x, d) => (MKT.hasBets(d, mid) ? null : { status: 'draft' }), `hat „${m.q}“ zurück in die Entwürfe genommen`, 'Wieder Entwurf.');
+  if (a === 'del') return confirmDlg('Entwurf löschen?', `„${esc(m.q)}“ wird entfernt.`, 'Löschen', async () => { await bxTxSimple(mid, (x, d) => (x.status === 'draft' && !MKT.hasBets(d, mid) ? { q: null, deleted: true } : null), null, 'Entwurf gelöscht.'); closeDlg(); });
+  if (a === 'lock') return confirmDlg('Markt sofort sperren?', 'Ab jetzt kann niemand mehr tippen oder ändern. Wenn das Ergebnis vorzeitig bekannt war, danach stornieren, damit alle ihren Einsatz zurückbekommen.', 'Sperren', async () => {
+    const r = await bxTx((d) => MKT.lock(d, { mid, now: Date.now(), stamp: S.store.ts() }), bxLog(`hat den Markt „${m.q}“ vorzeitig gesperrt`)); closeDlg(); toast(r.err ? 'Ging nicht.' : 'Gesperrt.', !!r.err); render(true);
+  });
+  if (a === 'cancel') return bxReasonDlg('Markt stornieren', 'Alle Einsätze gehen vollständig zurück. Das lässt sich nicht rückgängig machen.', 'Stornieren', async (reason) => {
+    const op = randTok();
+    return bxTx((d) => MKT.cancel(d, { mid, reason, by: S.me, op, now: Date.now(), stamp: S.store.ts() }), bxLog(`hat den Markt „${m.q}“ storniert: ${reason}`));
+  });
+  if (a === 'settle') return bxSettleDlg(m);
+  if (a === 'correct') return bxSettleDlg(m, true);
+}
+async function bxTxSimple(mid, fn, logText, okMsg) {
+  const r = await bxTx((d) => { const x = (d.mk || {})[mid]; const p = x && fn(x, d); return p ? { patch: { mk: { [mid]: p } } } : { err: 'state' }; }, logText ? bxLog(logText) : null);
+  toast(r.err ? 'Ging nicht, Status hat sich geändert.' : okMsg, !!r.err); render(true);
+}
+function bxReasonDlg(title, text, okLabel, run) {
+  openDlg(`<form class="dlg-form" id="rsForm"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button><h2>${title}</h2><p class="muted small">${text}</p>
+    <label for="rsT">Begründung <span class="req">Pflicht</span></label><input id="rsT" maxlength="200" autocomplete="off">
+    <p class="err" id="rsErr"></p><div class="dlg-actions"><button type="button" class="btn ghost" data-close>Abbrechen</button><span class="sp"></span><button class="btn danger" type="submit">${okLabel}</button></div></form>`);
+  $('#dlgBody').querySelectorAll('[data-close]').forEach((x) => (x.onclick = closeDlg));
+  $('#rsForm').onsubmit = async (e) => {
+    e.preventDefault(); const t = $('#rsT').value.trim(); if (!t) { $('#rsErr').textContent = 'Bitte kurz begründen.'; return; }
+    const btn = e.submitter || $('#rsForm .btn.danger'); btn.disabled = true;
+    try { const r = await run(t); if (r && r.err && r.err !== 'dup') { $('#rsErr').textContent = MKT.ERR[r.err] || 'Ging nicht.'; btn.disabled = false; return; } closeDlg(); toast('Erledigt.'); render(true); }
+    catch { $('#rsErr').textContent = 'Nicht gespeichert: keine Verbindung.'; btn.disabled = false; }
+  };
+}
+// Abrechnen bzw. korrigieren: nur Summen, keine Einsätze einzelner Personen
+function bxSettleDlg(m, corr) {
+  const op = randTok(), st = MKT.stakes(S.bank, m.id);
+  openDlg(`<form class="dlg-form" id="stForm"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
+    <h2>${corr ? 'Ergebnis korrigieren' : 'Markt abrechnen'}</h2><p class="bx-q">${esc(m.q)}</p>
+    ${m.rule ? `<p class="small"><b>Auswertung:</b> ${esc(m.rule)}</p>` : ''}${m.tie ? `<p class="small"><b>Gleichstand:</b> ${esc(m.tie)}</p>` : ''}
+    <fieldset class="bx-pick"><legend>${corr ? 'Richtige Antwort' : 'Gewinnende Antwort'}</legend>${m.opts.map((o) => `<label class="bx-o"><input type="radio" name="stO" value="${esc(o.id)}"${corr && m.result && m.result.win === o.id ? ' disabled' : ''}><span>${esc(o.t)}</span></label>`).join('')}${corr ? '<label class="bx-o"><input type="radio" name="stO" value=""><span>Storno: alle Einsätze zurück</span></label>' : ''}</fieldset>
+    <label for="stR">Begründung <span class="req">Pflicht</span></label><input id="stR" maxlength="200" autocomplete="off">
+    ${corr ? '' : `<label for="stS">Quelle</label><input id="stS" maxlength="200" value="${esc(m.src || '')}" autocomplete="off">`}
+    <div class="bx-prev" id="stPrev" aria-live="polite"></div>
+    <label class="chk"><input type="checkbox" id="stChk"> Ich habe Antwort, Begründung und Prüfsumme kontrolliert.</label>
+    <p class="err" id="stErr"></p>
+    <div class="dlg-actions"><button type="button" class="btn ghost" data-close>Abbrechen</button><span class="sp"></span><button class="btn gold" type="submit">Endgültig buchen</button></div></form>`);
+  $('#dlgBody').querySelectorAll('[data-close]').forEach((x) => (x.onclick = closeDlg));
+  const upd = () => {
+    const o = ($('#stForm input[name=stO]:checked') || {}).value;
+    if (o == null) { $('#stPrev').innerHTML = `<p class="muted">Pool ${coins(st.reduce((s, x) => s + x.a, 0))} Coins aus ${st.length} Tipps.</p>`; return; }
+    if (o === '') { $('#stPrev').innerHTML = `<p>Alle ${st.length} Einsätze (${coins(st.reduce((s, x) => s + x.a, 0))} Coins) gehen zurück.</p>`; return; }
+    const r = MKT.payout(st, o);
+    $('#stPrev').innerHTML = r.cancel ? `<p class="neg">Wird storniert: ${MKT.CANCEL_TXT[r.cancel]} Alle Einsätze gehen zurück.</p>`
+      : `<p>Pool <b>${coins(r.pool)}</b> · auf „${esc(bxOpt(m, o))}“ <b>${coins(r.wpool)}</b> (${r.winners} ${r.winners === 1 ? 'Tipp' : 'Tipps'}) · Auszahlung gesamt <b>${coins(Object.values(r.pay).reduce((s, x) => s + x, 0))}</b> ${r.check ? '✓ Prüfsumme = Pool' : '✗ Prüfsumme stimmt nicht'}</p>`;
+  };
+  $('#stForm').querySelectorAll('input[name=stO]').forEach((x) => (x.onchange = upd)); upd();
+  $('#stForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const o = ($('#stForm input[name=stO]:checked') || {}).value, reason = $('#stR').value.trim();
+    if (o == null) { $('#stErr').textContent = 'Bitte eine Antwort wählen.'; return; }
+    if (!reason) { $('#stErr').textContent = 'Bitte begründen.'; return; }
+    if (!$('#stChk').checked) { $('#stErr').textContent = 'Bitte die Kontrolle bestätigen.'; return; }
+    const btn = e.submitter || $('#stForm .btn.gold'); btn.disabled = true;
+    try {
+      const r = await bxTx((d) => corr ? MKT.correct(d, { mid: m.id, win: o || null, reason, by: S.me, op, now: Date.now(), stamp: S.store.ts(), users: bxUsers() })
+        : MKT.settle(d, { mid: m.id, win: o, reason, src: $('#stS').value.trim(), by: S.me, op, now: Date.now(), stamp: S.store.ts() }),
+        bxLog(corr ? `hat das Ergebnis von „${m.q}“ korrigiert: ${reason}` : `hat „${m.q}“ abgerechnet: ${reason}`));
+      if (r.err === 'negative') { await S.store.put('meta', 'bank', r.patch, bxLog(`Korrektur von „${m.q}“ blockiert (Konto im Minus), zur Klärung markiert`)); $('#stErr').textContent = `Blockiert: ${MKT.ERR.negative} Der Markt ist zur manuellen Klärung markiert.`; btn.disabled = false; render(true); return; }
+      if (r.err && r.err !== 'dup') { $('#stErr').textContent = MKT.ERR[r.err] || 'Ging nicht.'; btn.disabled = false; return; }
+      closeDlg(); const au = MKT.audit(S.bank); toast(r.cancelled ? 'Storniert, alle Einsätze zurück.' : au.ok ? 'Gebucht. Kontrolle: alle Coins da.' : 'Gebucht, aber die Kontrolle meldet eine Abweichung!', !au.ok); render(true);
+    } catch { $('#stErr').textContent = 'Nicht gebucht: keine Verbindung.'; btn.disabled = false; }
+  };
+}
+function bxForm(m, pre) {
+  const isNew = !m, x = m || pre || {}, dt = (t) => (Number.isFinite(t) ? CM.toLocal(t) : '');
+  openDlg(`<form class="dlg-form" id="mkForm"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
+    <h2>${isNew ? 'Neuer Markt' : 'Markt bearbeiten'}</h2>
+    <label for="mkQ">Frage <span class="req">Pflicht</span></label><input id="mkQ" maxlength="160" value="${esc(x.q || '')}" autocomplete="off">
+    <label for="mkO">Antworten, eine pro Zeile (2 bis ${MKT.MK.maxOpts}, eindeutig; an „Unentschieden“, „Niemand“ oder „Sonstige“ denken)</label><textarea id="mkO" rows="5">${esc((x.opts || []).map((o) => o.t).join('\n'))}</textarea>
+    <label for="mkC">Kategorie</label><select id="mkC">${BX_CAT.map((c) => `<option${x.cat === c ? ' selected' : ''}>${c}</option>`).join('')}</select>
+    <div class="row2"><div><label for="mkOp">Eröffnung</label><input type="datetime-local" id="mkOp" value="${dt(x.open)}"></div><div><label for="mkCl">Tippschluss</label><input type="datetime-local" id="mkCl" value="${dt(x.close)}"></div></div>
+    <label for="mkD">Entscheidung erwartet (nach dem Tippschluss)</label><input type="datetime-local" id="mkD" value="${dt(x.decide)}">
+    <label for="mkR">Auswertungsregel</label><textarea id="mkR" rows="2" maxlength="400">${esc(x.rule || '')}</textarea>
+    <label for="mkS">Datenquelle</label><input id="mkS" maxlength="200" value="${esc(x.src || '')}" autocomplete="off">
+    <label for="mkT">Regel bei Gleichstand</label><input id="mkT" maxlength="200" value="${esc(x.tie || '')}" autocomplete="off">
+    <p class="err" id="mkErr"></p>
+    <div class="dlg-actions"><button type="button" class="btn ghost" data-close>Abbrechen</button><span class="sp"></span><button class="btn gold" type="submit">${isNew ? 'Als Entwurf anlegen' : 'Speichern'}</button></div></form>`);
+  $('#dlgBody').querySelectorAll('[data-close]').forEach((y) => (y.onclick = closeDlg));
+  $('#mkForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const lines = $('#mkO').value.split('\n').map((t) => t.trim()).filter(Boolean);
+    const old = (m && m.opts) || [];
+    const opts = lines.map((t, i) => ({ id: (old.find((o) => o.t === t) || {}).id || 'o' + (i + 1) + randTok().slice(0, 3), t }));
+    const y = { q: $('#mkQ').value.trim(), opts, cat: $('#mkC').value, open: CM.fromLocal($('#mkOp').value), close: CM.fromLocal($('#mkCl').value), decide: CM.fromLocal($('#mkD').value), rule: $('#mkR').value.trim(), src: $('#mkS').value.trim(), tie: $('#mkT').value.trim() };
+    const err = MKT.marketErrors(y, Date.now(), m && m.status === 'planned'); if (err.length) { $('#mkErr').textContent = err.join(' '); return; }
+    const mid = m ? m.id : 'm' + Date.now().toString(36);
+    const btn = e.submitter || $('#mkForm .btn.gold'); btn.disabled = true;
+    try {
+      const r = await bxTx((d) => {
+        const cur = (d.mk || {})[mid];
+        if (!isNew && (!cur || MKT.hasBets(d, mid) || ['settled', 'cancelled'].includes(cur.status))) return { err: 'state' };
+        const patch = { mk: { [mid]: isNew ? { ...y, status: 'draft', createdAt: Date.now(), by: S.me } : y } };
+        if (pre && pre.sugg) patch.sugg = { [pre.sugg]: { state: 'taken', mid } };
+        return { patch };
+      }, !isNew && m.status === 'planned' ? bxLog(`hat den Markt „${y.q}“ geändert`) : null);
+      if (r.err) { $('#mkErr').textContent = 'Nicht mehr änderbar: inzwischen wurde getippt oder der Markt ist abgeschlossen.'; btn.disabled = false; return; }
+      closeDlg(); toast(isNew ? 'Entwurf angelegt.' : 'Gespeichert.'); if (isNew) S.mkF = 'draft'; render(true);
+    } catch { $('#mkErr').textContent = 'Speichern fehlgeschlagen.'; btn.disabled = false; }
+  };
 }
 
 // ---------- Zweitaccounts ein/aus (gilt für Rangliste, LP-Verlauf und Statistik, pro Gerät) ----------

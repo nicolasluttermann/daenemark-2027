@@ -28,3 +28,19 @@ League of Legends und alle Champion-Bilder gehören Riot Games. Diese Seite ist 
 - Kartenwerte zentral: `config.js` → optional `cards: { min, cap, weights: { MECH: 20, … }, tiers: [...] }`; sonst gelten die Werte in `community.mjs`.
 - Vertraulichkeit: Die Seite zeigt nie einzelne Stimmen. Firestore prüft aber nur das Gruppenpasswort, nicht die Person. Wer das Passwort kennt, kann Rohdaten technisch auslesen.
 - Rückgängig: Runde abbrechen/verwerfen im Admin-Bereich; Funktion ausschalten über `#admin`.
+
+## Community: Head-to-Head
+- Seite `#duell`, `#duell/<id>` oder `#duell/<id-a>/<id-b>` (Link teilbar, nur für angemeldete Mitglieder). Einstieg über das League-Menü (sobald freigeschaltet) oder „Vergleichen“ auf einer Spielerkarte.
+- Rechenlogik: `_quellcode/h2h.mjs` (Kennzahlen, direkte Duelle, Zeiträume), Tests in `scripts/test/h2h.test.mjs`.
+- Daten: nur bereits synchronisierte Spiele. Challenge-Zeiträume aus `meta/challenge` (gewertete Solo/Duo- und Flex-Spiele der Hauptaccounts), LAN-Woche aus `stats.matches`. Beides wird nie gemischt. Custom Games sind nicht dabei.
+- Seit Etappe 3 speichert der Abgleich pro Challenge-Spiel zusätzlich Dauer, Team, CS, Schaden, Vision, Team-Kills und Position (nur Statistik, die Wertung bleibt unverändert). Wird das Dokument zu groß, lässt `riot-sync.mjs` diese Zusatzwerte für ältere Spiele weg.
+- Ein- und ausschalten: `#admin` → Head-to-Head.
+
+## Community: pYo Börse (Prediction Market)
+- Seite `#prognosen`. Rechenlogik: `_quellcode/market.mjs` (Guthaben, Tipps, Pool-Abrechnung, Storno, Korrektur, Kontrolle), Tests in `scripts/test/market.test.mjs`.
+- Daten in einem Dokument `meta/bank`: `mk` (Märkte), `bets` (je Markt und Person eine aktive Auswahl), `acc` (Startgutschrift 10.000, genau einmal), `jr` (Buchungsjournal als Text, nur anhängen), `sugg` (Vorschläge). Kontostände werden immer daraus abgeleitet.
+- Jede Buchung läuft als Firestore-Transaktion mit Vorgangs-ID: doppelte Klicks oder Wiederholungen buchen nie doppelt, zwei Tabs können nicht überziehen.
+- Tippschluss: Es zählt der Server-Zeitstempel. Kommt eine Änderung erst nach dem Schluss an, gilt die letzte rechtzeitige Version.
+- Ablauf für Nicolas: Markt anlegen (Entwurf) → Planen → nach Tippschluss „Abrechnen“ (Antwort, Begründung, Prüfsumme bestätigen). Ohne Gewinner, bei einseitigem oder leerem Pool wird automatisch storniert. Korrektur nur als Gegenbuchung; würde ein Konto ins Minus rutschen, wird blockiert und markiert.
+- Sobald ein Markt geplant ist, ist die Börse für alle sichtbar. Ganz aus: alle Märkte stornieren bzw. als Entwurf lassen und den Schalter in `#admin` aus.
+- Vertraulichkeit wie oben: Die Seite zeigt keine fremden Einsätze, technisch sind sie hinter dem Gruppenpasswort aber lesbar.

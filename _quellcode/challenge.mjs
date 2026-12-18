@@ -47,12 +47,24 @@ export const dayKey = (ms) => { const b = berlin(ms); return `${b.y}-${String(b.
 // ---------- gespeicherte Spiele ----------
 // Ein Spiel: { id: Match-ID, q: 's' (Solo/Duo) | 'f' (Flex), t: Spielbeginn (ms), w: 1/0, c: Champion, k, d, a }
 // In Firestore als Text "id,q,sek,w,c,k,d,a;..." – so bleibt das Dokument klein.
-export function encode(list) {
-  return list.map((m) => [m.id, m.q, Math.floor(m.t / 1000), m.w ? 1 : 0, String(m.c || '').replace(/[,;]/g, ''), m.k | 0, m.d | 0, m.a | 0].join(',')).join(';');
+// Zusatzfelder (nur Statistik/Head-to-Head, nicht für die Wertung): Dauer s, Team 1/2, CS, Schaden, Vision, Team-Kills, Position
+const XF = ['dur', 'tm', 'cs', 'dmg', 'vis', 'tk', 'pos'];
+// Match-IDs ohne „EUW1_“ (spart Platz), decode setzt das Präfix wieder davor.
+// liteBefore: Zusatzfelder nur für Spiele ab diesem Zeitpunkt (Notbremse, falls das Dokument zu groß wird)
+export function encode(list, liteBefore = 0) {
+  return list.map((m) => {
+    const b = [String(m.id).replace(/^EUW1_/, ''), m.q, Math.floor(m.t / 1000), m.w ? 1 : 0, String(m.c || '').replace(/[,;]/g, ''), m.k | 0, m.d | 0, m.a | 0];
+    if (m.dur != null && m.t >= liteBefore) b.push(...XF.map((k) => (m[k] == null ? '' : String(m[k]).replace(/[,;]/g, ''))));
+    return b.join(',');
+  }).join(';');
 }
 export function decode(s) {
   if (!s) return [];
-  return String(s).split(';').filter(Boolean).map((e) => { const [id, q, t, w, c, k, d, a] = e.split(','); return { id, q, t: +t * 1000, w: +w ? 1 : 0, c, k: +k, d: +d, a: +a }; });
+  return String(s).split(';').filter(Boolean).map((e) => {
+    const f = e.split(','), [id0, q, t, w, c, k, d, a] = f, id = id0.includes('_') ? id0 : 'EUW1_' + id0, o = { id, q, t: +t * 1000, w: +w ? 1 : 0, c, k: +k, d: +d, a: +a };
+    if (f.length > 8) XF.forEach((key, i) => { const v = f[8 + i]; o[key] = v === '' || v == null ? null : key === 'pos' ? v : +v; });
+    return o;
+  });
 }
 const byT = (a, b) => a.t - b.t || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 // zusammenführen: jede Match-ID nur einmal (die Liste gehört immer zu genau einem Spieler, also Schlüssel Match-ID + PUUID)
@@ -81,7 +93,10 @@ export function classify(match, puuid, S) {
   const p = (info.participants || []).find((x) => x.puuid === puuid);
   if (!p) return { skip: 'spieler' };
   if (isRemake(info)) return { skip: 'remake' };
-  return { m: { id: match.metadata.matchId, q, t: Math.floor(t / 1000) * 1000, w: p.win ? 1 : 0, c: p.championName || '', k: p.kills || 0, d: p.deaths || 0, a: p.assists || 0 } };
+  const tk = (info.participants || []).filter((x) => x.teamId === p.teamId).reduce((s2, x) => s2 + (x.kills || 0), 0);
+  const POS = { TOP: 'T', JUNGLE: 'J', MIDDLE: 'M', BOTTOM: 'B', UTILITY: 'U' };
+  return { m: { id: match.metadata.matchId, q, t: Math.floor(t / 1000) * 1000, w: p.win ? 1 : 0, c: p.championName || '', k: p.kills || 0, d: p.deaths || 0, a: p.assists || 0,
+    dur: info.gameDuration || null, tm: p.teamId === 100 ? 1 : p.teamId === 200 ? 2 : null, cs: (p.totalMinionsKilled || 0) + (p.neutralMinionsKilled || 0), dmg: p.totalDamageDealtToChampions ?? null, vis: p.visionScore ?? null, tk, pos: POS[p.teamPosition] || '' } };
 }
 
 // ---------- Auswertung eines Spielers in einer Queue ----------

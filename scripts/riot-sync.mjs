@@ -129,8 +129,9 @@ for (const [name, rid, isMain] of accts) {
       const m = await getMatch(id); if (!m) continue;
       if (m.info.gameDuration < 300) continue; // Remakes ignorieren
       const p = m.info.participants.find((x) => x.puuid === pu); if (!p) continue;
-      // 0 Champion, 1 Sieg, 2 K, 3 D, 4 A, 5 Queue, 6 Start, 7 Dauer, 8 Team, 9 Position, 10 Schaden, 11 CS, 12 Vision, 13 größter Multikill, 14 Gold, 15 Quadrakills, 16 Pentakills
-      mine[id] = [p.championName, p.win ? 1 : 0, p.kills, p.deaths, p.assists, m.info.queueId, m.info.gameStartTimestamp, m.info.gameDuration, p.teamId, p.teamPosition || '', p.totalDamageDealtToChampions || 0, (p.totalMinionsKilled || 0) + (p.neutralMinionsKilled || 0), p.visionScore || 0, p.largestMultiKill || 0, p.goldEarned || 0, p.quadraKills || 0, p.pentaKills || 0];
+      // 0 Champion, 1 Sieg, 2 K, 3 D, 4 A, 5 Queue, 6 Start, 7 Dauer, 8 Team, 9 Position, 10 Schaden, 11 CS, 12 Vision, 13 größter Multikill, 14 Gold, 15 Quadrakills, 16 Pentakills, 17 Team-Kills
+      const tk = m.info.participants.filter((x) => x.teamId === p.teamId).reduce((s, x) => s + (x.kills || 0), 0);
+      mine[id] = [p.championName, p.win ? 1 : 0, p.kills, p.deaths, p.assists, m.info.queueId, m.info.gameStartTimestamp, m.info.gameDuration, p.teamId, p.teamPosition || '', p.totalDamageDealtToChampions || 0, (p.totalMinionsKilled || 0) + (p.neutralMinionsKilled || 0), p.visionScore || 0, p.largestMultiKill || 0, p.goldEarned || 0, p.quadraKills || 0, p.pentaKills || 0, tk];
     }
     matches[rid] = mine;
     const champs = {};
@@ -204,6 +205,14 @@ async function challengeSave() {
   const main = Object.fromEntries(accts.filter((a) => a[2]).map((a) => [a[0], a[1]]));
   const players = Object.entries(main).map(([n, rid]) => ({ n, list: decode((chP[rid] || {}).m) }));
   const frozen = now >= CH.freeze;
-  await putDoc('challenge', { v: 1, updatedAt: Date.now(), cfg: CH.raw, main, p: chP, d: dailySnapshots(players, CH, now), frozen });
+  const doc = { v: 1, updatedAt: Date.now(), cfg: CH.raw, main, p: chP, d: dailySnapshots(players, CH, now), frozen };
+  // Firestore erlaubt höchstens 1 MiB pro Dokument: notfalls Zusatzwerte (nur Statistik) älterer Spiele weglassen, die Wertung bleibt vollständig
+  for (const days of [60, 30, 14, 0]) {
+    if (JSON.stringify(doc).length < 900000) break;
+    const cut = days ? now - days * 864e5 : Infinity;
+    for (const e of Object.values(chP)) e.m = encode(decode(e.m), cut);
+    console.log('Challenge-Dokument zu groß: Zusatzwerte vor', days, 'Tagen entfernt');
+  }
+  await putDoc('challenge', doc);
   console.log('Challenge gespeichert', frozen ? '(Endstand eingefroren)' : '');
 }

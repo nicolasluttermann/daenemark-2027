@@ -12,7 +12,7 @@ export const FEATURES = [
   { id: 'power', t: 'Power Rankings', route: 'power-ranking', d: 'Wen würdest du zuerst ins Team holen? Die Gruppe sortiert sich gegenseitig.' },
   { id: 'cards', t: 'Spielerkarten', route: 'spielerkarten', d: 'Eigene pYo-Sammelkarten mit Werten, die ihr euch gegenseitig gebt.' },
   { id: 'h2h', t: 'Head-to-Head', route: 'duell', d: 'Zwei Spieler, dieselben Daten. Wer carried hier eigentlich wen?' },
-  { id: 'market', t: 'Prediction Market', route: 'prognosen', d: 'Tipps mit virtuellen pYo Coins, ohne echtes Geld.' },
+  { id: 'market', t: 'pYo Börse', route: 'prognosen', d: 'Prediction Market: Tipps mit virtuellen pYo Coins, ohne echtes Geld.' },
   { id: 'milestones', t: 'Road to Houstrup', route: 'meilensteine', d: 'Bis zur Anreise schalten sich Schritt für Schritt neue Inhalte frei.' },
 ];
 export const ROLES = [
