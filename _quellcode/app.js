@@ -5,6 +5,8 @@ import * as CM from './community.mjs';
 import * as H from './h2h.mjs';
 import * as MKT from './market.mjs';
 
+import { extend, roadOpen } from '../lan/ui.mjs';
+import {splitCash,fewerTransfers} from '../lan/logic.mjs';
 const CFG = window.LAN_CONFIG || {};
 const BASE_NAMES = ['Dolze', 'Lasse', 'Menko', 'Faho', 'Jojo', 'Timmy', 'Matze', 'Mewes', 'Paul', 'Nils', 'Pascal', 'Tjorven', 'Maxi', 'Nicolas'];
 const CHAMPS = ['Ahri', 'Jinx', 'Yasuo', 'Garen', 'Lux', 'Thresh', 'LeeSin', 'Ezreal', 'Darius', 'Teemo', 'Vi', 'Ekko', 'Katarina', 'Zed',
@@ -384,6 +386,7 @@ function render(soft) {
   const keepScroll = v.querySelector('.cal-scroll');
   const sc = keepScroll ? [keepScroll.scrollLeft, keepScroll.scrollTop] : null;
   ({ heute: viewToday, kalender: viewCal, programm: viewList, essen: viewMeals, einkauf: viewShop, technik: viewGear, kasse: viewCash, rangliste: viewRank, challenge: viewChallenge, statistik: viewStats, teams: viewTeams, verlauf: viewLog, awards: viewAwards, pickem: viewPicks, haus: viewHouse, mitfahrer: viewProps, hilfe: viewHelp, community: viewCommunity, admin: viewAdmin, 'power-ranking': viewPower, spielerkarten: (x) => (routeArg() === 'bewerten' ? viewRate(x) : viewCards(x)), spieler: viewPlayer, duell: viewDuel, prognosen: viewMarket, meilensteine: (x) => lockedView(x, 'milestones') }[r] || viewCal)(v);
+  if (!S.guest) extend({v,r,S,names:NAMES,admin:isAdmin(),idOf,profOf,scoreOf,cardData,h2hGames,CM,EV,esc,toast,render,featOn,featVisible,T_ARRIVE,T_LEAVE,bxBal});
   const ns = v.querySelector('.cal-scroll'); if (ns && sc) { ns.scrollLeft = sc[0]; ns.scrollTop = sc[1]; }
   histButton(r);
   if ($('#dlg').open && $('#dlg').dataset.ev) refreshEventDlg();
@@ -1927,6 +1930,10 @@ function balances() {
   for (const c of S.cash) {
     const f = (c.for || []).filter(Boolean); if (!f.length || !c.amount) continue;
     bal[c.payer] = (bal[c.payer] || 0) + c.amount;
+    if (Array.isArray(c.parts) && c.parts.length===f.length && c.parts.every(Number.isSafeInteger) && c.parts.reduce((a,b)=>a+b,0)===c.amount) {
+      f.forEach((n,i)=>{bal[n]=(bal[n]||0)-c.parts[i]})
+      continue
+    }
     const share = Math.floor(c.amount / f.length); let rest = c.amount - share * f.length;
     f.forEach((n) => { bal[n] = (bal[n] || 0) - share - (rest-- > 0 ? 1 : 0); });
   }
@@ -1947,7 +1954,7 @@ function settle(bal) {
 function viewCash(v) {
   const list = S.cash.slice().sort((a, b) => (b.at || 0) - (a.at || 0));
   const total = list.filter((c) => c.kind !== 'settle').reduce((s, c) => s + (c.amount || 0), 0);
-  const bal = balances(); const tr = settle(bal);
+  const bal = balances(); const tr = fewerTransfers(bal,settle(bal));
   const rows = NAMES.map((n) => [n, bal[n] || 0]).filter(([n, b]) => b !== 0 || list.some((c) => c.payer === n)).sort((a, b) => b[1] - a[1]);
   const max = Math.max(1, ...rows.map(([, b]) => Math.abs(b)));
   v.innerHTML = `<section class="page-head"><h1>Kasse</h1><p class="muted small">${list.length ? `Ausgaben gesamt: <b>${eur(total)}</b>` : ''}</p></section>
@@ -1988,12 +1995,17 @@ function cashForm(c) {
     <label for="caPayer">Bezahlt von</label><select id="caPayer">${NAMES.map((n) => `<option ${n === (c ? c.payer : S.me) ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
     <label>${settleKind ? 'An' : 'Für wen'} <span class="sel-tools"><button type="button" class="link sm" data-all>alle</button> <button type="button" class="link sm" data-none>keiner</button></span></label>
     <div class="pick-names">${NAMES.map((n) => `<button type="button" class="pn ${sel.has(n) ? 'on' : ''}" data-for="${esc(n)}" aria-pressed="${sel.has(n)}">${ava(n, 'ava xs')}${esc(n)}</button>`).join('')}</div>
+    ${!settleKind && (S.ev.extra?.orga || c?.parts || c?.dkk) ? `<details class="lan"><summary>DKK und abweichende Anteile</summary>
+      <label>Originalbetrag in DKK · oben tatsächlichen Eurobetrag eintragen<input id="caDkk" inputmode="decimal" value="${c?.dkk ? esc(c.dkk/100) : ''}"></label>
+      <label>Aufteilung<select id="caHow"><option value="equal">Gleichmäßig</option><option value="weight">Gewichte</option><option value="fixed" ${c?.parts?'selected':''}>Teilbeträge in Euro</option></select></label>
+      ${NAMES.map((n,i)=>`<label>${esc(n)}<input id="part${i}" inputmode="decimal" value="${c?.parts&&c.for.includes(n)?esc(c.parts[c.for.indexOf(n)]/100):''}"></label>`).join('')}
+      <p>Nur ausgewählte Personen zählen. Bei Gewichten zum Beispiel 2 und 1 eingeben.</p></details>` : ''}
     <p class="muted small" id="caShare"></p><p class="err" id="caErr" role="alert"></p>
     <div class="dlg-actions">${c ? '<button type="button" class="btn danger" id="caDel">Löschen</button>' : ''}<span class="sp"></span><button class="btn gold" type="submit">Speichern</button></div></form>`);
   $('#dlgBody [data-close]').onclick = closeDlg;
-  const share = () => { const a = parseEur($('#caAmt').value); $('#caShare').textContent = a && sel.size ? `${sel.size} ${sel.size === 1 ? 'Person' : 'Personen'} · je ${eur(Math.round(a / sel.size))}` : ''; };
+  const share = () => { if ($('#caHow') && $('#caHow').value!=='equal') {$('#caShare').textContent='Individuelle Anteile';return} const a = parseEur($('#caAmt').value); $('#caShare').textContent = a && sel.size ? `${sel.size} ${sel.size === 1 ? 'Person' : 'Personen'} · je ${eur(Math.round(a / sel.size))}` : ''; };
   const paint = () => { $('#dlgBody .pick-names').querySelectorAll('[data-for]').forEach((b) => { const on = sel.has(b.dataset.for); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); share(); };
-  $('#caAmt').oninput = share; share();
+  $('#caAmt').oninput = share; if($('#caHow'))$('#caHow').onchange=share; share();
   $('#dlgBody .pick-names').onclick = (e) => { const b = e.target.closest('[data-for]'); if (!b) return; const n = b.dataset.for; sel.has(n) ? sel.delete(n) : sel.add(n); paint(); };
   $('#dlgBody [data-all]').onclick = () => { NAMES.forEach((n) => sel.add(n)); paint(); };
   $('#dlgBody [data-none]').onclick = () => { sel.clear(); paint(); };
@@ -2003,6 +2015,13 @@ function cashForm(c) {
     if (!amount) { $('#caErr').textContent = 'Bitte einen Betrag eingeben, z. B. 23,50'; return; }
     if (!sel.size) { $('#caErr').textContent = 'Mindestens eine Person auswählen.'; return; }
     const nu = { title: $('#caTitle').value.trim(), amount, payer: $('#caPayer').value, for: NAMES.filter((n) => sel.has(n)), kind: c ? c.kind || 'expense' : 'expense' };
+    if ($('#caHow')) {
+      const mode=$('#caHow').value
+      nu.dkk=$('#caDkk').value.trim()?parseEur($('#caDkk').value):0
+      if(nu.dkk===null){$('#caErr').textContent='DKK-Betrag prüfen.';return}
+      try {nu.parts=mode==='equal'?null:splitCash(amount,nu.for.map(n=>parseEur($('#part'+NAMES.indexOf(n)).value)),mode==='fixed')}
+      catch(err){$('#caErr').textContent=err.message;return}
+    }
     if (!nu.title) return;
     try { await S.store.put('cash', c ? c.id : null, c ? nu : { ...nu, by: S.me, at: Date.now() }, { who: S.me, action: c ? 'cash-edit' : 'cash-add', before: c ? cashSnap(c) : null, after: cashSnap(nu) }, !!c); closeDlg(); toast('Gespeichert.'); }
     catch { toast('Nicht gespeichert.', true); }
@@ -2246,7 +2265,7 @@ const idOf = (n) => ids().byName[n];
 const nameOf = (id) => ids().byId[id];
 const profOf = (n) => EV.cleanProfile(S.prof[idOf(n)]);
 // Bereich offen: Schalter, „alle sichtbar“ oder eine geplante Runde ist gestartet/ausgewertet
-const featOn = (id) => !!(S.ev.features[id] || S.ev.allOpen || (id === 'power' && liveRound('pr')) || (id === 'cards' && liveRound('cards')) || (id === 'market' && liveMarket()));
+const featOn = (id) => !!(S.ev.features[id] || roadOpen(S.ev,id) || S.ev.allOpen || (id === 'power' && liveRound('pr')) || (id === 'cards' && liveRound('cards')) || (id === 'market' && liveMarket()));
 const featVisible = (id) => featOn(id) || isAdmin();
 const featPreview = (id) => !featOn(id) && isAdmin();
 const previewBar = (id) => (featPreview(id) ? `<p class="cm-prev">${ICON.lock} Vorschau nur für dich: „${esc(EV.FEATURES.find((f) => f.id === id).t)}“ ist für die anderen noch nicht freigeschaltet. <a href="#admin">Schalter</a></p>` : '');

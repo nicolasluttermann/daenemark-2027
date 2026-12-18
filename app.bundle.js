@@ -1,4 +1,4 @@
-var kI=Object.defineProperty;var xI=(n,e,t)=>e in n?kI(n,e,{enumerable:!0,configurable:!0,writable:!0,value:t}):n[e]=t;var Q=(n,e,t)=>xI(n,typeof e!="symbol"?e+"":e,t);var SE=()=>{};var RE=function(n){let e=[],t=0;for(let s=0;s<n.length;s++){let r=n.charCodeAt(s);r<128?e[t++]=r:r<2048?(e[t++]=r>>6|192,e[t++]=r&63|128):(r&64512)===55296&&s+1<n.length&&(n.charCodeAt(s+1)&64512)===56320?(r=65536+((r&1023)<<10)+(n.charCodeAt(++s)&1023),e[t++]=r>>18|240,e[t++]=r>>12&63|128,e[t++]=r>>6&63|128,e[t++]=r&63|128):(e[t++]=r>>12|224,e[t++]=r>>6&63|128,e[t++]=r&63|128)}return e},RI=function(n){let e=[],t=0,s=0;for(;t<n.length;){let r=n[t++];if(r<128)e[s++]=String.fromCharCode(r);else if(r>191&&r<224){let i=n[t++];e[s++]=String.fromCharCode((r&31)<<6|i&63)}else if(r>239&&r<365){let i=n[t++],a=n[t++],o=n[t++],l=((r&7)<<18|(i&63)<<12|(a&63)<<6|o&63)-65536;e[s++]=String.fromCharCode(55296+(l>>10)),e[s++]=String.fromCharCode(56320+(l&1023))}else{let i=n[t++],a=n[t++];e[s++]=String.fromCharCode((r&15)<<12|(i&63)<<6|a&63)}}return e.join("")},NE={byteToCharMap_:null,charToByteMap_:null,byteToCharMapWebSafe_:null,charToByteMapWebSafe_:null,ENCODED_VALS_BASE:"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789",get ENCODED_VALS(){return this.ENCODED_VALS_BASE+"+/="},get ENCODED_VALS_WEBSAFE(){return this.ENCODED_VALS_BASE+"-_."},HAS_NATIVE_SUPPORT:typeof atob=="function",encodeByteArray(n,e){if(!Array.isArray(n))throw Error("encodeByteArray takes an array as a parameter");this.init_();let t=e?this.byteToCharMapWebSafe_:this.byteToCharMap_,s=[];for(let r=0;r<n.length;r+=3){let i=n[r],a=r+1<n.length,o=a?n[r+1]:0,l=r+2<n.length,c=l?n[r+2]:0,u=i>>2,B=(i&3)<<4|o>>4,f=(o&15)<<2|c>>6,m=c&63;l||(m=64,a||(f=64)),s.push(t[u],t[B],t[f],t[m])}return s.join("")},encodeString(n,e){return this.HAS_NATIVE_SUPPORT&&!e?btoa(n):this.encodeByteArray(RE(n),e)},decodeString(n,e){return this.HAS_NATIVE_SUPPORT&&!e?atob(n):RI(this.decodeStringToByteArray(n,e))},decodeStringToByteArray(n,e){this.init_();let t=e?this.charToByteMapWebSafe_:this.charToByteMap_,s=[];for(let r=0;r<n.length;){let i=t[n.charAt(r++)],o=r<n.length?t[n.charAt(r)]:0;++r;let c=r<n.length?t[n.charAt(r)]:64;++r;let B=r<n.length?t[n.charAt(r)]:64;if(++r,i==null||o==null||c==null||B==null)throw new Ed;let f=i<<2|o>>4;if(s.push(f),c!==64){let m=o<<4&240|c>>2;if(s.push(m),B!==64){let g=c<<6&192|B;s.push(g)}}}return s},init_(){if(!this.byteToCharMap_){this.byteToCharMap_={},this.charToByteMap_={},this.byteToCharMapWebSafe_={},this.charToByteMapWebSafe_={};for(let n=0;n<this.ENCODED_VALS.length;n++)this.byteToCharMap_[n]=this.ENCODED_VALS.charAt(n),this.charToByteMap_[this.byteToCharMap_[n]]=n,this.byteToCharMapWebSafe_[n]=this.ENCODED_VALS_WEBSAFE.charAt(n),this.charToByteMapWebSafe_[this.byteToCharMapWebSafe_[n]]=n,n>=this.ENCODED_VALS_BASE.length&&(this.charToByteMap_[this.ENCODED_VALS_WEBSAFE.charAt(n)]=n,this.charToByteMapWebSafe_[this.ENCODED_VALS.charAt(n)]=n)}}},Ed=class extends Error{constructor(){super(...arguments),this.name="DecodeBase64StringError"}},NI=function(n){let e=RE(n);return NE.encodeByteArray(e,!0)},wd=function(n){return NI(n).replace(/\./g,"")},$E=function(n){try{return NE.decodeString(n,!0)}catch(e){console.error("base64Decode failed: ",e)}return null};function yd(){if(typeof self<"u")return self;if(typeof window<"u")return window;if(typeof global<"u")return global;throw new Error("Unable to locate global object.")}var $I=()=>yd().__FIREBASE_DEFAULTS__,OI=()=>{if(typeof process>"u"||typeof process.env>"u")return;let n=process.env.__FIREBASE_DEFAULTS__;if(n)return JSON.parse(n)},FI=/^(?:(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)*localhost|127\.0\.0\.1|\[::1\]|::1)$/i,PI=/^(?:(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)*localhost|127\.0\.0\.1|\[::1\]):(\d{1,5})$/i,kE=new Set;function bd(n){kE.has(n)||(kE.add(n),console.warn(`[@firebase/util] ${n}`))}function LI(n){if(typeof n!="string")return!1;let e=PI.exec(n);if(!e)return!1;let t=Number(e[1]);return t>=1&&t<=65535}function MI(n){if(!n||typeof n!="object"||Array.isArray(n))return;let e=n;if("forceEnvironment"in e&&(bd("Ignoring `forceEnvironment` in the __FIREBASE_DEFAULTS__ cookie."),delete e.forceEnvironment),"emulatorHosts"in e){let t=typeof location<"u"&&location?location.hostname:document.location?.hostname;if(!t||!FI.test(t))bd(`Ignoring \`emulatorHosts\` in the __FIREBASE_DEFAULTS__ cookie because '${t||"unknown"}' is not a loopback address, so the SDK will connect to production services. Call connect*Emulator() to use the emulators here.`),delete e.emulatorHosts;else if(!e.emulatorHosts||typeof e.emulatorHosts!="object"||Array.isArray(e.emulatorHosts))delete e.emulatorHosts;else{for(let s of Object.keys(e.emulatorHosts)){let r=e.emulatorHosts[s];LI(r)||(bd(`Ignoring \`emulatorHosts.${s}\` in the __FIREBASE_DEFAULTS__ cookie because '${String(r)}' is not a loopback host, so '${s}' will connect to production. Call connect*Emulator() to use an emulator on another host.`),delete e.emulatorHosts[s])}Object.keys(e.emulatorHosts).length===0&&delete e.emulatorHosts}}return Object.keys(e).length>0?e:void 0}var VI=()=>{if(typeof document>"u")return;let n;try{n=document.cookie.match(/__FIREBASE_DEFAULTS__=([^;]+)/)}catch{return}let e=n&&$E(n[1]);return e?MI(JSON.parse(e)):void 0},OE=()=>{try{return SE()||$I()||OI()||VI()}catch(n){console.info(`Unable to get __FIREBASE_DEFAULTS__ due to: ${n}`);return}};var FE=()=>OE()?.config;var tu=class{constructor(){this.reject=()=>{},this.resolve=()=>{},this.promise=new Promise((e,t)=>{this.resolve=e,this.reject=t})}wrapCallback(e){return(t,s)=>{t?this.reject(t):this.resolve(s),typeof e=="function"&&(this.promise.catch(()=>{}),e.length===1?e(t):e(t,s))}}};function Zo(){return typeof navigator<"u"&&typeof navigator.userAgent=="string"?navigator.userAgent:""}function PE(){let n=OE()?.forceEnvironment;if(n==="node")return!0;if(n==="browser")return!1;try{return Object.prototype.toString.call(global.process)==="[object process]"}catch{return!1}}function Dd(){return!PE()&&!!navigator.userAgent&&navigator.userAgent.includes("Safari")&&!navigator.userAgent.includes("Chrome")}function vd(){return!PE()&&!!navigator.userAgent&&(navigator.userAgent.includes("Safari")||navigator.userAgent.includes("WebKit"))&&!navigator.userAgent.includes("Chrome")}function nu(){try{return typeof indexedDB=="object"}catch{return!1}}function LE(){return new Promise((n,e)=>{try{let t=!0,s="validate-browser-context-for-indexeddb-analytics-module",r=self.indexedDB.open(s);r.onsuccess=()=>{r.result.close(),t||self.indexedDB.deleteDatabase(s),n(!0)},r.onupgradeneeded=()=>{t=!1},r.onerror=()=>{e(r.error?.message||"")}}catch(t){e(t)}})}var GI="FirebaseError",hs=class n extends Error{constructor(e,t,s){super(t),this.code=e,this.customData=s,this.name=GI,Object.setPrototypeOf(this,n.prototype),Error.captureStackTrace&&Error.captureStackTrace(this,Xo.prototype.create)}},Xo=class{constructor(e,t,s){this.service=e,this.serviceName=t,this.errors=s}create(e,...t){let s=t[0]||{},r=`${this.service}/${e}`,i=this.errors[e],a=i?HI(i,s):"Error",o=`${this.serviceName}: ${a} (${r}).`;return new hs(r,o,s)}};function HI(n,e){try{let t=0,s="";for(;t<n.length;){let r=n.indexOf("{$",t);if(r===-1){s+=n.substring(t);break}let i=n.indexOf("}",r+2);if(i===-1){s+=n.substring(t);break}let a=n.substring(r+2,i),o=e[a];s+=n.substring(t,r)+(o!=null?String(o):`<${a}?>`),t=i+1}return s}catch{return n}}function Bs(n,e){if(n===e)return!0;let t=Object.keys(n),s=Object.keys(e);for(let r of t){if(!s.includes(r))return!1;let i=n[r],a=e[r];if(xE(i)&&xE(a)){if(!Bs(i,a))return!1}else if(i!==a)return!1}for(let r of s)if(!t.includes(r))return!1;return!0}function xE(n){return n!==null&&typeof n=="object"}var PR=14400*1e3;function Wt(n){return n&&n._delegate?n._delegate:n}function _d(n){try{return(n.startsWith("http://")||n.startsWith("https://")?new URL(n).hostname:n).endsWith(".cloudworkstations.dev")}catch{return!1}}async function ME(n){return(await fetch(n,{credentials:"include"})).ok}var ds=class{constructor(e,t,s){this.name=e,this.instanceFactory=t,this.type=s,this.multipleInstances=!1,this.serviceProps={},this.instantiationMode="LAZY",this.onInstanceCreated=null}setInstantiationMode(e){return this.instantiationMode=e,this}setMultipleInstances(e){return this.multipleInstances=e,this}setServiceProps(e){return this.serviceProps=e,this}setInstanceCreatedCallback(e){return this.onInstanceCreated=e,this}};var Jr="[DEFAULT]";var Td=class{constructor(e,t){this.name=e,this.container=t,this.component=null,this.instances=new Map,this.instancesDeferred=new Map,this.instancesOptions=new Map,this.onInitCallbacks=new Map}get(e){let t=this.normalizeInstanceIdentifier(e);if(!this.instancesDeferred.has(t)){let s=new tu;if(this.instancesDeferred.set(t,s),this.isInitialized(t)||this.shouldAutoInitialize())try{let r=this.getOrInitializeService({instanceIdentifier:t});r&&s.resolve(r)}catch{}}return this.instancesDeferred.get(t).promise}getImmediate(e){let t=this.normalizeInstanceIdentifier(e?.identifier),s=e?.optional??!1;if(this.isInitialized(t)||this.shouldAutoInitialize())try{return this.getOrInitializeService({instanceIdentifier:t})}catch(r){if(s)return null;throw r}else{if(s)return null;throw Error(`Service ${this.name} is not available`)}}getComponent(){return this.component}setComponent(e){if(e.name!==this.name)throw Error(`Mismatching Component ${e.name} for Provider ${this.name}.`);if(this.component)throw Error(`Component for ${this.name} has already been provided`);if(this.component=e,!!this.shouldAutoInitialize()){if(jI(e))try{this.getOrInitializeService({instanceIdentifier:Jr})}catch{}for(let[t,s]of this.instancesDeferred.entries()){let r=this.normalizeInstanceIdentifier(t);try{let i=this.getOrInitializeService({instanceIdentifier:r});s.resolve(i)}catch{}}}}clearInstance(e=Jr){this.instancesDeferred.delete(e),this.instancesOptions.delete(e),this.instances.delete(e)}async delete(){let e=Array.from(this.instances.values());await Promise.all([...e.filter(t=>"INTERNAL"in t).map(t=>t.INTERNAL.delete()),...e.filter(t=>"_delete"in t).map(t=>t._delete())])}isComponentSet(){return this.component!=null}isInitialized(e=Jr){return this.instances.has(e)}getOptions(e=Jr){return this.instancesOptions.get(e)||{}}initialize(e={}){let{options:t={}}=e,s=this.normalizeInstanceIdentifier(e.instanceIdentifier);if(this.isInitialized(s))throw Error(`${this.name}(${s}) has already been initialized`);if(!this.isComponentSet())throw Error(`Component ${this.name} has not been registered yet`);let r=this.getOrInitializeService({instanceIdentifier:s,options:t});for(let[i,a]of this.instancesDeferred.entries()){let o=this.normalizeInstanceIdentifier(i);s===o&&a.resolve(r)}return r}onInit(e,t){let s=this.normalizeInstanceIdentifier(t),r=this.onInitCallbacks.get(s)??new Set;r.add(e),this.onInitCallbacks.set(s,r);let i=this.instances.get(s);return i&&e(i,s),()=>{r.delete(e)}}invokeOnInitCallbacks(e,t){let s=this.onInitCallbacks.get(t);if(s)for(let r of s)try{r(e,t)}catch{}}getOrInitializeService({instanceIdentifier:e,options:t={}}){let s=this.instances.get(e);if(!s&&this.component&&(s=this.component.instanceFactory(this.container,{instanceIdentifier:UI(e),options:t}),this.instances.set(e,s),this.instancesOptions.set(e,t),this.invokeOnInitCallbacks(s,e),this.component.onInstanceCreated))try{this.component.onInstanceCreated(this.container,e,s)}catch{}return s||null}normalizeInstanceIdentifier(e=Jr){return this.component?this.component.multipleInstances?e:Jr:e}shouldAutoInitialize(){return!!this.component&&this.component.instantiationMode!=="EXPLICIT"}};function UI(n){return n===Jr?void 0:n}function jI(n){return n.instantiationMode==="EAGER"}var su=class{constructor(e){this.name=e,this.providers=new Map}addComponent(e){let t=this.getProvider(e.name);if(t.isComponentSet())throw new Error(`Component ${e.name} has already been registered with ${this.name}`);t.setComponent(e)}addOrOverwriteComponent(e){this.getProvider(e.name).isComponentSet()&&this.providers.delete(e.name),this.addComponent(e)}getProvider(e){if(this.providers.has(e))return this.providers.get(e);let t=new Td(e,this);return this.providers.set(e,t),t}getProviders(){return Array.from(this.providers.values())}};var VE;(function(n){n.LAZY="LAZY",n.EAGER="EAGER",n.EXPLICIT="EXPLICIT"})(VE||(VE={}));var GE;(function(n){n.PUBLIC="PUBLIC",n.PRIVATE="PRIVATE",n.VERSION="VERSION"})(GE||(GE={}));var zI=[],ke;(function(n){n[n.DEBUG=0]="DEBUG",n[n.VERBOSE=1]="VERBOSE",n[n.INFO=2]="INFO",n[n.WARN=3]="WARN",n[n.ERROR=4]="ERROR",n[n.SILENT=5]="SILENT"})(ke||(ke={}));var qI={debug:ke.DEBUG,verbose:ke.VERBOSE,info:ke.INFO,warn:ke.WARN,error:ke.ERROR,silent:ke.SILENT},KI=ke.INFO,JI={[ke.DEBUG]:"log",[ke.VERBOSE]:"log",[ke.INFO]:"info",[ke.WARN]:"warn",[ke.ERROR]:"error"},QI=(n,e,...t)=>{if(e<n.logLevel)return;let s=new Date().toISOString(),r=JI[e];if(r)console[r](`[${s}]  ${n.name}:`,...t);else throw new Error(`Attempted to log a message with an invalid logType (value: ${e})`)},ca=class{constructor(e){this.name=e,this._logLevel=KI,this._logHandler=QI,this._userLogHandler=null,zI.push(this)}get logLevel(){return this._logLevel}set logLevel(e){if(!(e in ke))throw new TypeError(`Invalid value "${e}" assigned to \`logLevel\``);this._logLevel=e}setLogLevel(e){this._logLevel=typeof e=="string"?qI[e]:e}get logHandler(){return this._logHandler}set logHandler(e){if(typeof e!="function")throw new TypeError("Value assigned to `logHandler` must be a function");this._logHandler=e}get userLogHandler(){return this._userLogHandler}set userLogHandler(e){this._userLogHandler=e}debug(...e){this._userLogHandler&&this._userLogHandler(this,ke.DEBUG,...e),this._logHandler(this,ke.DEBUG,...e)}log(...e){this._userLogHandler&&this._userLogHandler(this,ke.VERBOSE,...e),this._logHandler(this,ke.VERBOSE,...e)}info(...e){this._userLogHandler&&this._userLogHandler(this,ke.INFO,...e),this._logHandler(this,ke.INFO,...e)}warn(...e){this._userLogHandler&&this._userLogHandler(this,ke.WARN,...e),this._logHandler(this,ke.WARN,...e)}error(...e){this._userLogHandler&&this._userLogHandler(this,ke.ERROR,...e),this._logHandler(this,ke.ERROR,...e)}};var WI=(n,e)=>e.some(t=>n instanceof t),HE,UE;function YI(){return HE||(HE=[IDBDatabase,IDBObjectStore,IDBIndex,IDBCursor,IDBTransaction])}function XI(){return UE||(UE=[IDBCursor.prototype.advance,IDBCursor.prototype.continue,IDBCursor.prototype.continuePrimaryKey])}var jE=new WeakMap,Ad=new WeakMap,zE=new WeakMap,Id=new WeakMap,kd=new WeakMap;function ZI(n){let e=new Promise((t,s)=>{let r=()=>{n.removeEventListener("success",i),n.removeEventListener("error",a)},i=()=>{t(Jn(n.result)),r()},a=()=>{s(n.error),r()};n.addEventListener("success",i),n.addEventListener("error",a)});return e.then(t=>{t instanceof IDBCursor&&jE.set(t,n)}).catch(()=>{}),kd.set(e,n),e}function eA(n){if(Ad.has(n))return;let e=new Promise((t,s)=>{let r=()=>{n.removeEventListener("complete",i),n.removeEventListener("error",a),n.removeEventListener("abort",a)},i=()=>{t(),r()},a=()=>{s(n.error||new DOMException("AbortError","AbortError")),r()};n.addEventListener("complete",i),n.addEventListener("error",a),n.addEventListener("abort",a)});Ad.set(n,e)}var Sd={get(n,e,t){if(n instanceof IDBTransaction){if(e==="done")return Ad.get(n);if(e==="objectStoreNames")return n.objectStoreNames||zE.get(n);if(e==="store")return t.objectStoreNames[1]?void 0:t.objectStore(t.objectStoreNames[0])}return Jn(n[e])},set(n,e,t){return n[e]=t,!0},has(n,e){return n instanceof IDBTransaction&&(e==="done"||e==="store")?!0:e in n}};function qE(n){Sd=n(Sd)}function tA(n){return n===IDBDatabase.prototype.transaction&&!("objectStoreNames"in IDBTransaction.prototype)?function(e,...t){let s=n.call(ru(this),e,...t);return zE.set(s,e.sort?e.sort():[e]),Jn(s)}:XI().includes(n)?function(...e){return n.apply(ru(this),e),Jn(jE.get(this))}:function(...e){return Jn(n.apply(ru(this),e))}}function nA(n){return typeof n=="function"?tA(n):(n instanceof IDBTransaction&&eA(n),WI(n,YI())?new Proxy(n,Sd):n)}function Jn(n){if(n instanceof IDBRequest)return ZI(n);if(Id.has(n))return Id.get(n);let e=nA(n);return e!==n&&(Id.set(n,e),kd.set(e,n)),e}var ru=n=>kd.get(n);function JE(n,e,{blocked:t,upgrade:s,blocking:r,terminated:i}={}){let a=indexedDB.open(n,e),o=Jn(a);return s&&a.addEventListener("upgradeneeded",l=>{s(Jn(a.result),l.oldVersion,l.newVersion,Jn(a.transaction),l)}),t&&a.addEventListener("blocked",l=>t(l.oldVersion,l.newVersion,l)),o.then(l=>{i&&l.addEventListener("close",()=>i()),r&&l.addEventListener("versionchange",c=>r(c.oldVersion,c.newVersion,c))}).catch(()=>{}),o}var sA=["get","getKey","getAll","getAllKeys","count"],rA=["put","add","delete","clear"],xd=new Map;function KE(n,e){if(!(n instanceof IDBDatabase&&!(e in n)&&typeof e=="string"))return;if(xd.get(e))return xd.get(e);let t=e.replace(/FromIndex$/,""),s=e!==t,r=rA.includes(t);if(!(t in(s?IDBIndex:IDBObjectStore).prototype)||!(r||sA.includes(t)))return;let i=async function(a,...o){let l=this.transaction(a,r?"readwrite":"readonly"),c=l.store;return s&&(c=c.index(o.shift())),(await Promise.all([c[t](...o),r&&l.done]))[0]};return xd.set(e,i),i}qE(n=>({...n,get:(e,t,s)=>KE(e,t)||n.get(e,t,s),has:(e,t)=>!!KE(e,t)||n.has(e,t)}));var Nd=class{constructor(e){this.container=e}getPlatformInfoString(){return this.container.getProviders().map(t=>{if(iA(t)){let s=t.getImmediate();return`${s.library}/${s.version}`}else return null}).filter(t=>t).join(" ")}};function iA(n){return n.getComponent()?.type==="VERSION"}var $d="@firebase/app",QE="0.16.8";var fs=new ca("@firebase/app"),aA="@firebase/app-compat",oA="@firebase/analytics-compat",lA="@firebase/analytics",cA="@firebase/app-check-compat",uA="@firebase/app-check",hA="@firebase/auth",BA="@firebase/auth-compat",dA="@firebase/crashlytics",fA="@firebase/database",pA="@firebase/data-connect",mA="@firebase/database-compat",gA="@firebase/functions",CA="@firebase/functions-compat",bA="@firebase/installations",EA="@firebase/installations-compat",wA="@firebase/messaging",yA="@firebase/messaging-compat",DA="@firebase/performance",vA="@firebase/performance-compat",_A="@firebase/remote-config",TA="@firebase/remote-config-compat",IA="@firebase/storage",AA="@firebase/storage-compat",SA="@firebase/firestore",kA="@firebase/ai",xA="@firebase/firestore-compat",RA="firebase",NA="13.5.0";var $A="[DEFAULT]",OA={[$d]:"fire-core",[aA]:"fire-core-compat",[lA]:"fire-analytics",[oA]:"fire-analytics-compat",[uA]:"fire-app-check",[cA]:"fire-app-check-compat",[hA]:"fire-auth",[BA]:"fire-auth-compat",[dA]:"fire-cls",[fA]:"fire-rtdb",[pA]:"fire-data-connect",[mA]:"fire-rtdb-compat",[gA]:"fire-fn",[CA]:"fire-fn-compat",[bA]:"fire-iid",[EA]:"fire-iid-compat",[wA]:"fire-fcm",[yA]:"fire-fcm-compat",[DA]:"fire-perf",[vA]:"fire-perf-compat",[_A]:"fire-rc",[TA]:"fire-rc-compat",[IA]:"fire-gcs",[AA]:"fire-gcs-compat",[SA]:"fire-fst",[xA]:"fire-fst-compat",[kA]:"fire-vertex","fire-js":"fire-js",[RA]:"fire-js-all"};var Od=new Map,FA=new Map,Fd=new Map;function WE(n,e){try{n.container.addComponent(e)}catch(t){fs.debug(`Component ${e.name} failed to register with FirebaseApp ${n.name}`,t)}}function el(n){let e=n.name;if(Fd.has(e))return fs.debug(`There were multiple attempts to register component ${e}.`),!1;Fd.set(e,n);for(let t of Od.values())WE(t,n);for(let t of FA.values())WE(t,n);return!0}function e0(n,e){let t=n.container.getProvider("heartbeat").getImmediate({optional:!0});return t&&t.triggerHeartbeat(),n.container.getProvider(e)}function t0(n){return n==null?!1:n.settings!==void 0}var PA={"no-app":"No Firebase App '{$appName}' has been created - call initializeApp() first","bad-app-name":"Illegal App name: '{$appName}'","duplicate-app":"Firebase App named '{$appName}' already exists with different {$mismatchedParam}. Existing: '{$oldValue}'. New: '{$newValue}'.","app-deleted":"Firebase App named '{$appName}' already deleted","server-app-deleted":"Firebase Server App has been deleted","no-options":"Need to provide options, when not being deployed to hosting via source.","invalid-app-argument":"firebase.{$appName}() takes either no argument or a Firebase App instance.","invalid-log-argument":"First argument to `onLog` must be null or a function.","idb-open":"Error thrown when opening IndexedDB. Original error: {$originalErrorMessage}.","idb-get":"Error thrown when reading from IndexedDB. Original error: {$originalErrorMessage}.","idb-set":"Error thrown when writing to IndexedDB. Original error: {$originalErrorMessage}.","idb-delete":"Error thrown when deleting from IndexedDB. Original error: {$originalErrorMessage}.","finalization-registry-not-supported":"FirebaseServerApp deleteOnDeref field defined but the JS runtime does not support FinalizationRegistry.","invalid-server-app-environment":"FirebaseServerApp is not for use in browser environments."},sr=new Xo("app","Firebase",PA);var Pd=class{constructor(e,t,s){this._isDeleted=!1,this._options={...e},this._config={...t},this._name=t.name,this._automaticDataCollectionEnabled=t.automaticDataCollectionEnabled,this._container=s,this.container.addComponent(new ds("app",()=>this,"PUBLIC"))}get automaticDataCollectionEnabled(){return this.checkDestroyed(),this._automaticDataCollectionEnabled}set automaticDataCollectionEnabled(e){this.checkDestroyed(),this._automaticDataCollectionEnabled=e}get name(){return this.checkDestroyed(),this._name}get options(){return this.checkDestroyed(),this._options}get config(){return this.checkDestroyed(),this._config}get container(){return this._container}get isDeleted(){return this._isDeleted}set isDeleted(e){this._isDeleted=e}checkDestroyed(){if(this.isDeleted)throw sr.create("app-deleted",{appName:this._name})}};var n0=NA;function s0(n,e={}){let t=n;typeof e!="object"&&(e={name:e});let s={name:$A,automaticDataCollectionEnabled:!0,...e},r=s.name;if(typeof r!="string"||!r)throw sr.create("bad-app-name",{appName:String(r)});if(t||(t=FE()),!t)throw sr.create("no-options");let i=Od.get(r);if(i)if(Bs(t,i.options)){if(Bs(s,i.config))return i;throw sr.create("duplicate-app",{appName:r,mismatchedParam:"config",oldValue:JSON.stringify(i.config),newValue:JSON.stringify(s)})}else throw sr.create("duplicate-app",{appName:r,mismatchedParam:"options",oldValue:JSON.stringify(i.options),newValue:JSON.stringify(t)});let a=new su(r);for(let l of Fd.values())a.addComponent(l);let o=new Pd(t,s,a);return Od.set(r,o),o}function rr(n,e,t){let s=OA[n]??n;t&&(s+=`-${t}`);let r=s.match(/\s|\//),i=e.match(/\s|\//);if(r||i){let a=[`Unable to register library "${s}" with version "${e}":`];r&&a.push(`library name "${s}" contains illegal characters (whitespace or "/")`),r&&i&&a.push("and"),i&&a.push(`version name "${e}" contains illegal characters (whitespace or "/")`),fs.warn(a.join(" "));return}el(new ds(`${s}-version`,()=>({library:s,version:e}),"VERSION"))}var LA="firebase-heartbeat-database",MA=1,tl="firebase-heartbeat-store",Rd=null;function r0(){return Rd||(Rd=JE(LA,MA,{upgrade:(n,e)=>{switch(e){case 0:try{n.createObjectStore(tl)}catch(t){console.warn(t)}}}}).catch(n=>{throw sr.create("idb-open",{originalErrorMessage:n.message})})),Rd}async function VA(n){try{let t=(await r0()).transaction(tl),s=await t.objectStore(tl).get(i0(n));return await t.done,s}catch(e){if(e instanceof hs)fs.warn(e.message);else{let t=sr.create("idb-get",{originalErrorMessage:e?.message});fs.warn(t.message)}}}async function YE(n,e){try{let s=(await r0()).transaction(tl,"readwrite");await s.objectStore(tl).put(e,i0(n)),await s.done}catch(t){if(t instanceof hs)fs.warn(t.message);else{let s=sr.create("idb-set",{originalErrorMessage:t?.message});fs.warn(s.message)}}}function i0(n){return`${n.name}!${n.options.appId}`}var GA=1024,HA=30,Ld=class{constructor(e){this.container=e,this._heartbeatsCache=null;let t=this.container.getProvider("app").getImmediate();this._storage=new Md(t),this._heartbeatsCachePromise=this._storage.read().then(s=>(this._heartbeatsCache=s,s))}async triggerHeartbeat(){try{let t=this.container.getProvider("platform-logger").getImmediate().getPlatformInfoString(),s=XE();if(this._heartbeatsCache?.heartbeats==null&&(this._heartbeatsCache=await this._heartbeatsCachePromise,this._heartbeatsCache?.heartbeats==null)||this._heartbeatsCache.lastSentHeartbeatDate===s||this._heartbeatsCache.heartbeats.some(r=>r.date===s))return;if(this._heartbeatsCache.heartbeats.push({date:s,agent:t}),this._heartbeatsCache.heartbeats.length>HA){let r=jA(this._heartbeatsCache.heartbeats);this._heartbeatsCache.heartbeats.splice(r,1)}return this._storage.overwrite(this._heartbeatsCache)}catch(e){fs.warn(e)}}async getHeartbeatsHeader(){try{if(this._heartbeatsCache===null&&await this._heartbeatsCachePromise,this._heartbeatsCache?.heartbeats==null||this._heartbeatsCache.heartbeats.length===0)return"";let e=XE(),{heartbeatsToSend:t,unsentEntries:s}=UA(this._heartbeatsCache.heartbeats),r=wd(JSON.stringify({version:2,heartbeats:t}));return this._heartbeatsCache.lastSentHeartbeatDate=e,s.length>0?(this._heartbeatsCache.heartbeats=s,await this._storage.overwrite(this._heartbeatsCache)):(this._heartbeatsCache.heartbeats=[],this._storage.overwrite(this._heartbeatsCache)),r}catch(e){return fs.warn(e),""}}};function XE(){return new Date().toISOString().substring(0,10)}function UA(n,e=GA){let t=[],s=n.slice();for(let r of n){let i=t.find(a=>a.agent===r.agent);if(i){if(i.dates.push(r.date),ZE(t)>e){i.dates.pop();break}}else if(t.push({agent:r.agent,dates:[r.date]}),ZE(t)>e){t.pop();break}s=s.slice(1)}return{heartbeatsToSend:t,unsentEntries:s}}var Md=class{constructor(e){this.app=e,this._canUseIndexedDBPromise=this.runIndexedDBEnvironmentCheck()}async runIndexedDBEnvironmentCheck(){return nu()?LE().then(()=>!0).catch(()=>!1):!1}async read(){if(await this._canUseIndexedDBPromise){let t=await VA(this.app);return t?.heartbeats?t:{heartbeats:[]}}else return{heartbeats:[]}}async overwrite(e){if(await this._canUseIndexedDBPromise){let s=await this.read();return YE(this.app,{lastSentHeartbeatDate:e.lastSentHeartbeatDate??s.lastSentHeartbeatDate,heartbeats:e.heartbeats})}else return}async add(e){if(await this._canUseIndexedDBPromise){let s=await this.read();return YE(this.app,{lastSentHeartbeatDate:e.lastSentHeartbeatDate??s.lastSentHeartbeatDate,heartbeats:[...s.heartbeats,...e.heartbeats]})}else return}};function ZE(n){return wd(JSON.stringify({version:2,heartbeats:n})).length}function jA(n){if(n.length===0)return-1;let e=0,t=n[0].date;for(let s=1;s<n.length;s++)n[s].date<t&&(t=n[s].date,e=s);return e}function zA(n){el(new ds("platform-logger",e=>new Nd(e),"PRIVATE")),el(new ds("heartbeat",e=>new Ld(e),"PRIVATE")),rr($d,QE,n),rr($d,QE,"esm2020"),rr("fire-js","")}zA("");var qA="firebase",KA="13.5.0";rr(qA,KA,"app");var a0=typeof globalThis<"u"?globalThis:typeof window<"u"?window:typeof global<"u"?global:typeof self<"u"?self:{},o0={};var ps,Vd;(function(){var n;function e(I,v){function A(){}A.prototype=v.prototype,I.F=v.prototype,I.prototype=new A,I.prototype.constructor=I,I.D=function($,N,P){for(var k=Array(arguments.length-2),We=2;We<arguments.length;We++)k[We-2]=arguments[We];return v.prototype[N].apply($,k)}}function t(){this.blockSize=-1}function s(){this.blockSize=-1,this.blockSize=64,this.g=Array(4),this.C=Array(this.blockSize),this.o=this.h=0,this.u()}e(s,t),s.prototype.u=function(){this.g[0]=1732584193,this.g[1]=4023233417,this.g[2]=2562383102,this.g[3]=271733878,this.o=this.h=0};function r(I,v,A){A||(A=0);let $=Array(16);if(typeof v=="string")for(var N=0;N<16;++N)$[N]=v.charCodeAt(A++)|v.charCodeAt(A++)<<8|v.charCodeAt(A++)<<16|v.charCodeAt(A++)<<24;else for(N=0;N<16;++N)$[N]=v[A++]|v[A++]<<8|v[A++]<<16|v[A++]<<24;v=I.g[0],A=I.g[1],N=I.g[2];let P=I.g[3],k;k=v+(P^A&(N^P))+$[0]+3614090360&4294967295,v=A+(k<<7&4294967295|k>>>25),k=P+(N^v&(A^N))+$[1]+3905402710&4294967295,P=v+(k<<12&4294967295|k>>>20),k=N+(A^P&(v^A))+$[2]+606105819&4294967295,N=P+(k<<17&4294967295|k>>>15),k=A+(v^N&(P^v))+$[3]+3250441966&4294967295,A=N+(k<<22&4294967295|k>>>10),k=v+(P^A&(N^P))+$[4]+4118548399&4294967295,v=A+(k<<7&4294967295|k>>>25),k=P+(N^v&(A^N))+$[5]+1200080426&4294967295,P=v+(k<<12&4294967295|k>>>20),k=N+(A^P&(v^A))+$[6]+2821735955&4294967295,N=P+(k<<17&4294967295|k>>>15),k=A+(v^N&(P^v))+$[7]+4249261313&4294967295,A=N+(k<<22&4294967295|k>>>10),k=v+(P^A&(N^P))+$[8]+1770035416&4294967295,v=A+(k<<7&4294967295|k>>>25),k=P+(N^v&(A^N))+$[9]+2336552879&4294967295,P=v+(k<<12&4294967295|k>>>20),k=N+(A^P&(v^A))+$[10]+4294925233&4294967295,N=P+(k<<17&4294967295|k>>>15),k=A+(v^N&(P^v))+$[11]+2304563134&4294967295,A=N+(k<<22&4294967295|k>>>10),k=v+(P^A&(N^P))+$[12]+1804603682&4294967295,v=A+(k<<7&4294967295|k>>>25),k=P+(N^v&(A^N))+$[13]+4254626195&4294967295,P=v+(k<<12&4294967295|k>>>20),k=N+(A^P&(v^A))+$[14]+2792965006&4294967295,N=P+(k<<17&4294967295|k>>>15),k=A+(v^N&(P^v))+$[15]+1236535329&4294967295,A=N+(k<<22&4294967295|k>>>10),k=v+(N^P&(A^N))+$[1]+4129170786&4294967295,v=A+(k<<5&4294967295|k>>>27),k=P+(A^N&(v^A))+$[6]+3225465664&4294967295,P=v+(k<<9&4294967295|k>>>23),k=N+(v^A&(P^v))+$[11]+643717713&4294967295,N=P+(k<<14&4294967295|k>>>18),k=A+(P^v&(N^P))+$[0]+3921069994&4294967295,A=N+(k<<20&4294967295|k>>>12),k=v+(N^P&(A^N))+$[5]+3593408605&4294967295,v=A+(k<<5&4294967295|k>>>27),k=P+(A^N&(v^A))+$[10]+38016083&4294967295,P=v+(k<<9&4294967295|k>>>23),k=N+(v^A&(P^v))+$[15]+3634488961&4294967295,N=P+(k<<14&4294967295|k>>>18),k=A+(P^v&(N^P))+$[4]+3889429448&4294967295,A=N+(k<<20&4294967295|k>>>12),k=v+(N^P&(A^N))+$[9]+568446438&4294967295,v=A+(k<<5&4294967295|k>>>27),k=P+(A^N&(v^A))+$[14]+3275163606&4294967295,P=v+(k<<9&4294967295|k>>>23),k=N+(v^A&(P^v))+$[3]+4107603335&4294967295,N=P+(k<<14&4294967295|k>>>18),k=A+(P^v&(N^P))+$[8]+1163531501&4294967295,A=N+(k<<20&4294967295|k>>>12),k=v+(N^P&(A^N))+$[13]+2850285829&4294967295,v=A+(k<<5&4294967295|k>>>27),k=P+(A^N&(v^A))+$[2]+4243563512&4294967295,P=v+(k<<9&4294967295|k>>>23),k=N+(v^A&(P^v))+$[7]+1735328473&4294967295,N=P+(k<<14&4294967295|k>>>18),k=A+(P^v&(N^P))+$[12]+2368359562&4294967295,A=N+(k<<20&4294967295|k>>>12),k=v+(A^N^P)+$[5]+4294588738&4294967295,v=A+(k<<4&4294967295|k>>>28),k=P+(v^A^N)+$[8]+2272392833&4294967295,P=v+(k<<11&4294967295|k>>>21),k=N+(P^v^A)+$[11]+1839030562&4294967295,N=P+(k<<16&4294967295|k>>>16),k=A+(N^P^v)+$[14]+4259657740&4294967295,A=N+(k<<23&4294967295|k>>>9),k=v+(A^N^P)+$[1]+2763975236&4294967295,v=A+(k<<4&4294967295|k>>>28),k=P+(v^A^N)+$[4]+1272893353&4294967295,P=v+(k<<11&4294967295|k>>>21),k=N+(P^v^A)+$[7]+4139469664&4294967295,N=P+(k<<16&4294967295|k>>>16),k=A+(N^P^v)+$[10]+3200236656&4294967295,A=N+(k<<23&4294967295|k>>>9),k=v+(A^N^P)+$[13]+681279174&4294967295,v=A+(k<<4&4294967295|k>>>28),k=P+(v^A^N)+$[0]+3936430074&4294967295,P=v+(k<<11&4294967295|k>>>21),k=N+(P^v^A)+$[3]+3572445317&4294967295,N=P+(k<<16&4294967295|k>>>16),k=A+(N^P^v)+$[6]+76029189&4294967295,A=N+(k<<23&4294967295|k>>>9),k=v+(A^N^P)+$[9]+3654602809&4294967295,v=A+(k<<4&4294967295|k>>>28),k=P+(v^A^N)+$[12]+3873151461&4294967295,P=v+(k<<11&4294967295|k>>>21),k=N+(P^v^A)+$[15]+530742520&4294967295,N=P+(k<<16&4294967295|k>>>16),k=A+(N^P^v)+$[2]+3299628645&4294967295,A=N+(k<<23&4294967295|k>>>9),k=v+(N^(A|~P))+$[0]+4096336452&4294967295,v=A+(k<<6&4294967295|k>>>26),k=P+(A^(v|~N))+$[7]+1126891415&4294967295,P=v+(k<<10&4294967295|k>>>22),k=N+(v^(P|~A))+$[14]+2878612391&4294967295,N=P+(k<<15&4294967295|k>>>17),k=A+(P^(N|~v))+$[5]+4237533241&4294967295,A=N+(k<<21&4294967295|k>>>11),k=v+(N^(A|~P))+$[12]+1700485571&4294967295,v=A+(k<<6&4294967295|k>>>26),k=P+(A^(v|~N))+$[3]+2399980690&4294967295,P=v+(k<<10&4294967295|k>>>22),k=N+(v^(P|~A))+$[10]+4293915773&4294967295,N=P+(k<<15&4294967295|k>>>17),k=A+(P^(N|~v))+$[1]+2240044497&4294967295,A=N+(k<<21&4294967295|k>>>11),k=v+(N^(A|~P))+$[8]+1873313359&4294967295,v=A+(k<<6&4294967295|k>>>26),k=P+(A^(v|~N))+$[15]+4264355552&4294967295,P=v+(k<<10&4294967295|k>>>22),k=N+(v^(P|~A))+$[6]+2734768916&4294967295,N=P+(k<<15&4294967295|k>>>17),k=A+(P^(N|~v))+$[13]+1309151649&4294967295,A=N+(k<<21&4294967295|k>>>11),k=v+(N^(A|~P))+$[4]+4149444226&4294967295,v=A+(k<<6&4294967295|k>>>26),k=P+(A^(v|~N))+$[11]+3174756917&4294967295,P=v+(k<<10&4294967295|k>>>22),k=N+(v^(P|~A))+$[2]+718787259&4294967295,N=P+(k<<15&4294967295|k>>>17),k=A+(P^(N|~v))+$[9]+3951481745&4294967295,I.g[0]=I.g[0]+v&4294967295,I.g[1]=I.g[1]+(N+(k<<21&4294967295|k>>>11))&4294967295,I.g[2]=I.g[2]+N&4294967295,I.g[3]=I.g[3]+P&4294967295}s.prototype.v=function(I,v){v===void 0&&(v=I.length);let A=v-this.blockSize,$=this.C,N=this.h,P=0;for(;P<v;){if(N==0)for(;P<=A;)r(this,I,P),P+=this.blockSize;if(typeof I=="string"){for(;P<v;)if($[N++]=I.charCodeAt(P++),N==this.blockSize){r(this,$),N=0;break}}else for(;P<v;)if($[N++]=I[P++],N==this.blockSize){r(this,$),N=0;break}}this.h=N,this.o+=v},s.prototype.A=function(){var I=Array((this.h<56?this.blockSize:this.blockSize*2)-this.h);I[0]=128;for(var v=1;v<I.length-8;++v)I[v]=0;v=this.o*8;for(var A=I.length-8;A<I.length;++A)I[A]=v&255,v/=256;for(this.v(I),I=Array(16),v=0,A=0;A<4;++A)for(let $=0;$<32;$+=8)I[v++]=this.g[A]>>>$&255;return I};function i(I,v){var A=o;return Object.prototype.hasOwnProperty.call(A,I)?A[I]:A[I]=v(I)}function a(I,v){this.h=v;let A=[],$=!0;for(let N=I.length-1;N>=0;N--){let P=I[N]|0;$&&P==v||(A[N]=P,$=!1)}this.g=A}var o={};function l(I){return-128<=I&&I<128?i(I,function(v){return new a([v|0],v<0?-1:0)}):new a([I|0],I<0?-1:0)}function c(I){if(isNaN(I)||!isFinite(I))return B;if(I<0)return y(c(-I));let v=[],A=1;for(let $=0;I>=A;$++)v[$]=I/A|0,A*=4294967296;return new a(v,0)}function u(I,v){if(I.length==0)throw Error("number format error: empty string");if(v=v||10,v<2||36<v)throw Error("radix out of range: "+v);if(I.charAt(0)=="-")return y(u(I.substring(1),v));if(I.indexOf("-")>=0)throw Error('number format error: interior "-" character');let A=c(Math.pow(v,8)),$=B;for(let P=0;P<I.length;P+=8){var N=Math.min(8,I.length-P);let k=parseInt(I.substring(P,P+N),v);N<8?(N=c(Math.pow(v,N)),$=$.j(N).add(c(k))):($=$.j(A),$=$.add(c(k)))}return $}var B=l(0),f=l(1),m=l(16777216);n=a.prototype,n.m=function(){if(w(this))return-y(this).m();let I=0,v=1;for(let A=0;A<this.g.length;A++){let $=this.i(A);I+=($>=0?$:4294967296+$)*v,v*=4294967296}return I},n.toString=function(I){if(I=I||10,I<2||36<I)throw Error("radix out of range: "+I);if(g(this))return"0";if(w(this))return"-"+y(this).toString(I);let v=c(Math.pow(I,6));var A=this;let $="";for(;;){let N=V(A,v).g;A=x(A,N.j(v));let P=((A.g.length>0?A.g[0]:A.h)>>>0).toString(I);if(A=N,g(A))return P+$;for(;P.length<6;)P="0"+P;$=P+$}},n.i=function(I){return I<0?0:I<this.g.length?this.g[I]:this.h};function g(I){if(I.h!=0)return!1;for(let v=0;v<I.g.length;v++)if(I.g[v]!=0)return!1;return!0}function w(I){return I.h==-1}n.l=function(I){return I=x(this,I),w(I)?-1:g(I)?0:1};function y(I){let v=I.g.length,A=[];for(let $=0;$<v;$++)A[$]=~I.g[$];return new a(A,~I.h).add(f)}n.abs=function(){return w(this)?y(this):this},n.add=function(I){let v=Math.max(this.g.length,I.g.length),A=[],$=0;for(let N=0;N<=v;N++){let P=$+(this.i(N)&65535)+(I.i(N)&65535),k=(P>>>16)+(this.i(N)>>>16)+(I.i(N)>>>16);$=k>>>16,P&=65535,k&=65535,A[N]=k<<16|P}return new a(A,A[A.length-1]&-2147483648?-1:0)};function x(I,v){return I.add(y(v))}n.j=function(I){if(g(this)||g(I))return B;if(w(this))return w(I)?y(this).j(y(I)):y(y(this).j(I));if(w(I))return y(this.j(y(I)));if(this.l(m)<0&&I.l(m)<0)return c(this.m()*I.m());let v=this.g.length+I.g.length,A=[];for(var $=0;$<2*v;$++)A[$]=0;for($=0;$<this.g.length;$++)for(let N=0;N<I.g.length;N++){let P=this.i($)>>>16,k=this.i($)&65535,We=I.i(N)>>>16,W=I.i(N)&65535;A[2*$+2*N]+=k*W,F(A,2*$+2*N),A[2*$+2*N+1]+=P*W,F(A,2*$+2*N+1),A[2*$+2*N+1]+=k*We,F(A,2*$+2*N+1),A[2*$+2*N+2]+=P*We,F(A,2*$+2*N+2)}for(I=0;I<v;I++)A[I]=A[2*I+1]<<16|A[2*I];for(I=v;I<2*v;I++)A[I]=0;return new a(A,0)};function F(I,v){for(;(I[v]&65535)!=I[v];)I[v+1]+=I[v]>>>16,I[v]&=65535,v++}function S(I,v){this.g=I,this.h=v}function V(I,v){if(g(v))throw Error("division by zero");if(g(I))return new S(B,B);if(w(I))return v=V(y(I),v),new S(y(v.g),y(v.h));if(w(v))return v=V(I,y(v)),new S(y(v.g),v.h);if(I.g.length>30){if(w(I)||w(v))throw Error("slowDivide_ only works with positive integers.");for(var A=f,$=v;$.l(I)<=0;)A=X(A),$=X($);var N=H(A,1),P=H($,1);for($=H($,2),A=H(A,2);!g($);){var k=P.add($);k.l(I)<=0&&(N=N.add(A),P=k),$=H($,1),A=H(A,1)}return v=x(I,N.j(v)),new S(N,v)}for(N=B;I.l(v)>=0;){for(A=Math.max(1,Math.floor(I.m()/v.m())),$=Math.ceil(Math.log(A)/Math.LN2),$=$<=48?1:Math.pow(2,$-48),P=c(A),k=P.j(v);w(k)||k.l(I)>0;)A-=$,P=c(A),k=P.j(v);g(P)&&(P=f),N=N.add(P),I=x(I,k)}return new S(N,I)}n.B=function(I){return V(this,I).h},n.and=function(I){let v=Math.max(this.g.length,I.g.length),A=[];for(let $=0;$<v;$++)A[$]=this.i($)&I.i($);return new a(A,this.h&I.h)},n.or=function(I){let v=Math.max(this.g.length,I.g.length),A=[];for(let $=0;$<v;$++)A[$]=this.i($)|I.i($);return new a(A,this.h|I.h)},n.xor=function(I){let v=Math.max(this.g.length,I.g.length),A=[];for(let $=0;$<v;$++)A[$]=this.i($)^I.i($);return new a(A,this.h^I.h)};function X(I){let v=I.g.length+1,A=[];for(let $=0;$<v;$++)A[$]=I.i($)<<1|I.i($-1)>>>31;return new a(A,I.h)}function H(I,v){let A=v>>5;v%=32;let $=I.g.length-A,N=[];for(let P=0;P<$;P++)N[P]=v>0?I.i(P+A)>>>v|I.i(P+A+1)<<32-v:I.i(P+A);return new a(N,I.h)}s.prototype.digest=s.prototype.A,s.prototype.reset=s.prototype.u,s.prototype.update=s.prototype.v,Vd=o0.Md5=s,a.prototype.add=a.prototype.add,a.prototype.multiply=a.prototype.j,a.prototype.modulo=a.prototype.B,a.prototype.compare=a.prototype.l,a.prototype.toNumber=a.prototype.m,a.prototype.toString=a.prototype.toString,a.prototype.getBits=a.prototype.i,a.fromNumber=c,a.fromString=u,ps=o0.Integer=a}).apply(typeof a0<"u"?a0:typeof self<"u"?self:typeof window<"u"?window:{});function _t(n,e,t,s){if(t==="a"&&!s)throw new TypeError("Private accessor was defined without a getter");if(typeof e=="function"?n!==e||!s:!e.has(n))throw new TypeError("Cannot read private member from an object whose class did not declare it");return t==="m"?s:t==="a"?s.call(n):s?s.value:e.get(n)}var iu=typeof globalThis<"u"?globalThis:typeof window<"u"?window:typeof global<"u"?global:typeof self<"u"?self:{},ms={};var Gd,JA,ua,Hd,nl,au,Ud,jd,zd;(function(){var n,e=Object.defineProperty;function t(h){h=[typeof globalThis=="object"&&globalThis,h,typeof window=="object"&&window,typeof self=="object"&&self,typeof iu=="object"&&iu];for(var p=0;p<h.length;++p){var C=h[p];if(C&&C.Math==Math)return C}throw Error("Cannot find global object")}var s=t(this);function r(h,p){if(p)e:{var C=s;h=h.split(".");for(var D=0;D<h.length-1;D++){var L=h[D];if(!(L in C))break e;C=C[L]}h=h[h.length-1],D=C[h],p=p(D),p!=D&&p!=null&&e(C,h,{configurable:!0,writable:!0,value:p})}}r("Symbol.dispose",function(h){return h||Symbol("Symbol.dispose")}),r("Array.prototype.values",function(h){return h||function(){return this[Symbol.iterator]()}}),r("Object.entries",function(h){return h||function(p){var C=[],D;for(D in p)Object.prototype.hasOwnProperty.call(p,D)&&C.push([D,p[D]]);return C}});var i=i||{},a=this||self;function o(h){var p=typeof h;return p=="object"&&h!=null||p=="function"}function l(h,p,C){return h.call.apply(h.bind,arguments)}function c(h,p,C){return c=l,c.apply(null,arguments)}function u(h,p){var C=Array.prototype.slice.call(arguments,1);return function(){var D=C.slice();return D.push.apply(D,arguments),h.apply(this,D)}}function B(h,p){function C(){}C.prototype=p.prototype,h.Z=p.prototype,h.prototype=new C,h.prototype.constructor=h,h.Ob=function(D,L,U){for(var le=Array(arguments.length-2),Te=2;Te<arguments.length;Te++)le[Te-2]=arguments[Te];return p.prototype[L].apply(D,le)}}var f=typeof AsyncContext<"u"&&typeof AsyncContext.Snapshot=="function"?h=>h&&AsyncContext.Snapshot.wrap(h):h=>h;function m(h){let p=h.length;if(p>0){let C=Array(p);for(let D=0;D<p;D++)C[D]=h[D];return C}return[]}function g(h,p){for(let D=1;D<arguments.length;D++){let L=arguments[D];var C=typeof L;if(C=C!="object"?C:L?Array.isArray(L)?"array":C:"null",C=="array"||C=="object"&&typeof L.length=="number"){C=h.length||0;let U=L.length||0;h.length=C+U;for(let le=0;le<U;le++)h[C+le]=L[le]}else h.push(L)}}class w{constructor(p,C){this.i=p,this.j=C,this.h=0,this.g=null}get(){let p;return this.h>0?(this.h--,p=this.g,this.g=p.next,p.next=null):p=this.i(),p}}function y(h){a.setTimeout(()=>{throw h},0)}function x(){var h=I;let p=null;return h.g&&(p=h.g,h.g=h.g.next,h.g||(h.h=null),p.next=null),p}class F{constructor(){this.h=this.g=null}add(p,C){let D=S.get();D.set(p,C),this.h?this.h.next=D:this.g=D,this.h=D}}var S=new w(()=>new V,h=>h.reset());class V{constructor(){this.next=this.g=this.h=null}set(p,C){this.h=p,this.g=C,this.next=null}reset(){this.next=this.g=this.h=null}}let X,H=!1,I=new F,v=()=>{let h=Promise.resolve(void 0);X=()=>{h.then(A)}};function A(){for(var h;h=x();){try{h.h.call(h.g)}catch(C){y(C)}var p=S;p.j(h),p.h<100&&(p.h++,h.next=p.g,p.g=h)}H=!1}function $(){this.u=this.u,this.C=this.C}$.prototype.u=!1,$.prototype.dispose=function(){this.u||(this.u=!0,this.N())},$.prototype[Symbol.dispose]=function(){this.dispose()},$.prototype.N=function(){if(this.C)for(;this.C.length;)this.C.shift()()};function N(h,p){this.type=h,this.g=this.target=p,this.defaultPrevented=!1}N.prototype.h=function(){this.defaultPrevented=!0};var P=(function(){if(!a.addEventListener||!Object.defineProperty)return!1;var h=!1,p=Object.defineProperty({},"passive",{get:function(){h=!0}});try{let C=()=>{};a.addEventListener("test",C,p),a.removeEventListener("test",C,p)}catch{}return h})();function k(h){return/^[\s\xa0]*$/.test(h)}function We(h,p){N.call(this,h?h.type:""),this.relatedTarget=this.g=this.target=null,this.button=this.screenY=this.screenX=this.clientY=this.clientX=0,this.key="",this.metaKey=this.shiftKey=this.altKey=this.ctrlKey=!1,this.state=null,this.pointerId=0,this.pointerType="",this.i=null,h&&this.init(h,p)}B(We,N),We.prototype.init=function(h,p){let C=this.type=h.type,D=h.changedTouches&&h.changedTouches.length?h.changedTouches[0]:null;this.target=h.target||h.srcElement,this.g=p,p=h.relatedTarget,p||(C=="mouseover"?p=h.fromElement:C=="mouseout"&&(p=h.toElement)),this.relatedTarget=p,D?(this.clientX=D.clientX!==void 0?D.clientX:D.pageX,this.clientY=D.clientY!==void 0?D.clientY:D.pageY,this.screenX=D.screenX||0,this.screenY=D.screenY||0):(this.clientX=h.clientX!==void 0?h.clientX:h.pageX,this.clientY=h.clientY!==void 0?h.clientY:h.pageY,this.screenX=h.screenX||0,this.screenY=h.screenY||0),this.button=h.button,this.key=h.key||"",this.ctrlKey=h.ctrlKey,this.altKey=h.altKey,this.shiftKey=h.shiftKey,this.metaKey=h.metaKey,this.pointerId=h.pointerId||0,this.pointerType=h.pointerType,this.state=h.state,this.i=h,h.defaultPrevented&&We.Z.h.call(this)},We.prototype.h=function(){We.Z.h.call(this);let h=this.i;h.preventDefault?h.preventDefault():h.returnValue=!1};var W="closure_listenable_"+(Math.random()*1e6|0),ve=0;function tt(h,p,C,D,L){this.listener=h,this.proxy=null,this.src=p,this.type=C,this.capture=!!D,this.ha=L,this.key=++ve,this.da=this.fa=!1}function nn(h){h.da=!0,h.listener=null,h.proxy=null,h.src=null,h.ha=null}function G(h,p,C){for(let D in h)p.call(C,h[D],D,h)}function ue(h,p){for(let C in h)p.call(void 0,h[C],C,h)}function ye(h){let p={};for(let C in h)p[C]=h[C];return p}let nt="constructor hasOwnProperty isPrototypeOf propertyIsEnumerable toLocaleString toString valueOf".split(" ");function Lt(h,p){let C,D;for(let L=1;L<arguments.length;L++){D=arguments[L];for(C in D)h[C]=D[C];for(let U=0;U<nt.length;U++)C=nt[U],Object.prototype.hasOwnProperty.call(D,C)&&(h[C]=D[C])}}function yn(h){this.src=h,this.g={},this.h=0}yn.prototype.add=function(h,p,C,D,L){let U=h.toString();h=this.g[U],h||(h=this.g[U]=[],this.h++);let le=Vt(h,p,D,L);return le>-1?(p=h[le],C||(p.fa=!1)):(p=new tt(p,this.src,U,!!D,L),p.fa=C,h.push(p)),p};function Mt(h,p){let C=p.type;if(C in h.g){var D=h.g[C],L=Array.prototype.indexOf.call(D,p,void 0),U;(U=L>=0)&&Array.prototype.splice.call(D,L,1),U&&(nn(p),h.g[C].length==0&&(delete h.g[C],h.h--))}}function Vt(h,p,C,D){for(let L=0;L<h.length;++L){let U=h[L];if(!U.da&&U.listener==p&&U.capture==!!C&&U.ha==D)return L}return-1}var XB="closure_lm_"+(Math.random()*1e6|0),ZB={};function xb(h,p,C,D,L){if(Array.isArray(p)){for(let U=0;U<p.length;U++)xb(h,p[U],C,D,L);return null}return C=$b(C),h&&h[W]?h.J(p,C,o(D)?!!D.capture:!1,L):tI(h,p,C,!1,D,L)}function tI(h,p,C,D,L,U){if(!p)throw Error("Invalid event type");let le=o(L)?!!L.capture:!!L,Te=td(h);if(Te||(h[XB]=Te=new yn(h)),C=Te.add(p,C,D,le,U),C.proxy)return C;if(D=nI(),C.proxy=D,D.src=h,D.listener=C,h.addEventListener)P||(L=le),L===void 0&&(L=!1),h.addEventListener(p.toString(),D,L);else if(h.attachEvent)h.attachEvent(Nb(p.toString()),D);else if(h.addListener&&h.removeListener)h.addListener(D);else throw Error("addEventListener and attachEvent are unavailable.");return C}function nI(){function h(C){return p.call(h.src,h.listener,C)}let p=sI;return h}function Rb(h,p,C,D,L){if(Array.isArray(p))for(var U=0;U<p.length;U++)Rb(h,p[U],C,D,L);else D=o(D)?!!D.capture:!!D,C=$b(C),h&&h[W]?(h=h.i,U=String(p).toString(),U in h.g&&(p=h.g[U],C=Vt(p,C,D,L),C>-1&&(nn(p[C]),Array.prototype.splice.call(p,C,1),p.length==0&&(delete h.g[U],h.h--)))):h&&(h=td(h))&&(p=h.g[p.toString()],h=-1,p&&(h=Vt(p,C,D,L)),(C=h>-1?p[h]:null)&&ed(C))}function ed(h){if(typeof h!="number"&&h&&!h.da){var p=h.src;if(p&&p[W])Mt(p.i,h);else{var C=h.type,D=h.proxy;p.removeEventListener?p.removeEventListener(C,D,h.capture):p.detachEvent?p.detachEvent(Nb(C),D):p.addListener&&p.removeListener&&p.removeListener(D),(C=td(p))?(Mt(C,h),C.h==0&&(C.src=null,p[XB]=null)):nn(h)}}}function Nb(h){return h in ZB?ZB[h]:ZB[h]="on"+h}function sI(h,p){if(h.da)h=!0;else{p=new We(p,this);let C=h.listener,D=h.ha||h.src;h.fa&&ed(h),h=C.call(D,p)}return h}function td(h){return h=h[XB],h instanceof yn?h:null}var nd="__closure_events_fn_"+(Math.random()*1e9>>>0);function $b(h){return typeof h=="function"?h:(h[nd]||(h[nd]=function(p){return h.handleEvent(p)}),h[nd])}function Gt(){$.call(this),this.i=new yn(this),this.M=this,this.G=null}B(Gt,$),Gt.prototype[W]=!0,Gt.prototype.removeEventListener=function(h,p,C,D){Rb(this,h,p,C,D)};function Jt(h,p){var C,D=h.G;if(D)for(C=[];D;D=D.G)C.push(D);if(h=h.M,D=p.type||p,typeof p=="string")p=new N(p,h);else if(p instanceof N)p.target=p.target||h;else{var L=p;p=new N(D,h),Lt(p,L)}L=!0;let U,le;if(C)for(le=C.length-1;le>=0;le--)U=p.g=C[le],L=Hc(U,D,!0,p)&&L;if(U=p.g=h,L=Hc(U,D,!0,p)&&L,L=Hc(U,D,!1,p)&&L,C)for(le=0;le<C.length;le++)U=p.g=C[le],L=Hc(U,D,!1,p)&&L}Gt.prototype.N=function(){if(Gt.Z.N.call(this),this.i){var h=this.i;for(let p in h.g){let C=h.g[p];for(let D=0;D<C.length;D++)nn(C[D]);delete h.g[p],h.h--}}this.G=null},Gt.prototype.J=function(h,p,C,D){return this.i.add(String(h),p,!1,C,D)},Gt.prototype.K=function(h,p,C,D){return this.i.add(String(h),p,!0,C,D)};function Hc(h,p,C,D){if(p=h.i.g[String(p)],!p)return!0;p=p.concat();let L=!0;for(let U=0;U<p.length;++U){let le=p[U];if(le&&!le.da&&le.capture==C){let Te=le.listener,bt=le.ha||le.src;le.fa&&Mt(h.i,le),L=Te.call(bt,D)!==!1&&L}}return L&&!D.defaultPrevented}function rI(h,p){if(typeof h!="function")if(h&&typeof h.handleEvent=="function")h=c(h.handleEvent,h);else throw Error("Invalid listener argument");return Number(p)>2147483647?-1:a.setTimeout(h,p||0)}function Ob(h){h.g=rI(()=>{h.g=null,h.i&&(h.i=!1,Ob(h))},h.l);let p=h.h;h.h=null,h.m.apply(null,p)}class iI extends ${constructor(p,C){super(),this.m=p,this.l=C,this.h=null,this.i=!1,this.g=null}j(p){this.h=arguments,this.g?this.i=!0:Ob(this)}N(){super.N(),this.g&&(a.clearTimeout(this.g),this.g=null,this.i=!1,this.h=null)}}function Fo(h){$.call(this),this.h=h,this.g={}}B(Fo,$);var Fb=[];function Pb(h){G(h.g,function(p,C){this.g.hasOwnProperty(C)&&ed(p)},h),h.g={}}Fo.prototype.N=function(){Fo.Z.N.call(this),Pb(this)},Fo.prototype.handleEvent=function(){throw Error("EventHandler.handleEvent not implemented")};var sd=a.JSON.stringify,aI=a.JSON.parse,oI=class{stringify(h){return a.JSON.stringify(h,void 0)}parse(h){return a.JSON.parse(h,void 0)}};function Lb(){}function Mb(){}var Po={OPEN:"a",hb:"b",ERROR:"c",tb:"d"};function rd(){N.call(this,"d")}B(rd,N);function id(){N.call(this,"c")}B(id,N);var Ur={},Vb=null;function Uc(){return Vb=Vb||new Gt}Ur.Ia="serverreachability";function Gb(h){N.call(this,Ur.Ia,h)}B(Gb,N);function Lo(h){let p=Uc();Jt(p,new Gb(p))}Ur.STAT_EVENT="statevent";function Hb(h,p){N.call(this,Ur.STAT_EVENT,h),this.stat=p}B(Hb,N);function Qt(h){let p=Uc();Jt(p,new Hb(p,h))}Ur.Ja="timingevent";function Ub(h,p){N.call(this,Ur.Ja,h),this.size=p}B(Ub,N);function Mo(h,p){if(typeof h!="function")throw Error("Fn must not be null and must be a function");return a.setTimeout(function(){h()},p)}function Vo(){this.g=!0}Vo.prototype.ua=function(){this.g=!1};function lI(h,p,C,D,L,U){h.info(function(){if(h.g)if(U){var le="",Te=U.split("&");for(let ze=0;ze<Te.length;ze++){var bt=Te[ze].split("=");if(bt.length>1){let vt=bt[0];bt=bt[1];let Kn=vt.split("_");le=Kn.length>=2&&Kn[1]=="type"?le+(vt+"="+bt+"&"):le+(vt+"=redacted&")}}}else le=null;else le=U;return"XMLHTTP REQ ("+D+") [attempt "+L+"]: "+p+`
+const {createStore,overlaps}=(()=>{var kI=Object.defineProperty;var xI=(n,e,t)=>e in n?kI(n,e,{enumerable:!0,configurable:!0,writable:!0,value:t}):n[e]=t;var Q=(n,e,t)=>xI(n,typeof e!="symbol"?e+"":e,t);var SE=()=>{};var RE=function(n){let e=[],t=0;for(let s=0;s<n.length;s++){let r=n.charCodeAt(s);r<128?e[t++]=r:r<2048?(e[t++]=r>>6|192,e[t++]=r&63|128):(r&64512)===55296&&s+1<n.length&&(n.charCodeAt(s+1)&64512)===56320?(r=65536+((r&1023)<<10)+(n.charCodeAt(++s)&1023),e[t++]=r>>18|240,e[t++]=r>>12&63|128,e[t++]=r>>6&63|128,e[t++]=r&63|128):(e[t++]=r>>12|224,e[t++]=r>>6&63|128,e[t++]=r&63|128)}return e},RI=function(n){let e=[],t=0,s=0;for(;t<n.length;){let r=n[t++];if(r<128)e[s++]=String.fromCharCode(r);else if(r>191&&r<224){let i=n[t++];e[s++]=String.fromCharCode((r&31)<<6|i&63)}else if(r>239&&r<365){let i=n[t++],a=n[t++],o=n[t++],l=((r&7)<<18|(i&63)<<12|(a&63)<<6|o&63)-65536;e[s++]=String.fromCharCode(55296+(l>>10)),e[s++]=String.fromCharCode(56320+(l&1023))}else{let i=n[t++],a=n[t++];e[s++]=String.fromCharCode((r&15)<<12|(i&63)<<6|a&63)}}return e.join("")},NE={byteToCharMap_:null,charToByteMap_:null,byteToCharMapWebSafe_:null,charToByteMapWebSafe_:null,ENCODED_VALS_BASE:"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789",get ENCODED_VALS(){return this.ENCODED_VALS_BASE+"+/="},get ENCODED_VALS_WEBSAFE(){return this.ENCODED_VALS_BASE+"-_."},HAS_NATIVE_SUPPORT:typeof atob=="function",encodeByteArray(n,e){if(!Array.isArray(n))throw Error("encodeByteArray takes an array as a parameter");this.init_();let t=e?this.byteToCharMapWebSafe_:this.byteToCharMap_,s=[];for(let r=0;r<n.length;r+=3){let i=n[r],a=r+1<n.length,o=a?n[r+1]:0,l=r+2<n.length,c=l?n[r+2]:0,u=i>>2,B=(i&3)<<4|o>>4,f=(o&15)<<2|c>>6,m=c&63;l||(m=64,a||(f=64)),s.push(t[u],t[B],t[f],t[m])}return s.join("")},encodeString(n,e){return this.HAS_NATIVE_SUPPORT&&!e?btoa(n):this.encodeByteArray(RE(n),e)},decodeString(n,e){return this.HAS_NATIVE_SUPPORT&&!e?atob(n):RI(this.decodeStringToByteArray(n,e))},decodeStringToByteArray(n,e){this.init_();let t=e?this.charToByteMapWebSafe_:this.charToByteMap_,s=[];for(let r=0;r<n.length;){let i=t[n.charAt(r++)],o=r<n.length?t[n.charAt(r)]:0;++r;let c=r<n.length?t[n.charAt(r)]:64;++r;let B=r<n.length?t[n.charAt(r)]:64;if(++r,i==null||o==null||c==null||B==null)throw new Ed;let f=i<<2|o>>4;if(s.push(f),c!==64){let m=o<<4&240|c>>2;if(s.push(m),B!==64){let g=c<<6&192|B;s.push(g)}}}return s},init_(){if(!this.byteToCharMap_){this.byteToCharMap_={},this.charToByteMap_={},this.byteToCharMapWebSafe_={},this.charToByteMapWebSafe_={};for(let n=0;n<this.ENCODED_VALS.length;n++)this.byteToCharMap_[n]=this.ENCODED_VALS.charAt(n),this.charToByteMap_[this.byteToCharMap_[n]]=n,this.byteToCharMapWebSafe_[n]=this.ENCODED_VALS_WEBSAFE.charAt(n),this.charToByteMapWebSafe_[this.byteToCharMapWebSafe_[n]]=n,n>=this.ENCODED_VALS_BASE.length&&(this.charToByteMap_[this.ENCODED_VALS_WEBSAFE.charAt(n)]=n,this.charToByteMapWebSafe_[this.ENCODED_VALS.charAt(n)]=n)}}},Ed=class extends Error{constructor(){super(...arguments),this.name="DecodeBase64StringError"}},NI=function(n){let e=RE(n);return NE.encodeByteArray(e,!0)},wd=function(n){return NI(n).replace(/\./g,"")},$E=function(n){try{return NE.decodeString(n,!0)}catch(e){console.error("base64Decode failed: ",e)}return null};function yd(){if(typeof self<"u")return self;if(typeof window<"u")return window;if(typeof global<"u")return global;throw new Error("Unable to locate global object.")}var $I=()=>yd().__FIREBASE_DEFAULTS__,OI=()=>{if(typeof process>"u"||typeof process.env>"u")return;let n=process.env.__FIREBASE_DEFAULTS__;if(n)return JSON.parse(n)},FI=/^(?:(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)*localhost|127\.0\.0\.1|\[::1\]|::1)$/i,PI=/^(?:(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)*localhost|127\.0\.0\.1|\[::1\]):(\d{1,5})$/i,kE=new Set;function bd(n){kE.has(n)||(kE.add(n),console.warn(`[@firebase/util] ${n}`))}function LI(n){if(typeof n!="string")return!1;let e=PI.exec(n);if(!e)return!1;let t=Number(e[1]);return t>=1&&t<=65535}function MI(n){if(!n||typeof n!="object"||Array.isArray(n))return;let e=n;if("forceEnvironment"in e&&(bd("Ignoring `forceEnvironment` in the __FIREBASE_DEFAULTS__ cookie."),delete e.forceEnvironment),"emulatorHosts"in e){let t=typeof location<"u"&&location?location.hostname:document.location?.hostname;if(!t||!FI.test(t))bd(`Ignoring \`emulatorHosts\` in the __FIREBASE_DEFAULTS__ cookie because '${t||"unknown"}' is not a loopback address, so the SDK will connect to production services. Call connect*Emulator() to use the emulators here.`),delete e.emulatorHosts;else if(!e.emulatorHosts||typeof e.emulatorHosts!="object"||Array.isArray(e.emulatorHosts))delete e.emulatorHosts;else{for(let s of Object.keys(e.emulatorHosts)){let r=e.emulatorHosts[s];LI(r)||(bd(`Ignoring \`emulatorHosts.${s}\` in the __FIREBASE_DEFAULTS__ cookie because '${String(r)}' is not a loopback host, so '${s}' will connect to production. Call connect*Emulator() to use an emulator on another host.`),delete e.emulatorHosts[s])}Object.keys(e.emulatorHosts).length===0&&delete e.emulatorHosts}}return Object.keys(e).length>0?e:void 0}var VI=()=>{if(typeof document>"u")return;let n;try{n=document.cookie.match(/__FIREBASE_DEFAULTS__=([^;]+)/)}catch{return}let e=n&&$E(n[1]);return e?MI(JSON.parse(e)):void 0},OE=()=>{try{return SE()||$I()||OI()||VI()}catch(n){console.info(`Unable to get __FIREBASE_DEFAULTS__ due to: ${n}`);return}};var FE=()=>OE()?.config;var tu=class{constructor(){this.reject=()=>{},this.resolve=()=>{},this.promise=new Promise((e,t)=>{this.resolve=e,this.reject=t})}wrapCallback(e){return(t,s)=>{t?this.reject(t):this.resolve(s),typeof e=="function"&&(this.promise.catch(()=>{}),e.length===1?e(t):e(t,s))}}};function Zo(){return typeof navigator<"u"&&typeof navigator.userAgent=="string"?navigator.userAgent:""}function PE(){let n=OE()?.forceEnvironment;if(n==="node")return!0;if(n==="browser")return!1;try{return Object.prototype.toString.call(global.process)==="[object process]"}catch{return!1}}function Dd(){return!PE()&&!!navigator.userAgent&&navigator.userAgent.includes("Safari")&&!navigator.userAgent.includes("Chrome")}function vd(){return!PE()&&!!navigator.userAgent&&(navigator.userAgent.includes("Safari")||navigator.userAgent.includes("WebKit"))&&!navigator.userAgent.includes("Chrome")}function nu(){try{return typeof indexedDB=="object"}catch{return!1}}function LE(){return new Promise((n,e)=>{try{let t=!0,s="validate-browser-context-for-indexeddb-analytics-module",r=self.indexedDB.open(s);r.onsuccess=()=>{r.result.close(),t||self.indexedDB.deleteDatabase(s),n(!0)},r.onupgradeneeded=()=>{t=!1},r.onerror=()=>{e(r.error?.message||"")}}catch(t){e(t)}})}var GI="FirebaseError",hs=class n extends Error{constructor(e,t,s){super(t),this.code=e,this.customData=s,this.name=GI,Object.setPrototypeOf(this,n.prototype),Error.captureStackTrace&&Error.captureStackTrace(this,Xo.prototype.create)}},Xo=class{constructor(e,t,s){this.service=e,this.serviceName=t,this.errors=s}create(e,...t){let s=t[0]||{},r=`${this.service}/${e}`,i=this.errors[e],a=i?HI(i,s):"Error",o=`${this.serviceName}: ${a} (${r}).`;return new hs(r,o,s)}};function HI(n,e){try{let t=0,s="";for(;t<n.length;){let r=n.indexOf("{$",t);if(r===-1){s+=n.substring(t);break}let i=n.indexOf("}",r+2);if(i===-1){s+=n.substring(t);break}let a=n.substring(r+2,i),o=e[a];s+=n.substring(t,r)+(o!=null?String(o):`<${a}?>`),t=i+1}return s}catch{return n}}function Bs(n,e){if(n===e)return!0;let t=Object.keys(n),s=Object.keys(e);for(let r of t){if(!s.includes(r))return!1;let i=n[r],a=e[r];if(xE(i)&&xE(a)){if(!Bs(i,a))return!1}else if(i!==a)return!1}for(let r of s)if(!t.includes(r))return!1;return!0}function xE(n){return n!==null&&typeof n=="object"}var PR=14400*1e3;function Wt(n){return n&&n._delegate?n._delegate:n}function _d(n){try{return(n.startsWith("http://")||n.startsWith("https://")?new URL(n).hostname:n).endsWith(".cloudworkstations.dev")}catch{return!1}}async function ME(n){return(await fetch(n,{credentials:"include"})).ok}var ds=class{constructor(e,t,s){this.name=e,this.instanceFactory=t,this.type=s,this.multipleInstances=!1,this.serviceProps={},this.instantiationMode="LAZY",this.onInstanceCreated=null}setInstantiationMode(e){return this.instantiationMode=e,this}setMultipleInstances(e){return this.multipleInstances=e,this}setServiceProps(e){return this.serviceProps=e,this}setInstanceCreatedCallback(e){return this.onInstanceCreated=e,this}};var Jr="[DEFAULT]";var Td=class{constructor(e,t){this.name=e,this.container=t,this.component=null,this.instances=new Map,this.instancesDeferred=new Map,this.instancesOptions=new Map,this.onInitCallbacks=new Map}get(e){let t=this.normalizeInstanceIdentifier(e);if(!this.instancesDeferred.has(t)){let s=new tu;if(this.instancesDeferred.set(t,s),this.isInitialized(t)||this.shouldAutoInitialize())try{let r=this.getOrInitializeService({instanceIdentifier:t});r&&s.resolve(r)}catch{}}return this.instancesDeferred.get(t).promise}getImmediate(e){let t=this.normalizeInstanceIdentifier(e?.identifier),s=e?.optional??!1;if(this.isInitialized(t)||this.shouldAutoInitialize())try{return this.getOrInitializeService({instanceIdentifier:t})}catch(r){if(s)return null;throw r}else{if(s)return null;throw Error(`Service ${this.name} is not available`)}}getComponent(){return this.component}setComponent(e){if(e.name!==this.name)throw Error(`Mismatching Component ${e.name} for Provider ${this.name}.`);if(this.component)throw Error(`Component for ${this.name} has already been provided`);if(this.component=e,!!this.shouldAutoInitialize()){if(jI(e))try{this.getOrInitializeService({instanceIdentifier:Jr})}catch{}for(let[t,s]of this.instancesDeferred.entries()){let r=this.normalizeInstanceIdentifier(t);try{let i=this.getOrInitializeService({instanceIdentifier:r});s.resolve(i)}catch{}}}}clearInstance(e=Jr){this.instancesDeferred.delete(e),this.instancesOptions.delete(e),this.instances.delete(e)}async delete(){let e=Array.from(this.instances.values());await Promise.all([...e.filter(t=>"INTERNAL"in t).map(t=>t.INTERNAL.delete()),...e.filter(t=>"_delete"in t).map(t=>t._delete())])}isComponentSet(){return this.component!=null}isInitialized(e=Jr){return this.instances.has(e)}getOptions(e=Jr){return this.instancesOptions.get(e)||{}}initialize(e={}){let{options:t={}}=e,s=this.normalizeInstanceIdentifier(e.instanceIdentifier);if(this.isInitialized(s))throw Error(`${this.name}(${s}) has already been initialized`);if(!this.isComponentSet())throw Error(`Component ${this.name} has not been registered yet`);let r=this.getOrInitializeService({instanceIdentifier:s,options:t});for(let[i,a]of this.instancesDeferred.entries()){let o=this.normalizeInstanceIdentifier(i);s===o&&a.resolve(r)}return r}onInit(e,t){let s=this.normalizeInstanceIdentifier(t),r=this.onInitCallbacks.get(s)??new Set;r.add(e),this.onInitCallbacks.set(s,r);let i=this.instances.get(s);return i&&e(i,s),()=>{r.delete(e)}}invokeOnInitCallbacks(e,t){let s=this.onInitCallbacks.get(t);if(s)for(let r of s)try{r(e,t)}catch{}}getOrInitializeService({instanceIdentifier:e,options:t={}}){let s=this.instances.get(e);if(!s&&this.component&&(s=this.component.instanceFactory(this.container,{instanceIdentifier:UI(e),options:t}),this.instances.set(e,s),this.instancesOptions.set(e,t),this.invokeOnInitCallbacks(s,e),this.component.onInstanceCreated))try{this.component.onInstanceCreated(this.container,e,s)}catch{}return s||null}normalizeInstanceIdentifier(e=Jr){return this.component?this.component.multipleInstances?e:Jr:e}shouldAutoInitialize(){return!!this.component&&this.component.instantiationMode!=="EXPLICIT"}};function UI(n){return n===Jr?void 0:n}function jI(n){return n.instantiationMode==="EAGER"}var su=class{constructor(e){this.name=e,this.providers=new Map}addComponent(e){let t=this.getProvider(e.name);if(t.isComponentSet())throw new Error(`Component ${e.name} has already been registered with ${this.name}`);t.setComponent(e)}addOrOverwriteComponent(e){this.getProvider(e.name).isComponentSet()&&this.providers.delete(e.name),this.addComponent(e)}getProvider(e){if(this.providers.has(e))return this.providers.get(e);let t=new Td(e,this);return this.providers.set(e,t),t}getProviders(){return Array.from(this.providers.values())}};var VE;(function(n){n.LAZY="LAZY",n.EAGER="EAGER",n.EXPLICIT="EXPLICIT"})(VE||(VE={}));var GE;(function(n){n.PUBLIC="PUBLIC",n.PRIVATE="PRIVATE",n.VERSION="VERSION"})(GE||(GE={}));var zI=[],ke;(function(n){n[n.DEBUG=0]="DEBUG",n[n.VERBOSE=1]="VERBOSE",n[n.INFO=2]="INFO",n[n.WARN=3]="WARN",n[n.ERROR=4]="ERROR",n[n.SILENT=5]="SILENT"})(ke||(ke={}));var qI={debug:ke.DEBUG,verbose:ke.VERBOSE,info:ke.INFO,warn:ke.WARN,error:ke.ERROR,silent:ke.SILENT},KI=ke.INFO,JI={[ke.DEBUG]:"log",[ke.VERBOSE]:"log",[ke.INFO]:"info",[ke.WARN]:"warn",[ke.ERROR]:"error"},QI=(n,e,...t)=>{if(e<n.logLevel)return;let s=new Date().toISOString(),r=JI[e];if(r)console[r](`[${s}]  ${n.name}:`,...t);else throw new Error(`Attempted to log a message with an invalid logType (value: ${e})`)},ca=class{constructor(e){this.name=e,this._logLevel=KI,this._logHandler=QI,this._userLogHandler=null,zI.push(this)}get logLevel(){return this._logLevel}set logLevel(e){if(!(e in ke))throw new TypeError(`Invalid value "${e}" assigned to \`logLevel\``);this._logLevel=e}setLogLevel(e){this._logLevel=typeof e=="string"?qI[e]:e}get logHandler(){return this._logHandler}set logHandler(e){if(typeof e!="function")throw new TypeError("Value assigned to `logHandler` must be a function");this._logHandler=e}get userLogHandler(){return this._userLogHandler}set userLogHandler(e){this._userLogHandler=e}debug(...e){this._userLogHandler&&this._userLogHandler(this,ke.DEBUG,...e),this._logHandler(this,ke.DEBUG,...e)}log(...e){this._userLogHandler&&this._userLogHandler(this,ke.VERBOSE,...e),this._logHandler(this,ke.VERBOSE,...e)}info(...e){this._userLogHandler&&this._userLogHandler(this,ke.INFO,...e),this._logHandler(this,ke.INFO,...e)}warn(...e){this._userLogHandler&&this._userLogHandler(this,ke.WARN,...e),this._logHandler(this,ke.WARN,...e)}error(...e){this._userLogHandler&&this._userLogHandler(this,ke.ERROR,...e),this._logHandler(this,ke.ERROR,...e)}};var WI=(n,e)=>e.some(t=>n instanceof t),HE,UE;function YI(){return HE||(HE=[IDBDatabase,IDBObjectStore,IDBIndex,IDBCursor,IDBTransaction])}function XI(){return UE||(UE=[IDBCursor.prototype.advance,IDBCursor.prototype.continue,IDBCursor.prototype.continuePrimaryKey])}var jE=new WeakMap,Ad=new WeakMap,zE=new WeakMap,Id=new WeakMap,kd=new WeakMap;function ZI(n){let e=new Promise((t,s)=>{let r=()=>{n.removeEventListener("success",i),n.removeEventListener("error",a)},i=()=>{t(Jn(n.result)),r()},a=()=>{s(n.error),r()};n.addEventListener("success",i),n.addEventListener("error",a)});return e.then(t=>{t instanceof IDBCursor&&jE.set(t,n)}).catch(()=>{}),kd.set(e,n),e}function eA(n){if(Ad.has(n))return;let e=new Promise((t,s)=>{let r=()=>{n.removeEventListener("complete",i),n.removeEventListener("error",a),n.removeEventListener("abort",a)},i=()=>{t(),r()},a=()=>{s(n.error||new DOMException("AbortError","AbortError")),r()};n.addEventListener("complete",i),n.addEventListener("error",a),n.addEventListener("abort",a)});Ad.set(n,e)}var Sd={get(n,e,t){if(n instanceof IDBTransaction){if(e==="done")return Ad.get(n);if(e==="objectStoreNames")return n.objectStoreNames||zE.get(n);if(e==="store")return t.objectStoreNames[1]?void 0:t.objectStore(t.objectStoreNames[0])}return Jn(n[e])},set(n,e,t){return n[e]=t,!0},has(n,e){return n instanceof IDBTransaction&&(e==="done"||e==="store")?!0:e in n}};function qE(n){Sd=n(Sd)}function tA(n){return n===IDBDatabase.prototype.transaction&&!("objectStoreNames"in IDBTransaction.prototype)?function(e,...t){let s=n.call(ru(this),e,...t);return zE.set(s,e.sort?e.sort():[e]),Jn(s)}:XI().includes(n)?function(...e){return n.apply(ru(this),e),Jn(jE.get(this))}:function(...e){return Jn(n.apply(ru(this),e))}}function nA(n){return typeof n=="function"?tA(n):(n instanceof IDBTransaction&&eA(n),WI(n,YI())?new Proxy(n,Sd):n)}function Jn(n){if(n instanceof IDBRequest)return ZI(n);if(Id.has(n))return Id.get(n);let e=nA(n);return e!==n&&(Id.set(n,e),kd.set(e,n)),e}var ru=n=>kd.get(n);function JE(n,e,{blocked:t,upgrade:s,blocking:r,terminated:i}={}){let a=indexedDB.open(n,e),o=Jn(a);return s&&a.addEventListener("upgradeneeded",l=>{s(Jn(a.result),l.oldVersion,l.newVersion,Jn(a.transaction),l)}),t&&a.addEventListener("blocked",l=>t(l.oldVersion,l.newVersion,l)),o.then(l=>{i&&l.addEventListener("close",()=>i()),r&&l.addEventListener("versionchange",c=>r(c.oldVersion,c.newVersion,c))}).catch(()=>{}),o}var sA=["get","getKey","getAll","getAllKeys","count"],rA=["put","add","delete","clear"],xd=new Map;function KE(n,e){if(!(n instanceof IDBDatabase&&!(e in n)&&typeof e=="string"))return;if(xd.get(e))return xd.get(e);let t=e.replace(/FromIndex$/,""),s=e!==t,r=rA.includes(t);if(!(t in(s?IDBIndex:IDBObjectStore).prototype)||!(r||sA.includes(t)))return;let i=async function(a,...o){let l=this.transaction(a,r?"readwrite":"readonly"),c=l.store;return s&&(c=c.index(o.shift())),(await Promise.all([c[t](...o),r&&l.done]))[0]};return xd.set(e,i),i}qE(n=>({...n,get:(e,t,s)=>KE(e,t)||n.get(e,t,s),has:(e,t)=>!!KE(e,t)||n.has(e,t)}));var Nd=class{constructor(e){this.container=e}getPlatformInfoString(){return this.container.getProviders().map(t=>{if(iA(t)){let s=t.getImmediate();return`${s.library}/${s.version}`}else return null}).filter(t=>t).join(" ")}};function iA(n){return n.getComponent()?.type==="VERSION"}var $d="@firebase/app",QE="0.16.8";var fs=new ca("@firebase/app"),aA="@firebase/app-compat",oA="@firebase/analytics-compat",lA="@firebase/analytics",cA="@firebase/app-check-compat",uA="@firebase/app-check",hA="@firebase/auth",BA="@firebase/auth-compat",dA="@firebase/crashlytics",fA="@firebase/database",pA="@firebase/data-connect",mA="@firebase/database-compat",gA="@firebase/functions",CA="@firebase/functions-compat",bA="@firebase/installations",EA="@firebase/installations-compat",wA="@firebase/messaging",yA="@firebase/messaging-compat",DA="@firebase/performance",vA="@firebase/performance-compat",_A="@firebase/remote-config",TA="@firebase/remote-config-compat",IA="@firebase/storage",AA="@firebase/storage-compat",SA="@firebase/firestore",kA="@firebase/ai",xA="@firebase/firestore-compat",RA="firebase",NA="13.5.0";var $A="[DEFAULT]",OA={[$d]:"fire-core",[aA]:"fire-core-compat",[lA]:"fire-analytics",[oA]:"fire-analytics-compat",[uA]:"fire-app-check",[cA]:"fire-app-check-compat",[hA]:"fire-auth",[BA]:"fire-auth-compat",[dA]:"fire-cls",[fA]:"fire-rtdb",[pA]:"fire-data-connect",[mA]:"fire-rtdb-compat",[gA]:"fire-fn",[CA]:"fire-fn-compat",[bA]:"fire-iid",[EA]:"fire-iid-compat",[wA]:"fire-fcm",[yA]:"fire-fcm-compat",[DA]:"fire-perf",[vA]:"fire-perf-compat",[_A]:"fire-rc",[TA]:"fire-rc-compat",[IA]:"fire-gcs",[AA]:"fire-gcs-compat",[SA]:"fire-fst",[xA]:"fire-fst-compat",[kA]:"fire-vertex","fire-js":"fire-js",[RA]:"fire-js-all"};var Od=new Map,FA=new Map,Fd=new Map;function WE(n,e){try{n.container.addComponent(e)}catch(t){fs.debug(`Component ${e.name} failed to register with FirebaseApp ${n.name}`,t)}}function el(n){let e=n.name;if(Fd.has(e))return fs.debug(`There were multiple attempts to register component ${e}.`),!1;Fd.set(e,n);for(let t of Od.values())WE(t,n);for(let t of FA.values())WE(t,n);return!0}function e0(n,e){let t=n.container.getProvider("heartbeat").getImmediate({optional:!0});return t&&t.triggerHeartbeat(),n.container.getProvider(e)}function t0(n){return n==null?!1:n.settings!==void 0}var PA={"no-app":"No Firebase App '{$appName}' has been created - call initializeApp() first","bad-app-name":"Illegal App name: '{$appName}'","duplicate-app":"Firebase App named '{$appName}' already exists with different {$mismatchedParam}. Existing: '{$oldValue}'. New: '{$newValue}'.","app-deleted":"Firebase App named '{$appName}' already deleted","server-app-deleted":"Firebase Server App has been deleted","no-options":"Need to provide options, when not being deployed to hosting via source.","invalid-app-argument":"firebase.{$appName}() takes either no argument or a Firebase App instance.","invalid-log-argument":"First argument to `onLog` must be null or a function.","idb-open":"Error thrown when opening IndexedDB. Original error: {$originalErrorMessage}.","idb-get":"Error thrown when reading from IndexedDB. Original error: {$originalErrorMessage}.","idb-set":"Error thrown when writing to IndexedDB. Original error: {$originalErrorMessage}.","idb-delete":"Error thrown when deleting from IndexedDB. Original error: {$originalErrorMessage}.","finalization-registry-not-supported":"FirebaseServerApp deleteOnDeref field defined but the JS runtime does not support FinalizationRegistry.","invalid-server-app-environment":"FirebaseServerApp is not for use in browser environments."},sr=new Xo("app","Firebase",PA);var Pd=class{constructor(e,t,s){this._isDeleted=!1,this._options={...e},this._config={...t},this._name=t.name,this._automaticDataCollectionEnabled=t.automaticDataCollectionEnabled,this._container=s,this.container.addComponent(new ds("app",()=>this,"PUBLIC"))}get automaticDataCollectionEnabled(){return this.checkDestroyed(),this._automaticDataCollectionEnabled}set automaticDataCollectionEnabled(e){this.checkDestroyed(),this._automaticDataCollectionEnabled=e}get name(){return this.checkDestroyed(),this._name}get options(){return this.checkDestroyed(),this._options}get config(){return this.checkDestroyed(),this._config}get container(){return this._container}get isDeleted(){return this._isDeleted}set isDeleted(e){this._isDeleted=e}checkDestroyed(){if(this.isDeleted)throw sr.create("app-deleted",{appName:this._name})}};var n0=NA;function s0(n,e={}){let t=n;typeof e!="object"&&(e={name:e});let s={name:$A,automaticDataCollectionEnabled:!0,...e},r=s.name;if(typeof r!="string"||!r)throw sr.create("bad-app-name",{appName:String(r)});if(t||(t=FE()),!t)throw sr.create("no-options");let i=Od.get(r);if(i)if(Bs(t,i.options)){if(Bs(s,i.config))return i;throw sr.create("duplicate-app",{appName:r,mismatchedParam:"config",oldValue:JSON.stringify(i.config),newValue:JSON.stringify(s)})}else throw sr.create("duplicate-app",{appName:r,mismatchedParam:"options",oldValue:JSON.stringify(i.options),newValue:JSON.stringify(t)});let a=new su(r);for(let l of Fd.values())a.addComponent(l);let o=new Pd(t,s,a);return Od.set(r,o),o}function rr(n,e,t){let s=OA[n]??n;t&&(s+=`-${t}`);let r=s.match(/\s|\//),i=e.match(/\s|\//);if(r||i){let a=[`Unable to register library "${s}" with version "${e}":`];r&&a.push(`library name "${s}" contains illegal characters (whitespace or "/")`),r&&i&&a.push("and"),i&&a.push(`version name "${e}" contains illegal characters (whitespace or "/")`),fs.warn(a.join(" "));return}el(new ds(`${s}-version`,()=>({library:s,version:e}),"VERSION"))}var LA="firebase-heartbeat-database",MA=1,tl="firebase-heartbeat-store",Rd=null;function r0(){return Rd||(Rd=JE(LA,MA,{upgrade:(n,e)=>{switch(e){case 0:try{n.createObjectStore(tl)}catch(t){console.warn(t)}}}}).catch(n=>{throw sr.create("idb-open",{originalErrorMessage:n.message})})),Rd}async function VA(n){try{let t=(await r0()).transaction(tl),s=await t.objectStore(tl).get(i0(n));return await t.done,s}catch(e){if(e instanceof hs)fs.warn(e.message);else{let t=sr.create("idb-get",{originalErrorMessage:e?.message});fs.warn(t.message)}}}async function YE(n,e){try{let s=(await r0()).transaction(tl,"readwrite");await s.objectStore(tl).put(e,i0(n)),await s.done}catch(t){if(t instanceof hs)fs.warn(t.message);else{let s=sr.create("idb-set",{originalErrorMessage:t?.message});fs.warn(s.message)}}}function i0(n){return`${n.name}!${n.options.appId}`}var GA=1024,HA=30,Ld=class{constructor(e){this.container=e,this._heartbeatsCache=null;let t=this.container.getProvider("app").getImmediate();this._storage=new Md(t),this._heartbeatsCachePromise=this._storage.read().then(s=>(this._heartbeatsCache=s,s))}async triggerHeartbeat(){try{let t=this.container.getProvider("platform-logger").getImmediate().getPlatformInfoString(),s=XE();if(this._heartbeatsCache?.heartbeats==null&&(this._heartbeatsCache=await this._heartbeatsCachePromise,this._heartbeatsCache?.heartbeats==null)||this._heartbeatsCache.lastSentHeartbeatDate===s||this._heartbeatsCache.heartbeats.some(r=>r.date===s))return;if(this._heartbeatsCache.heartbeats.push({date:s,agent:t}),this._heartbeatsCache.heartbeats.length>HA){let r=jA(this._heartbeatsCache.heartbeats);this._heartbeatsCache.heartbeats.splice(r,1)}return this._storage.overwrite(this._heartbeatsCache)}catch(e){fs.warn(e)}}async getHeartbeatsHeader(){try{if(this._heartbeatsCache===null&&await this._heartbeatsCachePromise,this._heartbeatsCache?.heartbeats==null||this._heartbeatsCache.heartbeats.length===0)return"";let e=XE(),{heartbeatsToSend:t,unsentEntries:s}=UA(this._heartbeatsCache.heartbeats),r=wd(JSON.stringify({version:2,heartbeats:t}));return this._heartbeatsCache.lastSentHeartbeatDate=e,s.length>0?(this._heartbeatsCache.heartbeats=s,await this._storage.overwrite(this._heartbeatsCache)):(this._heartbeatsCache.heartbeats=[],this._storage.overwrite(this._heartbeatsCache)),r}catch(e){return fs.warn(e),""}}};function XE(){return new Date().toISOString().substring(0,10)}function UA(n,e=GA){let t=[],s=n.slice();for(let r of n){let i=t.find(a=>a.agent===r.agent);if(i){if(i.dates.push(r.date),ZE(t)>e){i.dates.pop();break}}else if(t.push({agent:r.agent,dates:[r.date]}),ZE(t)>e){t.pop();break}s=s.slice(1)}return{heartbeatsToSend:t,unsentEntries:s}}var Md=class{constructor(e){this.app=e,this._canUseIndexedDBPromise=this.runIndexedDBEnvironmentCheck()}async runIndexedDBEnvironmentCheck(){return nu()?LE().then(()=>!0).catch(()=>!1):!1}async read(){if(await this._canUseIndexedDBPromise){let t=await VA(this.app);return t?.heartbeats?t:{heartbeats:[]}}else return{heartbeats:[]}}async overwrite(e){if(await this._canUseIndexedDBPromise){let s=await this.read();return YE(this.app,{lastSentHeartbeatDate:e.lastSentHeartbeatDate??s.lastSentHeartbeatDate,heartbeats:e.heartbeats})}else return}async add(e){if(await this._canUseIndexedDBPromise){let s=await this.read();return YE(this.app,{lastSentHeartbeatDate:e.lastSentHeartbeatDate??s.lastSentHeartbeatDate,heartbeats:[...s.heartbeats,...e.heartbeats]})}else return}};function ZE(n){return wd(JSON.stringify({version:2,heartbeats:n})).length}function jA(n){if(n.length===0)return-1;let e=0,t=n[0].date;for(let s=1;s<n.length;s++)n[s].date<t&&(t=n[s].date,e=s);return e}function zA(n){el(new ds("platform-logger",e=>new Nd(e),"PRIVATE")),el(new ds("heartbeat",e=>new Ld(e),"PRIVATE")),rr($d,QE,n),rr($d,QE,"esm2020"),rr("fire-js","")}zA("");var qA="firebase",KA="13.5.0";rr(qA,KA,"app");var a0=typeof globalThis<"u"?globalThis:typeof window<"u"?window:typeof global<"u"?global:typeof self<"u"?self:{},o0={};var ps,Vd;(function(){var n;function e(I,v){function A(){}A.prototype=v.prototype,I.F=v.prototype,I.prototype=new A,I.prototype.constructor=I,I.D=function($,N,P){for(var k=Array(arguments.length-2),We=2;We<arguments.length;We++)k[We-2]=arguments[We];return v.prototype[N].apply($,k)}}function t(){this.blockSize=-1}function s(){this.blockSize=-1,this.blockSize=64,this.g=Array(4),this.C=Array(this.blockSize),this.o=this.h=0,this.u()}e(s,t),s.prototype.u=function(){this.g[0]=1732584193,this.g[1]=4023233417,this.g[2]=2562383102,this.g[3]=271733878,this.o=this.h=0};function r(I,v,A){A||(A=0);let $=Array(16);if(typeof v=="string")for(var N=0;N<16;++N)$[N]=v.charCodeAt(A++)|v.charCodeAt(A++)<<8|v.charCodeAt(A++)<<16|v.charCodeAt(A++)<<24;else for(N=0;N<16;++N)$[N]=v[A++]|v[A++]<<8|v[A++]<<16|v[A++]<<24;v=I.g[0],A=I.g[1],N=I.g[2];let P=I.g[3],k;k=v+(P^A&(N^P))+$[0]+3614090360&4294967295,v=A+(k<<7&4294967295|k>>>25),k=P+(N^v&(A^N))+$[1]+3905402710&4294967295,P=v+(k<<12&4294967295|k>>>20),k=N+(A^P&(v^A))+$[2]+606105819&4294967295,N=P+(k<<17&4294967295|k>>>15),k=A+(v^N&(P^v))+$[3]+3250441966&4294967295,A=N+(k<<22&4294967295|k>>>10),k=v+(P^A&(N^P))+$[4]+4118548399&4294967295,v=A+(k<<7&4294967295|k>>>25),k=P+(N^v&(A^N))+$[5]+1200080426&4294967295,P=v+(k<<12&4294967295|k>>>20),k=N+(A^P&(v^A))+$[6]+2821735955&4294967295,N=P+(k<<17&4294967295|k>>>15),k=A+(v^N&(P^v))+$[7]+4249261313&4294967295,A=N+(k<<22&4294967295|k>>>10),k=v+(P^A&(N^P))+$[8]+1770035416&4294967295,v=A+(k<<7&4294967295|k>>>25),k=P+(N^v&(A^N))+$[9]+2336552879&4294967295,P=v+(k<<12&4294967295|k>>>20),k=N+(A^P&(v^A))+$[10]+4294925233&4294967295,N=P+(k<<17&4294967295|k>>>15),k=A+(v^N&(P^v))+$[11]+2304563134&4294967295,A=N+(k<<22&4294967295|k>>>10),k=v+(P^A&(N^P))+$[12]+1804603682&4294967295,v=A+(k<<7&4294967295|k>>>25),k=P+(N^v&(A^N))+$[13]+4254626195&4294967295,P=v+(k<<12&4294967295|k>>>20),k=N+(A^P&(v^A))+$[14]+2792965006&4294967295,N=P+(k<<17&4294967295|k>>>15),k=A+(v^N&(P^v))+$[15]+1236535329&4294967295,A=N+(k<<22&4294967295|k>>>10),k=v+(N^P&(A^N))+$[1]+4129170786&4294967295,v=A+(k<<5&4294967295|k>>>27),k=P+(A^N&(v^A))+$[6]+3225465664&4294967295,P=v+(k<<9&4294967295|k>>>23),k=N+(v^A&(P^v))+$[11]+643717713&4294967295,N=P+(k<<14&4294967295|k>>>18),k=A+(P^v&(N^P))+$[0]+3921069994&4294967295,A=N+(k<<20&4294967295|k>>>12),k=v+(N^P&(A^N))+$[5]+3593408605&4294967295,v=A+(k<<5&4294967295|k>>>27),k=P+(A^N&(v^A))+$[10]+38016083&4294967295,P=v+(k<<9&4294967295|k>>>23),k=N+(v^A&(P^v))+$[15]+3634488961&4294967295,N=P+(k<<14&4294967295|k>>>18),k=A+(P^v&(N^P))+$[4]+3889429448&4294967295,A=N+(k<<20&4294967295|k>>>12),k=v+(N^P&(A^N))+$[9]+568446438&4294967295,v=A+(k<<5&4294967295|k>>>27),k=P+(A^N&(v^A))+$[14]+3275163606&4294967295,P=v+(k<<9&4294967295|k>>>23),k=N+(v^A&(P^v))+$[3]+4107603335&4294967295,N=P+(k<<14&4294967295|k>>>18),k=A+(P^v&(N^P))+$[8]+1163531501&4294967295,A=N+(k<<20&4294967295|k>>>12),k=v+(N^P&(A^N))+$[13]+2850285829&4294967295,v=A+(k<<5&4294967295|k>>>27),k=P+(A^N&(v^A))+$[2]+4243563512&4294967295,P=v+(k<<9&4294967295|k>>>23),k=N+(v^A&(P^v))+$[7]+1735328473&4294967295,N=P+(k<<14&4294967295|k>>>18),k=A+(P^v&(N^P))+$[12]+2368359562&4294967295,A=N+(k<<20&4294967295|k>>>12),k=v+(A^N^P)+$[5]+4294588738&4294967295,v=A+(k<<4&4294967295|k>>>28),k=P+(v^A^N)+$[8]+2272392833&4294967295,P=v+(k<<11&4294967295|k>>>21),k=N+(P^v^A)+$[11]+1839030562&4294967295,N=P+(k<<16&4294967295|k>>>16),k=A+(N^P^v)+$[14]+4259657740&4294967295,A=N+(k<<23&4294967295|k>>>9),k=v+(A^N^P)+$[1]+2763975236&4294967295,v=A+(k<<4&4294967295|k>>>28),k=P+(v^A^N)+$[4]+1272893353&4294967295,P=v+(k<<11&4294967295|k>>>21),k=N+(P^v^A)+$[7]+4139469664&4294967295,N=P+(k<<16&4294967295|k>>>16),k=A+(N^P^v)+$[10]+3200236656&4294967295,A=N+(k<<23&4294967295|k>>>9),k=v+(A^N^P)+$[13]+681279174&4294967295,v=A+(k<<4&4294967295|k>>>28),k=P+(v^A^N)+$[0]+3936430074&4294967295,P=v+(k<<11&4294967295|k>>>21),k=N+(P^v^A)+$[3]+3572445317&4294967295,N=P+(k<<16&4294967295|k>>>16),k=A+(N^P^v)+$[6]+76029189&4294967295,A=N+(k<<23&4294967295|k>>>9),k=v+(A^N^P)+$[9]+3654602809&4294967295,v=A+(k<<4&4294967295|k>>>28),k=P+(v^A^N)+$[12]+3873151461&4294967295,P=v+(k<<11&4294967295|k>>>21),k=N+(P^v^A)+$[15]+530742520&4294967295,N=P+(k<<16&4294967295|k>>>16),k=A+(N^P^v)+$[2]+3299628645&4294967295,A=N+(k<<23&4294967295|k>>>9),k=v+(N^(A|~P))+$[0]+4096336452&4294967295,v=A+(k<<6&4294967295|k>>>26),k=P+(A^(v|~N))+$[7]+1126891415&4294967295,P=v+(k<<10&4294967295|k>>>22),k=N+(v^(P|~A))+$[14]+2878612391&4294967295,N=P+(k<<15&4294967295|k>>>17),k=A+(P^(N|~v))+$[5]+4237533241&4294967295,A=N+(k<<21&4294967295|k>>>11),k=v+(N^(A|~P))+$[12]+1700485571&4294967295,v=A+(k<<6&4294967295|k>>>26),k=P+(A^(v|~N))+$[3]+2399980690&4294967295,P=v+(k<<10&4294967295|k>>>22),k=N+(v^(P|~A))+$[10]+4293915773&4294967295,N=P+(k<<15&4294967295|k>>>17),k=A+(P^(N|~v))+$[1]+2240044497&4294967295,A=N+(k<<21&4294967295|k>>>11),k=v+(N^(A|~P))+$[8]+1873313359&4294967295,v=A+(k<<6&4294967295|k>>>26),k=P+(A^(v|~N))+$[15]+4264355552&4294967295,P=v+(k<<10&4294967295|k>>>22),k=N+(v^(P|~A))+$[6]+2734768916&4294967295,N=P+(k<<15&4294967295|k>>>17),k=A+(P^(N|~v))+$[13]+1309151649&4294967295,A=N+(k<<21&4294967295|k>>>11),k=v+(N^(A|~P))+$[4]+4149444226&4294967295,v=A+(k<<6&4294967295|k>>>26),k=P+(A^(v|~N))+$[11]+3174756917&4294967295,P=v+(k<<10&4294967295|k>>>22),k=N+(v^(P|~A))+$[2]+718787259&4294967295,N=P+(k<<15&4294967295|k>>>17),k=A+(P^(N|~v))+$[9]+3951481745&4294967295,I.g[0]=I.g[0]+v&4294967295,I.g[1]=I.g[1]+(N+(k<<21&4294967295|k>>>11))&4294967295,I.g[2]=I.g[2]+N&4294967295,I.g[3]=I.g[3]+P&4294967295}s.prototype.v=function(I,v){v===void 0&&(v=I.length);let A=v-this.blockSize,$=this.C,N=this.h,P=0;for(;P<v;){if(N==0)for(;P<=A;)r(this,I,P),P+=this.blockSize;if(typeof I=="string"){for(;P<v;)if($[N++]=I.charCodeAt(P++),N==this.blockSize){r(this,$),N=0;break}}else for(;P<v;)if($[N++]=I[P++],N==this.blockSize){r(this,$),N=0;break}}this.h=N,this.o+=v},s.prototype.A=function(){var I=Array((this.h<56?this.blockSize:this.blockSize*2)-this.h);I[0]=128;for(var v=1;v<I.length-8;++v)I[v]=0;v=this.o*8;for(var A=I.length-8;A<I.length;++A)I[A]=v&255,v/=256;for(this.v(I),I=Array(16),v=0,A=0;A<4;++A)for(let $=0;$<32;$+=8)I[v++]=this.g[A]>>>$&255;return I};function i(I,v){var A=o;return Object.prototype.hasOwnProperty.call(A,I)?A[I]:A[I]=v(I)}function a(I,v){this.h=v;let A=[],$=!0;for(let N=I.length-1;N>=0;N--){let P=I[N]|0;$&&P==v||(A[N]=P,$=!1)}this.g=A}var o={};function l(I){return-128<=I&&I<128?i(I,function(v){return new a([v|0],v<0?-1:0)}):new a([I|0],I<0?-1:0)}function c(I){if(isNaN(I)||!isFinite(I))return B;if(I<0)return y(c(-I));let v=[],A=1;for(let $=0;I>=A;$++)v[$]=I/A|0,A*=4294967296;return new a(v,0)}function u(I,v){if(I.length==0)throw Error("number format error: empty string");if(v=v||10,v<2||36<v)throw Error("radix out of range: "+v);if(I.charAt(0)=="-")return y(u(I.substring(1),v));if(I.indexOf("-")>=0)throw Error('number format error: interior "-" character');let A=c(Math.pow(v,8)),$=B;for(let P=0;P<I.length;P+=8){var N=Math.min(8,I.length-P);let k=parseInt(I.substring(P,P+N),v);N<8?(N=c(Math.pow(v,N)),$=$.j(N).add(c(k))):($=$.j(A),$=$.add(c(k)))}return $}var B=l(0),f=l(1),m=l(16777216);n=a.prototype,n.m=function(){if(w(this))return-y(this).m();let I=0,v=1;for(let A=0;A<this.g.length;A++){let $=this.i(A);I+=($>=0?$:4294967296+$)*v,v*=4294967296}return I},n.toString=function(I){if(I=I||10,I<2||36<I)throw Error("radix out of range: "+I);if(g(this))return"0";if(w(this))return"-"+y(this).toString(I);let v=c(Math.pow(I,6));var A=this;let $="";for(;;){let N=V(A,v).g;A=x(A,N.j(v));let P=((A.g.length>0?A.g[0]:A.h)>>>0).toString(I);if(A=N,g(A))return P+$;for(;P.length<6;)P="0"+P;$=P+$}},n.i=function(I){return I<0?0:I<this.g.length?this.g[I]:this.h};function g(I){if(I.h!=0)return!1;for(let v=0;v<I.g.length;v++)if(I.g[v]!=0)return!1;return!0}function w(I){return I.h==-1}n.l=function(I){return I=x(this,I),w(I)?-1:g(I)?0:1};function y(I){let v=I.g.length,A=[];for(let $=0;$<v;$++)A[$]=~I.g[$];return new a(A,~I.h).add(f)}n.abs=function(){return w(this)?y(this):this},n.add=function(I){let v=Math.max(this.g.length,I.g.length),A=[],$=0;for(let N=0;N<=v;N++){let P=$+(this.i(N)&65535)+(I.i(N)&65535),k=(P>>>16)+(this.i(N)>>>16)+(I.i(N)>>>16);$=k>>>16,P&=65535,k&=65535,A[N]=k<<16|P}return new a(A,A[A.length-1]&-2147483648?-1:0)};function x(I,v){return I.add(y(v))}n.j=function(I){if(g(this)||g(I))return B;if(w(this))return w(I)?y(this).j(y(I)):y(y(this).j(I));if(w(I))return y(this.j(y(I)));if(this.l(m)<0&&I.l(m)<0)return c(this.m()*I.m());let v=this.g.length+I.g.length,A=[];for(var $=0;$<2*v;$++)A[$]=0;for($=0;$<this.g.length;$++)for(let N=0;N<I.g.length;N++){let P=this.i($)>>>16,k=this.i($)&65535,We=I.i(N)>>>16,W=I.i(N)&65535;A[2*$+2*N]+=k*W,F(A,2*$+2*N),A[2*$+2*N+1]+=P*W,F(A,2*$+2*N+1),A[2*$+2*N+1]+=k*We,F(A,2*$+2*N+1),A[2*$+2*N+2]+=P*We,F(A,2*$+2*N+2)}for(I=0;I<v;I++)A[I]=A[2*I+1]<<16|A[2*I];for(I=v;I<2*v;I++)A[I]=0;return new a(A,0)};function F(I,v){for(;(I[v]&65535)!=I[v];)I[v+1]+=I[v]>>>16,I[v]&=65535,v++}function S(I,v){this.g=I,this.h=v}function V(I,v){if(g(v))throw Error("division by zero");if(g(I))return new S(B,B);if(w(I))return v=V(y(I),v),new S(y(v.g),y(v.h));if(w(v))return v=V(I,y(v)),new S(y(v.g),v.h);if(I.g.length>30){if(w(I)||w(v))throw Error("slowDivide_ only works with positive integers.");for(var A=f,$=v;$.l(I)<=0;)A=X(A),$=X($);var N=H(A,1),P=H($,1);for($=H($,2),A=H(A,2);!g($);){var k=P.add($);k.l(I)<=0&&(N=N.add(A),P=k),$=H($,1),A=H(A,1)}return v=x(I,N.j(v)),new S(N,v)}for(N=B;I.l(v)>=0;){for(A=Math.max(1,Math.floor(I.m()/v.m())),$=Math.ceil(Math.log(A)/Math.LN2),$=$<=48?1:Math.pow(2,$-48),P=c(A),k=P.j(v);w(k)||k.l(I)>0;)A-=$,P=c(A),k=P.j(v);g(P)&&(P=f),N=N.add(P),I=x(I,k)}return new S(N,I)}n.B=function(I){return V(this,I).h},n.and=function(I){let v=Math.max(this.g.length,I.g.length),A=[];for(let $=0;$<v;$++)A[$]=this.i($)&I.i($);return new a(A,this.h&I.h)},n.or=function(I){let v=Math.max(this.g.length,I.g.length),A=[];for(let $=0;$<v;$++)A[$]=this.i($)|I.i($);return new a(A,this.h|I.h)},n.xor=function(I){let v=Math.max(this.g.length,I.g.length),A=[];for(let $=0;$<v;$++)A[$]=this.i($)^I.i($);return new a(A,this.h^I.h)};function X(I){let v=I.g.length+1,A=[];for(let $=0;$<v;$++)A[$]=I.i($)<<1|I.i($-1)>>>31;return new a(A,I.h)}function H(I,v){let A=v>>5;v%=32;let $=I.g.length-A,N=[];for(let P=0;P<$;P++)N[P]=v>0?I.i(P+A)>>>v|I.i(P+A+1)<<32-v:I.i(P+A);return new a(N,I.h)}s.prototype.digest=s.prototype.A,s.prototype.reset=s.prototype.u,s.prototype.update=s.prototype.v,Vd=o0.Md5=s,a.prototype.add=a.prototype.add,a.prototype.multiply=a.prototype.j,a.prototype.modulo=a.prototype.B,a.prototype.compare=a.prototype.l,a.prototype.toNumber=a.prototype.m,a.prototype.toString=a.prototype.toString,a.prototype.getBits=a.prototype.i,a.fromNumber=c,a.fromString=u,ps=o0.Integer=a}).apply(typeof a0<"u"?a0:typeof self<"u"?self:typeof window<"u"?window:{});function _t(n,e,t,s){if(t==="a"&&!s)throw new TypeError("Private accessor was defined without a getter");if(typeof e=="function"?n!==e||!s:!e.has(n))throw new TypeError("Cannot read private member from an object whose class did not declare it");return t==="m"?s:t==="a"?s.call(n):s?s.value:e.get(n)}var iu=typeof globalThis<"u"?globalThis:typeof window<"u"?window:typeof global<"u"?global:typeof self<"u"?self:{},ms={};var Gd,JA,ua,Hd,nl,au,Ud,jd,zd;(function(){var n,e=Object.defineProperty;function t(h){h=[typeof globalThis=="object"&&globalThis,h,typeof window=="object"&&window,typeof self=="object"&&self,typeof iu=="object"&&iu];for(var p=0;p<h.length;++p){var C=h[p];if(C&&C.Math==Math)return C}throw Error("Cannot find global object")}var s=t(this);function r(h,p){if(p)e:{var C=s;h=h.split(".");for(var D=0;D<h.length-1;D++){var L=h[D];if(!(L in C))break e;C=C[L]}h=h[h.length-1],D=C[h],p=p(D),p!=D&&p!=null&&e(C,h,{configurable:!0,writable:!0,value:p})}}r("Symbol.dispose",function(h){return h||Symbol("Symbol.dispose")}),r("Array.prototype.values",function(h){return h||function(){return this[Symbol.iterator]()}}),r("Object.entries",function(h){return h||function(p){var C=[],D;for(D in p)Object.prototype.hasOwnProperty.call(p,D)&&C.push([D,p[D]]);return C}});var i=i||{},a=this||self;function o(h){var p=typeof h;return p=="object"&&h!=null||p=="function"}function l(h,p,C){return h.call.apply(h.bind,arguments)}function c(h,p,C){return c=l,c.apply(null,arguments)}function u(h,p){var C=Array.prototype.slice.call(arguments,1);return function(){var D=C.slice();return D.push.apply(D,arguments),h.apply(this,D)}}function B(h,p){function C(){}C.prototype=p.prototype,h.Z=p.prototype,h.prototype=new C,h.prototype.constructor=h,h.Ob=function(D,L,U){for(var le=Array(arguments.length-2),Te=2;Te<arguments.length;Te++)le[Te-2]=arguments[Te];return p.prototype[L].apply(D,le)}}var f=typeof AsyncContext<"u"&&typeof AsyncContext.Snapshot=="function"?h=>h&&AsyncContext.Snapshot.wrap(h):h=>h;function m(h){let p=h.length;if(p>0){let C=Array(p);for(let D=0;D<p;D++)C[D]=h[D];return C}return[]}function g(h,p){for(let D=1;D<arguments.length;D++){let L=arguments[D];var C=typeof L;if(C=C!="object"?C:L?Array.isArray(L)?"array":C:"null",C=="array"||C=="object"&&typeof L.length=="number"){C=h.length||0;let U=L.length||0;h.length=C+U;for(let le=0;le<U;le++)h[C+le]=L[le]}else h.push(L)}}class w{constructor(p,C){this.i=p,this.j=C,this.h=0,this.g=null}get(){let p;return this.h>0?(this.h--,p=this.g,this.g=p.next,p.next=null):p=this.i(),p}}function y(h){a.setTimeout(()=>{throw h},0)}function x(){var h=I;let p=null;return h.g&&(p=h.g,h.g=h.g.next,h.g||(h.h=null),p.next=null),p}class F{constructor(){this.h=this.g=null}add(p,C){let D=S.get();D.set(p,C),this.h?this.h.next=D:this.g=D,this.h=D}}var S=new w(()=>new V,h=>h.reset());class V{constructor(){this.next=this.g=this.h=null}set(p,C){this.h=p,this.g=C,this.next=null}reset(){this.next=this.g=this.h=null}}let X,H=!1,I=new F,v=()=>{let h=Promise.resolve(void 0);X=()=>{h.then(A)}};function A(){for(var h;h=x();){try{h.h.call(h.g)}catch(C){y(C)}var p=S;p.j(h),p.h<100&&(p.h++,h.next=p.g,p.g=h)}H=!1}function $(){this.u=this.u,this.C=this.C}$.prototype.u=!1,$.prototype.dispose=function(){this.u||(this.u=!0,this.N())},$.prototype[Symbol.dispose]=function(){this.dispose()},$.prototype.N=function(){if(this.C)for(;this.C.length;)this.C.shift()()};function N(h,p){this.type=h,this.g=this.target=p,this.defaultPrevented=!1}N.prototype.h=function(){this.defaultPrevented=!0};var P=(function(){if(!a.addEventListener||!Object.defineProperty)return!1;var h=!1,p=Object.defineProperty({},"passive",{get:function(){h=!0}});try{let C=()=>{};a.addEventListener("test",C,p),a.removeEventListener("test",C,p)}catch{}return h})();function k(h){return/^[\s\xa0]*$/.test(h)}function We(h,p){N.call(this,h?h.type:""),this.relatedTarget=this.g=this.target=null,this.button=this.screenY=this.screenX=this.clientY=this.clientX=0,this.key="",this.metaKey=this.shiftKey=this.altKey=this.ctrlKey=!1,this.state=null,this.pointerId=0,this.pointerType="",this.i=null,h&&this.init(h,p)}B(We,N),We.prototype.init=function(h,p){let C=this.type=h.type,D=h.changedTouches&&h.changedTouches.length?h.changedTouches[0]:null;this.target=h.target||h.srcElement,this.g=p,p=h.relatedTarget,p||(C=="mouseover"?p=h.fromElement:C=="mouseout"&&(p=h.toElement)),this.relatedTarget=p,D?(this.clientX=D.clientX!==void 0?D.clientX:D.pageX,this.clientY=D.clientY!==void 0?D.clientY:D.pageY,this.screenX=D.screenX||0,this.screenY=D.screenY||0):(this.clientX=h.clientX!==void 0?h.clientX:h.pageX,this.clientY=h.clientY!==void 0?h.clientY:h.pageY,this.screenX=h.screenX||0,this.screenY=h.screenY||0),this.button=h.button,this.key=h.key||"",this.ctrlKey=h.ctrlKey,this.altKey=h.altKey,this.shiftKey=h.shiftKey,this.metaKey=h.metaKey,this.pointerId=h.pointerId||0,this.pointerType=h.pointerType,this.state=h.state,this.i=h,h.defaultPrevented&&We.Z.h.call(this)},We.prototype.h=function(){We.Z.h.call(this);let h=this.i;h.preventDefault?h.preventDefault():h.returnValue=!1};var W="closure_listenable_"+(Math.random()*1e6|0),ve=0;function tt(h,p,C,D,L){this.listener=h,this.proxy=null,this.src=p,this.type=C,this.capture=!!D,this.ha=L,this.key=++ve,this.da=this.fa=!1}function nn(h){h.da=!0,h.listener=null,h.proxy=null,h.src=null,h.ha=null}function G(h,p,C){for(let D in h)p.call(C,h[D],D,h)}function ue(h,p){for(let C in h)p.call(void 0,h[C],C,h)}function ye(h){let p={};for(let C in h)p[C]=h[C];return p}let nt="constructor hasOwnProperty isPrototypeOf propertyIsEnumerable toLocaleString toString valueOf".split(" ");function Lt(h,p){let C,D;for(let L=1;L<arguments.length;L++){D=arguments[L];for(C in D)h[C]=D[C];for(let U=0;U<nt.length;U++)C=nt[U],Object.prototype.hasOwnProperty.call(D,C)&&(h[C]=D[C])}}function yn(h){this.src=h,this.g={},this.h=0}yn.prototype.add=function(h,p,C,D,L){let U=h.toString();h=this.g[U],h||(h=this.g[U]=[],this.h++);let le=Vt(h,p,D,L);return le>-1?(p=h[le],C||(p.fa=!1)):(p=new tt(p,this.src,U,!!D,L),p.fa=C,h.push(p)),p};function Mt(h,p){let C=p.type;if(C in h.g){var D=h.g[C],L=Array.prototype.indexOf.call(D,p,void 0),U;(U=L>=0)&&Array.prototype.splice.call(D,L,1),U&&(nn(p),h.g[C].length==0&&(delete h.g[C],h.h--))}}function Vt(h,p,C,D){for(let L=0;L<h.length;++L){let U=h[L];if(!U.da&&U.listener==p&&U.capture==!!C&&U.ha==D)return L}return-1}var XB="closure_lm_"+(Math.random()*1e6|0),ZB={};function xb(h,p,C,D,L){if(Array.isArray(p)){for(let U=0;U<p.length;U++)xb(h,p[U],C,D,L);return null}return C=$b(C),h&&h[W]?h.J(p,C,o(D)?!!D.capture:!1,L):tI(h,p,C,!1,D,L)}function tI(h,p,C,D,L,U){if(!p)throw Error("Invalid event type");let le=o(L)?!!L.capture:!!L,Te=td(h);if(Te||(h[XB]=Te=new yn(h)),C=Te.add(p,C,D,le,U),C.proxy)return C;if(D=nI(),C.proxy=D,D.src=h,D.listener=C,h.addEventListener)P||(L=le),L===void 0&&(L=!1),h.addEventListener(p.toString(),D,L);else if(h.attachEvent)h.attachEvent(Nb(p.toString()),D);else if(h.addListener&&h.removeListener)h.addListener(D);else throw Error("addEventListener and attachEvent are unavailable.");return C}function nI(){function h(C){return p.call(h.src,h.listener,C)}let p=sI;return h}function Rb(h,p,C,D,L){if(Array.isArray(p))for(var U=0;U<p.length;U++)Rb(h,p[U],C,D,L);else D=o(D)?!!D.capture:!!D,C=$b(C),h&&h[W]?(h=h.i,U=String(p).toString(),U in h.g&&(p=h.g[U],C=Vt(p,C,D,L),C>-1&&(nn(p[C]),Array.prototype.splice.call(p,C,1),p.length==0&&(delete h.g[U],h.h--)))):h&&(h=td(h))&&(p=h.g[p.toString()],h=-1,p&&(h=Vt(p,C,D,L)),(C=h>-1?p[h]:null)&&ed(C))}function ed(h){if(typeof h!="number"&&h&&!h.da){var p=h.src;if(p&&p[W])Mt(p.i,h);else{var C=h.type,D=h.proxy;p.removeEventListener?p.removeEventListener(C,D,h.capture):p.detachEvent?p.detachEvent(Nb(C),D):p.addListener&&p.removeListener&&p.removeListener(D),(C=td(p))?(Mt(C,h),C.h==0&&(C.src=null,p[XB]=null)):nn(h)}}}function Nb(h){return h in ZB?ZB[h]:ZB[h]="on"+h}function sI(h,p){if(h.da)h=!0;else{p=new We(p,this);let C=h.listener,D=h.ha||h.src;h.fa&&ed(h),h=C.call(D,p)}return h}function td(h){return h=h[XB],h instanceof yn?h:null}var nd="__closure_events_fn_"+(Math.random()*1e9>>>0);function $b(h){return typeof h=="function"?h:(h[nd]||(h[nd]=function(p){return h.handleEvent(p)}),h[nd])}function Gt(){$.call(this),this.i=new yn(this),this.M=this,this.G=null}B(Gt,$),Gt.prototype[W]=!0,Gt.prototype.removeEventListener=function(h,p,C,D){Rb(this,h,p,C,D)};function Jt(h,p){var C,D=h.G;if(D)for(C=[];D;D=D.G)C.push(D);if(h=h.M,D=p.type||p,typeof p=="string")p=new N(p,h);else if(p instanceof N)p.target=p.target||h;else{var L=p;p=new N(D,h),Lt(p,L)}L=!0;let U,le;if(C)for(le=C.length-1;le>=0;le--)U=p.g=C[le],L=Hc(U,D,!0,p)&&L;if(U=p.g=h,L=Hc(U,D,!0,p)&&L,L=Hc(U,D,!1,p)&&L,C)for(le=0;le<C.length;le++)U=p.g=C[le],L=Hc(U,D,!1,p)&&L}Gt.prototype.N=function(){if(Gt.Z.N.call(this),this.i){var h=this.i;for(let p in h.g){let C=h.g[p];for(let D=0;D<C.length;D++)nn(C[D]);delete h.g[p],h.h--}}this.G=null},Gt.prototype.J=function(h,p,C,D){return this.i.add(String(h),p,!1,C,D)},Gt.prototype.K=function(h,p,C,D){return this.i.add(String(h),p,!0,C,D)};function Hc(h,p,C,D){if(p=h.i.g[String(p)],!p)return!0;p=p.concat();let L=!0;for(let U=0;U<p.length;++U){let le=p[U];if(le&&!le.da&&le.capture==C){let Te=le.listener,bt=le.ha||le.src;le.fa&&Mt(h.i,le),L=Te.call(bt,D)!==!1&&L}}return L&&!D.defaultPrevented}function rI(h,p){if(typeof h!="function")if(h&&typeof h.handleEvent=="function")h=c(h.handleEvent,h);else throw Error("Invalid listener argument");return Number(p)>2147483647?-1:a.setTimeout(h,p||0)}function Ob(h){h.g=rI(()=>{h.g=null,h.i&&(h.i=!1,Ob(h))},h.l);let p=h.h;h.h=null,h.m.apply(null,p)}class iI extends ${constructor(p,C){super(),this.m=p,this.l=C,this.h=null,this.i=!1,this.g=null}j(p){this.h=arguments,this.g?this.i=!0:Ob(this)}N(){super.N(),this.g&&(a.clearTimeout(this.g),this.g=null,this.i=!1,this.h=null)}}function Fo(h){$.call(this),this.h=h,this.g={}}B(Fo,$);var Fb=[];function Pb(h){G(h.g,function(p,C){this.g.hasOwnProperty(C)&&ed(p)},h),h.g={}}Fo.prototype.N=function(){Fo.Z.N.call(this),Pb(this)},Fo.prototype.handleEvent=function(){throw Error("EventHandler.handleEvent not implemented")};var sd=a.JSON.stringify,aI=a.JSON.parse,oI=class{stringify(h){return a.JSON.stringify(h,void 0)}parse(h){return a.JSON.parse(h,void 0)}};function Lb(){}function Mb(){}var Po={OPEN:"a",hb:"b",ERROR:"c",tb:"d"};function rd(){N.call(this,"d")}B(rd,N);function id(){N.call(this,"c")}B(id,N);var Ur={},Vb=null;function Uc(){return Vb=Vb||new Gt}Ur.Ia="serverreachability";function Gb(h){N.call(this,Ur.Ia,h)}B(Gb,N);function Lo(h){let p=Uc();Jt(p,new Gb(p))}Ur.STAT_EVENT="statevent";function Hb(h,p){N.call(this,Ur.STAT_EVENT,h),this.stat=p}B(Hb,N);function Qt(h){let p=Uc();Jt(p,new Hb(p,h))}Ur.Ja="timingevent";function Ub(h,p){N.call(this,Ur.Ja,h),this.size=p}B(Ub,N);function Mo(h,p){if(typeof h!="function")throw Error("Fn must not be null and must be a function");return a.setTimeout(function(){h()},p)}function Vo(){this.g=!0}Vo.prototype.ua=function(){this.g=!1};function lI(h,p,C,D,L,U){h.info(function(){if(h.g)if(U){var le="",Te=U.split("&");for(let ze=0;ze<Te.length;ze++){var bt=Te[ze].split("=");if(bt.length>1){let vt=bt[0];bt=bt[1];let Kn=vt.split("_");le=Kn.length>=2&&Kn[1]=="type"?le+(vt+"="+bt+"&"):le+(vt+"=redacted&")}}}else le=null;else le=U;return"XMLHTTP REQ ("+D+") [attempt "+L+"]: "+p+`
 `+C+`
 `+le})}function cI(h,p,C,D,L,U,le){h.info(function(){return"XMLHTTP RESP ("+D+") [ attempt "+L+"]: "+p+`
 `+C+`
@@ -34,126 +34,2274 @@ This typically indicates that your device does not have a healthy Internet conne
   `+e.join(`  
 `)+`
 )`}copy(e,t){let s=new n;return s.comparator=this.comparator,s.keyedMap=e,s.sortedSet=t,s}};var Nh=class{constructor(){this.Kc=new et(ce.comparator)}track(e){let t=e.doc.key,s=this.Kc.get(t);s?e.type!==0&&s.type===3?this.Kc=this.Kc.insert(t,e):e.type===3&&s.type!==1?this.Kc=this.Kc.insert(t,{type:s.type,doc:e.doc}):e.type===2&&s.type===2?this.Kc=this.Kc.insert(t,{type:2,doc:e.doc}):e.type===2&&s.type===0?this.Kc=this.Kc.insert(t,{type:0,doc:e.doc}):e.type===1&&s.type===0?this.Kc=this.Kc.remove(t):e.type===1&&s.type===2?this.Kc=this.Kc.insert(t,{type:1,doc:s.doc}):e.type===0&&s.type===1?this.Kc=this.Kc.insert(t,{type:2,doc:e.doc}):Be(63341,{Bt:e,Wc:s}):this.Kc=this.Kc.insert(t,e)}Gc(){let e=[];return this.Kc.inorderTraversal((t,s)=>{e.push(s)}),e}},ro=class n{constructor(e,t,s,r,i,a,o,l,c){this.query=e,this.docs=t,this.oldDocs=s,this.docChanges=r,this.mutatedKeys=i,this.fromCache=a,this.syncStateChanged=o,this.excludesMetadataChanges=l,this.hasCachedResults=c}static fromInitialDocuments(e,t,s,r,i){let a=[];return t.forEach(o=>{a.push({type:0,doc:o})}),new n(e,t,sc.emptySet(t),a,s,r,!0,!1,i)}get hasPendingWrites(){return!this.mutatedKeys.isEmpty()}isEqual(e){if(!(this.fromCache===e.fromCache&&this.hasCachedResults===e.hasCachedResults&&this.syncStateChanged===e.syncStateChanged&&this.mutatedKeys.isEqual(e.mutatedKeys)&&Yh(this.query,e.query)&&this.docs.isEqual(e.docs)&&this.oldDocs.isEqual(e.oldDocs)))return!1;let t=this.docChanges,s=e.docChanges;if(t.length!==s.length)return!1;for(let r=0;r<t.length;r++)if(t[r].type!==s[r].type||!t[r].doc.isEqual(s[r].doc))return!1;return!0}};var ug=class{constructor(){this.jc=void 0,this.zc=[]}Hc(){return this.zc.some(e=>e.Jc())}},hg=class{constructor(){this.queries=ey(),this.onlineState="Unknown",this.Yc=new Set}terminate(){(function(t,s){let r=De(t),i=r.queries;r.queries=ey(),i.forEach((a,o)=>{for(let l of o.zc)l.onError(s)})})(this,new Y(z.ABORTED,"Firestore shutting down"))}};function ey(){return new Hn(n=>AD(n),Yh)}async function rv(n,e){let t=De(n),s=3,r=e.query,i=t.queries.get(r);i?!i.Hc()&&e.Jc()&&(s=2):(i=new ug,s=e.Jc()?0:1);try{switch(s){case 0:i.jc=await t.onListen(r,!0);break;case 1:i.jc=await t.onListen(r,!1);break;case 2:await t.onFirstRemoteStoreListen(r)}}catch(a){let o=rC(a,`Initialization of query '${mt(e.query)?vs(e.query):gl(e.query)}' failed`);return void e.onError(o)}t.queries.set(r,i),i.zc.push(e),e.Zc(t.onlineState),i.jc&&e.Xc(i.jc)&&iC(t)}async function iv(n,e){let t=De(n),s=e.query,r=3,i=t.queries.get(s);if(i){let a=i.zc.indexOf(e);a>=0&&(i.zc.splice(a,1),i.zc.length===0?r=e.Jc()?0:1:!i.Hc()&&e.Jc()&&(r=2))}switch(r){case 0:return t.queries.delete(s),t.onUnlisten(s,!0);case 1:return t.queries.delete(s),t.onUnlisten(s,!1);case 2:return t.onLastRemoteStoreUnlisten(s);default:return}}function Nk(n,e){let t=De(n),s=!1;for(let r of e){let i=r.query,a=t.queries.get(i);if(a){for(let o of a.zc)o.Xc(r)&&(s=!0);a.jc=r}}s&&iC(t)}function $k(n,e,t){let s=De(n),r=s.queries.get(e);if(r)for(let i of r.zc)i.onError(t);s.queries.delete(e)}function iC(n){n.Yc.forEach(e=>{e.next()})}var Bg;(function(n){n.Default="default",n.Cache="cache"})(Bg||(Bg={}));var $h=class{constructor(e,t,s){this.query=e,this.el=t,this.tl=!1,this.nl=null,this.onlineState="Unknown",this.options=s||{}}Xc(e){if(!this.options.includeMetadataChanges){let s=[];for(let r of e.docChanges)r.type!==3&&s.push(r);e=new ro(e.query,e.docs,e.oldDocs,s,e.mutatedKeys,e.fromCache,e.syncStateChanged,!0,e.hasCachedResults)}let t=!1;return this.tl?this.rl(e)&&(this.el.next(e),t=!0):this.il(e,this.onlineState)&&(this.sl(e),t=!0),this.nl=e,t}onError(e){this.el.error(e)}Zc(e){this.onlineState=e;let t=!1;return this.nl&&!this.tl&&this.il(this.nl,e)&&(this.sl(this.nl),t=!0),t}il(e,t){if(!e.fromCache||!this.Jc())return!0;let s=t!=="Offline";return(!this.options.waitForSyncWhenOnline||!s)&&(!e.docs.isEmpty()||e.hasCachedResults||t==="Offline")}rl(e){if(e.docChanges.length>0)return!0;let t=this.nl&&this.nl.hasPendingWrites!==e.hasPendingWrites;return!(!e.syncStateChanged&&!t)&&this.options.includeMetadataChanges===!0}sl(e){e=ro.fromInitialDocuments(e.query,e.docs,e.mutatedKeys,e.fromCache,e.hasCachedResults),this.tl=!0,this.el.next(e)}Jc(){return this.options.source!==Bg.Cache}};var Oh=class{constructor(e){this.key=e}},Fh=class{constructor(e){this.key=e}},dg=class{constructor(e,t){this.query=e,this.Tl=t,this.Pl=null,this.hasCachedResults=!1,this.current=!1,this.Il=_e(),this.mutatedKeys=_e(),this.Rl=mt(e)?Vm(e):Rg(e),this.Al=new sc(this.Rl)}get Vl(){return this.Tl}dl(e,t){let s=t?t.fl:new Nh,r=t?t.Al:this.Al,i=t?t.mutatedKeys:this.mutatedKeys,a=r,o=!1,[l,c]=this.ml(this.query,r);e.inorderTraversal((B,f)=>{let m=r.get(B),g=KD(this.query,f)?f:null,w=!!m&&this.mutatedKeys.has(m.key),y=!!g&&(g.hasLocalMutations||this.mutatedKeys.has(g.key)&&g.hasCommittedMutations),x=!1;m&&g?m.data.isEqual(g.data)?w!==y&&(s.track({type:3,doc:g}),x=!0):this.pl(m,g)||(s.track({type:2,doc:g}),x=!0,(l&&this.Rl(g,l)>0||c&&this.Rl(g,c)<0)&&(o=!0)):!m&&g?(s.track({type:0,doc:g}),x=!0):m&&!g&&(s.track({type:1,doc:m}),x=!0,(l||c)&&(o=!0)),x&&(g?(a=a.add(g),i=y?i.add(B):i.delete(B)):(a=a.delete(B),i=i.delete(B)))});let u=this.gl(this.query);if(u)if(mt(this.query)){let B=[];a.forEach(g=>B.push(g));let f=qD(this.query,B),m=new sc(Vm(this.query));for(let g of f)m=m.add(g);a.forEach(g=>{m.has(g.key)||(i=i.delete(g.key),s.track({type:1,doc:g}))}),a=m}else{let B=this.yl(this.query);for(;a.size>u;){let f=B==="F"?a.last():a.first();a=a.delete(f.key),i=i.delete(f.key),s.track({type:1,doc:f})}}return{Al:a,fl:s,Xa:o,mutatedKeys:i}}gl(e){return mt(e)?lf(e)?.limit:e.limit||void 0}yl(e){if(mt(e)){let t=lf(e);return t&&t.limit<0?"L":"F"}return e.limitType}ml(e,t){if(mt(e)){let s=lf(e)?.limit;return[t.size===s?t.last():null,null]}return[e.limitType==="F"&&t.size===this.gl(this.query)?t.last():null,e.limitType==="L"&&t.size===this.gl(this.query)?t.first():null]}pl(e,t){return e.hasLocalMutations&&t.hasCommittedMutations&&!t.hasLocalMutations}applyChanges(e,t,s,r){let i=this.Al;this.Al=e.Al,this.mutatedKeys=e.mutatedKeys;let a=e.fl.Gc();a.sort((u,B)=>(function(m,g){let w=y=>{switch(y){case 0:return 1;case 2:case 3:return 2;case 1:return 0;default:return Be(20277,{Bt:y})}};return w(m)-w(g)})(u.type,B.type)||this.Rl(u.doc,B.doc)),this.wl(s),r=r??!1;let o=t&&!r?this.bl():[],l=this.Il.size===0&&this.current&&!r?1:0,c=l!==this.Pl;return this.Pl=l,a.length!==0||c?{snapshot:new ro(this.query,e.Al,i,a,e.mutatedKeys,l===0,c,!1,!!s&&s.resumeToken.approximateByteSize()>0),Sl:o}:{Sl:o}}Zc(e){return this.current&&e==="Offline"?(this.current=!1,this.applyChanges({Al:this.Al,fl:new Nh,mutatedKeys:this.mutatedKeys,Xa:!1},!1)):{Sl:[]}}xl(e){return!this.Tl.has(e)&&!!this.Al.has(e)&&!this.Al.get(e).hasLocalMutations}wl(e){e&&(e.addedDocuments.forEach(t=>this.Tl=this.Tl.add(t)),e.modifiedDocuments.forEach(t=>{}),e.removedDocuments.forEach(t=>this.Tl=this.Tl.delete(t)),this.current=e.current)}bl(){if(!this.current)return[];let e=this.Il;this.Il=_e(),this.Al.forEach(s=>{this.xl(s.key)&&(this.Il=this.Il.add(s.key))});let t=[];return e.forEach(s=>{this.Il.has(s)||t.push(new Fh(s))}),this.Il.forEach(s=>{e.has(s)||t.push(new Oh(s))}),t}vl(e){this.Tl=e.cu,this.Il=_e();let t=this.dl(e.documents);return this.applyChanges(t,!0)}Dl(){return ro.fromInitialDocuments(this.query,this.Al,this.mutatedKeys,this.Pl===0,this.hasCachedResults)}},aC="SyncEngine",fg=class{constructor(e,t,s){this.query=e,this.targetId=t,this.view=s}},pg=class{constructor(e){this.key=e,this.Cl=!1}},mg=class{constructor(e,t,s,r,i,a){this.localStore=e,this.remoteStore=t,this.eventManager=s,this.sharedClientState=r,this.currentUser=i,this.maxConcurrentLimboResolutions=a,this.Fl={},this.Ol=new Hn(o=>AD(o),Yh),this.Ml=new Map,this.Nl=new Set,this.Bl=new et(ce.comparator),this.Ll=new Map,this.$l=new tc,this.Ul={},this.kl=new Map,this.Ql=Ar.j_(),this.onlineState="Unknown",this.ql=void 0}get isPrimaryClient(){return this.ql===!0}};async function Ok(n,e,t=!0){let s=hv(n),r,i=s.Ol.get(e);return i?(s.sharedClientState.addLocalQueryTarget(i.targetId),r=i.view.Dl()):r=await av(s,e,t,!0),r}async function Fk(n,e){let t=hv(n);await av(t,e,!0,!1)}async function av(n,e,t,s){let r=await bk(n.localStore,mt(e)?e:Tn(e)),i=r.targetId,a=n.sharedClientState.addLocalQueryTarget(i,t),o;return s&&(o=await Pk(n,e,i,a==="current",r.resumeToken)),n.isPrimaryClient&&t&&XD(n.remoteStore,r),o}async function Pk(n,e,t,s,r){n.Kl=(B,f,m)=>(async function(w,y,x,F){let S=y.view.dl(x);S.Xa&&(S=await Xw(w.localStore,y.query,!1).then(({documents:I})=>y.view.dl(I,S)));let V=F&&F.targetChanges.get(y.targetId),X=F&&F.targetMismatches.get(y.targetId)!=null,H=y.view.applyChanges(S,w.isPrimaryClient,V,X);return ny(w,y.targetId,H.Sl),H.snapshot})(n,B,f,m);let i=await Xw(n.localStore,e,!0),a=new dg(e,i.cu),o=a.dl(i.documents),l=$l.createSynthesizedTargetChangeForCurrentChange(t,s&&n.onlineState!=="Offline",r),c=a.applyChanges(o,n.isPrimaryClient,l);ny(n,t,c.Sl);let u=new fg(e,t,a);return n.Ol.set(e,u),n.Ml.has(t)?n.Ml.get(t).push(e):n.Ml.set(t,[e]),c.snapshot}async function Lk(n,e,t){let s=De(n),r=s.Ol.get(e),i=s.Ml.get(r.targetId);if(i.length>1)return s.Ml.set(r.targetId,i.filter(a=>!Yh(a,e))),void s.Ol.delete(e);s.isPrimaryClient?(s.sharedClientState.removeLocalQueryTarget(r.targetId),s.sharedClientState.isActiveQueryTarget(r.targetId)||await sg(s.localStore,r.targetId,!1).then(()=>{s.sharedClientState.clearQueryState(r.targetId),t&&eC(s.remoteStore,r.targetId),gg(s,r.targetId)}).catch(Li)):(gg(s,r.targetId),await sg(s.localStore,r.targetId,!0))}async function Mk(n,e){let t=De(n),s=t.Ol.get(e),r=t.Ml.get(s.targetId);t.isPrimaryClient&&r.length===1&&(t.sharedClientState.removeLocalQueryTarget(s.targetId),eC(t.remoteStore,s.targetId))}async function Vk(n,e,t){let s=Bv(n);try{let r=await(function(a,o){let l=De(a),c=Je.now(),u=o.reduce((m,g)=>m.add(g.key),_e()),B,f;return l.persistence.runTransaction("Locally write mutations","readwrite",m=>{let g=Et(),w=_e();return l.su.getEntries(m,u).next(y=>{g=y,g.forEach((x,F)=>{F.isValidDocument()||(w=w.add(x))})}).next(()=>l.localDocuments.getOverlayedDocuments(m,g)).next(y=>{B=y;let x=[];for(let F of o){let S=O1(F,B.get(F.key).overlayedDocument);S!=null&&x.push(new Gn(F.key,S,xy(S.value.mapValue),ot.exists(!0)))}return l.mutationQueue.addMutationBatch(m,c,x,o)}).next(y=>{f=y;let x=y.applyToLocalDocumentSet(B,w);return l.documentOverlayCache.saveOverlays(m,y.batchId,x)})}).then(()=>({batchId:f.batchId,changes:Jy(B)}))})(s.localStore,e);s.sharedClientState.addPendingMutation(r.batchId),(function(a,o,l){let c=a.Ul[a.currentUser.toKey()];c||(c=new et(we)),c=c.insert(o,l),a.Ul[a.currentUser.toKey()]=c})(s,r.batchId,t),await gc(s,r.changes),await mc(s.remoteStore)}catch(r){let i=rC(r,"Failed to persist write");t.reject(i)}}async function ov(n,e){let t=De(n);try{let s=await mk(t.localStore,e);e.targetChanges.forEach((r,i)=>{let a=t.Ll.get(i);a&&(te(r.addedDocuments.size+r.modifiedDocuments.size+r.removedDocuments.size<=1,22616),r.addedDocuments.size>0?a.Cl=!0:r.modifiedDocuments.size>0?te(a.Cl,14607):r.removedDocuments.size>0&&(te(a.Cl,42227),a.Cl=!1))}),await gc(t,s,e)}catch(s){await Li(s)}}function ty(n,e,t){let s=De(n);if(s.isPrimaryClient&&t===0||!s.isPrimaryClient&&t===1){let r=[];s.Ol.forEach((i,a)=>{let o=a.view.Zc(e);o.snapshot&&r.push(o.snapshot)}),(function(a,o){let l=De(a);l.onlineState=o;let c=!1;l.queries.forEach((u,B)=>{for(let f of B.zc)f.Zc(o)&&(c=!0)}),c&&iC(l)})(s.eventManager,e),r.length&&s.Fl.yr(r),s.onlineState=e,s.isPrimaryClient&&s.sharedClientState.setOnlineState(e)}}async function Gk(n,e,t){let s=De(n);s.sharedClientState.updateQueryState(e,"rejected",t);let r=s.Ll.get(e),i=r&&r.key;if(i){let a=new et(ce.comparator);a=a.insert(i,wt.newNoDocument(i,me.min()));let o=_e().add(i),l=new Nl(me.min(),new Map,new et(we),a,Et(),o);await ov(s,l),s.Bl=s.Bl.remove(i),s.Ll.delete(e),oC(s)}else await sg(s.localStore,e,!1).then(()=>gg(s,e,t)).catch(Li)}async function Hk(n,e){let t=De(n),s=e.batch.batchId;try{let r=await pk(t.localStore,e);cv(t,s,null),lv(t,s),t.sharedClientState.updateMutationState(s,"acknowledged"),await gc(t,r)}catch(r){await Li(r)}}async function Uk(n,e,t){let s=De(n);try{let r=await(function(a,o){let l=De(a);return l.persistence.runTransaction("Reject batch","readwrite-primary",c=>{let u;return l.mutationQueue.lookupMutationBatch(c,o).next(B=>(te(B!==null,37113),u=B.keys(),l.mutationQueue.removeMutationBatch(c,B))).next(()=>l.mutationQueue.performConsistencyCheck(c)).next(()=>l.documentOverlayCache.removeOverlaysForBatchId(c,u,o)).next(()=>l.localDocuments.recalculateAndSaveOverlaysForDocumentKeys(c,u)).next(()=>l.localDocuments.getDocuments(c,u))})})(s.localStore,e);cv(s,e,t),lv(s,e),s.sharedClientState.updateMutationState(e,"rejected",t),await gc(s,r)}catch(r){await Li(r)}}function lv(n,e){(n.kl.get(e)||[]).forEach(t=>{t.resolve()}),n.kl.delete(e)}function cv(n,e,t){let s=De(n),r=s.Ul[s.currentUser.toKey()];if(r){let i=r.get(e);i&&(t?i.reject(t):i.resolve(),r=r.remove(e)),s.Ul[s.currentUser.toKey()]=r}}function gg(n,e,t=null){n.sharedClientState.removeLocalQueryTarget(e);for(let s of n.Ml.get(e))n.Ol.delete(s),t&&n.Fl.Wl(s,t);n.Ml.delete(e),n.isPrimaryClient&&n.$l.mo(e).forEach(s=>{n.$l.containsKey(s)||uv(n,s)})}function uv(n,e){n.Nl.delete(e.path.canonicalString());let t=n.Bl.get(e);t!==null&&(eC(n.remoteStore,t),n.Bl=n.Bl.remove(e),n.Ll.delete(t),oC(n))}function ny(n,e,t){for(let s of t)s instanceof Oh?(n.$l.addReference(s.key,e),jk(n,s)):s instanceof Fh?(Z(aC,"Document no longer in limbo: "+s.key),n.$l.removeReference(s.key,e),n.$l.containsKey(s.key)||uv(n,s.key)):Be(19791,{Gl:s})}function jk(n,e){let t=e.key,s=t.path.canonicalString();n.Bl.get(t)||n.Nl.has(s)||(Z(aC,"New document in limbo: "+t),n.Nl.add(s),oC(n))}function oC(n){for(;n.Nl.size>0&&n.Bl.size<n.maxConcurrentLimboResolutions;){let e=n.Nl.values().next().value;n.Nl.delete(e);let t=new ce(Ae.fromString(e)),s=n.Ql.next();n.Ll.set(s,new pg(t)),n.Bl=n.Bl.insert(t,s),XD(n.remoteStore,new $i(Tn(oo(t.path)),s,"TargetPurposeLimboResolution",on.Lr))}}async function gc(n,e,t){let s=De(n),r=[],i=[],a=[];s.Ol.isEmpty()||(s.Ol.forEach((o,l)=>{a.push(s.Kl(l,e,t).then(c=>{if((c||t)&&s.isPrimaryClient){let u=c?!c.fromCache:t?.targetChanges.get(l.targetId)?.current;s.sharedClientState.updateQueryState(l.targetId,u?"current":"not-current")}if(c){r.push(c);let u=eg.Qa(l.targetId,c);i.push(u)}}))}),await Promise.all(a),s.Fl.yr(r),await(async function(l,c){let u=De(l);try{await u.persistence.runTransaction("notifyLocalViewChanges","readwrite",B=>M.forEach(c,f=>M.forEach(f.Ua,m=>u.persistence.referenceDelegate.addReference(B,f.targetId,m)).next(()=>M.forEach(f.ka,m=>u.persistence.referenceDelegate.removeReference(B,f.targetId,m)))))}catch(B){if(!$r(B))throw B;Z(Zg,"Failed to update sequence numbers: "+B)}for(let B of c){let f=B.targetId;if(!B.fromCache){let m=u.nu.get(f),g=m.snapshotVersion,w=m.withLastLimboFreeSnapshotVersion(g);u.nu=u.nu.insert(f,w)}}})(s.localStore,i))}async function zk(n,e){let t=De(n);if(!t.currentUser.isEqual(e)){Z(aC,"User change. New user:",e.toKey());let s=await WD(t.localStore,e);t.currentUser=e,(function(i,a){i.kl.forEach(o=>{o.forEach(l=>{l.reject(new Y(z.CANCELLED,a))})}),i.kl.clear()})(t,"'waitForPendingWrites' promise is rejected due to a user change."),t.sharedClientState.handleUserChange(e,s.removedBatchIds,s.addedBatchIds),await gc(t,s.ou)}}function qk(n,e){let t=De(n),s=t.Ll.get(e);if(s&&s.Cl)return _e().add(s.key);{let r=_e(),i=t.Ml.get(e);if(!i)return r;for(let a of i??[]){let o=t.Ol.get(a);r=r.unionWith(o.view.Vl)}return r}}function hv(n){let e=De(n);return e.remoteStore.remoteSyncer.applyRemoteEvent=ov.bind(null,e),e.remoteStore.remoteSyncer.getRemoteKeysForTarget=qk.bind(null,e),e.remoteStore.remoteSyncer.rejectListen=Gk.bind(null,e),e.Fl.yr=Nk.bind(null,e.eventManager),e.Fl.Wl=$k.bind(null,e.eventManager),e}function Bv(n){let e=De(n);return e.remoteStore.remoteSyncer.applySuccessfulWrite=Hk.bind(null,e),e.remoteStore.remoteSyncer.rejectFailedWrite=Uk.bind(null,e),e}var kr=class{constructor(){this.kind="memory",this.synchronizeTabs=!1}async initialize(e){this.serializer=qh(e.databaseInfo.databaseId),this.sharedClientState=this.zl(e),this.persistence=this.Hl(e),await this.persistence.start(),this.localStore=this.Jl(e),this.gcScheduler=this.Yl(e,this.localStore),this.indexBackfillerScheduler=this.Zl(e,this.localStore)}Yl(e,t){return null}Zl(e,t){return null}Jl(e){return QD(this.persistence,new Ah,e.initialUser,this.serializer)}Hl(e){return new nc(Th.Jo,this.serializer)}zl(e){return new Rh}async terminate(){this.gcScheduler?.stop(),this.indexBackfillerScheduler?.stop(),this.sharedClientState.shutdown(),await this.persistence.shutdown()}};kr.provider={build:()=>new kr};var Ph=class extends kr{constructor(e){super(),this.cacheSizeBytes=e}Yl(e,t){te(this.persistence.referenceDelegate instanceof Ih,46915);let s=this.persistence.referenceDelegate.garbageCollector;return new eh(s,e.asyncQueue,t)}Hl(e){let t=this.cacheSizeBytes!==void 0?an.withCacheSize(this.cacheSizeBytes):an.DEFAULT;return new nc(s=>Ih.Jo(s,t),this.serializer)}},Lh=class extends kr{constructor(e,t,s){super(),this.Xl=e,this.cacheSizeBytes=t,this.forceOwnership=s,this.kind="persistent",this.synchronizeTabs=!1}async initialize(e){await super.initialize(e),await this.Xl.initialize(this,e),await Bv(this.Xl.syncEngine),await mc(this.Xl.remoteStore),await this.persistence.ma(()=>(this.gcScheduler&&!this.gcScheduler.started&&this.gcScheduler.start(),this.indexBackfillerScheduler&&!this.indexBackfillerScheduler.started&&this.indexBackfillerScheduler.start(),Promise.resolve()))}Jl(e){return QD(this.persistence,new Ah,e.initialUser,this.serializer)}Yl(e,t){let s=this.persistence.referenceDelegate.garbageCollector;return new eh(s,e.asyncQueue,t)}Zl(e,t){let s=new cg(t,this.persistence);return new lg(e.asyncQueue,s)}Hl(e){let t=Bk(e.databaseInfo.databaseId,e.databaseInfo.persistenceKey),s=this.cacheSizeBytes!==void 0?an.withCacheSize(this.cacheSizeBytes):an.DEFAULT;return new Zm(this.synchronizeTabs,t,e.clientId,s,e.asyncQueue,Rk(),xu(),this.serializer,this.sharedClientState,!!this.forceOwnership)}zl(e){return new Rh}};var Pi=class{async initialize(e,t){this.localStore||(this.localStore=e.localStore,this.sharedClientState=e.sharedClientState,this.datastore=this.createDatastore(t),this.remoteStore=this.createRemoteStore(t),this.eventManager=this.createEventManager(t),this.syncEngine=this.createSyncEngine(t,!e.synchronizeTabs),this.sharedClientState.onlineStateHandler=s=>ty(this.syncEngine,s,1),this.remoteStore.remoteSyncer.handleCredentialChange=zk.bind(null,this.syncEngine),await xk(this.remoteStore,this.syncEngine.isPrimaryClient))}createEventManager(e){return(function(){return new hg})()}createDatastore(e){let t=qh(e.databaseInfo.databaseId),s=uS(e.databaseInfo);return hS(e.authCredentials,e.appCheckCredentials,s,t)}createRemoteStore(e){return(function(s,r,i,a,o){return new ig(s,r,i,a,o)})(this.localStore,this.datastore,e.asyncQueue,t=>ty(this.syncEngine,t,0),(function(){return Qu.En()?new Qu:new Hf})())}createSyncEngine(e,t){return(function(r,i,a,o,l,c,u){let B=new mg(r,i,a,o,l,c);return u&&(B.ql=!0),B})(this.localStore,this.remoteStore,this.eventManager,this.sharedClientState,e.initialUser,e.maxConcurrentLimboResolutions,t)}async terminate(){await(async function(t){let s=De(t);Z(rs,"RemoteStore shutting down."),s.vu.add(5),await pc(s),s.Cu.shutdown(),s.Fu.set("Unknown")})(this.remoteStore),this.datastore?.terminate(),this.eventManager?.terminate()}};Pi.provider={build:()=>new Pi};var Cg=class{constructor(e){this.datastore=e,this.readVersions=new Map,this.mutations=[],this.committed=!1,this.lastTransactionError=null,this.writtenDocs=new Set}async lookup(e){if(this.ensureCommitNotCalled(),this.mutations.length>0)throw this.lastTransactionError=new Y(z.INVALID_ARGUMENT,"Firestore transactions require all reads to be executed before all writes."),this.lastTransactionError;let t=await(async function(r,i){let a=De(r),o={documents:i.map(B=>Ha(a.serializer,B))},l=await a.fn("BatchGetDocuments",a.serializer.databaseId,Ae.emptyPath(),o,i.length),c=new Map;l.forEach(B=>{let f=tS(a.serializer,B);c.set(f.key.toString(),f)});let u=[];return i.forEach(B=>{let f=c.get(B.toString());te(!!f,55234,{key:B}),u.push(f)}),u})(this.datastore,e);return t.forEach(s=>this.recordVersion(s)),t}set(e,t){this.write(t.toMutation(e,this.precondition(e))),this.writtenDocs.add(e.toString())}update(e,t){try{this.write(t.toMutation(e,this.preconditionForUpdate(e)))}catch(s){this.lastTransactionError=s}this.writtenDocs.add(e.toString())}delete(e){this.write(new Ns(e,this.precondition(e))),this.writtenDocs.add(e.toString())}async commit(){if(this.ensureCommitNotCalled(),this.lastTransactionError)throw this.lastTransactionError;let e=this.readVersions;this.mutations.forEach(t=>{e.delete(t.key.toString())}),e.forEach((t,s)=>{let r=ce.fromPath(s);this.mutations.push(new kl(r,this.precondition(r)))}),await(async function(s,r){let i=De(s),a={writes:r.map(o=>Ol(i.serializer,o))};await i.Rn("Commit",i.serializer.databaseId,Ae.emptyPath(),a)})(this.datastore,this.mutations),this.committed=!0}recordVersion(e){let t;if(e.isFoundDocument())t=e.version;else{if(!e.isNoDocument())throw Be(50498,{eE:e.constructor.name});t=me.min()}let s=this.readVersions.get(e.key.toString());if(s){if(!t.isEqual(s))throw new Y(z.ABORTED,"Document version changed between two reads.")}else this.readVersions.set(e.key.toString(),t)}precondition(e){let t=this.readVersions.get(e.toString());return!this.writtenDocs.has(e.toString())&&t?t.isEqual(me.min())?ot.exists(!1):ot.updateTime(t):ot.none()}preconditionForUpdate(e){let t=this.readVersions.get(e.toString());if(!this.writtenDocs.has(e.toString())&&t){if(t.isEqual(me.min()))throw new Y(z.INVALID_ARGUMENT,"Can't update a document that doesn't exist.");return ot.updateTime(t)}return ot.exists(!0)}write(e){this.ensureCommitNotCalled(),this.mutations.push(e)}ensureCommitNotCalled(){}};var bg=class{constructor(e,t,s,r,i){this.asyncQueue=e,this.datastore=t,this.options=s,this.updateFunction=r,this.deferred=i,this.tE=s.maxAttempts,this.ar=new Pl(this.asyncQueue,"transaction_retry")}nE(){this.tE-=1,this.rE()}rE(){this.ar.Zn(async()=>{let e=new Cg(this.datastore),t=this.iE(e);t&&t.then(s=>{this.asyncQueue.enqueueAndForget(()=>e.commit().then(()=>{this.deferred.resolve(s)}).catch(r=>{this.sE(r)}))}).catch(s=>{this.sE(s)})})}iE(e){try{let t=this.updateFunction(e);return!cc(t)&&t.catch&&t.then?t:(this.deferred.reject(Error("Transaction callback must return a Promise")),null)}catch(t){return this.deferred.reject(t),null}}sE(e){this.tE>0&&this._E(e)?(this.tE-=1,this.asyncQueue.enqueueAndForget(()=>(this.rE(),Promise.resolve()))):this.deferred.reject(e)}_E(e){if(e?.name==="FirebaseError"){let t=e.code;return t==="aborted"||t==="failed-precondition"||t==="already-exists"||!zy(t)}return!1}};var xr="FirestoreClient",Eg=class{constructor(e,t,s,r,i){this.authCredentials=e,this.appCheckCredentials=t,this.asyncQueue=s,this._databaseInfo=r,this.user=Nt.UNAUTHENTICATED,this.clientId=Sa.newId(),this.authCredentialListener=()=>Promise.resolve(),this.appCheckCredentialListener=()=>Promise.resolve(),this._uninitializedComponentsProvider=i,this.authCredentials.start(s,async a=>{Z(xr,"Received user=",a.uid),await this.authCredentialListener(a),this.user=a}),this.appCheckCredentials.start(s,a=>(Z(xr,"Received new app check token=",a),this.appCheckCredentialListener(a,this.user)))}get configuration(){return{asyncQueue:this.asyncQueue,databaseInfo:this._databaseInfo,clientId:this.clientId,authCredentials:this.authCredentials,appCheckCredentials:this.appCheckCredentials,initialUser:this.user,maxConcurrentLimboResolutions:100}}setCredentialChangeListener(e){this.authCredentialListener=e}setAppCheckTokenChangeListener(e){this.appCheckCredentialListener=e}terminate(){this.asyncQueue.enterRestrictedMode();let e=new In;return this.asyncQueue.enqueueAndForgetEvenWhileRestricted(async()=>{try{this._onlineComponents&&await this._onlineComponents.terminate(),this._offlineComponents&&await this._offlineComponents.terminate(),this.authCredentials.shutdown(),this.appCheckCredentials.shutdown(),e.resolve()}catch(t){let s=rC(t,"Failed to shutdown persistence");e.reject(s)}}),e.promise}};async function Bf(n,e){n.asyncQueue.verifyOperationInProgress(),Z(xr,"Initializing OfflineComponentProvider");let t=n.configuration;await e.initialize(t);let s=t.initialUser;n.setCredentialChangeListener(async r=>{s.isEqual(r)||(await WD(e.localStore,r),s=r)}),e.persistence.setDatabaseDeletedListener(()=>n.terminate()),n._offlineComponents=e}async function sy(n,e){n.asyncQueue.verifyOperationInProgress();let t=await Kk(n);Z(xr,"Initializing OnlineComponentProvider"),await e.initialize(t,n.configuration),n.setCredentialChangeListener(s=>Zw(e.remoteStore,s)),n.setAppCheckTokenChangeListener((s,r)=>Zw(e.remoteStore,r)),n._onlineComponents=e}async function Kk(n){if(!n._offlineComponents)if(n._uninitializedComponentsProvider){Z(xr,"Using user provided OfflineComponentProvider");try{await Bf(n,n._uninitializedComponentsProvider._offline)}catch(e){let t=e;if(!(function(r){return r.name==="FirebaseError"?r.code===z.FAILED_PRECONDITION||r.code===z.UNIMPLEMENTED:!(typeof DOMException<"u"&&r instanceof DOMException)||r.code===22||r.code===20||r.code===11})(t))throw t;Vn("Error using user provided cache. Falling back to memory cache: "+t),await Bf(n,new kr)}}else Z(xr,"Using default OfflineComponentProvider"),await Bf(n,new Ph(void 0));return n._offlineComponents}async function lC(n){return n._onlineComponents||(n._uninitializedComponentsProvider?(Z(xr,"Using user provided OnlineComponentProvider"),await sy(n,n._uninitializedComponentsProvider._online)):(Z(xr,"Using default OnlineComponentProvider"),await sy(n,new Pi))),n._onlineComponents}function Jk(n){return lC(n).then(e=>e.syncEngine)}function Qk(n){return lC(n).then(e=>e.datastore)}async function wg(n){let e=await lC(n),t=e.eventManager;return t.onListen=Ok.bind(null,e.syncEngine),t.onUnlisten=Lk.bind(null,e.syncEngine),t.onFirstRemoteStoreListen=Fk.bind(null,e.syncEngine),t.onLastRemoteStoreUnlisten=Mk.bind(null,e.syncEngine),t}function dv(n,e,t,s){let r=new kh(s),i=new $h(e,r,t);return n.asyncQueue.enqueueAndForget(async()=>rv(await wg(n),i)),()=>{r.Lu(),n.asyncQueue.enqueueAndForget(async()=>iv(await wg(n),i))}}function fv(n,e,t={}){let s=new In;return n.asyncQueue.enqueueAndForget(async()=>(function(i,a,o,l,c){let u=new kh({next:f=>{u.Lu(),a.enqueueAndForget(()=>iv(i,B));let m=f.docs.has(o);!m&&f.fromCache?c.reject(new Y(z.UNAVAILABLE,"Failed to get document because the client is offline.")):m&&f.fromCache&&l&&l.source==="server"?c.reject(new Y(z.UNAVAILABLE,'Failed to get document from server. (However, this document does exist in the local cache. Run again without setting source to "server" to retrieve the cached document.)')):c.resolve(f)},error:f=>c.reject(f)}),B=new $h(oo(o.path),u,{includeMetadataChanges:!0,waitForSyncWhenOnline:!0});return rv(i,B)})(await wg(n),n.asyncQueue,e,t,s)),s.promise}function pv(n,e){let t=new In;return n.asyncQueue.enqueueAndForget(async()=>Vk(await Jk(n),e,t)),t.promise}function mv(n,e,t){let s=new In;return n.asyncQueue.enqueueAndForget(async()=>{let r=await Qk(n);new bg(n.asyncQueue,r,t,e,s).nE()}),s.promise}var Cc=class{constructor(e,t,s,r,i){this._firestore=e,this._userDataWriter=t,this._key=s,this._document=r,this._converter=i}get id(){return this._key.path.lastSegment()}get ref(){return new lt(this._firestore,this._converter,this._key)}exists(){return this._document!==null}data(){if(this._document){if(this._converter){let e=new Wk(this._firestore,this._userDataWriter,this._key,this._document,null);return this._converter.fromFirestore(e)}return this._userDataWriter.convertValue(this._document.data.value)}}_fieldsProto(){return this._document?.data.clone().value.mapValue.fields??void 0}get(e){if(this._document){let t=this._document.data.field(Ps("DocumentSnapshot.get",e));if(t!==null)return this._userDataWriter.convertValue(t)}}},Wk=class extends Cc{data(){return super.data()}};var rc=class{convertValue(e,t="none"){switch(Ct(e)){case 0:return null;case 2:return e.booleanValue;case 3:if("mapValue"in e){if(mr(e))return this.convertToInt32Value(e.mapValue);if(Sn(e))return this.convertToDecimal128Value(e.mapValue)}return Ye(e.integerValue||e.doubleValue);case 4:return this.convertTimestamp(e.timestampValue);case 6:return this.convertServerTimestamp(e,t);case 7:return e.stringValue;case 8:return"bytesValue"in e?this.convertBytes(Ln(e.bytesValue)):this.convertToBytesWithSubtype(e.mapValue);case 9:return this.convertReference(e.referenceValue);case 11:return this.convertGeoPoint(e.geoPointValue);case 13:return this.convertArray(e.arrayValue,t);case 15:return this.convertObject(e.mapValue,t);case 14:return this.convertVectorValue(e.mapValue);case 12:return this.convertToRegexValue(e.mapValue);case 10:return this.convertToBsonObjectId(e.mapValue);case 5:return this.convertToBsonTimestamp(e.mapValue);case 16:return Ai.instance();case 1:return Si.instance();default:throw Be(62114,{value:e})}}convertObject(e,t){return this.convertObjectMap(e.fields,t)}convertObjectMap(e,t="none"){let s={};return Rr(e,(r,i)=>{s[r]=this.convertValue(i,t)}),s}convertVectorValue(e){let t=e.fields?.[wi].arrayValue?.values?.map(s=>Ye(s.doubleValue));return new bn(t)}convertToBsonObjectId(e){let t=e.fields?.[yi]?.stringValue??"";return new Ua(t)}convertToBytesWithSubtype(e){let t=e.fields?.[Fa],s=t?.bytesValue;if(!s)throw new Error("Received incorrect bytesValue for Bytes with subtype");let r=Ln(s).toUint8Array();if(r.length===0)throw new Error("Received empty bytesValue for Bytes with subtype");let i=r[0],a=r.slice(1);return new Mn(Qe.fromUint8Array(a),i)}convertToBsonTimestamp(e){let t=e.fields?.[bs],s=Number(t?.mapValue?.fields?.[vl]?.integerValue),r=Number(t?.mapValue?.fields?.[_l]?.integerValue);return new ja(s,r)}convertToRegexValue(e){let t=e.fields?.[Qn]?.mapValue?.fields?.[$a]?.stringValue??"",s=e.fields?.[Qn]?.mapValue?.fields?.[Oa]?.stringValue??"";return new Ja(t,s)}convertToInt32Value(e){let t=Number(e.fields?.[Nr]?.integerValue);return new qa(t)}convertToDecimal128Value(e){let t=e.fields?.[Is]?.stringValue??"";return new za(t)}convertGeoPoint(e){return new ys(Ye(e.latitude),Ye(e.longitude))}convertArray(e,t){return(e.values||[]).map(s=>this.convertValue(s,t))}convertServerTimestamp(e,t){switch(t){case"previous":let s=lc(e);return s==null?null:this.convertValue(s,t);case"estimate":return this.convertTimestamp(Ra(e));default:return null}}convertTimestamp(e){let t=Ts(e);return new Je(t.seconds,t.nanos)}convertDocumentKey(e,t){let s=Ae.fromString(e);te(aD(s),9688,{name:e});let r=new pr(s.get(1),s.get(3)),i=new ce(s.popFirst(5));return r.isEqual(t)||Xt(`A document reference to ${i} refers to a different database (${r.projectId}/${r.database}), which is not supported. It will be treated as a reference in the current database (${t.projectId}/${t.database}) instead.`),i}};function rB(n,e,t){let s;return s=n?t&&(t.merge||t.mergeFields)?n.toFirestore(e,t):n.toFirestore(e):e,s}var Mh=class extends rc{constructor(e){super(),this.firestore=e}convertBytes(e){return new Mn(e)}convertReference(e){let t=this.convertDocumentKey(e,this.firestore._databaseId);return new lt(this.firestore,null,t)}};var ry="AsyncQueue",Vh=class{constructor(e=Promise.resolve()){this.oE=[],this.aE=!1,this.uE=[],this.cE=null,this.lE=!1,this.EE=!1,this.hE=[],this.ar=new Pl(this,"async_queue_retry"),this.TE=()=>{let s=xu();s&&Z(ry,"Visibility state changed to "+s.visibilityState),this.ar.er()},this.PE=e;let t=xu();t&&typeof t.addEventListener=="function"&&t.addEventListener("visibilitychange",this.TE)}get isShuttingDown(){return this.aE}enqueueAndForget(e){this.enqueue(e)}enqueueAndForgetEvenWhileRestricted(e){this.IE(),this.RE(e)}enterRestrictedMode(e){if(!this.aE){this.aE=!0,this.EE=e||!1;let t=xu();t&&typeof t.removeEventListener=="function"&&t.removeEventListener("visibilitychange",this.TE)}}enqueue(e){if(this.IE(),this.aE)return new Promise(()=>{});let t=new In;return this.RE(()=>this.aE&&this.EE?Promise.resolve():(e().then(t.resolve,t.reject),t.promise)).then(()=>t.promise)}enqueueRetryable(e){this.enqueueAndForget(()=>(this.oE.push(e),this.AE()))}async AE(){if(this.oE.length!==0){try{await this.oE[0](),this.oE.shift(),this.ar.reset()}catch(e){if(!$r(e))throw e;Z(ry,"Operation failed with retryable error: "+e)}this.oE.length>0&&this.ar.Zn(()=>this.AE())}}RE(e){let t=this.PE.then(()=>(this.lE=!0,e().catch(s=>{throw this.cE=s,this.lE=!1,Xt("INTERNAL UNHANDLED ERROR: ",iy(s)),s}).then(s=>(this.lE=!1,s))));return this.PE=t,t}enqueueAfterDelay(e,t,s){this.IE(),this.hE.indexOf(e)>-1&&(t=0);let r=og.createAndSchedule(this,e,t,s,i=>this.VE(i));return this.uE.push(r),r}IE(){this.cE&&Be(47125,{dE:iy(this.cE)})}verifyOperationInProgress(){}async fE(){let e;do e=this.PE,await e;while(e!==this.PE)}mE(e){for(let t of this.uE)if(t.timerId===e)return!0;return!1}pE(e){return this.fE().then(()=>{this.uE.sort((t,s)=>t.targetTimeMs-s.targetTimeMs);for(let t of this.uE)if(t.skipDelay(),e!=="all"&&t.timerId===e)break;return this.fE()})}gE(e){this.hE.push(e)}VE(e){let t=this.uE.indexOf(e);this.uE.splice(t,1)}};function iy(n){let e=n.message||"";return n.stack&&(e=n.stack.includes(n.message)?n.stack:n.message+`
-`+n.stack),e}var xn=class extends Fg{constructor(e,t,s,r){super(e,t,s,r),this.type="firestore",this._queue=new Vh,this._persistenceKey=r?.name||"[DEFAULT]"}async _terminate(){if(this._firestoreClient){let e=this._firestoreClient.terminate();this._queue=new Vh(e),this._firestoreClient=void 0,await e}}};function iB(n,e,t){t||(t=Ou);let s=e0(n,"firestore");if(s.isInitialized(t)){let r=s.getImmediate({identifier:t}),i=s.getOptions(t);if(Bs(i,e))return r;throw new Y(z.FAILED_PRECONDITION,"initializeFirestore() has already been called with different options. To avoid this error, call initializeFirestore() with the same options as when it was originally called, or call getFirestore() to return the already initialized instance.")}if(e.cacheSizeBytes!==void 0&&e.localCache!==void 0)throw new Y(z.INVALID_ARGUMENT,"cache and cacheSizeBytes cannot be specified at the same time as cacheSizeBytes willbe deprecated. Instead, specify the cache size in the cache object");if(e.cacheSizeBytes!==void 0&&e.cacheSizeBytes!==-1&&e.cacheSizeBytes<dD)throw new Y(z.INVALID_ARGUMENT,"cacheSizeBytes must be at least 1048576");return e.host&&_d(e.host)&&ME(e.host),s.initialize({options:e,instanceIdentifier:t})}function uo(n){if(n._terminated)throw new Y(z.FAILED_PRECONDITION,"The client has already been terminated.");return n._firestoreClient||Yk(n),n._firestoreClient}function Yk(n){let e=n._freezeSettings(),t=dS(n._databaseId,n._app?.options.appId||"",n._persistenceKey,n._app?.options.apiKey,e);n._componentsProvider||e.localCache?._offlineComponentProvider&&e.localCache?._onlineComponentProvider&&(n._componentsProvider={_offline:e.localCache._offlineComponentProvider,_online:e.localCache._onlineComponentProvider}),n._firestoreClient=new Eg(n._authCredentials,n._appCheckCredentials,n._queue,t,n._componentsProvider&&(function(r){let i=r?._online.build();return{_offline:r?._offline.build(i),_online:i}})(n._componentsProvider))}var io=class extends rc{constructor(e){super(),this.firestore=e}convertBytes(e){return new Mn(e)}convertReference(e){let t=this.convertDocumentKey(e,this.firestore._databaseId);return new lt(this.firestore,null,t)}};var Es=class{constructor(e,t){this.hasPendingWrites=e,this.fromCache=t}isEqual(e){return this.hasPendingWrites===e.hasPendingWrites&&this.fromCache===e.fromCache}},_s=class n extends Cc{constructor(e,t,s,r,i,a){super(e,t,s,r,a),this._firestore=e,this._firestoreImpl=e,this.metadata=i}exists(){return super.exists()}data(e={}){if(this._document){if(this._converter){let t=new gi(this._firestore,this._userDataWriter,this._key,this._document,this.metadata,null);return this._converter.fromFirestore(t,e)}return this._userDataWriter.convertValue(this._document.data.value,e.serverTimestamps)}}get(e,t={}){if(this._document){let s=this._document.data.field(Ps("DocumentSnapshot.get",e));if(s!==null)return this._userDataWriter.convertValue(s,t.serverTimestamps)}}toJSON(){if(this.metadata.hasPendingWrites)throw new Y(z.FAILED_PRECONDITION,"DocumentSnapshot.toJSON() attempted to serialize a document with pending writes. Await waitForPendingWrites() before invoking toJSON().");let e=this._document,t={};return t.type=n._jsonSchemaVersion,t.bundle="",t.bundleSource="DocumentSnapshot",t.bundleName=this._key.toString(),!e||!e.isValidDocument()||!e.isFoundDocument()?t:(this._userDataWriter.convertObjectMap(e.data.value.mapValue.fields,"previous"),t.bundle=(this._firestore,this.ref.path,"NOT SUPPORTED"),t)}};_s._jsonSchemaVersion="firestore/documentSnapshot/1.0",_s._jsonSchema={type:Bt("string",_s._jsonSchemaVersion),bundleSource:Bt("string","DocumentSnapshot"),bundleName:Bt("string"),bundle:Bt("string")};var gi=class extends _s{data(e={}){return super.data(e)}},Ci=class n{constructor(e,t,s,r){this._firestore=e,this._userDataWriter=t,this._snapshot=r,this.metadata=new Es(r.hasPendingWrites,r.fromCache),this.query=s}get docs(){let e=[];return this.forEach(t=>e.push(t)),e}get size(){return this._snapshot.docs.size}get empty(){return this.size===0}forEach(e,t){this._snapshot.docs.forEach(s=>{e.call(t,new gi(this._firestore,this._userDataWriter,s.key,s,new Es(this._snapshot.mutatedKeys.has(s.key),this._snapshot.fromCache),this.query.converter))})}docChanges(e={}){let t=!!e.includeMetadataChanges;if(t&&this._snapshot.excludesMetadataChanges)throw new Y(z.INVALID_ARGUMENT,"To include metadata changes with your document changes, you must also pass { includeMetadataChanges:true } to onSnapshot().");return this._cachedChanges&&this._cachedChangesIncludeMetadataChanges===t||(this._cachedChanges=(function(r,i){if(r._snapshot.oldDocs.isEmpty()){let a=0;return r._snapshot.docChanges.map(o=>{mt(r._snapshot.query)?Vm(r._snapshot.query):Rg(r.query._query);let l=new gi(r._firestore,r._userDataWriter,o.doc.key,o.doc,new Es(r._snapshot.mutatedKeys.has(o.doc.key),r._snapshot.fromCache),r.query.converter);return o.doc,{type:"added",doc:l,oldIndex:-1,newIndex:a++}})}{let a=r._snapshot.oldDocs;return r._snapshot.docChanges.filter(o=>i||o.type!==3).map(o=>{let l=new gi(r._firestore,r._userDataWriter,o.doc.key,o.doc,new Es(r._snapshot.mutatedKeys.has(o.doc.key),r._snapshot.fromCache),r.query.converter),c=-1,u=-1;return o.type!==0&&(c=a.indexOf(o.doc.key),a=a.delete(o.doc.key)),o.type!==1&&(a=a.add(o.doc),u=a.indexOf(o.doc.key)),{type:Xk(o.type),doc:l,oldIndex:c,newIndex:u}})}})(this,t),this._cachedChangesIncludeMetadataChanges=t),this._cachedChanges}toJSON(){if(this.metadata.hasPendingWrites)throw new Y(z.FAILED_PRECONDITION,"QuerySnapshot.toJSON() attempted to serialize a document with pending writes. Await waitForPendingWrites() before invoking toJSON().");let e={};e.type=n._jsonSchemaVersion,e.bundleSource="QuerySnapshot",e.bundleName=Sa.newId(),this._firestore._databaseId.database,this._firestore._databaseId.projectId;let t=[],s=[],r=[];return this.docs.forEach(i=>{i._document!==null&&(t.push(i._document),s.push(this._userDataWriter.convertObjectMap(i._document.data.value.mapValue.fields,"previous")),r.push(i.ref.path))}),e.bundle=(this._firestore,this.query._query,e.bundleName,"NOT SUPPORTED"),e}};function Xk(n){switch(n){case 0:return"added";case 2:case 3:return"modified";case 1:return"removed";default:return Be(61501,{type:n})}}Ci._jsonSchemaVersion="firestore/querySnapshot/1.0",Ci._jsonSchema={type:Bt("string",Ci._jsonSchemaVersion),bundleSource:Bt("string","QuerySnapshot"),bundleName:Bt("string"),bundle:Bt("string")};function Zk(n){if(n.limitType==="L"&&n.explicitOrderBy.length===0)throw new Y(z.UNIMPLEMENTED,"limitToLast() queries require specifying at least one orderBy() clause")}var bc=class{},Ec=class extends bc{};function yv(n,e,...t){let s=[];e instanceof bc&&s.push(e),s=s.concat(t),(function(i){let a=i.filter(l=>l instanceof uC).length,o=i.filter(l=>l instanceof cC).length;if(a>1||a>0&&o>0)throw new Y(z.INVALID_ARGUMENT,"InvalidQuery. When using composite filters, you cannot use more than one filter at the top level. Consider nesting the multiple filters within an `and(...)` statement. For example: change `query(query, where(...), or(...))` to `query(query, and(where(...), or(...)))`.")})(s);for(let r of s)n=r._apply(n);return n}var cC=class n extends Ec{constructor(e,t,s){super(),this._field=e,this._op=t,this._value=s,this.type="where"}static _create(e,t,s){return new n(e,t,s)}_apply(e){let t=this._parse(e);return _v(e._query,t),new Fs(e.firestore,e.converter,jh(e._query,t))}_parse(e){let t=lo(e.firestore);return(function(i,a,o,l,c,u,B){let f;if((function(w,y){if(typeof w=="number"&&isNaN(w)&&y!=="=="&&y!=="!="&&y!=="array-contains")throw new Error("Invalid query. You can only perform '==' and '!=' comparisons on NaN.");if(w===null&&y!=="=="&&y!=="!="&&y!=="array-contains")throw new Error("Invalid query. You can only perform '==' and '!=' comparisons on Null.")})(B,u),c.isKeyField()){if(u==="array-contains"||u==="array-contains-any")throw new Y(z.INVALID_ARGUMENT,`Invalid Query. You can't perform '${u}' queries on documentId().`);if(u==="in"||u==="not-in"){Cv(B,u);let g=[];for(let w of B)g.push(gv(l,i,w));f={arrayValue:{values:g}}}else f=gv(l,i,B)}else u!=="in"&&u!=="not-in"&&u!=="array-contains-any"||Cv(B,u),f=gD(o,a,B,u==="in"||u==="not-in");return Se.create(c,u,f)})(e._query,"where",t,e.firestore._databaseId,this._field,this._op,this._value)}};var uC=class n extends bc{constructor(e,t){super(),this.type=e,this._queryConstraints=t}static _create(e,t){return new n(e,t)}_parse(e){let t=this._queryConstraints.map(s=>s._parse(e)).filter(s=>s.getFilters().length>0);return t.length===1?t[0]:Ge.create(t,this._getOperator())}_apply(e){let t=this._parse(e);return t.getFilters().length===0?e:((function(r,i){let a=r,o=i.getFlattenedFilters();for(let l of o)_v(a,l),a=jh(a,l)})(e._query,t),new Fs(e.firestore,e.converter,jh(e._query,t)))}_getQueryConstraints(){return this._queryConstraints}_getOperator(){return this.type==="and"?"and":"or"}};var hC=class n extends Ec{constructor(e,t){super(),this._field=e,this._direction=t,this.type="orderBy"}static _create(e,t){return new n(e,t)}_apply(e){let t=(function(r,i,a){if(r.startAt!==null)throw new Y(z.INVALID_ARGUMENT,"Invalid query. You must not call startAt() or startAfter() before calling orderBy().");if(r.endAt!==null)throw new Y(z.INVALID_ARGUMENT,"Invalid query. You must not call endAt() or endBefore() before calling orderBy().");return new Er(i,a)})(e._query,this._field,this._direction);return new Fs(e.firestore,e.converter,jy(e._query,t))}};function Dv(n,e="asc"){let t=e,s=Ps("orderBy",n);return hC._create(s,t)}var BC=class n extends Ec{constructor(e,t,s){super(),this.type=e,this._limit=t,this._limitType=s}static _create(e,t,s){return new n(e,t,s)}_apply(e){return new Fs(e.firestore,e.converter,Rl(e._query,this._limit,this._limitType))}};function vv(n){return dy("limit",n),BC._create("limit",n,"F")}function gv(n,e,t){if(typeof(t=Wt(t))=="string"){if(t==="")throw new Y(z.INVALID_ARGUMENT,"Invalid query. When querying with documentId(), you must provide a valid document ID, but it was an empty string.");if(!xg(e)&&t.indexOf("/")!==-1)throw new Y(z.INVALID_ARGUMENT,`Invalid query. When querying a collection by documentId(), you must provide a plain document ID, but '${t}' contains a '/' character.`);let s=e.path.child(Ae.fromString(t));if(!ce.isDocumentKey(s))throw new Y(z.INVALID_ARGUMENT,`Invalid query. When querying a collection group by documentId(), the value provided must result in a valid document path, but '${s}' is not because it has an odd number of segments (${s.length}).`);return Di(n,new ce(s))}if(t instanceof lt)return Di(n,t._key);throw new Y(z.INVALID_ARGUMENT,`Invalid query. When querying with documentId(), you must provide a valid string or a DocumentReference, but it was: ${ac(t)}.`)}function Cv(n,e){if(!Array.isArray(n)||n.length===0)throw new Y(z.INVALID_ARGUMENT,`Invalid Query. A non-empty array is required for '${e.toString()}' filters.`)}function _v(n,e){let t=(function(r,i){for(let a of r)for(let o of a.getFlattenedFilters())if(i.indexOf(o.op)>=0)return o.op;return null})(n.filters,(function(r){switch(r){case"!=":return["!=","not-in"];case"array-contains-any":case"in":return["not-in"];case"not-in":return["array-contains-any","in","not-in","!="];default:return[]}})(e.op));if(t!==null)throw t===e.op?new Y(z.INVALID_ARGUMENT,`Invalid query. You cannot use more than one '${e.op.toString()}' filter.`):new Y(z.INVALID_ARGUMENT,`Invalid query. You cannot use '${e.op.toString()}' filters with '${t.toString()}' filters.`)}function bv(n){return(function(t,s){if(typeof t!="object"||t===null)return!1;let r=t;for(let i of s)if(i in r&&typeof r[i]=="function")return!0;return!1})(n,["next","error","complete"])}var dC=class{constructor(e){let t;this.kind="persistent",e?.tabManager?(e.tabManager._initialize(e),t=e.tabManager):(t=ex(void 0),t._initialize(e)),this._onlineComponentProvider=t._onlineComponentProvider,this._offlineComponentProvider=t._offlineComponentProvider}toJSON(){return{kind:this.kind}}};function Tv(n){return new dC(n)}var fC=class{constructor(e){this.forceOwnership=e,this.kind="persistentSingleTab"}toJSON(){return{kind:this.kind}}_initialize(e){this._onlineComponentProvider=Pi.provider,this._offlineComponentProvider={build:t=>new Lh(t,e?.cacheSizeBytes,this.forceOwnership)}}};function ex(n){return new fC(n?.forceOwnership)}var tx={maxAttempts:5};var pC=class{constructor(e,t){this._firestore=e,this._commitHandler=t,this._mutations=[],this._committed=!1,this._dataReader=lo(e)}set(e,t,s){this._verifyNotCommitted();let r=Or(e,this._firestore),i=rB(r.converter,t,s),a=Kh(this._dataReader,"WriteBatch.set",r._key,i,r.converter!==null,s);return this._mutations.push(a.toMutation(r._key,ot.none())),this}update(e,t,s,...r){this._verifyNotCommitted();let i=Or(e,this._firestore),a;return a=typeof(t=Wt(t))=="string"||t instanceof Os?Qh(this._dataReader,"WriteBatch.update",i._key,t,s,r):Jh(this._dataReader,"WriteBatch.update",i._key,t),this._mutations.push(a.toMutation(i._key,ot.exists(!0))),this}delete(e){this._verifyNotCommitted();let t=Or(e,this._firestore);return this._mutations=this._mutations.concat(new Ns(t._key,ot.none())),this}commit(){return this._verifyNotCommitted(),this._committed=!0,this._mutations.length>0?this._commitHandler(this._mutations):Promise.resolve()}_verifyNotCommitted(){if(this._committed)throw new Y(z.FAILED_PRECONDITION,"A write batch can no longer be used after commit() has been called.")}};function Or(n,e){if((n=Wt(n)).firestore!==e)throw new Y(z.INVALID_ARGUMENT,"Provided document reference is from a different Firestore instance.");return n}var nx=class{constructor(e,t){this._firestore=e,this._transaction=t,this._dataReader=lo(e)}get(e){let t=Or(e,this._firestore),s=new Mh(this._firestore);return this._transaction.lookup([t._key]).then(r=>{if(!r||r.length!==1)return Be(24041);let i=r[0];if(i.isFoundDocument())return new Cc(this._firestore,s,i.key,i,t.converter);if(i.isNoDocument())return new Cc(this._firestore,s,t._key,null,t.converter);throw Be(18433,{doc:i})})}set(e,t,s){let r=Or(e,this._firestore),i=rB(r.converter,t,s),a=Kh(this._dataReader,"Transaction.set",r._key,i,r.converter!==null,s);return this._transaction.set(r._key,a),this}update(e,t,s,...r){let i=Or(e,this._firestore),a;return a=typeof(t=Wt(t))=="string"||t instanceof Os?Qh(this._dataReader,"Transaction.update",i._key,t,s,r):Jh(this._dataReader,"Transaction.update",i._key,t),this._transaction.update(i._key,a),this}delete(e){let t=Or(e,this._firestore);return this._transaction.delete(t._key),this}};var mC=class extends nx{constructor(e,t){super(e,t),this._firestore=e}get(e){let t=Or(e,this._firestore),s=new io(this._firestore);return super.get(e).then(r=>new _s(this._firestore,s,t._key,r._document,new Es(!1,!1),t.converter))}};function aB(n,e,t){n=En(n,xn);let s={...tx,...t};(function(a){if(a.maxAttempts<1)throw new Y(z.INVALID_ARGUMENT,"Max attempts must be at least 1")})(s);let r=uo(n);return mv(r,i=>e(new mC(n,i)),s)}function Iv(n){n=En(n,lt);let e=En(n.firestore,xn),t=uo(e);return fv(t,n._key).then(s=>Sv(e,n,s))}function ho(n,e,t){n=En(n,lt);let s=En(n.firestore,xn),r=rB(n.converter,e,t),i=lo(s);return oB(s,[Kh(i,"setDoc",n._key,r,n.converter!==null,t).toMutation(n._key,ot.none())])}function gC(n,e,t,...s){n=En(n,lt);let r=En(n.firestore,xn),i=lo(r),a;return a=typeof(e=Wt(e))=="string"||e instanceof Os?Qh(i,"updateDoc",n._key,e,t,s):Jh(i,"updateDoc",n._key,e),oB(r,[a.toMutation(n._key,ot.exists(!0))])}function Av(n){return oB(En(n.firestore,xn),[new Ns(n._key,ot.none())])}function Hi(n,...e){n=Wt(n);let t={includeMetadataChanges:!1,source:"default"},s=0;typeof e[s]!="object"||bv(e[s])||(t=e[s++]);let r={includeMetadataChanges:t.includeMetadataChanges,source:t.source};if(bv(e[s])){let c=e[s];e[s]=c.next?.bind(c),e[s+1]=c.error?.bind(c),e[s+2]=c.complete?.bind(c)}let i,a,o;if(n instanceof lt)a=En(n.firestore,xn),o=oo(n._key.path),i={next:c=>{e[s]&&e[s](Sv(a,n,c))},error:e[s+1],complete:e[s+2]};else{let c=En(n,Fs);a=En(c.firestore,xn),o=c._query;let u=new io(a);i={next:B=>{e[s]&&e[s](new Ci(a,u,c,B))},error:e[s+1],complete:e[s+2]},Zk(n._query)}let l=uo(a);return dv(l,o,r,i)}function oB(n,e){let t=uo(n);return pv(t,e)}function Sv(n,e,t){let s=t.docs.get(e._key),r=new io(n);return new _s(n,r,e._key,s,new Es(t.hasPendingWrites,t.fromCache),e.converter)}function wc(n){return n=En(n,xn),uo(n),new pC(n,e=>oB(n,e))}var Ev="@firebase/firestore",wv="4.21.0";(function(e,t=!0){ay(n0),el(new ds("firestore",(s,{instanceIdentifier:r,options:i})=>{let a=s.getProvider("app").getImmediate(),o=new xn(new qu(s.getProvider("auth-internal")),new Ju(a,s.getProvider("app-check-internal")),Cy(a,r),a);return i={useFetchStreams:t,...i},o._setSettings(i),o},"PUBLIC").setMultipleInstances(!0)),rr(Ev,wv,e),rr(Ev,wv,"esm2020")})();function yc(n,e,t,s){for(let[r,i]of Object.entries(n||{}))if(r!==s&&e<i.e&&i.s<t)return r;return null}var en=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8),lB=null;function sx(n,e){if(!lB){let u=s0(n);try{lB=iB(u,{localCache:Tv()})}catch{lB=iB(u,{})}}let t=lB,s=["lan",e],r=u=>Pg(t,...s,u),i=(u,B)=>Lg(t,...s,u,B),a=i("meta","schedule"),o=i("meta","fun"),l=u=>u.docs.map(B=>({id:B.id,...B.data()})),c=()=>Date.now();return{mode:"firebase",onEvents:(u,B)=>Hi(r("events"),f=>u(l(f)),B),onComments:(u,B)=>Hi(r("comments"),f=>u(l(f)),B),onLog:(u,B)=>Hi(yv(r("log"),Dv("at","desc"),vv(400)),f=>u(l(f)),B),onFun:(u,B)=>Hi(o,f=>u(f.exists()?f.data():{}),B),async saveEvent(u,B,f){let m=u.id||en();return await aB(t,async g=>{let w=await g.get(a),y=w.exists()?w.data().slots||{}:{},x=yc(y,u.s,u.e,m);if(x){let S=new Error("overlap");throw S.code="overlap",S.with=x,S}let F={title:u.title,desc:u.desc||"",s:u.s,e:u.e,stern:!!u.stern,updatedAt:c(),updatedBy:B};f||Object.assign(F,{creator:u.creator||B,createdAt:c(),up:[],down:[]}),g.set(i("events",m),F,{merge:!0}),g.set(a,{slots:{[m]:{s:u.s,e:u.e}}},{merge:!0}),g.set(i("log",en()),{at:c(),who:B,action:f?"edit":"create",eventId:m,before:f||null,after:{title:u.title,desc:u.desc||"",s:u.s,e:u.e,stern:!!u.stern,creator:f?f.creator:B}})}),m},async deleteEvent(u,B){await aB(t,async f=>{f.delete(i("events",u.id)),f.set(a,{slots:{[u.id]:Gg()}},{merge:!0}),f.set(i("log",en()),{at:c(),who:B,action:"delete",eventId:u.id,before:{title:u.title,desc:u.desc||"",s:u.s,e:u.e,stern:!!u.stern,creator:u.creator}})})},async vote(u,B,f){let m=f==="up",g=f==="none";await gC(i("events",u),{up:m&&!g?Mi(B):Vi(B),down:!m&&!g?Mi(B):Vi(B)})},async addComment(u,B,f){await ho(i("comments",en()),{eventId:u.id,who:B,text:f,at:c()}),await ho(i("log",en()),{at:c(),who:B,action:"comment",eventId:u.id,text:f,title:u.title})},deleteComment:u=>Av(i("comments",u)),stern:(u,B)=>ho(o,{stern:{[u]:Ug(B)}},{merge:!0}),setMain:(u,B)=>ho(o,{mains:{[u]:B}},{merge:!0}),setFun:u=>ho(o,u,{merge:!0}),onColl:(u,B,f)=>Hi(r(u),m=>B(l(m)),f),onDoc:(u,B,f,m)=>Hi(i(u,B),g=>f(g.exists()?g.data({serverTimestamps:"estimate"}):null),m),async get(u,B){let f=await Iv(i(u,B));return f.exists()?f.data():null},async tx(u,B,f,m){return aB(t,async g=>{let w=await g.get(i(u,B)),y=f(w.exists()?w.data():null);return y?(g.set(i(u,B),y,{merge:!0}),m&&g.set(i("log",en()),{at:c(),...m,itemId:B}),!0):!1})},ts:()=>Hg(),async put(u,B,f,m,g=!0){B=B||en();let w=wc(t);return w.set(i(u,B),f,{merge:g}),m&&w.set(i("log",en()),{at:c(),...m,itemId:B}),await w.commit(),B},async del(u,B,f){let m=wc(t);m.delete(i(u,B)),f&&m.set(i("log",en()),{at:c(),...f,itemId:B}),await m.commit()},async voteIn(u,B,f,m){await gC(i(u,B),{up:m==="up"?Mi(f):Vi(f),down:m==="down"?Mi(f):Vi(f)})},async person(u,B,f){let m=wc(t);m.set(o,{people:f?Mi(u):Vi(u)},{merge:!0}),m.set(i("log",en()),{at:c(),who:B,action:f?"person-add":"person-del",name:u}),await m.commit()},async setFunLogged(u,B){let f=wc(t);f.set(o,u,{merge:!0}),B&&f.set(i("log",en()),{at:c(),...B}),await f.commit()}}}var cB=(n,e)=>{let t={...n};for(let[s,r]of Object.entries(e))t[s]=r&&typeof r=="object"&&!Array.isArray(r)&&n[s]&&typeof n[s]=="object"&&!Array.isArray(n[s])?cB(n[s],r):r;return t};function rx(){let n="dk27-demo",t=Object.assign({events:{},comments:{},log:{},slots:{},fun:{},shop:{},meals:{},meta:{}},(()=>{try{return JSON.parse(localStorage.getItem(n))||{}}catch{return{}}})()),s={events:[],comments:[],log:[],fun:[]},r=[],i=c=>Object.entries(c).map(([u,B])=>({id:u,...B})),a=()=>{try{localStorage.setItem(n,JSON.stringify(t))}catch{}s.events.forEach(c=>c(i(t.events))),s.comments.forEach(c=>c(i(t.comments))),s.log.forEach(c=>c(i(t.log).sort((u,B)=>B.at-u.at))),s.fun.forEach(c=>c(t.fun)),r.forEach(([c,u,B])=>B(u?t[c][u]||null:i(t[c])))},o=c=>u=>(s[c].push(u),setTimeout(a,0),()=>{}),l=c=>{t.log[en()]={at:Date.now(),...c}};return{mode:"demo",onEvents:o("events"),onComments:o("comments"),onLog:o("log"),onFun:o("fun"),async saveEvent(c,u,B){let f=c.id||en(),m=yc(t.slots,c.s,c.e,f);if(m){let w=new Error("overlap");throw w.code="overlap",w.with=m,w}let g=t.events[f]||{creator:c.creator||u,createdAt:Date.now(),up:[],down:[]};return t.events[f]={...g,title:c.title,desc:c.desc||"",s:c.s,e:c.e,stern:!!c.stern,updatedAt:Date.now(),updatedBy:u},t.slots[f]={s:c.s,e:c.e},l({who:u,action:B?"edit":"create",eventId:f,before:B||null,after:{title:c.title,desc:c.desc||"",s:c.s,e:c.e,stern:!!c.stern,creator:g.creator}}),a(),f},async deleteEvent(c,u){delete t.events[c.id],delete t.slots[c.id],l({who:u,action:"delete",eventId:c.id,before:{title:c.title,desc:c.desc||"",s:c.s,e:c.e,stern:!!c.stern,creator:c.creator}}),a()},async vote(c,u,B){let f=t.events[c];f&&(f.up=(f.up||[]).filter(m=>m!==u),f.down=(f.down||[]).filter(m=>m!==u),B==="up"&&f.up.push(u),B==="down"&&f.down.push(u),a())},async addComment(c,u,B){t.comments[en()]={eventId:c.id,who:u,text:B,at:Date.now()},l({who:u,action:"comment",eventId:c.id,text:B,title:c.title}),a()},async deleteComment(c){delete t.comments[c],a()},async stern(c,u){t.fun.stern=t.fun.stern||{},t.fun.stern[c]=(t.fun.stern[c]||0)+u,a()},async setMain(c,u){t.fun.mains=t.fun.mains||{},t.fun.mains[c]=u,a()},async setFun(c){Object.assign(t.fun,cB(t.fun,c)),a()},onColl:(c,u)=>(t[c]=t[c]||{},r.push([c,null,u]),setTimeout(a,0),()=>{}),onDoc:(c,u,B)=>(t[c]=t[c]||{},r.push([c,u,B]),setTimeout(a,0),()=>{}),async get(c,u){return t[c]&&t[c][u]?JSON.parse(JSON.stringify(t[c][u])):null},async tx(c,u,B,f){t[c]=t[c]||{};let m=B(t[c][u]?JSON.parse(JSON.stringify(t[c][u])):null);return m?(t[c][u]=cB(t[c][u]||{},m),f&&l({...f,itemId:u}),a(),!0):!1},ts:()=>Date.now(),async put(c,u,B,f,m=!0){return u=u||en(),t[c]=t[c]||{},t[c][u]=m?cB(t[c][u]||{},B):B,f&&l({...f,itemId:u}),a(),u},async del(c,u,B){delete t[c][u],B&&l({...B,itemId:u}),a()},async voteIn(c,u,B,f){let m=t[c][u];m&&(m.up=(m.up||[]).filter(g=>g!==B),m.down=(m.down||[]).filter(g=>g!==B),f==="up"&&m.up.push(B),f==="down"&&m.down.push(B),a())},async person(c,u,B){let f=new Set(t.fun.people||[]);B?f.add(c):f.delete(c),t.fun.people=[...f],l({who:u,action:B?"person-add":"person-del",name:c}),a()},async setFunLogged(c,u){for(let[B,f]of Object.entries(c))t.fun[B]=f&&typeof f=="object"&&!Array.isArray(f)?{...t.fun[B]||{},...f}:f;u&&l(u),a()}}}function uB(n,e){return n&&n.apiKey?sx(n,e):kv||(kv=rx())}var kv=null;var Ms={start:"2026-12-19T18:00:00+01:00",end:"2027-03-28T17:59:59+02:00",virtualWins:50,virtualGames:100,minGames:50,freezeHours:12};var is={s:"Solo/Duo",f:"Flex"},hB=(n,e)=>Number.isFinite(+n)&&+n>=0?+n:e;function Rv(n){let e={...Ms,...n&&typeof n=="object"?n:{}},t=Date.parse(e.start),s=Date.parse(e.end);Number.isFinite(t)||(t=Date.parse(Ms.start)),(!Number.isFinite(s)||s<=t)&&(s=Date.parse(Ms.end));let r=hB(e.virtualWins,Ms.virtualWins),i=hB(e.virtualGames,Ms.virtualGames);r>i&&(r=Ms.virtualWins,i=Ms.virtualGames);let a=s+1e3;return{start:t,end:a,vw:r,vg:i,min:Math.round(hB(e.minGames,Ms.minGames)),freeze:a+hB(e.freezeHours,Ms.freezeHours)*36e5,raw:{...e}}}var Dc=(n,e,t)=>(n+t.vw)/(e+t.vg)*100,BB=(n,e,t,s,r)=>{let i=(n+r.vw)*(s+r.vg)-(t+r.vw)*(e+r.vg);return Math.abs(i)<1e-9?0:i},tn=n=>(Math.round(n*100)/100).toFixed(2).replace(".",","),ix=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Berlin",hourCycle:"h23",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"});function Bo(n){let e={};for(let t of ix.formatToParts(new Date(n)))e[t.type]=t.value;return{y:+e.year,mo:+e.month,d:+e.day,h:+e.hour%24,mi:+e.minute,s:+e.second}}var xv=n=>{let e=Bo(n);return Date.UTC(e.y,e.mo-1,e.d,e.h,e.mi,e.s)-Math.floor(n/1e3)*1e3};function CC(n){let e=Bo(n),t=Date.UTC(e.y,e.mo-1,e.d);return t-xv(t-xv(t))}var ax=["dur","tm","cs","dmg","vis","tk","pos"];function Nv(n){return n?String(n).split(";").filter(Boolean).map(e=>{let t=e.split(","),[s,r,i,a,o,l,c,u]=t,B=s.includes("_")?s:"EUW1_"+s,f={id:B,q:r,t:+i*1e3,w:+a?1:0,c:o,k:+l,d:+c,a:+u};return t.length>8&&ax.forEach((m,g)=>{let w=t[8+g];f[m]=w===""||w==null?null:m==="pos"?w:+w}),f}):[]}var ox=(n,e)=>n.t-e.t||(n.id<e.id?-1:n.id>e.id?1:0);function lx(n,e,t,s=1/0){let r=(n||[]).filter(x=>x.q===e&&x.t>=t.start&&x.t<t.end&&x.t<s).sort(ox),i=0,a=0,o=0,l=0,c=0,u=0,B=0,f=0,m=null,g=0,w=[],y={};for(let x of r){a++,i+=x.w,o+=x.k,l+=x.d,c+=x.a,u=x.w?u>0?u+1:1:u<0?u-1:-1,u>B&&(B=u),-u>f&&(f=-u);let F=Dc(i,a,t);w.push([x.t,a,F,x.w]),a>=t.min&&(m==null||F>m)&&(m=F),Bo(x.t).h<6&&g++;let S=y[x.c]||(y[x.c]={c:x.c,g:0,w:0,k:0,d:0,a:0});S.g++,S.w+=x.w,S.k+=x.k,S.d+=x.d,S.a+=x.a}return{g:a,w:i,l:a-i,wr:a?i/a:0,score:Dc(i,a,t),q:a>=t.min,missing:Math.max(0,t.min-a),streak:u,maxW:B,maxL:f,best:m,night:g,k:o,d:l,a:c,kda:(o+c)/Math.max(1,l),last10:r.slice(-10).map(x=>x.w),recent:r.slice(-10).reverse(),series:w,champs:Object.values(y).sort((x,F)=>F.g-x.g||F.w-x.w||(x.c<F.c?-1:1))}}function dB(n,e,t,s=1/0){let r=n.map(l=>({n:l.n,...lx(l.list,e,t,s)})),i=(l,c)=>-BB(l.w,l.g,c.w,c.g,t)||c.g-l.g,a=r.filter(l=>l.q).sort((l,c)=>i(l,c)||l.n.localeCompare(c.n,"de"));a.forEach((l,c)=>{l.place=c&&i(a[c-1],l)===0?a[c-1].place:c+1});let o=r.filter(l=>!l.q).sort((l,c)=>c.g-l.g||-BB(l.w,l.g,c.w,c.g,t)||l.n.localeCompare(c.n,"de"));return{ranked:a,open:o,rows:r}}function $v(n,e,t){for(let s=0;s<=1e5;s++){let r=n.w+s,i=n.g+s;if(i<t.min)continue;if(!e)return s;let a=BB(r,i,e.w,e.g,t);if(a>0||a===0&&i>e.g)return s}return null}function Ov(n,e,t){if(!e)return null;for(let s=0;s<=1e5;s++){let r=BB(n.w,n.g+s,e.w,e.g,t);if(r<0||r===0&&e.g>n.g+s)return s}return null}var cx=[{id:"chosen",e:"\u{1F3C6}",t:"The Chosen One",d:"H\xF6chster pYo Score",fmt:"score"},{id:"elo",e:"\u{1F451}",t:"Elo-K\xF6nig",d:"H\xF6chster Rang w\xE4hrend der Challenge",fmt:"rank"},{id:"grind",e:"\u{1F4BC}",t:"B\xFCrgergeldbeauftragter",d:"Meiste Spiele",f:n=>n.g||null,fmt:"games"},{id:"unstop",e:"\u{1F525}",t:"Unstoppable",d:"L\xE4ngste Siegesserie",f:n=>n.maxW||null,fmt:"wins"},{id:"insolv",e:"\u{1F4C9}",t:"Insolvenzverwalter",d:"L\xE4ngste Niederlagenserie",f:n=>n.maxL||null,fmt:"losses"},{id:"hard",e:"\u{1F9F1}",t:"Hardstuck des Jahres",d:"Meiste Spiele bei 49\u201351 % Winrate",f:n=>n.q&&n.w*100>=49*n.g&&n.w*100<=51*n.g?n.g:null,fmt:"games"},{id:"gepaeck",e:"\u{1F392}",t:"Schweres Gep\xE4ck",d:"Niedrigster pYo Score",fmt:"score"},{id:"night",e:"\u{1F319}",t:"Noch eine letzte Runde",d:"Meiste Spiele zwischen 0 und 6 Uhr",f:n=>n.night||null,fmt:"games"},{id:"feed",e:"\u2620\uFE0F",t:"Internationaler Feedmeister",d:"Meiste Tode pro Spiel",f:n=>n.q?n.d/n.g:null,fmt:"avg"},{id:"kda",e:"\u{1F400}",t:"KDA-Player",d:"H\xF6chste KDA",f:n=>n.q?n.kda:null,fmt:"kda"},{id:"otp",e:"\u{1F3AD}",t:"One-Trick-Pony",d:"H\xF6chster Anteil eines Champions",f:n=>n.q&&n.champs[0]?n.champs[0].g/n.g:null,fmt:"share"},{id:"social",e:"\u{1F91D}",t:"Sozialarbeiter",d:"Meiste Assists pro Spiel",f:n=>n.q?n.a/n.g:null,fmt:"avg"}];function Fv(n,e,t){let s=[];for(let r of cx){let i=[],a=null,o=null;if(r.id==="chosen"||r.id==="gepaeck"){if(n.ranked.length>=(r.id==="gepaeck"?2:1)){let l=r.id==="chosen"?1:n.ranked[n.ranked.length-1].place,c=n.ranked.filter(u=>u.place===l);i=c.map(u=>u.n),a=c[0].score}}else if(r.id==="elo")for(let[l,c]of Object.entries(e||{}))!c||c.v==null||(a==null||c.v>a?(a=c.v,i=[l],o=c):c.v===a&&i.push(l));else for(let l of n.rows){let c=r.f(l);c==null||!Number.isFinite(c)||(a==null||c>a+1e-9?(a=c,i=[l.n]):Math.abs(c-a)<=1e-9&&i.push(l.n))}r.id==="otp"&&i.length&&(o=n.rows.find(l=>l.n===i[0]).champs[0].c),s.push({...r,who:i,v:a,extra:o})}return s}var Pv={id:"dk2027",tz:"Europe/Berlin",features:{power:!1,cards:!1,h2h:!1,market:!1,milestones:!1},allOpen:!1},fo=[{id:"power",t:"Power Rankings",route:"power-ranking",d:"Wen w\xFCrdest du zuerst ins Team holen? Die Gruppe sortiert sich gegenseitig."},{id:"cards",t:"Spielerkarten",route:"spielerkarten",d:"Eigene pYo-Sammelkarten mit Werten, die ihr euch gegenseitig gebt."},{id:"h2h",t:"Head-to-Head",route:"duell",d:"Zwei Spieler, dieselben Daten. Wer carried hier eigentlich wen?"},{id:"market",t:"pYo B\xF6rse",route:"prognosen",d:"Prediction Market: Tipps mit virtuellen pYo Coins, ohne echtes Geld."},{id:"milestones",t:"Road to Houstrup",route:"meilensteine",d:"Bis zur Anreise schalten sich Schritt f\xFCr Schritt neue Inhalte frei."}],po=[{id:"TOP",t:"Top"},{id:"JGL",t:"Jungle"},{id:"MID",t:"Mid"},{id:"ADC",t:"Bot/ADC"},{id:"SUP",t:"Support"}],fB=po.map(n=>n.id),Mv=n=>(po.find(e=>e.id===n)||{}).t||"",bC=["\u{1F1E9}\u{1F1EA}","\u{1F1E9}\u{1F1F0}","\u{1F1E6}\u{1F1F9}","\u{1F1E8}\u{1F1ED}","\u{1F1F3}\u{1F1F1}","\u{1F1F5}\u{1F1F1}","\u{1F1F9}\u{1F1F7}","\u{1F1EE}\u{1F1F9}","\u{1F1EA}\u{1F1F8}","\u{1F1EC}\u{1F1F7}","\u{1F1ED}\u{1F1F7}","\u{1F1F7}\u{1F1FA}","\u{1F1FA}\u{1F1E6}","\u{1F1EC}\u{1F1E7}","\u{1F1FA}\u{1F1F8}","\u{1F3F4}\u200D\u2620\uFE0F"];function EC(n){let e=n&&typeof n=="object"?n:{};return{...Pv,...e,features:{...Pv.features,...e.features||{}}}}function Lv(n){return String(n||"").toLowerCase().replace(/ä/g,"ae").replace(/ö/g,"oe").replace(/ü/g,"ue").replace(/ß/g,"ss").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"")||"x"}function Vv(n){let e={},t={};for(let s of n){let r=Lv(s),i=2;for(;t[r];)r=Lv(s)+"-"+i++;e[s]=r,t[r]=s}return{byName:e,byId:t}}function wC(n){let e=n&&typeof n=="object"?n:{},t=l=>fB.includes(l)?l:"",s=t(e.main),r=t(e.second)!==s?t(e.second):"",i=l=>[...new Set((Array.isArray(l)?l:[]).filter(c=>fB.includes(c)))],a=i(e.no).filter(l=>l!==s&&l!==r),o=i(e.also).filter(l=>l!==s&&l!==r&&!a.includes(l));return{main:s,second:r,fill:!!e.fill,also:o,no:a,flag:bC.includes(e.flag)?e.flag:"",nick:String(e.nick||"").replace(/\s+/g," ").trim().slice(0,24),hideFun:!!e.hideFun}}function Gv(n){let e=[];return n.main&&n.second&&n.main===n.second&&e.push("Haupt- und Nebenrolle m\xFCssen verschieden sein."),(n.no||[]).some(t=>t===n.main||t===n.second)&&e.push("Eine ausgeschlossene Rolle kann nicht Haupt- oder Nebenrolle sein."),(n.no||[]).length>=5&&e.push("Mindestens eine Rolle muss m\xF6glich bleiben."),e}var Bx="Europe/Berlin",Uv=n=>{let e={};for(let t of new Intl.DateTimeFormat("en-GB",{timeZone:Bx,hourCycle:"h23",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"}).formatToParts(new Date(n)))e[t.type]=t.value;return e};function pB(n,e,t,s=0,r=0){let i=Date.UTC(n,e-1,t,s,r);for(let a=0;a<3;a++){let o=Uv(i),l=Date.UTC(+o.year,+o.month-1,+o.day,+o.hour,+o.minute);i+=Date.UTC(n,e-1,t,s,r)-l}return i}function ji(n){let e=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(String(n||""));return e?pB(+e[1],+e[2],+e[3],+e[4],+e[5]):NaN}function mo(n){if(!Number.isFinite(n))return"";let e=Uv(n);return`${e.year}-${e.month}-${e.day}T${e.hour}:${e.minute}`}var yC={draft:"Entwurf",planned:"Geplant",open:"Offen",closed:"Geschlossen",published:"Ver\xF6ffentlicht",archived:"Archiviert",cancelled:"Verworfen"};function jv(n,e){return n?n.status!=="planned"?yC[n.status]?n.status:"draft":e>=n.open?e<n.close?"open":"closed":"planned":"none"}var DC=n=>Object.entries(n||{}).map(([e,t])=>({id:e,...t})).sort((e,t)=>(e.open||e.createdAt||0)-(t.open||t.createdAt||0)||e.id.localeCompare(t.id));function go(n){return DC(n).filter(e=>(e.status==="published"||e.status==="archived")&&e.result).sort((e,t)=>(e.publishedAt||0)-(t.publishedAt||0))}function vC(n){let e=[];return String(n.name||"").trim()||e.push("Die Runde braucht einen Namen."),!Number.isFinite(n.open)||!Number.isFinite(n.close)?e.push("Beginn und Frist fehlen."):n.close<=n.open&&e.push("Die Frist muss nach dem Beginn liegen."),n.min>=1&&n.min<=20||e.push("Mindestbewertungen zwischen 1 und 20."),e}var vc=n=>n&&typeof n.toMillis=="function"?n.toMillis():typeof n=="number"?n:n&&typeof n.seconds=="number"?n.seconds*1e3:null,zv=[{name:"Preseason \u2013 Gro\xDFe Klappe",open:[2027,1,13,15,0],close:[2027,1,20,15,0]},{name:"Halbzeit \u2013 Reality Check",open:[2027,2,14,15,0],close:[2027,2,21,18,0]},{name:"Vor der LAN \u2013 Final Power Ranking",open:[2027,3,22,15,0],close:[2027,3,26,18,0]},{name:"Nach der LAN \u2013 Wer hat geliefert?",open:[2027,4,5,12,0],close:[2027,4,12,18,0]}];function _c(n,e,t){if(!e.includes(t))return"not-member";if(!Array.isArray(n))return"missing";let s=e.filter(r=>r!==t);return n.includes(t)?"self":n.some(r=>!e.includes(r))?"foreign":new Set(n).size!==n.length?"duplicate":n.length!==s.length?"incomplete":""}var _C={"not-member":"Du bist in dieser Runde nicht dabei.",missing:"Kein Ranking vorhanden.",self:"Du kannst dich nicht selbst einordnen.",foreign:"Im Ranking steht jemand, der nicht zur Runde geh\xF6rt.",duplicate:"Jemand steht doppelt im Ranking.",incomplete:"Es fehlen Personen im Ranking.",late:"Die Frist ist abgelaufen."};function qv(n,e,t){let s=n.members||[],r=s.length-1,i=n.min||5,a=Object.fromEntries(s.map(g=>[g,{id:g,sum:0,n:0}])),o=0,l=0,c=[];for(let g of s){let w=e[g];if(!w)continue;if(w.skip){l++;continue}if(!w.final)continue;let y=vc(w.finalAt),x=_c(w.final,s,g);if(!x&&y!=null&&y>=n.close&&(x="late"),x){c.push({voter:g,why:x});continue}o++,w.final.forEach((F,S)=>{a[F].sum+=r-(S+1),a[F].n++})}let u=Object.values(a),B=(g,w)=>g.n&&w.n?w.sum*g.n-g.sum*w.n:(w.n?1:0)-(g.n?1:0);u.sort((g,w)=>B(g,w)||g.id.localeCompare(w.id)),u.forEach((g,w)=>{g.score=g.n&&r>=2?100*g.sum/(g.n*(r-1)):null,g.place=w&&!B(u[w-1],g)?u[w-1].place:w+1});let f=u.filter(g=>g.n<i).length,m={rows:u,valid:o,skipped:l,rejected:c,short:f,ok:r>=2&&f===0};return t&&TC(m.rows,t),m}function TC(n,e){let t=Object.fromEntries((e||[]).map(s=>[s.id,s.place??s.p]));for(let s of n)s.delta=t[s.id]==null?"new":t[s.id]-(s.place??s.p);return n}var Kv=n=>({rows:n.rows.map(e=>({id:e.id,s:e.score,n:e.n,p:e.place})),valid:n.valid,skipped:n.skipped});function Jv(n,e=Math.random){let t=n.slice();for(let s=t.length-1;s>0;s--){let r=Math.floor(e()*(s+1));[t[s],t[r]]=[t[r],t[s]]}return t}function IC(n,e,t){let s=e.filter(i=>i!==t),r=(n||[]).filter((i,a,o)=>s.includes(i)&&o.indexOf(i)===a);return[...r,...s.filter(i=>!r.includes(i))]}function Tc(n,e,t){let s=n.slice();if(e<0||e>=s.length)return s;t=Math.max(0,Math.min(s.length-1,t));let[r]=s.splice(e,1);return s.splice(t,0,r),s}var Ui={min:5,cap:99,attrs:[{id:"MECH",t:"Mechanik",d:"Pr\xE4zise Ausf\xFChrung und Reaktionen",w:20},{id:"MAK",t:"Makro",d:"Map Awareness, Objectives und Rotationen",w:20},{id:"TEAM",t:"Teamplay",d:"Zusammenspiel und Unterst\xFCtzung",w:20},{id:"MENT",t:"Mentalit\xE4t",d:"Ruhe nach Fehlern und R\xFCckschl\xE4gen",w:15},{id:"KOM",t:"Kommunikation",d:"Klare Calls und Zuh\xF6ren",w:15},{id:"FLEX",t:"Flexibilit\xE4t",d:"Anpassung an Rollen, Champions und Spielsituationen",w:10}],fun:[{id:"TRASH",t:"Trashtalk"},{id:"ENT",t:"Entertainment"},{id:"COOK",t:"Kochk\xFCnste"},{id:"TILT",t:"Tilt-Gefahr"}],tiers:[{min:90,id:"legendary",t:"Legendary"},{min:80,id:"elite",t:"Elite"},{min:70,id:"gold",t:"Gold"},{min:60,id:"silver",t:"Silber"},{min:0,id:"bronze",t:"Bronze"}]},Qv=[{name:"Scouting 1 \u2013 Erste Eindr\xFCcke",open:[2027,2,7,15,0],close:[2027,2,21,18,0]},{name:"Scouting 2 \u2013 Vor der LAN",open:[2027,3,15,15,0],close:[2027,3,26,18,0]}];function Wv(n){let e=n&&typeof n=="object"?n:{},t={...Ui,...e};return e.weights&&(t.attrs=Ui.attrs.map(s=>({...s,w:e.weights[s.id]??s.w}))),t}var Yv=(n,e=Ui)=>n==null?null:e.tiers.find(t=>n>=t.min)||e.tiers[e.tiers.length-1],dx=n=>Number.isInteger(n)&&n>=1&&n<=10;function Hv(n,e=Ui){let t=n.filter(dx);return t.length<e.min?{v:null,n:t.length}:{v:Math.min(e.cap,t.reduce((s,r)=>s+r,0)/t.length*10),n:t.length}}function fx(n,e=Ui){if(e.attrs.some(s=>n[s.id]==null))return null;let t=e.attrs.reduce((s,r)=>s+r.w*n[r.id],0)/e.attrs.reduce((s,r)=>s+r.w,0);return Math.min(e.cap,Math.floor(t+.5+1e-9))}var Co=n=>n==null?null:Math.floor(n+.5+1e-9);function Xv(n,e,t=Ui){let s=n.members||[],r={};for(let i of s){let a={},o={},l={},c={},u=s.filter(B=>B!==i).map(B=>{let f=e[B]&&e[B].r&&e[B].r[i];if(!f)return null;let m=vc(f.at);return m!=null&&m>=n.close?null:f}).filter(Boolean);for(let B of t.attrs){let f=Hv(u.map(m=>m[B.id]),t);a[B.id]=f.v,o[B.id]=f.n}for(let B of t.fun){let f=Hv(u.map(m=>m.f&&m.f[B.id]),t);l[B.id]=f.v,c[B.id]=f.n}r[i]={a,n:o,ovr:fx(a,t),f:l,fn:c,raters:u.length}}return r}function Ic(n,e=Ui){if(!n)return"open";let t=e.attrs.filter(s=>Number.isInteger(n[s.id])&&n[s.id]>=0&&n[s.id]<=10).length;return t===e.attrs.length?"done":t?"part":"open"}function Zv(n){let e={};for(let[t,s]of Object.entries(n))e[t]={a:s.a,n:s.n,o:s.ovr,f:s.f,fn:s.fn};return e}var mx={TOP:"T",JUNGLE:"J",MIDDLE:"M",BOTTOM:"B",UTILITY:"U"};function e_(n,e){let t=e[5]===420?"s":e[5]===440?"f":null,s=r=>e[r]==null||e[r]===""?null:e[r];return{id:n,q:t,t:e[6]||0,w:e[1]?1:0,c:e[0],k:s(2),d:s(3),a:s(4),dur:s(7),tm:e[8]===100?1:e[8]===200?2:null,pos:mx[e[9]]||"",dmg:s(10),cs:s(11),vis:s(12),tk:s(17)}}var Fr=n=>typeof n=="number"&&Number.isFinite(n);function AC(n){let e=n.slice().sort((m,g)=>m.t-g.t||(m.id<g.id?-1:1)),t=e.length,s=e.filter(m=>m.w).length,r=e.filter(m=>Fr(m.k)&&Fr(m.d)&&Fr(m.a)),i=r.reduce((m,g)=>m+g.k,0),a=r.reduce((m,g)=>m+g.d,0),o=r.reduce((m,g)=>m+g.a,0),l=m=>{let g=e.filter(y=>Fr(y[m])&&Fr(y.dur)&&y.dur>0),w=g.reduce((y,x)=>y+x.dur,0)/60;return{v:g.length?g.reduce((y,x)=>y+x[m],0)/w:null,n:g.length}},c=e.filter(m=>Fr(m.tk)&&m.tk>0&&Fr(m.k)&&Fr(m.a)),u=0,B=0;for(let m of e)B=m.w?B+1:0,u=Math.max(u,B);let f={};for(let m of e){let g=f[m.c]||(f[m.c]={c:m.c,g:0,w:0});g.g++,g.w+=m.w}return{g:t,w:s,l:t-s,wr:t?s/t:null,kdaN:r.length,k:r.length?i/r.length:null,d:r.length?a/r.length:null,a:r.length?o/r.length:null,ratio:r.length?a===0?"perfect":(i+o)/a:null,K:i,D:a,A:o,csm:l("cs"),dpm:l("dmg"),vpm:l("vis"),kp:{v:c.length?c.reduce((m,g)=>m+g.k+g.a,0)/c.reduce((m,g)=>m+g.tk,0):null,n:c.length},streak:u,last10:e.slice(-10).map(m=>m.w),champs:Object.values(f).sort((m,g)=>g.g-m.g||g.w-m.w||String(m.c).localeCompare(String(g.c))).slice(0,3)}}function t_(n,e){let t=new Map(e.map(u=>[u.id,u])),s=new Set,r=[],i=[],a=0;for(let u of n){if(s.has(u.id))continue;s.add(u.id);let B=t.get(u.id);if(!B)continue;if(u.q!==B.q){a++;continue}let f=u.w===B.w;if(u.tm!=null&&B.tm!=null&&u.tm===B.tm!==f){a++;continue}(f?r:i).push({id:u.id,q:u.q,t:u.t,dur:u.dur??B.dur??null,a:u,b:B})}let o=(u,B)=>B.t-u.t;r.sort(o),i.sort(o);let l=r.filter(u=>u.a.w).length,c=i.filter(u=>u.a.w).length;return{together:{g:r.length,w:l,l:r.length-l,wr:r.length?l/r.length:null,list:r},against:{g:i.length,a:c,b:i.length-c,list:i},bad:a}}function n_(n,e,t,s,r){return n==="lan"?{src:"lan",from:s.start,to:s.end}:n==="30"?{src:"ch",from:Math.max(t.start,e-30*864e5),to:Math.min(t.end,e)}:n==="7"?{src:"ch",from:Math.max(t.start,e-7*864e5),to:Math.min(t.end,e)}:n==="custom"&&r&&r.from<r.to?{src:"ch",from:Math.max(t.start,r.from),to:Math.min(t.end,r.to)}:{src:"ch",from:t.start,to:t.end}}var Ac=(n,e,t)=>n.filter(s=>s.t>=e.from&&s.t<e.to&&(!t||s.q===t));function s_(n,e,t){let s=[];return n.together.g&&s.push(`Zusammen ${n.together.w} von ${n.together.g} gewonnen.`),n.against.g&&s.push(n.against.a===n.against.b?`Gegeneinander steht's ${n.against.a}:${n.against.b}.`:`Gegeneinander steht's ${Math.max(n.against.a,n.against.b)}:${Math.min(n.against.a,n.against.b)} f\xFCr ${n.against.a>n.against.b?e:t}.`),s.join(" ")}var Fe={start:1e4,min:50,max:1e3,quick:[50,100,250,500,1e3],maxOpts:20},r_={draft:"Entwurf",planned:"Geplant",open:"Offen",closed:"Geschlossen",settled:"Ausgewertet",cancelled:"Storniert"},SC={none:"Es gab keine g\xFCltigen Tipps.",onesided:"Alle Coins lagen auf derselben Antwort.",nowinner:"Niemand lag richtig."},Gs={dup:"Schon erledigt.",nomarket:"Diesen Markt gibt es nicht.",notopen:"Der Markt ist noch nicht offen.",closed:"Tippschluss ist vorbei.",member:"Nur Mitglieder k\xF6nnen tippen.",option:"Diese Antwort gibt es nicht.",int:"Bitte ganze Coins eingeben.",min:`Mindesteinsatz sind ${Fe.min} Coins.`,max:`H\xF6chstens ${Fe.max.toLocaleString("de-DE")} Coins pro Markt.`,funds:"So viele Coins hast du nicht frei.",same:"Das ist schon dein Tipp.",nobet:"Du hast hier keinen Tipp.",state:"Das geht in diesem Status nicht.",negative:"Die Korrektur w\xFCrde ein Konto ins Minus bringen."},Vs=n=>n==null?null:typeof n=="number"?n:typeof n.toMillis=="function"?n.toMillis():n.seconds!=null?n.seconds*1e3+Math.floor((n.nanoseconds||0)/1e6):Number.isFinite(+n)?+n:null,Sc=n=>Math.min(n.close,Vs(n.lockedAt)??1/0);function bo(n,e){return n?["draft","settled","cancelled"].includes(n.status)?n.status:e<n.open?"planned":e<Sc(n)?"open":"closed":"none"}function Eo(n,e){if(!n)return null;let t=Sc(e),s=Vs(n.at),r=s!=null&&s<t?n:n.p&&Vs(n.p.at)!=null&&Vs(n.p.at)<t?n.p:null;return r&&r.a>0?{o:r.o,a:r.a}:null}function Pr(n,e){let t=((n||{}).mk||{})[e],s=((n||{}).bets||{})[e]||{};return t?Object.entries(s).map(([r,i])=>{let a=Eo(i,t);return a?{u:r,o:a.o,a:a.a,id:i&&i.id||r}:null}).filter(Boolean).sort((r,i)=>r.id<i.id?-1:r.id>i.id?1:0):[]}var wo=(n,e)=>Object.keys(((n||{}).bets||{})[e]||{}).length>0;function i_(n,e){let t=n.reduce((s,r)=>s+r.a,0);return{pool:t,n:new Set(n.map(s=>s.u)).size,opts:e.map(s=>{let r=n.filter(a=>a.o===s.id),i=r.reduce((a,o)=>a+o.a,0);return{id:s.id,t:s.t,coins:i,n:r.length,pct:t?i/t:null}})}}function mB(n,e){if(!n.length)return{cancel:"none"};if(new Set(n.map(u=>u.o)).size<2)return{cancel:"onesided"};let t=n.reduce((u,B)=>u+B.a,0),s=n.filter(u=>u.o===e),r=s.reduce((u,B)=>u+B.a,0);if(!r)return{cancel:"nowinner"};let i=0,a=s.map(u=>{let B=t*u.a,f=Math.floor(B/r);return i+=f,{s:u,base:f,rem:B%r}}),o=t-i;a.sort((u,B)=>B.rem-u.rem||(u.s.id<B.s.id?-1:u.s.id>B.s.id?1:0));for(let u of a){if(o<=0)break;u.rem>0&&(u.base++,o--)}let l={};for(let u of a)l[u.s.u]=(l[u.s.u]||0)+u.base;let c=Object.values(l).reduce((u,B)=>u+B,0);return{pool:t,wpool:r,pay:l,winners:s.length,check:c===t}}function kC(n,e,t,s){let r=n.filter(l=>l.u!==e),i=r.reduce((l,c)=>l+c.a,0)+s,a=r.filter(l=>l.o===t).reduce((l,c)=>l+c.a,0)+s,o=s>0?Math.floor(i*s/a):0;return{gross:o,net:o-s,pool:i,on:a,counter:r.some(l=>l.o!==t)}}function kc(n,e=[]){let t=n||{},s=t.mk||{},r=t.bets||{},i=t.acc||{},a={},o=l=>a[l]||(a[l]={u:l,has:!!i[l],start:i[l]?i[l].s:Fe.start,won:0,bound:0});e.forEach(o),Object.keys(i).forEach(o);for(let[l,c]of Object.entries(s))for(let[u,B]of Object.entries(r[l]||{})){if(!B)continue;let f=o(u),m=Eo(B,c);c.status==="settled"?f.won+=(c.result&&c.result.pay&&c.result.pay[u]||0)-(m?m.a:0):c.status!=="cancelled"&&(f.bound+=Math.max(B.a||0,m?m.a:0))}for(let l of Object.values(a))l.total=l.start+l.won,l.avail=l.total-l.bound,l.net=l.total-l.start;return a}function a_(n){let e=Object.values(n).sort((t,s)=>s.total-t.total||String(t.u).localeCompare(String(s.u),"de"));return e.forEach((t,s)=>{t.place=s&&e[s-1].total===t.total?e[s-1].place:s+1}),e}function xC(n){let e=n||{},t=kc(e),s=Object.values(e.acc||{}).reduce((o,l)=>o+l.s,0),r=Object.values(t).reduce((o,l)=>o+l.total,0),i=Object.entries(e.mk||{}).filter(([,o])=>o.status==="settled").map(([o,l])=>{let c=Pr(e,o).reduce((B,f)=>B+f.a,0),u=Object.values(l.result&&l.result.pay||{}).reduce((B,f)=>B+f,0);return{mid:o,pool:c,paid:u,ok:c===u}}),a=Object.values(t).filter(o=>o.avail<0).map(o=>o.u);return{ok:s===r&&i.every(o=>o.ok)&&!a.length,starts:s,totals:r,markets:i,neg:a}}var gB=n=>{try{let e=JSON.parse((n||{}).jr||"[]");return Array.isArray(e)?e:[]}catch{return[]}},CB=(n,e)=>JSON.stringify([...gB(n),...e]),bB=(n,e)=>!!e&&gB(n).some(t=>t.id===e||t.op===e);function o_(n,{u:e,mid:t,o:s,a:r,op:i,now:a,stamp:o,users:l}){let c=n||{};if(bB(c,i))return{err:"dup"};let u=(c.mk||{})[t];if(!u)return{err:"nomarket"};let B=bo(u,a);if(B==="planned"||B==="draft")return{err:"notopen"};if(B!=="open")return{err:"closed"};if(!l.includes(e))return{err:"member"};let f=((c.bets||{})[t]||{})[e]||null,m=f&&f.a>0?f.a:0;if(s==null){if(!m)return{err:"nobet"};r=0}else{if(!u.opts.some(F=>F.id===s))return{err:"option"};if(!Number.isInteger(r))return{err:"int"};if(r<Fe.min)return{err:"min"};if(r>Fe.max)return{err:"max"};if(f&&f.o===s&&f.a===r)return{err:"same"};let x=kc(c,l)[e];if(r-m>x.avail)return{err:"funds"}}let g=f?Vs(f.at)!=null&&Vs(f.at)<Sc(u)?{o:f.o??null,a:f.a||0,at:f.at}:f.p||null:null,w={bets:{[t]:{[e]:{o:s??null,a:r,at:o,id:f&&f.id||i,p:g}}}},y=[];return(c.acc||{})[e]||(w.acc={[e]:{s:Fe.start,at:o}},y.push({id:i+":s",op:i,t:a,u:e,k:"start",a:Fe.start})),y.push({id:i,t:a,u:e,m:t,k:s==null?"withdraw":m?"change":"bet",o:s??null,a:r,d:r-m}),w.jr=CB(c,y),{patch:w}}function l_(n,{mid:e,win:t,reason:s,src:r,by:i,op:a,now:o,stamp:l}){let c=n||{};if(bB(c,a))return{err:"dup"};let u=(c.mk||{})[e];if(!u)return{err:"nomarket"};if(bo(u,o)!=="closed")return{err:"state"};if(!u.opts.some(g=>g.id===t))return{err:"option"};let B=Pr(c,e),f=mB(B,t);if(f.cancel)return RC(c,{mid:e,reason:SC[f.cancel],auto:f.cancel,by:i,op:a,now:o,stamp:l});let m=B.map(g=>({id:a+":"+g.u,op:a,t:o,u:g.u,m:e,k:g.o===t?"win":"loss",s:g.a,a:f.pay[g.u]||0}));return m.push({id:a,t:o,m:e,k:"settle",o:t,pool:f.pool}),{patch:{mk:{[e]:{status:"settled",result:{win:t,reason:s||"",src:r||"",by:i,at:l,pool:f.pool,wpool:f.wpool,pay:f.pay}}},jr:CB(c,m)},res:f}}function RC(n,{mid:e,reason:t,auto:s,by:r,op:i,now:a,stamp:o}){let l=n||{};if(bB(l,i))return{err:"dup"};let c=(l.mk||{})[e];if(!c)return{err:"nomarket"};if(["settled","cancelled","draft"].includes(c.status))return{err:"state"};let u=Object.entries((l.bets||{})[e]||{}).map(([B,f])=>{let m=Eo(f,c),g=Math.max(f&&f.a||0,m?m.a:0);return g?{id:i+":"+B,op:i,t:a,u:B,m:e,k:"refund",a:g}:null}).filter(Boolean);return u.push({id:i,t:a,m:e,k:"cancel"}),{patch:{mk:{[e]:{status:"cancelled",cancel:{reason:t||"",auto:s||null,by:r,at:o}}},jr:CB(l,u)},cancelled:s||"manual"}}function c_(n,{mid:e,win:t,reason:s,by:r,op:i,now:a,stamp:o,users:l=[]}){let c=n||{};if(bB(c,i))return{err:"dup"};let u=(c.mk||{})[e];if(!u||u.status!=="settled")return{err:"state"};let B=Pr(c,e),f,m="settled";if(t==null)f=Object.fromEntries(B.map(H=>[H.u,H.a])),m="cancelled";else{let H=mB(B,t);H.cancel?(f=Object.fromEntries(B.map(I=>[I.u,I.a])),m="cancelled"):f=H.pay}let g=u.result.pay||{},w=[...new Set([...Object.keys(g),...Object.keys(f)])];f={...Object.fromEntries(w.map(H=>[H,0])),...f};let y=w.map(H=>({id:i+":"+H,op:i,t:a,u:H,m:e,k:"corr",a:(f[H]||0)-(g[H]||0)})).filter(H=>H.a),x=JSON.parse(JSON.stringify({...c,jr:""}));x.mk[e].result={...u.result,pay:f};let F=Object.values(kc(x,l)).filter(H=>H.avail<0).map(H=>H.u);if(F.length)return{err:"negative",neg:F,patch:{mk:{[e]:{review:{reason:s||"",neg:F,at:o,by:r}}}}};y.push({id:i,t:a,m:e,k:"correct",o:t??null});let S=[...u.result.hist||[],{win:u.result.win,pay:g,reason:u.result.reason,at:u.result.at}],V={...u.result,win:m==="settled"?t:u.result.win,pay:f,reason:s||"",by:r,at:o,hist:S,corrected:!0},X={mk:{[e]:{status:"settled",result:V,review:null}},jr:CB(c,y)};return m==="cancelled"&&(X.mk[e].result.void=!0),{patch:X}}function u_(n,{mid:e,now:t,stamp:s}){let r=((n||{}).mk||{})[e];return!r||bo(r,t)!=="open"?{err:"state"}:{patch:{mk:{[e]:{lockedAt:s}}}}}function EB(n,e,t){let s=[];String(n.q||"").trim()||s.push("Frage fehlt.");let r=(n.opts||[]).map(i=>String(i.t||"").trim());return r.length<2&&s.push("Mindestens zwei Antworten."),r.length>Fe.maxOpts&&s.push(`H\xF6chstens ${Fe.maxOpts} Antworten.`),r.some(i=>!i)&&s.push("Leere Antwort."),new Set(r.map(i=>i.toLowerCase())).size!==r.length&&s.push("Antworten m\xFCssen eindeutig sein."),n.open<n.close||s.push("Er\xF6ffnung muss vor dem Tippschluss liegen."),n.close<=n.decide||s.push("Tippschluss muss vor dem Ereignis liegen."),t&&!(n.close>e)&&s.push("Tippschluss liegt in der Vergangenheit."),s}var Gr=window.LAN_CONFIG||{},xB=["Dolze","Lasse","Menko","Faho","Jojo","Timmy","Matze","Mewes","Paul","Nils","Pascal","Tjorven","Maxi","Nicolas"],RB=["Ahri","Jinx","Yasuo","Garen","Lux","Thresh","LeeSin","Ezreal","Darius","Teemo","Vi","Ekko","Katarina","Zed","Jhin","Akali","MissFortune","Leona","Morgana","Caitlyn","Kaisa","Sett","Yone","Viego","Pyke","Senna","Aphelios","Gwen","Vex","Nami","Braum","Blitzcrank","Annie","Malphite","Amumu","Draven","Riven","Vayne","Fiora","Kindred","Aatrox","Sylas","Seraphine","Jayce","Viktor","Heimerdinger","Singed","Warwick","Rammus","Nasus","Renekton","Shaco","Sona","Janna","Twitch","Kayn"],fe=[...xB],HB=()=>{let n=Array.isArray(d.fun.people)?d.fun.people.filter(e=>typeof e=="string"&&e&&!xB.includes(e)):[];fe=[...new Set([...xB,...n])]},O_=n=>[...String(n)].reduce((e,t)=>e*31+t.charCodeAt(0)>>>0,7),F_={LeeSin:"Lee Sin",MissFortune:"Miss Fortune",Kaisa:"Kai'Sa"},bx=["Darius","Ezreal","Thresh","Yasuo","Jinx","Teemo","Garen","Ahri","LeeSin","Zed","Lux","Ekko","Vi","Jhin"],h_=["#0ac8b9","#c8aa6e","#e84057","#5b8cff","#9b6bff","#3fd17a","#ff8a3d","#ff5fb7","#46d3ff","#e8d26b","#b0e04a","#ff6b6b","#7ee0c3","#d9a0ff"],Mc="https://ddragon.leagueoflegends.com/cdn/img/champion/",P_=Date.UTC(2027,2,29),Oc=360,zs=8,qs=7*1440+720,WC=["So","Mo","Di","Mi","Do","Fr","Sa"],Ex=["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"],Vr=n=>new Date(P_+n*6e4),ct=n=>String(n).padStart(2,"0"),ls=n=>{let e=Vr(n);return ct(e.getUTCHours())+":"+ct(e.getUTCMinutes())},Nn=n=>Math.floor((n-Oc)/1440),na=(n,e)=>{let t=Vr(n*1440);return(e?Ex:WC)[t.getUTCDay()]+" "+ct(t.getUTCDate())+"."+ct(t.getUTCMonth()+1)+"."},qi=(n,e)=>na(Nn(n))+" "+ls(n)+"\u2013"+ls(e)+" Uhr",ta=()=>{let n=new Date,e=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Copenhagen",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(n),t=s=>+e.find(r=>r.type===s).value;return(Date.UTC(t("year"),t("month")-1,t("day"),t("hour"),t("minute"))-P_)/6e4},Ft=n=>{let e=(Date.now()-n)/1e3;if(e<60)return"gerade eben";if(e<3600)return"vor "+Math.floor(e/60)+" Min.";if(e<86400)return"vor "+Math.floor(e/3600)+" Std.";let t=new Date(n);return t.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"2-digit"})+" "+t.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})},L_=n=>new Date(n).toLocaleString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}),E=(n,e=document)=>e.querySelector(n),b=n=>String(n??"").replace(/[&<>"']/g,e=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[e]),Pt=n=>{try{return JSON.parse(localStorage.getItem(n))}catch{return null}},Kt=(n,e)=>{try{localStorage.setItem(n,JSON.stringify(e))}catch{}};function wx(n){let e=[],t=[],s=2,r=0,i=c=>(c-Math.floor(c))*4294967296|0;for(;r<64;){let c=!0;for(let u=2;u*u<=s;u++)if(s%u===0){c=!1;break}c&&(r<8&&(t[r]=i(s**.5)),e[r++]=i(s**(1/3))),s++}let a=[...new TextEncoder().encode(n)],o=a.length*8;for(a.push(128);a.length%64!==56;)a.push(0);for(let c=7;c>=0;c--)a.push(c>3?0:o>>>c*8&255);let l=(c,u)=>c>>>u|c<<32-u;for(let c=0;c<a.length;c+=64){let u=[];for(let S=0;S<16;S++)u[S]=a[c+S*4]<<24|a[c+S*4+1]<<16|a[c+S*4+2]<<8|a[c+S*4+3];for(let S=16;S<64;S++){let V=l(u[S-15],7)^l(u[S-15],18)^u[S-15]>>>3,X=l(u[S-2],17)^l(u[S-2],19)^u[S-2]>>>10;u[S]=u[S-16]+V+u[S-7]+X|0}let[B,f,m,g,w,y,x,F]=t;for(let S=0;S<64;S++){let V=F+(l(w,6)^l(w,11)^l(w,25))+(w&y^~w&x)+e[S]+u[S]|0,X=(l(B,2)^l(B,13)^l(B,22))+(B&f^B&m^f&m)|0;F=x,x=y,y=w,w=g+V|0,g=m,m=f,f=B,B=V+X|0}[B,f,m,g,w,y,x,F].forEach((S,V)=>t[V]=t[V]+S|0)}return t.map(c=>(c>>>0).toString(16).padStart(8,"0")).join("")}var M_=async n=>{try{return[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(n)))].map(e=>e.toString(16).padStart(2,"0")).join("")}catch{return wx(n)}},it=n=>{let e=fe.indexOf(n);return h_[(e>=0?e:O_(n))%h_.length]},yx=n=>{let e=xB.indexOf(n);return e>=0?bx[e]:RB[O_(n)%RB.length]},UB=n=>d.fun.mains&&d.fun.mains[n]||yx(n),wn=n=>ab&&ab[n]||F_[n]||n,Ce=(n,e="ava")=>`<span class="${e}" style="--c:${it(n)};background-image:url('${Mc}loading/${UB(n)}_0.jpg')" data-i="${b((n||"?")[0])}"></span>`,V_="img/pyo-dk2027-v4.webp";document.querySelectorAll("img.crew-src").forEach(n=>{n.onload=()=>{(n.decode?n.decode():Promise.resolve()).catch(()=>{}).then(()=>n.closest(".crew-hero,.crew-ban").classList.add("on"))},n.onerror=()=>n.closest(".crew-hero,.crew-ban").classList.add("gone"),n.src=V_});var re={trophy:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v2h3v3a4 4 0 0 1-4 4h-.3A5 5 0 0 1 13 14.9V18h3v3H8v-3h3v-3.1A5 5 0 0 1 8.3 12H8a4 4 0 0 1-4-4V5h3zm0 4H6v1a2 2 0 0 0 1 1.7zm10 0v2.7A2 2 0 0 0 18 8V7z" fill="currentColor"/></svg>',strike:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h6l-1 8 9-12h-6z" fill="currentColor"/></svg>',eye:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5C6.5 5 2.7 8.6 1 12c1.7 3.4 5.5 7 11 7s9.3-3.6 11-7c-1.7-3.4-5.5-7-11-7zm0 11.5a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z" fill="currentColor"/></svg>',food:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v8a3 3 0 0 0 2 2.8V22h2v-9.2A3 3 0 0 0 13 10V2h-2v7h-1V2H9v7H8V2zm10 0c-2 0-3 2.5-3 6v5h2v9h2V2z" fill="currentColor"/></svg>',cart:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm10 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM1 2v2h2l3.6 7.6-1.4 2.4A2 2 0 0 0 7 17h12v-2H7.4l1.1-2h7.5a2 2 0 0 0 1.7-1l3.6-6.5A1 1 0 0 0 20.4 4H5.2l-.9-2z" fill="currentColor"/></svg>',lock:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a5 5 0 0 0-5 5v3H5v12h14V10h-2V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 1 1 6 0v3z" fill="currentColor"/></svg>',list:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h2v2H4zm4 0h12v2H8zM4 11h2v2H4zm4 0h12v2H8zM4 17h2v2H4zm4 0h12v2H8z" fill="currentColor"/></svg>',cal:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v2H4a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1h-3V2h-2v2H9V2zM5 9h14v10H5z" fill="currentColor"/></svg>',spotify:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5a10.5 10.5 0 1 0 0 21 10.5 10.5 0 0 0 0-21zm4.8 15.15a.65.65 0 0 1-.9.22c-2.46-1.5-5.56-1.84-9.2-1.01a.65.65 0 1 1-.3-1.27c3.99-.91 7.4-.52 10.18 1.17.31.19.4.6.22.89zm1.28-2.85a.82.82 0 0 1-1.12.27c-2.82-1.73-7.12-2.23-10.45-1.22a.82.82 0 1 1-.47-1.57c3.8-1.15 8.54-.6 11.77 1.39.38.24.5.74.27 1.13zm.11-2.97C14.8 8.82 9.2 8.63 5.96 9.62a.98.98 0 1 1-.57-1.88c3.72-1.13 9.9-.91 13.8 1.4a.98.98 0 0 1-1 1.69z" fill="currentColor"/></svg>',clock:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3a9 9 0 0 0-9 9H1l3.9 3.9L9 12H6a7 7 0 1 1 2.06 4.94l-1.42 1.42A9 9 0 1 0 13 3zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8z" fill="currentColor"/></svg>',up:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 21h4V9H2v12zm20-11a2 2 0 0 0-2-2h-6.3l1-4.6v-.3c0-.4-.2-.8-.4-1.1L13.2 1 6.6 7.6c-.4.4-.6.9-.6 1.4v10a2 2 0 0 0 2 2h9c.8 0 1.5-.5 1.8-1.2l3-7.1c.1-.2.2-.5.2-.7v-2z" fill="currentColor"/></svg>',down:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 3h-4v12h4V3zM2 14a2 2 0 0 0 2 2h6.3l-1 4.6v.3c0 .4.2.8.4 1.1l1.1 1 6.6-6.6c.4-.4.6-.9.6-1.4V5a2 2 0 0 0-2-2H7c-.8 0-1.5.5-1.8 1.2l-3 7.1c-.1.2-.2.5-.2.7v2z" fill="currentColor"/></svg>',chat:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12H7l-3 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',star:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 21l1.6-7L2 9.2l7.1-.6z" fill="currentColor"/></svg>',gift:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18v4H3zM5 13h14v8H5zM12 9v12M12 9c-2-4-6-4-6-1.5S10 9 12 9zm0 0c2-4 6-4 6-1.5S14 9 12 9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',plus:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',x:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>'};function ee(n,e){let t=E("#toast");t.textContent=n,t.className="show"+(e?" bad":""),clearTimeout(ee._t),ee._t=setTimeout(()=>t.className="",3200)}var d={me:null,key:null,store:null,events:[],comments:[],log:[],fun:{},loaded:!1,shop:[],meals:[],stats:null,gear:[],gearLoaded:!1,cash:[],live:null,shopFilter:"all",team:null,open:{},full:Pt("dk27-full")||!1,day:null,logFilter:"all",seatSel:null};async function YC(n){return await M_("check|"+n)===Gr.passCheck}async function Dx(){G_(!0),await Sx();let n=Pt("dk27-auth");if(n&&n.guest)return d.me=H_,d.guest=!0,So();if(n&&n.key&&n.name&&await YC(n.key))return d.key=n.key,d.me=n.name,So();vx(n&&n.key&&await YC(n.key)?n.key:null)}function G_(n){let e=["Jinx","Ahri","Yasuo","Ekko","Vi","Lux","Thresh","Viego"][Math.floor(Math.random()*8)];E("#bg").innerHTML=`<div class="bg-house"></div>${n?`<div class="bg-splash" style="background-image:url('${Mc}splash/${e}_0.jpg')"></div>`:""}<div class="bg-shade"></div>`}function vx(n){E("#app").hidden=!0,E("#login").hidden=!1;let e=()=>{E("#names").innerHTML=fe.map(s=>`<button type="button" class="name-tile" data-n="${b(s)}" style="--c:${it(s)}">
-      <span class="art" style="background-image:url('${Mc}loading/${UB(s)}_0.jpg')"></span>${Qs(s)?`<span class="lock" title="Mit Passwort gesch\xFCtzt">${re.lock}</span>`:""}<span class="nm">${b(s)}</span></button>`).join("")+`<button type="button" class="name-tile new" data-guest="1"><span class="plus">${re.eye||"\u{1F441}"}</span><span class="nm">Als Gast</span></button>`},t=()=>{E("#pwForm").hidden=!0,E("#pick").hidden=!1,j_(),d.store.onFun(s=>{d.fun=s||{},HB(),E("#pick").hidden||e()},()=>{}),e()};n&&(d.key=n,t()),E("#pwForm").onsubmit=async s=>{s.preventDefault();let r=E("#pw").value.trim(),i=await M_("dk27|"+r);if(!await YC(i)){E("#pwErr").textContent="Falsches Passwort. Frag Nicolas.",E("#pw").select();return}d.key=i,E("#pwErr").textContent="",t()},E("#guestBtn").onclick=()=>{Kt("dk27-auth",{guest:!0}),d.me=H_,d.guest=!0,So()},E("#names").onclick=s=>{if(s.target.closest("[data-guest]"))return E("#guestBtn").onclick();if(s.target.closest("[data-new]"))return i2(a=>{d.me=a,dT(),So()});let r=s.target.closest("[data-n]");if(!r)return;let i=r.dataset.n;if(!Qs(i))return fT(i);s2(i)},setTimeout(()=>E("#pw")&&!E("#pwForm").hidden&&E("#pw").focus(),50)}var H_="Gast",U_="ac135ab4fc26386c1cedc9ffbca620edce665a927bfc3a0a42b557540c94e683";function _x(n){let e=[],t=null;n.onDoc("meta","snap",a=>{try{t=a&&a.data?JSON.parse(a.data):{}}catch{t={}}e.forEach(o=>o(t))},()=>{});let s=a=>{e.push(a),t&&a(t)},r=()=>(setTimeout(()=>ee("Als Gast kannst du nur ansehen.",!0),30),Promise.reject(new Error("guest"))),i={mode:n.mode,onEvents:a=>s(o=>a(o.events||[])),onComments:a=>s(o=>a(o.comments||[])),onLog:a=>a([]),onFun:a=>s(o=>a(o.fun||{})),onColl:(a,o)=>s(l=>o(l[a]||[])),onDoc:(a,o,l,c)=>o==="stats"||o==="live"||o==="challenge"?n.onDoc(a,o,l,c):o==="pickem"||o==="strikes"?s(u=>l(u[o]||{})):l(null)};return new Proxy(i,{get:(a,o)=>o in a?a[o]:r})}var B_=null,NC="";function Lr(){d.guest||!d.loaded||!d.store||(clearTimeout(B_),B_=setTimeout(async()=>{let n={...d.fun};delete n.pw,delete n.guest;let e=JSON.stringify({events:d.events,comments:d.comments,meals:d.meals,shop:d.shop,gear:d.gear,fun:n,pickem:d.pickem||{},strikes:d.strikes||{}});if(e!==NC){NC=e;try{await uB(Gr.firebase,U_).put("meta","snap",{at:Date.now(),data:e},null,!1)}catch(t){NC="",console.warn("Gast-Spiegel",t)}}},8e3))}function Tx(){$e(`<div class="dlg-form"><button class="x" type="button" data-close aria-label="Schlie\xDFen">${re.x}</button>
-    <h2>Gastzugang</h2><p class="muted">Du siehst die Seite als Gast und kannst nichts \xE4ndern.</p>
-    <div class="dlg-actions"><span class="sp"></span><button type="button" class="btn gold" id="gOut">Mit Passwort anmelden</button></div></div>`),E("#dlgBody [data-close]").onclick=oe,E("#gOut").onclick=()=>{Kt("dk27-auth",null),location.hash="",location.reload()}}function j_(){d.store||(d.store=d.guest?_x(uB(Gr.firebase,U_)):uB(Gr.firebase,d.key))}function So(){d.app=!0,E("#login").hidden=!0,E("#app").hidden=!1,G_(!1),j_(),document.body.classList.toggle("guest",!!d.guest),E("#demoBar").hidden=d.store.mode!=="demo";let n=s=>{console.error(s),E("#offline").hidden=!1,E("#offline").textContent="Datenbank nicht erreichbar ("+(s.code||s.message)+"). Bitte Seite neu laden."},e=setTimeout(()=>{d.loaded||(E("#offline").hidden=!1)},1e4);d.store.onEvents(s=>{d.events=s.sort((r,i)=>r.s-i.s),d.loaded=!0,Lr(),clearTimeout(e),E("#offline").hidden=!0,ae()},n),d.store.onComments(s=>{d.comments=s.sort((r,i)=>r.at-i.at),Lr(),ae(!0)},n),d.store.onLog(s=>{if(d.log=s.filter(r=>!/^prop-/.test(r.action)),Ze()==="verlauf")ae();else{let r=E("#view .hist-btn");r&&(r.remove(),rT(Ze()))}},n),d.store.onFun(s=>{d.fun=s||{},HB(),r2(),Lr(),XC(),ae(!0)},n),d.store.onColl("shop",s=>{d.shop=s,Lr(),["einkauf","heute"].includes(Ze())&&ae(!0)},n),d.store.onColl("meals",s=>{d.meals=s,Lr(),["essen","heute"].includes(Ze())&&ae(!0)},n),d.store.onColl("gear",s=>{d.gear=s,Lr(),d.gearLoaded=!0,Ze()==="technik"&&ae(!0)},n),d.store.onColl("cash",s=>{d.cash=s,Ze()==="kasse"&&ae(!0)},n),d.store.onDoc("meta","strikes",s=>{d.strikes=s||{},BT(),Lr(),Pe().open&&E("#dlgBody .dlg-strike")&&!(E("#skText")&&E("#skText").value)&&document.activeElement!==E("#skWho")&&Nc()},n),d.store.onDoc("meta","pickem",s=>{d.pickem=s||{},Lr(),Ze()==="pickem"&&!Pe().open&&!d.pkDirty&&ae(!0)},n),d.store.onDoc("meta","votes",s=>{d.votes=s||{},a2(),o2(),Ze()==="mitfahrer"&&!Pe().open&&ae(!0)},n),d.store.onDoc("meta","klit",s=>{d.klit=s||{},Ze()==="awards"&&!Pe().open&&!d.awDirty&&ae(!0)},n),d.store.onDoc("meta","poll",s=>{d.poll=s||{},Ze()==="awards"&&!Pe().open&&!d.awDirty&&ae(!0)},n),d.store.onDoc("meta","live",s=>{d.live=s,$_(),["rangliste","heute","statistik"].includes(Ze())&&ae(!0)},n),setInterval(()=>{$_(),Ze()==="rangliste"&&!Pe().open&&ae(!0)},6e4),d.store.onDoc("meta","event",s=>{d.ev=EC(s),tb(),["community","admin","duell","prognosen","spieler"].includes(Ze())&&!Pe().open&&ae(!0)},n),d.store.onDoc("meta","pr",s=>{d.pr=s||{},GB("pr"),["power-ranking","community","admin"].includes(Ze())&&!Pe().open&&!d.prDrag&&ae(!0)},n),d.store.onDoc("meta","bank",s=>{d.bank=s||{},tb(),!(Ze()!=="prognosen"&&Ze()!=="community")&&(Pe().open?E("#bxPrev")&&Pe()._bxUpd&&Pe()._bxUpd():ae(!0))},n),d.store.onDoc("meta","cards",s=>{d.cards=s||{},GB("cards"),["spielerkarten","spieler","community","admin","power-ranking"].includes(Ze())&&!Pe().open&&!d.prDrag&&ae(!0)},n),d.store.onDoc("meta","profiles",s=>{d.prof=s&&s.p||{},["community","spielerkarten","spieler","power-ranking"].includes(Ze())&&!Pe().open&&!d.prDrag&&ae(!0)},n),d.store.onDoc("meta","challenge",s=>{d.ch=s||{},["challenge","rangliste","duell"].includes(Ze())&&!Pe().open&&ae(!0)},n),d.store.onDoc("meta","stats",s=>{d.stats=s,["rangliste","statistik","teams","pickem","duell"].includes(Ze())&&!d.pkDirty&&!Pe().open&&ae(!0)},n),pT(),XC(),window.addEventListener("hashchange",()=>ae());let t=innerWidth;window.addEventListener("resize",()=>{t>=900!=innerWidth>=900&&(t=innerWidth,ae())}),E("#meBtn").onclick=d.guest?Tx:ib,E("#sternBtn").onclick=Nc,E("#jamBtn").onclick=NB,E("#twBtn").onclick=Ox,E(".logo").onclick=s=>{s.preventDefault(),nb()},!Pt("dk27-intro")&&(d.guest||Qs(d.me))&&setTimeout(nb,600),setInterval(Fc,6e4),setInterval(()=>{Ze()==="kalender"&&W_()},6e4),ae()}function XC(){E("#meName").textContent=d.me,E("#meAva").outerHTML=Ce(d.me,"ava").replace('class="ava"','class="ava" id="meAva"'),BT(),Fc()}var z_=12*36e5,DB=()=>Object.entries(d.fun&&d.fun.jams||{}).filter(([,n])=>n&&n.url&&Date.now()-(n.at||0)<z_).sort((n,e)=>e[1].at-n[1].at),Ix=n=>/^https:\/\/([a-z0-9-]+\.)*(spotify\.com|spotify\.link)\/\S+$/i.test(n);function Fc(){let n=DB(),e=E("#jamBar");E("#jamBtn").classList.toggle("on",n.length>0),E("#jamCnt").textContent=n.length||"",e.hidden=!n.length;let t=s=>s.now&&s.now.t&&Date.now()-s.now.at<3e5?s.now:null;e.innerHTML=n.map(([s,r])=>{let i=t(r);return`<a class="jam ${i?"np":""}" href="${b(r.url)}" target="_blank" rel="noopener" style="--c:${it(s)}">${i&&i.img?`<img class="cover" src="${b(i.img)}" alt="">`:i?Ce(s,"ava"):`<span class="eq"><i></i><i></i><i></i></span>${Ce(s,"ava xs")}`}<span class="jt"><b>${b(r.title||s+"s Jam")}</b>${i?`<span class="song"><span class="eq"><i></i><i></i><i></i></span>${b(i.t)} \xB7 ${b(i.a)}</span>${i.next?`<span class="nx">Danach: ${b(i.next.t)} \xB7 ${b(i.next.a)}</span>`:""}`:""}</span><small>beitreten</small></a>`}).join("")+`<button type="button" class="jam-add" data-jam-new>${re.plus}<span>Jam teilen</span></button>`,e.onclick=s=>{s.target.closest("[data-jam-new]")&&NB()}}var jB=Gr.spotify&&Gr.spotify.clientId||"",ZC=location.origin+location.pathname,$C=n=>btoa(String.fromCharCode(...new Uint8Array(n))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");async function Ax(){let n=$C(crypto.getRandomValues(new Uint8Array(48))),e=$C(crypto.getRandomValues(new Uint8Array(12)));Kt("dk27-sp-pkce",{ver:n,state:e,hash:location.hash});let t=$C(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(n))),s=new URLSearchParams({response_type:"code",client_id:jB,scope:"user-read-currently-playing user-read-playback-state",code_challenge_method:"S256",code_challenge:t,redirect_uri:ZC,state:e});location.href="https://accounts.spotify.com/authorize?"+s}async function q_(n){let e=await fetch("https://accounts.spotify.com/api/token",{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},body:new URLSearchParams({client_id:jB,...n})});if(!e.ok)throw new Error("spotify "+e.status);let t=await e.json(),s=Pt("dk27-sp")||{},r={at:t.access_token,rt:t.refresh_token||s.rt,exp:Date.now()+(t.expires_in-60)*1e3};return Kt("dk27-sp",r),r}async function Sx(){let n=new URLSearchParams(location.search),e=n.get("code"),t=n.get("state"),s=Pt("dk27-sp-pkce");if(!s||!t)return;let r=s.hash||"";if(localStorage.removeItem("dk27-sp-pkce"),history.replaceState(null,"",ZC+r),!e||t!==s.state)return setTimeout(()=>ee("Spotify-Verbindung abgebrochen.",!0),800);try{await q_({grant_type:"authorization_code",code:e,redirect_uri:ZC,code_verifier:s.ver}),setTimeout(()=>ee("Mit Spotify verbunden."),800)}catch{setTimeout(()=>ee("Spotify-Anmeldung fehlgeschlagen. Ist dein Konto in der App freigeschaltet?",!0),800)}}async function kx(n){let e=Pt("dk27-sp");if(!e||!e.rt)return null;Date.now()>e.exp&&(e=await q_({grant_type:"refresh_token",refresh_token:e.rt}));let t=await fetch("https://api.spotify.com/v1"+n,{headers:{Authorization:"Bearer "+e.at}});if(t.status===204)return{};if(t.status===401)return localStorage.removeItem("dk27-sp"),null;if(!t.ok)throw new Error("spotify "+t.status);return t.json()}var d_=n=>n?{t:n.name,a:(n.artists||[n.show||{}]).map(e=>e.name).filter(Boolean).join(", "),img:((n.album||n).images||[]).slice(-1)[0]?.url||""}:null,eb="";async function K_(){if(!jB||!Pt("dk27-sp")||!d.me||!d.fun)return;let n=(d.fun.jams||{})[d.me];if(!(!n||!n.url||Date.now()-(n.at||0)>z_))try{let e=await kx("/me/player/queue");if(!e)return;let t=d_(e.currently_playing),s=d_((e.queue||[])[0]),r=t?{...t,next:s?{t:s.t,a:s.a}:null,at:Date.now()}:null,i=JSON.stringify(r&&[r.t,r.a,r.next]),a=n.now&&Date.now()-n.now.at>12e4;if(i===eb&&!a)return;eb=i;let o={...d.fun.jams||{},[d.me]:{...n,now:r}};await d.store.setFun({jams:o}),d.fun.jams=o,Fc()}catch(e){console.warn(e)}}setInterval(K_,15e3);function NB(){let n=DB().find(([s])=>s===d.me),e=async s=>{let r={...d.fun&&d.fun.jams||{},[d.me]:s};await d.store.setFun({jams:r}),d.fun.jams=r,Fc()};$e(`<form class="dlg-form" id="jForm"><button class="x" type="button" data-close aria-label="Schlie\xDFen">${re.x}</button>
-    <h2 class="jam-h">${re.spotify} Spotify-Jam teilen</h2>
-    ${DB().length?`<ul class="alts">${DB().map(([s,r])=>`<li>${Ce(s,"ava xs")}<span>${b(r.title||s+"s Jam")} <small class="muted">\xB7 ${Ft(r.at)}</small></span><a href="${b(r.url)}" target="_blank" rel="noopener">beitreten</a>${s===d.me?"":`<button type="button" class="ico" data-rm="${b(s)}" aria-label="Jam entfernen">${re.x}</button>`}</li>`).join("")}</ul>`:""}
-    <label for="jUrl">Link zu deinem Jam</label><input id="jUrl" type="url" inputmode="url" placeholder="https://spotify.link/\u2026" value="${b(n?n[1].url:"")}" autocomplete="off" required>
-    <label for="jTitle">Name <span class="opt">optional</span></label><input id="jTitle" maxlength="40" placeholder="${b(d.me)}s Jam" value="${b(n&&n[1].title?n[1].title:"")}">
-    ${jB?`<div class="sp-con">${re.spotify}<span>${Pt("dk27-sp")?"Song wird angezeigt, solange die Seite bei dir offen ist.":"Aktuellen Song anzeigen"}</span>${Pt("dk27-sp")?'<button type="button" class="link" id="spOff">Trennen</button>':'<button type="button" class="btn ghost sm" id="spOn">Mit Spotify verbinden</button>'}</div>`:""}
+`+n.stack),e}var xn=class extends Fg{constructor(e,t,s,r){super(e,t,s,r),this.type="firestore",this._queue=new Vh,this._persistenceKey=r?.name||"[DEFAULT]"}async _terminate(){if(this._firestoreClient){let e=this._firestoreClient.terminate();this._queue=new Vh(e),this._firestoreClient=void 0,await e}}};function iB(n,e,t){t||(t=Ou);let s=e0(n,"firestore");if(s.isInitialized(t)){let r=s.getImmediate({identifier:t}),i=s.getOptions(t);if(Bs(i,e))return r;throw new Y(z.FAILED_PRECONDITION,"initializeFirestore() has already been called with different options. To avoid this error, call initializeFirestore() with the same options as when it was originally called, or call getFirestore() to return the already initialized instance.")}if(e.cacheSizeBytes!==void 0&&e.localCache!==void 0)throw new Y(z.INVALID_ARGUMENT,"cache and cacheSizeBytes cannot be specified at the same time as cacheSizeBytes willbe deprecated. Instead, specify the cache size in the cache object");if(e.cacheSizeBytes!==void 0&&e.cacheSizeBytes!==-1&&e.cacheSizeBytes<dD)throw new Y(z.INVALID_ARGUMENT,"cacheSizeBytes must be at least 1048576");return e.host&&_d(e.host)&&ME(e.host),s.initialize({options:e,instanceIdentifier:t})}function uo(n){if(n._terminated)throw new Y(z.FAILED_PRECONDITION,"The client has already been terminated.");return n._firestoreClient||Yk(n),n._firestoreClient}function Yk(n){let e=n._freezeSettings(),t=dS(n._databaseId,n._app?.options.appId||"",n._persistenceKey,n._app?.options.apiKey,e);n._componentsProvider||e.localCache?._offlineComponentProvider&&e.localCache?._onlineComponentProvider&&(n._componentsProvider={_offline:e.localCache._offlineComponentProvider,_online:e.localCache._onlineComponentProvider}),n._firestoreClient=new Eg(n._authCredentials,n._appCheckCredentials,n._queue,t,n._componentsProvider&&(function(r){let i=r?._online.build();return{_offline:r?._offline.build(i),_online:i}})(n._componentsProvider))}var io=class extends rc{constructor(e){super(),this.firestore=e}convertBytes(e){return new Mn(e)}convertReference(e){let t=this.convertDocumentKey(e,this.firestore._databaseId);return new lt(this.firestore,null,t)}};var Es=class{constructor(e,t){this.hasPendingWrites=e,this.fromCache=t}isEqual(e){return this.hasPendingWrites===e.hasPendingWrites&&this.fromCache===e.fromCache}},_s=class n extends Cc{constructor(e,t,s,r,i,a){super(e,t,s,r,a),this._firestore=e,this._firestoreImpl=e,this.metadata=i}exists(){return super.exists()}data(e={}){if(this._document){if(this._converter){let t=new gi(this._firestore,this._userDataWriter,this._key,this._document,this.metadata,null);return this._converter.fromFirestore(t,e)}return this._userDataWriter.convertValue(this._document.data.value,e.serverTimestamps)}}get(e,t={}){if(this._document){let s=this._document.data.field(Ps("DocumentSnapshot.get",e));if(s!==null)return this._userDataWriter.convertValue(s,t.serverTimestamps)}}toJSON(){if(this.metadata.hasPendingWrites)throw new Y(z.FAILED_PRECONDITION,"DocumentSnapshot.toJSON() attempted to serialize a document with pending writes. Await waitForPendingWrites() before invoking toJSON().");let e=this._document,t={};return t.type=n._jsonSchemaVersion,t.bundle="",t.bundleSource="DocumentSnapshot",t.bundleName=this._key.toString(),!e||!e.isValidDocument()||!e.isFoundDocument()?t:(this._userDataWriter.convertObjectMap(e.data.value.mapValue.fields,"previous"),t.bundle=(this._firestore,this.ref.path,"NOT SUPPORTED"),t)}};_s._jsonSchemaVersion="firestore/documentSnapshot/1.0",_s._jsonSchema={type:Bt("string",_s._jsonSchemaVersion),bundleSource:Bt("string","DocumentSnapshot"),bundleName:Bt("string"),bundle:Bt("string")};var gi=class extends _s{data(e={}){return super.data(e)}},Ci=class n{constructor(e,t,s,r){this._firestore=e,this._userDataWriter=t,this._snapshot=r,this.metadata=new Es(r.hasPendingWrites,r.fromCache),this.query=s}get docs(){let e=[];return this.forEach(t=>e.push(t)),e}get size(){return this._snapshot.docs.size}get empty(){return this.size===0}forEach(e,t){this._snapshot.docs.forEach(s=>{e.call(t,new gi(this._firestore,this._userDataWriter,s.key,s,new Es(this._snapshot.mutatedKeys.has(s.key),this._snapshot.fromCache),this.query.converter))})}docChanges(e={}){let t=!!e.includeMetadataChanges;if(t&&this._snapshot.excludesMetadataChanges)throw new Y(z.INVALID_ARGUMENT,"To include metadata changes with your document changes, you must also pass { includeMetadataChanges:true } to onSnapshot().");return this._cachedChanges&&this._cachedChangesIncludeMetadataChanges===t||(this._cachedChanges=(function(r,i){if(r._snapshot.oldDocs.isEmpty()){let a=0;return r._snapshot.docChanges.map(o=>{mt(r._snapshot.query)?Vm(r._snapshot.query):Rg(r.query._query);let l=new gi(r._firestore,r._userDataWriter,o.doc.key,o.doc,new Es(r._snapshot.mutatedKeys.has(o.doc.key),r._snapshot.fromCache),r.query.converter);return o.doc,{type:"added",doc:l,oldIndex:-1,newIndex:a++}})}{let a=r._snapshot.oldDocs;return r._snapshot.docChanges.filter(o=>i||o.type!==3).map(o=>{let l=new gi(r._firestore,r._userDataWriter,o.doc.key,o.doc,new Es(r._snapshot.mutatedKeys.has(o.doc.key),r._snapshot.fromCache),r.query.converter),c=-1,u=-1;return o.type!==0&&(c=a.indexOf(o.doc.key),a=a.delete(o.doc.key)),o.type!==1&&(a=a.add(o.doc),u=a.indexOf(o.doc.key)),{type:Xk(o.type),doc:l,oldIndex:c,newIndex:u}})}})(this,t),this._cachedChangesIncludeMetadataChanges=t),this._cachedChanges}toJSON(){if(this.metadata.hasPendingWrites)throw new Y(z.FAILED_PRECONDITION,"QuerySnapshot.toJSON() attempted to serialize a document with pending writes. Await waitForPendingWrites() before invoking toJSON().");let e={};e.type=n._jsonSchemaVersion,e.bundleSource="QuerySnapshot",e.bundleName=Sa.newId(),this._firestore._databaseId.database,this._firestore._databaseId.projectId;let t=[],s=[],r=[];return this.docs.forEach(i=>{i._document!==null&&(t.push(i._document),s.push(this._userDataWriter.convertObjectMap(i._document.data.value.mapValue.fields,"previous")),r.push(i.ref.path))}),e.bundle=(this._firestore,this.query._query,e.bundleName,"NOT SUPPORTED"),e}};function Xk(n){switch(n){case 0:return"added";case 2:case 3:return"modified";case 1:return"removed";default:return Be(61501,{type:n})}}Ci._jsonSchemaVersion="firestore/querySnapshot/1.0",Ci._jsonSchema={type:Bt("string",Ci._jsonSchemaVersion),bundleSource:Bt("string","QuerySnapshot"),bundleName:Bt("string"),bundle:Bt("string")};function Zk(n){if(n.limitType==="L"&&n.explicitOrderBy.length===0)throw new Y(z.UNIMPLEMENTED,"limitToLast() queries require specifying at least one orderBy() clause")}var bc=class{},Ec=class extends bc{};function yv(n,e,...t){let s=[];e instanceof bc&&s.push(e),s=s.concat(t),(function(i){let a=i.filter(l=>l instanceof uC).length,o=i.filter(l=>l instanceof cC).length;if(a>1||a>0&&o>0)throw new Y(z.INVALID_ARGUMENT,"InvalidQuery. When using composite filters, you cannot use more than one filter at the top level. Consider nesting the multiple filters within an `and(...)` statement. For example: change `query(query, where(...), or(...))` to `query(query, and(where(...), or(...)))`.")})(s);for(let r of s)n=r._apply(n);return n}var cC=class n extends Ec{constructor(e,t,s){super(),this._field=e,this._op=t,this._value=s,this.type="where"}static _create(e,t,s){return new n(e,t,s)}_apply(e){let t=this._parse(e);return _v(e._query,t),new Fs(e.firestore,e.converter,jh(e._query,t))}_parse(e){let t=lo(e.firestore);return(function(i,a,o,l,c,u,B){let f;if((function(w,y){if(typeof w=="number"&&isNaN(w)&&y!=="=="&&y!=="!="&&y!=="array-contains")throw new Error("Invalid query. You can only perform '==' and '!=' comparisons on NaN.");if(w===null&&y!=="=="&&y!=="!="&&y!=="array-contains")throw new Error("Invalid query. You can only perform '==' and '!=' comparisons on Null.")})(B,u),c.isKeyField()){if(u==="array-contains"||u==="array-contains-any")throw new Y(z.INVALID_ARGUMENT,`Invalid Query. You can't perform '${u}' queries on documentId().`);if(u==="in"||u==="not-in"){Cv(B,u);let g=[];for(let w of B)g.push(gv(l,i,w));f={arrayValue:{values:g}}}else f=gv(l,i,B)}else u!=="in"&&u!=="not-in"&&u!=="array-contains-any"||Cv(B,u),f=gD(o,a,B,u==="in"||u==="not-in");return Se.create(c,u,f)})(e._query,"where",t,e.firestore._databaseId,this._field,this._op,this._value)}};var uC=class n extends bc{constructor(e,t){super(),this.type=e,this._queryConstraints=t}static _create(e,t){return new n(e,t)}_parse(e){let t=this._queryConstraints.map(s=>s._parse(e)).filter(s=>s.getFilters().length>0);return t.length===1?t[0]:Ge.create(t,this._getOperator())}_apply(e){let t=this._parse(e);return t.getFilters().length===0?e:((function(r,i){let a=r,o=i.getFlattenedFilters();for(let l of o)_v(a,l),a=jh(a,l)})(e._query,t),new Fs(e.firestore,e.converter,jh(e._query,t)))}_getQueryConstraints(){return this._queryConstraints}_getOperator(){return this.type==="and"?"and":"or"}};var hC=class n extends Ec{constructor(e,t){super(),this._field=e,this._direction=t,this.type="orderBy"}static _create(e,t){return new n(e,t)}_apply(e){let t=(function(r,i,a){if(r.startAt!==null)throw new Y(z.INVALID_ARGUMENT,"Invalid query. You must not call startAt() or startAfter() before calling orderBy().");if(r.endAt!==null)throw new Y(z.INVALID_ARGUMENT,"Invalid query. You must not call endAt() or endBefore() before calling orderBy().");return new Er(i,a)})(e._query,this._field,this._direction);return new Fs(e.firestore,e.converter,jy(e._query,t))}};function Dv(n,e="asc"){let t=e,s=Ps("orderBy",n);return hC._create(s,t)}var BC=class n extends Ec{constructor(e,t,s){super(),this.type=e,this._limit=t,this._limitType=s}static _create(e,t,s){return new n(e,t,s)}_apply(e){return new Fs(e.firestore,e.converter,Rl(e._query,this._limit,this._limitType))}};function vv(n){return dy("limit",n),BC._create("limit",n,"F")}function gv(n,e,t){if(typeof(t=Wt(t))=="string"){if(t==="")throw new Y(z.INVALID_ARGUMENT,"Invalid query. When querying with documentId(), you must provide a valid document ID, but it was an empty string.");if(!xg(e)&&t.indexOf("/")!==-1)throw new Y(z.INVALID_ARGUMENT,`Invalid query. When querying a collection by documentId(), you must provide a plain document ID, but '${t}' contains a '/' character.`);let s=e.path.child(Ae.fromString(t));if(!ce.isDocumentKey(s))throw new Y(z.INVALID_ARGUMENT,`Invalid query. When querying a collection group by documentId(), the value provided must result in a valid document path, but '${s}' is not because it has an odd number of segments (${s.length}).`);return Di(n,new ce(s))}if(t instanceof lt)return Di(n,t._key);throw new Y(z.INVALID_ARGUMENT,`Invalid query. When querying with documentId(), you must provide a valid string or a DocumentReference, but it was: ${ac(t)}.`)}function Cv(n,e){if(!Array.isArray(n)||n.length===0)throw new Y(z.INVALID_ARGUMENT,`Invalid Query. A non-empty array is required for '${e.toString()}' filters.`)}function _v(n,e){let t=(function(r,i){for(let a of r)for(let o of a.getFlattenedFilters())if(i.indexOf(o.op)>=0)return o.op;return null})(n.filters,(function(r){switch(r){case"!=":return["!=","not-in"];case"array-contains-any":case"in":return["not-in"];case"not-in":return["array-contains-any","in","not-in","!="];default:return[]}})(e.op));if(t!==null)throw t===e.op?new Y(z.INVALID_ARGUMENT,`Invalid query. You cannot use more than one '${e.op.toString()}' filter.`):new Y(z.INVALID_ARGUMENT,`Invalid query. You cannot use '${e.op.toString()}' filters with '${t.toString()}' filters.`)}function bv(n){return(function(t,s){if(typeof t!="object"||t===null)return!1;let r=t;for(let i of s)if(i in r&&typeof r[i]=="function")return!0;return!1})(n,["next","error","complete"])}var dC=class{constructor(e){let t;this.kind="persistent",e?.tabManager?(e.tabManager._initialize(e),t=e.tabManager):(t=ex(void 0),t._initialize(e)),this._onlineComponentProvider=t._onlineComponentProvider,this._offlineComponentProvider=t._offlineComponentProvider}toJSON(){return{kind:this.kind}}};function Tv(n){return new dC(n)}var fC=class{constructor(e){this.forceOwnership=e,this.kind="persistentSingleTab"}toJSON(){return{kind:this.kind}}_initialize(e){this._onlineComponentProvider=Pi.provider,this._offlineComponentProvider={build:t=>new Lh(t,e?.cacheSizeBytes,this.forceOwnership)}}};function ex(n){return new fC(n?.forceOwnership)}var tx={maxAttempts:5};var pC=class{constructor(e,t){this._firestore=e,this._commitHandler=t,this._mutations=[],this._committed=!1,this._dataReader=lo(e)}set(e,t,s){this._verifyNotCommitted();let r=Or(e,this._firestore),i=rB(r.converter,t,s),a=Kh(this._dataReader,"WriteBatch.set",r._key,i,r.converter!==null,s);return this._mutations.push(a.toMutation(r._key,ot.none())),this}update(e,t,s,...r){this._verifyNotCommitted();let i=Or(e,this._firestore),a;return a=typeof(t=Wt(t))=="string"||t instanceof Os?Qh(this._dataReader,"WriteBatch.update",i._key,t,s,r):Jh(this._dataReader,"WriteBatch.update",i._key,t),this._mutations.push(a.toMutation(i._key,ot.exists(!0))),this}delete(e){this._verifyNotCommitted();let t=Or(e,this._firestore);return this._mutations=this._mutations.concat(new Ns(t._key,ot.none())),this}commit(){return this._verifyNotCommitted(),this._committed=!0,this._mutations.length>0?this._commitHandler(this._mutations):Promise.resolve()}_verifyNotCommitted(){if(this._committed)throw new Y(z.FAILED_PRECONDITION,"A write batch can no longer be used after commit() has been called.")}};function Or(n,e){if((n=Wt(n)).firestore!==e)throw new Y(z.INVALID_ARGUMENT,"Provided document reference is from a different Firestore instance.");return n}var nx=class{constructor(e,t){this._firestore=e,this._transaction=t,this._dataReader=lo(e)}get(e){let t=Or(e,this._firestore),s=new Mh(this._firestore);return this._transaction.lookup([t._key]).then(r=>{if(!r||r.length!==1)return Be(24041);let i=r[0];if(i.isFoundDocument())return new Cc(this._firestore,s,i.key,i,t.converter);if(i.isNoDocument())return new Cc(this._firestore,s,t._key,null,t.converter);throw Be(18433,{doc:i})})}set(e,t,s){let r=Or(e,this._firestore),i=rB(r.converter,t,s),a=Kh(this._dataReader,"Transaction.set",r._key,i,r.converter!==null,s);return this._transaction.set(r._key,a),this}update(e,t,s,...r){let i=Or(e,this._firestore),a;return a=typeof(t=Wt(t))=="string"||t instanceof Os?Qh(this._dataReader,"Transaction.update",i._key,t,s,r):Jh(this._dataReader,"Transaction.update",i._key,t),this._transaction.update(i._key,a),this}delete(e){let t=Or(e,this._firestore);return this._transaction.delete(t._key),this}};var mC=class extends nx{constructor(e,t){super(e,t),this._firestore=e}get(e){let t=Or(e,this._firestore),s=new io(this._firestore);return super.get(e).then(r=>new _s(this._firestore,s,t._key,r._document,new Es(!1,!1),t.converter))}};function aB(n,e,t){n=En(n,xn);let s={...tx,...t};(function(a){if(a.maxAttempts<1)throw new Y(z.INVALID_ARGUMENT,"Max attempts must be at least 1")})(s);let r=uo(n);return mv(r,i=>e(new mC(n,i)),s)}function Iv(n){n=En(n,lt);let e=En(n.firestore,xn),t=uo(e);return fv(t,n._key).then(s=>Sv(e,n,s))}function ho(n,e,t){n=En(n,lt);let s=En(n.firestore,xn),r=rB(n.converter,e,t),i=lo(s);return oB(s,[Kh(i,"setDoc",n._key,r,n.converter!==null,t).toMutation(n._key,ot.none())])}function gC(n,e,t,...s){n=En(n,lt);let r=En(n.firestore,xn),i=lo(r),a;return a=typeof(e=Wt(e))=="string"||e instanceof Os?Qh(i,"updateDoc",n._key,e,t,s):Jh(i,"updateDoc",n._key,e),oB(r,[a.toMutation(n._key,ot.exists(!0))])}function Av(n){return oB(En(n.firestore,xn),[new Ns(n._key,ot.none())])}function Hi(n,...e){n=Wt(n);let t={includeMetadataChanges:!1,source:"default"},s=0;typeof e[s]!="object"||bv(e[s])||(t=e[s++]);let r={includeMetadataChanges:t.includeMetadataChanges,source:t.source};if(bv(e[s])){let c=e[s];e[s]=c.next?.bind(c),e[s+1]=c.error?.bind(c),e[s+2]=c.complete?.bind(c)}let i,a,o;if(n instanceof lt)a=En(n.firestore,xn),o=oo(n._key.path),i={next:c=>{e[s]&&e[s](Sv(a,n,c))},error:e[s+1],complete:e[s+2]};else{let c=En(n,Fs);a=En(c.firestore,xn),o=c._query;let u=new io(a);i={next:B=>{e[s]&&e[s](new Ci(a,u,c,B))},error:e[s+1],complete:e[s+2]},Zk(n._query)}let l=uo(a);return dv(l,o,r,i)}function oB(n,e){let t=uo(n);return pv(t,e)}function Sv(n,e,t){let s=t.docs.get(e._key),r=new io(n);return new _s(n,r,e._key,s,new Es(t.hasPendingWrites,t.fromCache),e.converter)}function wc(n){return n=En(n,xn),uo(n),new pC(n,e=>oB(n,e))}var Ev="@firebase/firestore",wv="4.21.0";(function(e,t=!0){ay(n0),el(new ds("firestore",(s,{instanceIdentifier:r,options:i})=>{let a=s.getProvider("app").getImmediate(),o=new xn(new qu(s.getProvider("auth-internal")),new Ju(a,s.getProvider("app-check-internal")),Cy(a,r),a);return i={useFetchStreams:t,...i},o._setSettings(i),o},"PUBLIC").setMultipleInstances(!0)),rr(Ev,wv,e),rr(Ev,wv,"esm2020")})();function yc(n,e,t,s){for(let[r,i]of Object.entries(n||{}))if(r!==s&&e<i.e&&i.s<t)return r;return null}var en=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8),lB=null;function sx(n,e){if(!lB){let u=s0(n);try{lB=iB(u,{localCache:Tv()})}catch{lB=iB(u,{})}}let t=lB,s=["lan",e],r=u=>Pg(t,...s,u),i=(u,B)=>Lg(t,...s,u,B),a=i("meta","schedule"),o=i("meta","fun"),l=u=>u.docs.map(B=>({id:B.id,...B.data()})),c=()=>Date.now();return{mode:"firebase",onEvents:(u,B)=>Hi(r("events"),f=>u(l(f)),B),onComments:(u,B)=>Hi(r("comments"),f=>u(l(f)),B),onLog:(u,B)=>Hi(yv(r("log"),Dv("at","desc"),vv(400)),f=>u(l(f)),B),onFun:(u,B)=>Hi(o,f=>u(f.exists()?f.data():{}),B),async saveEvent(u,B,f){let m=u.id||en();return await aB(t,async g=>{let w=await g.get(a),y=w.exists()?w.data().slots||{}:{},x=yc(y,u.s,u.e,m);if(x){let S=new Error("overlap");throw S.code="overlap",S.with=x,S}let F={title:u.title,desc:u.desc||"",s:u.s,e:u.e,stern:!!u.stern,updatedAt:c(),updatedBy:B};f||Object.assign(F,{creator:u.creator||B,createdAt:c(),up:[],down:[]}),g.set(i("events",m),F,{merge:!0}),g.set(a,{slots:{[m]:{s:u.s,e:u.e}}},{merge:!0}),g.set(i("log",en()),{at:c(),who:B,action:f?"edit":"create",eventId:m,before:f||null,after:{title:u.title,desc:u.desc||"",s:u.s,e:u.e,stern:!!u.stern,creator:f?f.creator:B}})}),m},async deleteEvent(u,B){await aB(t,async f=>{f.delete(i("events",u.id)),f.set(a,{slots:{[u.id]:Gg()}},{merge:!0}),f.set(i("log",en()),{at:c(),who:B,action:"delete",eventId:u.id,before:{title:u.title,desc:u.desc||"",s:u.s,e:u.e,stern:!!u.stern,creator:u.creator}})})},async vote(u,B,f){let m=f==="up",g=f==="none";await gC(i("events",u),{up:m&&!g?Mi(B):Vi(B),down:!m&&!g?Mi(B):Vi(B)})},async addComment(u,B,f){await ho(i("comments",en()),{eventId:u.id,who:B,text:f,at:c()}),await ho(i("log",en()),{at:c(),who:B,action:"comment",eventId:u.id,text:f,title:u.title})},deleteComment:u=>Av(i("comments",u)),stern:(u,B)=>ho(o,{stern:{[u]:Ug(B)}},{merge:!0}),setMain:(u,B)=>ho(o,{mains:{[u]:B}},{merge:!0}),setFun:u=>ho(o,u,{merge:!0}),onColl:(u,B,f)=>Hi(r(u),m=>B(l(m)),f),onDoc:(u,B,f,m)=>Hi(i(u,B),g=>f(g.exists()?g.data({serverTimestamps:"estimate"}):null),m),async get(u,B){let f=await Iv(i(u,B));return f.exists()?f.data():null},async tx(u,B,f,m){return aB(t,async g=>{let w=await g.get(i(u,B)),y=f(w.exists()?w.data():null);return y?(g.set(i(u,B),y,{merge:!0}),m&&g.set(i("log",en()),{at:c(),...m,itemId:B}),!0):!1})},ts:()=>Hg(),async put(u,B,f,m,g=!0){B=B||en();let w=wc(t);return w.set(i(u,B),f,{merge:g}),m&&w.set(i("log",en()),{at:c(),...m,itemId:B}),await w.commit(),B},async del(u,B,f){let m=wc(t);m.delete(i(u,B)),f&&m.set(i("log",en()),{at:c(),...f,itemId:B}),await m.commit()},async voteIn(u,B,f,m){await gC(i(u,B),{up:m==="up"?Mi(f):Vi(f),down:m==="down"?Mi(f):Vi(f)})},async person(u,B,f){let m=wc(t);m.set(o,{people:f?Mi(u):Vi(u)},{merge:!0}),m.set(i("log",en()),{at:c(),who:B,action:f?"person-add":"person-del",name:u}),await m.commit()},async setFunLogged(u,B){let f=wc(t);f.set(o,u,{merge:!0}),B&&f.set(i("log",en()),{at:c(),...B}),await f.commit()}}}var cB=(n,e)=>{let t={...n};for(let[s,r]of Object.entries(e))t[s]=r&&typeof r=="object"&&!Array.isArray(r)&&n[s]&&typeof n[s]=="object"&&!Array.isArray(n[s])?cB(n[s],r):r;return t};function rx(){let n="dk27-demo",t=Object.assign({events:{},comments:{},log:{},slots:{},fun:{},shop:{},meals:{},meta:{}},(()=>{try{return JSON.parse(localStorage.getItem(n))||{}}catch{return{}}})()),s={events:[],comments:[],log:[],fun:[]},r=[],i=c=>Object.entries(c).map(([u,B])=>({id:u,...B})),a=()=>{try{localStorage.setItem(n,JSON.stringify(t))}catch{}s.events.forEach(c=>c(i(t.events))),s.comments.forEach(c=>c(i(t.comments))),s.log.forEach(c=>c(i(t.log).sort((u,B)=>B.at-u.at))),s.fun.forEach(c=>c(t.fun)),r.forEach(([c,u,B])=>B(u?t[c][u]||null:i(t[c])))},o=c=>u=>(s[c].push(u),setTimeout(a,0),()=>{}),l=c=>{t.log[en()]={at:Date.now(),...c}};return{mode:"demo",onEvents:o("events"),onComments:o("comments"),onLog:o("log"),onFun:o("fun"),async saveEvent(c,u,B){let f=c.id||en(),m=yc(t.slots,c.s,c.e,f);if(m){let w=new Error("overlap");throw w.code="overlap",w.with=m,w}let g=t.events[f]||{creator:c.creator||u,createdAt:Date.now(),up:[],down:[]};return t.events[f]={...g,title:c.title,desc:c.desc||"",s:c.s,e:c.e,stern:!!c.stern,updatedAt:Date.now(),updatedBy:u},t.slots[f]={s:c.s,e:c.e},l({who:u,action:B?"edit":"create",eventId:f,before:B||null,after:{title:c.title,desc:c.desc||"",s:c.s,e:c.e,stern:!!c.stern,creator:g.creator}}),a(),f},async deleteEvent(c,u){delete t.events[c.id],delete t.slots[c.id],l({who:u,action:"delete",eventId:c.id,before:{title:c.title,desc:c.desc||"",s:c.s,e:c.e,stern:!!c.stern,creator:c.creator}}),a()},async vote(c,u,B){let f=t.events[c];f&&(f.up=(f.up||[]).filter(m=>m!==u),f.down=(f.down||[]).filter(m=>m!==u),B==="up"&&f.up.push(u),B==="down"&&f.down.push(u),a())},async addComment(c,u,B){t.comments[en()]={eventId:c.id,who:u,text:B,at:Date.now()},l({who:u,action:"comment",eventId:c.id,text:B,title:c.title}),a()},async deleteComment(c){delete t.comments[c],a()},async stern(c,u){t.fun.stern=t.fun.stern||{},t.fun.stern[c]=(t.fun.stern[c]||0)+u,a()},async setMain(c,u){t.fun.mains=t.fun.mains||{},t.fun.mains[c]=u,a()},async setFun(c){Object.assign(t.fun,cB(t.fun,c)),a()},onColl:(c,u)=>(t[c]=t[c]||{},r.push([c,null,u]),setTimeout(a,0),()=>{}),onDoc:(c,u,B)=>(t[c]=t[c]||{},r.push([c,u,B]),setTimeout(a,0),()=>{}),async get(c,u){return t[c]&&t[c][u]?JSON.parse(JSON.stringify(t[c][u])):null},async tx(c,u,B,f){t[c]=t[c]||{};let m=B(t[c][u]?JSON.parse(JSON.stringify(t[c][u])):null);return m?(t[c][u]=cB(t[c][u]||{},m),f&&l({...f,itemId:u}),a(),!0):!1},ts:()=>Date.now(),async put(c,u,B,f,m=!0){return u=u||en(),t[c]=t[c]||{},t[c][u]=m?cB(t[c][u]||{},B):B,f&&l({...f,itemId:u}),a(),u},async del(c,u,B){delete t[c][u],B&&l({...B,itemId:u}),a()},async voteIn(c,u,B,f){let m=t[c][u];m&&(m.up=(m.up||[]).filter(g=>g!==B),m.down=(m.down||[]).filter(g=>g!==B),f==="up"&&m.up.push(B),f==="down"&&m.down.push(B),a())},async person(c,u,B){let f=new Set(t.fun.people||[]);B?f.add(c):f.delete(c),t.fun.people=[...f],l({who:u,action:B?"person-add":"person-del",name:c}),a()},async setFunLogged(c,u){for(let[B,f]of Object.entries(c))t.fun[B]=f&&typeof f=="object"&&!Array.isArray(f)?{...t.fun[B]||{},...f}:f;u&&l(u),a()}}}function uB(n,e){return n&&n.apiKey?sx(n,e):kv||(kv=rx())}var kv=null;return {createStore:uB,overlaps:yc}})();
+const CH=(()=>{
+// pYo-Score-Challenge: gemeinsame Rechenlogik für die Website (app.js) und den Riot-Abgleich (scripts/riot-sync.mjs).
+// Die Einstellungen stehen zentral in config.js unter LAN_CONFIG.challenge. Was dort fehlt, kommt aus DEFAULTS.
+
+const DEFAULTS = {
+  start: '2026-12-19T18:00:00+01:00', // erstes Spiel, das zählt (Spielbeginn, deutsche Zeit)
+  end: '2027-03-28T17:59:59+02:00',   // letzte Sekunde, in der ein Spiel noch beginnen darf (am 28.03. gilt schon Sommerzeit)
+  virtualWins: 50,                     // pYo Score = (Siege + virtualWins) / (Spiele + virtualGames) × 100
+  virtualGames: 100,
+  minGames: 50,                        // so viele Spiele braucht man je Queue für die Wertung
+  freezeHours: 12,                     // so lange nach dem Ende werden noch Spiele nachgetragen, die vor dem Ende begonnen haben
+};
+const QUEUE_ID = { s: 420, f: 440 };
+const QUEUE_NAME = { s: 'Solo/Duo', f: 'Flex' };
+
+const num = (v, d) => (Number.isFinite(+v) && +v >= 0 ? +v : d);
+function settings(c) {
+  const x = { ...DEFAULTS, ...(c && typeof c === 'object' ? c : {}) };
+  let start = Date.parse(x.start), endIncl = Date.parse(x.end);
+  if (!Number.isFinite(start)) start = Date.parse(DEFAULTS.start);
+  if (!Number.isFinite(endIncl) || endIncl <= start) endIncl = Date.parse(DEFAULTS.end);
+  let vw = num(x.virtualWins, DEFAULTS.virtualWins), vg = num(x.virtualGames, DEFAULTS.virtualGames);
+  if (vw > vg) { vw = DEFAULTS.virtualWins; vg = DEFAULTS.virtualGames; }
+  const end = endIncl + 1000; // exklusiv
+  return { start, end, vw, vg, min: Math.round(num(x.minGames, DEFAULTS.minGames)), freeze: end + num(x.freezeHours, DEFAULTS.freezeHours) * 3600e3, raw: { ...x } };
+}
+
+// ---------- Score ----------
+const score = (w, g, S) => (w + S.vw) / (g + S.vg) * 100;
+// exakter Vergleich ohne Rundung: > 0, wenn (w1, g1) den höheren Score hat
+const cmpScore = (w1, g1, w2, g2, S) => { const d = (w1 + S.vw) * (g2 + S.vg) - (w2 + S.vw) * (g1 + S.vg); return Math.abs(d) < 1e-9 ? 0 : d; };
+const fmtScore = (x) => (Math.round(x * 100) / 100).toFixed(2).replace('.', ',');
+
+// ---------- deutsche Zeit ----------
+const BER = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Berlin', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+function berlin(ms) {
+  const o = {}; for (const p of BER.formatToParts(new Date(ms))) o[p.type] = p.value;
+  return { y: +o.year, mo: +o.month, d: +o.day, h: +o.hour % 24, mi: +o.minute, s: +o.second };
+}
+const offset = (t) => { const b = berlin(t); return Date.UTC(b.y, b.mo - 1, b.d, b.h, b.mi, b.s) - Math.floor(t / 1000) * 1000; };
+// Beginn (00:00 deutsche Zeit) des Tages, in dem ms liegt
+function berlinMidnight(ms) {
+  const b = berlin(ms), u = Date.UTC(b.y, b.mo - 1, b.d);
+  return u - offset(u - offset(u));
+}
+const dayKey = (ms) => { const b = berlin(ms); return `${b.y}-${String(b.mo).padStart(2, '0')}-${String(b.d).padStart(2, '0')}`; };
+
+// ---------- gespeicherte Spiele ----------
+// Ein Spiel: { id: Match-ID, q: 's' (Solo/Duo) | 'f' (Flex), t: Spielbeginn (ms), w: 1/0, c: Champion, k, d, a }
+// In Firestore als Text "id,q,sek,w,c,k,d,a;..." – so bleibt das Dokument klein.
+// Zusatzfelder (nur Statistik/Head-to-Head, nicht für die Wertung): Dauer s, Team 1/2, CS, Schaden, Vision, Team-Kills, Position
+const XF = ['dur', 'tm', 'cs', 'dmg', 'vis', 'tk', 'pos'];
+// Match-IDs ohne „EUW1_“ (spart Platz), decode setzt das Präfix wieder davor.
+// liteBefore: Zusatzfelder nur für Spiele ab diesem Zeitpunkt (Notbremse, falls das Dokument zu groß wird)
+function encode(list, liteBefore = 0) {
+  return list.map((m) => {
+    const b = [String(m.id).replace(/^EUW1_/, ''), m.q, Math.floor(m.t / 1000), m.w ? 1 : 0, String(m.c || '').replace(/[,;]/g, ''), m.k | 0, m.d | 0, m.a | 0];
+    if (m.dur != null && m.t >= liteBefore) b.push(...XF.map((k) => (m[k] == null ? '' : String(m[k]).replace(/[,;]/g, ''))));
+    return b.join(',');
+  }).join(';');
+}
+function decode(s) {
+  if (!s) return [];
+  return String(s).split(';').filter(Boolean).map((e) => {
+    const f = e.split(','), [id0, q, t, w, c, k, d, a] = f, id = id0.includes('_') ? id0 : 'EUW1_' + id0, o = { id, q, t: +t * 1000, w: +w ? 1 : 0, c, k: +k, d: +d, a: +a };
+    if (f.length > 8) XF.forEach((key, i) => { const v = f[8 + i]; o[key] = v === '' || v == null ? null : key === 'pos' ? v : +v; });
+    return o;
+  });
+}
+const byT = (a, b) => a.t - b.t || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+// zusammenführen: jede Match-ID nur einmal (die Liste gehört immer zu genau einem Spieler, also Schlüssel Match-ID + PUUID)
+function merge(...lists) {
+  const m = new Map();
+  for (const l of lists) for (const x of l || []) if (x && x.id && !m.has(x.id)) m.set(x.id, x);
+  return [...m.values()].sort(byT);
+}
+
+// Remake: Riot setzt gameEndedInEarlySurrender. Eine normale frühe Aufgabe (ab Minute 15) ist eine reguläre Niederlage.
+function isRemake(info) {
+  const ps = (info && info.participants) || [];
+  if (ps.some((p) => p.gameEndedInEarlySurrender)) return true;
+  if (typeof info.endOfGameResult === 'string' && /abort/i.test(info.endOfGameResult)) return true;
+  if (!ps.some((p) => 'gameEndedInEarlySurrender' in p) && info.gameDuration < 300) return true; // alte Spiele ohne das Feld
+  return false;
+}
+// Match-V5-Antwort prüfen: { m: Spiel } oder { skip: Grund }
+function classify(match, puuid, S) {
+  const info = match && match.info;
+  if (!info || !match.metadata) return { skip: 'fehlt' };
+  const q = info.queueId === QUEUE_ID.s ? 's' : info.queueId === QUEUE_ID.f ? 'f' : null;
+  if (!q) return { skip: 'queue' };
+  const t = info.gameStartTimestamp || info.gameCreation;
+  if (!(t >= S.start && t < S.end)) return { skip: 'zeit' };
+  const p = (info.participants || []).find((x) => x.puuid === puuid);
+  if (!p) return { skip: 'spieler' };
+  if (isRemake(info)) return { skip: 'remake' };
+  const tk = (info.participants || []).filter((x) => x.teamId === p.teamId).reduce((s2, x) => s2 + (x.kills || 0), 0);
+  const POS = { TOP: 'T', JUNGLE: 'J', MIDDLE: 'M', BOTTOM: 'B', UTILITY: 'U' };
+  return { m: { id: match.metadata.matchId, q, t: Math.floor(t / 1000) * 1000, w: p.win ? 1 : 0, c: p.championName || '', k: p.kills || 0, d: p.deaths || 0, a: p.assists || 0,
+    dur: info.gameDuration || null, tm: p.teamId === 100 ? 1 : p.teamId === 200 ? 2 : null, cs: (p.totalMinionsKilled || 0) + (p.neutralMinionsKilled || 0), dmg: p.totalDamageDealtToChampions ?? null, vis: p.visionScore ?? null, tk, pos: POS[p.teamPosition] || '' } };
+}
+
+// ---------- Auswertung eines Spielers in einer Queue ----------
+// cutoff: nur Spiele, die vorher begonnen haben (für „seit gestern“ und Tagesstände)
+function stats(list, q, S, cutoff = Infinity) {
+  const ms = (list || []).filter((m) => m.q === q && m.t >= S.start && m.t < S.end && m.t < cutoff).sort(byT);
+  let w = 0, g = 0, k = 0, d = 0, a = 0, run = 0, maxW = 0, maxL = 0, best = null, night = 0;
+  const series = [], champs = {};
+  for (const m of ms) {
+    g++; w += m.w; k += m.k; d += m.d; a += m.a;
+    run = m.w ? (run > 0 ? run + 1 : 1) : (run < 0 ? run - 1 : -1);
+    if (run > maxW) maxW = run; if (-run > maxL) maxL = -run;
+    const sc = score(w, g, S);
+    series.push([m.t, g, sc, m.w]);
+    if (g >= S.min && (best == null || sc > best)) best = sc;
+    if (berlin(m.t).h < 6) night++;
+    const c = champs[m.c] || (champs[m.c] = { c: m.c, g: 0, w: 0, k: 0, d: 0, a: 0 }); c.g++; c.w += m.w; c.k += m.k; c.d += m.d; c.a += m.a;
+  }
+  return {
+    g, w, l: g - w, wr: g ? w / g : 0, score: score(w, g, S), q: g >= S.min, missing: Math.max(0, S.min - g),
+    streak: run, maxW, maxL, best, night, k, d, a, kda: (k + a) / Math.max(1, d),
+    last10: ms.slice(-10).map((m) => m.w), recent: ms.slice(-10).reverse(), series,
+    champs: Object.values(champs).sort((x, y) => y.g - x.g || y.w - x.w || (x.c < y.c ? -1 : 1)),
+  };
+}
+
+// ---------- Rangliste ----------
+// players: [{ n: Name, list: [Spiele] }]. Sortiert nach ungerundetem Score, bei Gleichstand mehr Spiele vorn, sonst geteilter Platz.
+function standings(players, q, S, cutoff = Infinity) {
+  const rows = players.map((p) => ({ n: p.n, ...stats(p.list, q, S, cutoff) }));
+  const cmp = (a, b) => -cmpScore(a.w, a.g, b.w, b.g, S) || b.g - a.g;
+  const ranked = rows.filter((r) => r.q).sort((a, b) => cmp(a, b) || a.n.localeCompare(b.n, 'de'));
+  ranked.forEach((r, i) => { r.place = i && cmp(ranked[i - 1], r) === 0 ? ranked[i - 1].place : i + 1; });
+  const open = rows.filter((r) => !r.q).sort((a, b) => b.g - a.g || -cmpScore(a.w, a.g, b.w, b.g, S) || a.n.localeCompare(b.n, 'de'));
+  return { ranked, open, rows };
+}
+
+// Wie viele Siege in Folge, bis man vor dem aktuellen Ersten liegt (Mindestspiele eingerechnet)?
+// leader: { w, g } oder null (noch niemand qualifiziert). null als Ergebnis = nicht erreichbar.
+function winsNeeded(me, leader, S) {
+  for (let n = 0; n <= 100000; n++) {
+    const w = me.w + n, g = me.g + n;
+    if (g < S.min) continue;
+    if (!leader) return n;
+    const c = cmpScore(w, g, leader.w, leader.g, S);
+    if (c > 0 || (c === 0 && g > leader.g)) return n;
+  }
+  return null;
+}
+// Wie viele Niederlagen in Folge, bis der Zweite vorbeizieht? (für den aktuellen Ersten)
+function lossesToLose(me, second, S) {
+  if (!second) return null;
+  for (let n = 0; n <= 100000; n++) {
+    const c = cmpScore(me.w, me.g + n, second.w, second.g, S);
+    if (c < 0 || (c === 0 && second.g > me.g + n)) return n;
+  }
+  return null;
+}
+
+// ---------- Hall of Fame & Shame (je Queue, ohne Einfluss auf die Wertung) ----------
+// Leistungs-Durchschnitte erst ab der Mindestspielzahl (q).
+const AWARDS = [
+  { id: 'chosen', e: '🏆', t: 'The Chosen One', d: 'Höchster pYo Score', fmt: 'score' },
+  { id: 'elo', e: '👑', t: 'Elo-König', d: 'Höchster Rang während der Challenge', fmt: 'rank' },
+  { id: 'grind', e: '💼', t: 'Bürgergeldbeauftragter', d: 'Meiste Spiele', f: (r) => r.g || null, fmt: 'games' },
+  { id: 'unstop', e: '🔥', t: 'Unstoppable', d: 'Längste Siegesserie', f: (r) => r.maxW || null, fmt: 'wins' },
+  { id: 'insolv', e: '📉', t: 'Insolvenzverwalter', d: 'Längste Niederlagenserie', f: (r) => r.maxL || null, fmt: 'losses' },
+  { id: 'hard', e: '🧱', t: 'Hardstuck des Jahres', d: 'Meiste Spiele bei 49–51 % Winrate', f: (r) => (r.q && r.w * 100 >= 49 * r.g && r.w * 100 <= 51 * r.g ? r.g : null), fmt: 'games' },
+  { id: 'gepaeck', e: '🎒', t: 'Schweres Gepäck', d: 'Niedrigster pYo Score', fmt: 'score' },
+  { id: 'night', e: '🌙', t: 'Noch eine letzte Runde', d: 'Meiste Spiele zwischen 0 und 6 Uhr', f: (r) => r.night || null, fmt: 'games' },
+  { id: 'feed', e: '☠️', t: 'Internationaler Feedmeister', d: 'Meiste Tode pro Spiel', f: (r) => (r.q ? r.d / r.g : null), fmt: 'avg' },
+  { id: 'kda', e: '🐀', t: 'KDA-Player', d: 'Höchste KDA', f: (r) => (r.q ? r.kda : null), fmt: 'kda' },
+  { id: 'otp', e: '🎭', t: 'One-Trick-Pony', d: 'Höchster Anteil eines Champions', f: (r) => (r.q && r.champs[0] ? r.champs[0].g / r.g : null), fmt: 'share' },
+  { id: 'social', e: '🤝', t: 'Sozialarbeiter', d: 'Meiste Assists pro Spiel', f: (r) => (r.q ? r.a / r.g : null), fmt: 'avg' },
+];
+// st: Ergebnis von standings(); peaks: { Name: { v, tier, rank, lp } }. Liefert je Titel { ...def, who: [Namen], v, row }.
+function awards(st, peaks, S) {
+  const out = [];
+  for (const def of AWARDS) {
+    let who = [], v = null, extra = null;
+    if (def.id === 'chosen' || def.id === 'gepaeck') {
+      if (st.ranked.length >= (def.id === 'gepaeck' ? 2 : 1)) {
+        const pl = def.id === 'chosen' ? 1 : st.ranked[st.ranked.length - 1].place;
+        const rs = st.ranked.filter((r) => r.place === pl); who = rs.map((r) => r.n); v = rs[0].score;
+      }
+    } else if (def.id === 'elo') {
+      for (const [n, p] of Object.entries(peaks || {})) {
+        if (!p || p.v == null) continue;
+        if (v == null || p.v > v) { v = p.v; who = [n]; extra = p; } else if (p.v === v) who.push(n);
+      }
+    } else {
+      for (const r of st.rows) {
+        const x = def.f(r); if (x == null || !Number.isFinite(x)) continue;
+        if (v == null || x > v + 1e-9) { v = x; who = [r.n]; } else if (Math.abs(x - v) <= 1e-9) who.push(r.n);
+      }
+    }
+    if (def.id === 'otp' && who.length) extra = st.rows.find((r) => r.n === who[0]).champs[0].c;
+    out.push({ ...def, who, v, extra });
+  }
+  return out;
+}
+
+// Tagesstände (Stand jeweils 24 Uhr deutscher Zeit) für Verlauf und Pfeile; als Text, damit Firestore wenig indexieren muss
+function dailySnapshots(players, S, now) {
+  const out = {}, last = Math.min(now, S.end);
+  for (let t = berlinMidnight(S.start + 3600e3); t < last;) {
+    const next = berlinMidnight(t + 30 * 3600e3), cut = Math.min(next, S.end);
+    if (cut > now) break;
+    const day = {};
+    for (const q of ['s', 'f']) { const st = standings(players, q, S, cut); day[q] = [...st.ranked, ...st.open].map((r) => [r.n, r.place || 0, Math.round(r.score * 100) / 100, r.g]); }
+    out[dayKey(t)] = JSON.stringify(day);
+    t = next;
+  }
+  return out;
+}
+
+return {DEFAULTS,QUEUE_ID,QUEUE_NAME,settings,score,cmpScore,fmtScore,berlin,berlinMidnight,dayKey,encode,decode,merge,isRemake,classify,stats,standings,winsNeeded,lossesToLose,AWARDS,awards,dailySnapshots}})();
+const EV=(()=>{
+// Gemeinsame Grundlage für die Community-Funktionen: Event-Konfiguration, Funktionsschalter, Teilnehmer-IDs, Profile.
+// Reine Logik ohne Browser-Abhängigkeiten (auch in Node testbar).
+
+const EVENT_DEFAULTS = {
+  id: 'dk2027',
+  tz: 'Europe/Berlin',
+  // alle Funktionen starten ausgeschaltet; der Admin schaltet sie einzeln frei (oder ein Meilenstein tut es)
+  features: { power: false, cards: false, h2h: false, market: false, milestones: false },
+  allOpen: false, // „Alle fünf Bereiche sofort verfügbar“: betrifft nur die Sichtbarkeit
+};
+const FEATURES = [
+  { id: 'power', t: 'Power Rankings', route: 'power-ranking', d: 'Wen würdest du zuerst ins Team holen? Die Gruppe sortiert sich gegenseitig.' },
+  { id: 'cards', t: 'Spielerkarten', route: 'spielerkarten', d: 'Eigene pYo-Sammelkarten mit Werten, die ihr euch gegenseitig gebt.' },
+  { id: 'h2h', t: 'Head-to-Head', route: 'duell', d: 'Zwei Spieler, dieselben Daten. Wer carried hier eigentlich wen?' },
+  { id: 'market', t: 'pYo Börse', route: 'prognosen', d: 'Prediction Market: Tipps mit virtuellen pYo Coins, ohne echtes Geld.' },
+  { id: 'milestones', t: 'Road to Houstrup', route: 'meilensteine', d: 'Bis zur Anreise schalten sich Schritt für Schritt neue Inhalte frei.' },
+];
+const ROLES = [
+  { id: 'TOP', t: 'Top' }, { id: 'JGL', t: 'Jungle' }, { id: 'MID', t: 'Mid' }, { id: 'ADC', t: 'Bot/ADC' }, { id: 'SUP', t: 'Support' },
+];
+const ROLE_IDS = ROLES.map((r) => r.id);
+const roleName = (id) => (ROLES.find((r) => r.id === id) || {}).t || '';
+const FLAGS = ['🇩🇪', '🇩🇰', '🇦🇹', '🇨🇭', '🇳🇱', '🇵🇱', '🇹🇷', '🇮🇹', '🇪🇸', '🇬🇷', '🇭🇷', '🇷🇺', '🇺🇦', '🇬🇧', '🇺🇸', '🏴‍☠️'];
+
+function eventCfg(doc) {
+  const d = doc && typeof doc === 'object' ? doc : {};
+  return { ...EVENT_DEFAULTS, ...d, features: { ...EVENT_DEFAULTS.features, ...(d.features || {}) } };
+}
+
+// URL-sichere, stabile Kennung aus dem Namen (Name ändert sich bei uns nie, neue Leute bekommen automatisch eine)
+function slug(name) {
+  return String(name || '').toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
+    .normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'x';
+}
+// Namen -> IDs, eindeutig auch bei gleichem Slug
+function idMap(names) {
+  const byName = {}, byId = {};
+  for (const n of names) { let id = slug(n), k = 2; while (byId[id]) id = slug(n) + '-' + k++; byName[n] = id; byId[id] = n; }
+  return { byName, byId };
+}
+
+// Profil prüfen und bereinigen (nur bekannte Felder, Rollen ohne Widersprüche)
+function cleanProfile(p) {
+  const x = p && typeof p === 'object' ? p : {};
+  const r = (v) => (ROLE_IDS.includes(v) ? v : '');
+  const main = r(x.main), second = r(x.second) !== main ? r(x.second) : '';
+  const list = (a) => [...new Set((Array.isArray(a) ? a : []).filter((v) => ROLE_IDS.includes(v)))];
+  const no = list(x.no).filter((v) => v !== main && v !== second);
+  const also = list(x.also).filter((v) => v !== main && v !== second && !no.includes(v));
+  return {
+    main, second, fill: !!x.fill, also, no,
+    flag: FLAGS.includes(x.flag) ? x.flag : '',
+    nick: String(x.nick || '').replace(/\s+/g, ' ').trim().slice(0, 24),
+    hideFun: !!x.hideFun,
+  };
+}
+function profileErrors(p) {
+  const e = [];
+  if (p.main && p.second && p.main === p.second) e.push('Haupt- und Nebenrolle müssen verschieden sein.');
+  if ((p.no || []).some((v) => v === p.main || v === p.second)) e.push('Eine ausgeschlossene Rolle kann nicht Haupt- oder Nebenrolle sein.');
+  if ((p.no || []).length >= 5) e.push('Mindestens eine Rolle muss möglich bleiben.');
+  return e;
+}
+
+return {EVENT_DEFAULTS,FEATURES,ROLES,ROLE_IDS,roleName,FLAGS,eventCfg,slug,idMap,cleanProfile,profileErrors}})();
+const CM=(()=>{
+// Power Rankings und Spielerkarten: reine Logik ohne Browser-Abhängigkeiten (auch in Node testbar).
+// Datenablage (alles in der Sammlung meta):
+//   meta/pr                {rounds:{<rid>:{name,status,open,close,min,auto,members,prog,result,...}}}
+//   meta/prb-<rid>-<id>    Stimmzettel einer Person {start,draft,draftAt,final,finalAt,skip,tok}
+//   meta/cards             {rounds:{...wie oben},tol:{<id>:true}}
+//   meta/cr-<rid>-<id>     Kartenbewertungen einer Person {r:{<ziel>:{MECH..FLEX:1-10|0,f:{..},at}}}
+//   meta/pic-<id>          Porträt {d:'data:image/...',at,by}
+
+// ---------- Zeit (Europe/Berlin) ----------
+const TZ = 'Europe/Berlin';
+const parts = (t) => {
+  const p = {}; for (const x of new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(new Date(t))) p[x.type] = x.value;
+  return p;
+};
+// Ortszeit Berlin -> Zeitstempel (beachtet Sommerzeit, keine N×24-h-Rechnung)
+function berlinTs(y, mo, d, h = 0, mi = 0) {
+  let t = Date.UTC(y, mo - 1, d, h, mi);
+  for (let i = 0; i < 3; i++) {
+    const p = parts(t);
+    const asUtc = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute);
+    t += Date.UTC(y, mo - 1, d, h, mi) - asUtc;
+  }
+  return t;
+}
+// "2027-01-13T15:00" (Berlin) <-> Zeitstempel, für datetime-local-Felder
+function fromLocal(s) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(String(s || ''));
+  return m ? berlinTs(+m[1], +m[2], +m[3], +m[4], +m[5]) : NaN;
+}
+function toLocal(t) {
+  if (!Number.isFinite(t)) return '';
+  const p = parts(t); return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
+}
+
+// ---------- Runden (gemeinsam für Power Rankings und Karten) ----------
+// gespeichert: draft | planned | published | archived | cancelled; open/closed ergeben sich aus der Zeit
+const ROUND_LABEL = { draft: 'Entwurf', planned: 'Geplant', open: 'Offen', closed: 'Geschlossen', published: 'Veröffentlicht', archived: 'Archiviert', cancelled: 'Verworfen' };
+function roundState(r, now) {
+  if (!r) return 'none';
+  if (r.status !== 'planned') return ROUND_LABEL[r.status] ? r.status : 'draft';
+  if (!(now >= r.open)) return 'planned';
+  if (now < r.close) return 'open';
+  return 'closed';
+}
+const roundList = (rounds) => Object.entries(rounds || {}).map(([id, r]) => ({ id, ...r })).sort((a, b) => (a.open || a.createdAt || 0) - (b.open || b.createdAt || 0) || a.id.localeCompare(b.id));
+// zuletzt veröffentlichte Runde (und die davor, für Platzänderungen)
+function published(rounds) {
+  return roundList(rounds).filter((r) => (r.status === 'published' || r.status === 'archived') && r.result).sort((a, b) => (a.publishedAt || 0) - (b.publishedAt || 0));
+}
+function roundErrors(r) {
+  const e = [];
+  if (!String(r.name || '').trim()) e.push('Die Runde braucht einen Namen.');
+  if (!Number.isFinite(r.open) || !Number.isFinite(r.close)) e.push('Beginn und Frist fehlen.');
+  else if (r.close <= r.open) e.push('Die Frist muss nach dem Beginn liegen.');
+  if (!(r.min >= 1 && r.min <= 20)) e.push('Mindestbewertungen zwischen 1 und 20.');
+  return e;
+}
+// Zeitstempel aus Firestore (Timestamp) oder Zahl
+const ms = (v) => (v && typeof v.toMillis === 'function' ? v.toMillis() : typeof v === 'number' ? v : v && typeof v.seconds === 'number' ? v.seconds * 1000 : null);
+
+// ---------- Power Rankings ----------
+const PR_TEMPLATES = [
+  { name: 'Preseason – Große Klappe', open: [2027, 1, 13, 15, 0], close: [2027, 1, 20, 15, 0] },
+  { name: 'Halbzeit – Reality Check', open: [2027, 2, 14, 15, 0], close: [2027, 2, 21, 18, 0] },
+  { name: 'Vor der LAN – Final Power Ranking', open: [2027, 3, 22, 15, 0], close: [2027, 3, 26, 18, 0] },
+  { name: 'Nach der LAN – Wer hat geliefert?', open: [2027, 4, 5, 12, 0], close: [2027, 4, 12, 18, 0] },
+];
+const bordaPoints = (m, r) => (100 * (m - r)) / (m - 1);
+
+// Prüft einen Stimmzettel. Gibt '' zurück, wenn er gültig ist, sonst den Grund.
+function ballotError(order, members, voter) {
+  if (!members.includes(voter)) return 'not-member';
+  if (!Array.isArray(order)) return 'missing';
+  const others = members.filter((x) => x !== voter);
+  if (order.includes(voter)) return 'self';
+  if (order.some((x) => !members.includes(x))) return 'foreign';
+  if (new Set(order).size !== order.length) return 'duplicate';
+  if (order.length !== others.length) return 'incomplete';
+  return '';
+}
+const BALLOT_ERR = { 'not-member': 'Du bist in dieser Runde nicht dabei.', missing: 'Kein Ranking vorhanden.', self: 'Du kannst dich nicht selbst einordnen.', foreign: 'Im Ranking steht jemand, der nicht zur Runde gehört.', duplicate: 'Jemand steht doppelt im Ranking.', incomplete: 'Es fehlen Personen im Ranking.', late: 'Die Frist ist abgelaufen.' };
+
+// Wertung: ballots = {voterId: Stimmzettel-Dokument}. Zählt nur bestätigte, gültige, rechtzeitige Abgaben.
+function prResult(round, ballots, prev) {
+  const members = round.members || [], m = members.length - 1, min = round.min || 5;
+  const acc = Object.fromEntries(members.map((id) => [id, { id, sum: 0, n: 0 }]));
+  let valid = 0, skipped = 0; const rejected = [];
+  for (const voter of members) {
+    const b = ballots[voter]; if (!b) continue;
+    if (b.skip) { skipped++; continue; }
+    if (!b.final) continue;
+    const at = ms(b.finalAt);
+    let why = ballotError(b.final, members, voter);
+    if (!why && at != null && at >= round.close) why = 'late';
+    if (why) { rejected.push({ voter, why }); continue; }
+    valid++;
+    b.final.forEach((id, i) => { acc[id].sum += m - (i + 1); acc[id].n++; });
+  }
+  const rows = Object.values(acc);
+  // exakter Vergleich ohne Rundung: sum/n (m ist für alle gleich)
+  const cmp = (a, b) => (a.n && b.n ? b.sum * a.n - a.sum * b.n : (b.n ? 1 : 0) - (a.n ? 1 : 0));
+  rows.sort((a, b) => cmp(a, b) || a.id.localeCompare(b.id));
+  rows.forEach((r, i) => { r.score = r.n && m >= 2 ? (100 * r.sum) / (r.n * (m - 1)) : null; r.place = i && !cmp(rows[i - 1], r) ? rows[i - 1].place : i + 1; });
+  const short = rows.filter((r) => r.n < min).length;
+  const out = { rows, valid, skipped, rejected, short, ok: m >= 2 && short === 0 };
+  if (prev) withDelta(out.rows, prev);
+  return out;
+}
+// Platzänderung zur vorigen veröffentlichten Runde; 'new' bei erster Teilnahme
+function withDelta(rows, prevRows) {
+  const pp = Object.fromEntries((prevRows || []).map((r) => [r.id, r.place ?? r.p]));
+  for (const r of rows) r.delta = pp[r.id] == null ? 'new' : pp[r.id] - (r.place ?? r.p);
+  return rows;
+}
+// Kompakte, unveränderliche Form fürs Speichern
+const packPr = (res) => ({ rows: res.rows.map((r) => ({ id: r.id, s: r.score, n: r.n, p: r.place })), valid: res.valid, skipped: res.skipped });
+
+// zufällige Startreihenfolge (Fisher-Yates)
+function shuffle(a, rnd = Math.random) {
+  const x = a.slice();
+  for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [x[i], x[j]] = [x[j], x[i]]; }
+  return x;
+}
+// Reihenfolge mit dem aktuellen Teilnehmerkreis abgleichen (z. B. Startreihenfolge aus älterem Stand)
+function alignOrder(order, members, voter) {
+  const others = members.filter((x) => x !== voter);
+  const keep = (order || []).filter((x, i, a) => others.includes(x) && a.indexOf(x) === i);
+  return [...keep, ...others.filter((x) => !keep.includes(x))];
+}
+function move(order, from, to) {
+  const x = order.slice(); if (from < 0 || from >= x.length) return x;
+  to = Math.max(0, Math.min(x.length - 1, to));
+  const [v] = x.splice(from, 1); x.splice(to, 0, v); return x;
+}
+
+// ---------- Spielerkarten ----------
+const CARD_CFG = {
+  min: 5, cap: 99,
+  attrs: [
+    { id: 'MECH', t: 'Mechanik', d: 'Präzise Ausführung und Reaktionen', w: 20 },
+    { id: 'MAK', t: 'Makro', d: 'Map Awareness, Objectives und Rotationen', w: 20 },
+    { id: 'TEAM', t: 'Teamplay', d: 'Zusammenspiel und Unterstützung', w: 20 },
+    { id: 'MENT', t: 'Mentalität', d: 'Ruhe nach Fehlern und Rückschlägen', w: 15 },
+    { id: 'KOM', t: 'Kommunikation', d: 'Klare Calls und Zuhören', w: 15 },
+    { id: 'FLEX', t: 'Flexibilität', d: 'Anpassung an Rollen, Champions und Spielsituationen', w: 10 },
+  ],
+  fun: [
+    { id: 'TRASH', t: 'Trashtalk' }, { id: 'ENT', t: 'Entertainment' }, { id: 'COOK', t: 'Kochkünste' }, { id: 'TILT', t: 'Tilt-Gefahr' },
+  ],
+  tiers: [
+    { min: 90, id: 'legendary', t: 'Legendary' }, { min: 80, id: 'elite', t: 'Elite' }, { min: 70, id: 'gold', t: 'Gold' },
+    { min: 60, id: 'silver', t: 'Silber' }, { min: 0, id: 'bronze', t: 'Bronze' },
+  ],
+};
+const CARD_TEMPLATES = [
+  { name: 'Scouting 1 – Erste Eindrücke', open: [2027, 2, 7, 15, 0], close: [2027, 2, 21, 18, 0] },
+  { name: 'Scouting 2 – Vor der LAN', open: [2027, 3, 15, 15, 0], close: [2027, 3, 26, 18, 0] },
+];
+function cardCfg(over) {
+  const o = over && typeof over === 'object' ? over : {};
+  const c = { ...CARD_CFG, ...o };
+  if (o.weights) c.attrs = CARD_CFG.attrs.map((a) => ({ ...a, w: o.weights[a.id] ?? a.w }));
+  return c;
+}
+const tierOf = (ovr, cfg = CARD_CFG) => (ovr == null ? null : cfg.tiers.find((t) => ovr >= t.min) || cfg.tiers[cfg.tiers.length - 1]);
+const okVal = (v) => Number.isInteger(v) && v >= 1 && v <= 10;
+// gültiger Kartenwert eines Merkmals: Mittelwert × 10, höchstens cap; null unter der Mindestzahl
+function attrValue(vals, cfg = CARD_CFG) {
+  const v = vals.filter(okVal);
+  if (v.length < cfg.min) return { v: null, n: v.length };
+  return { v: Math.min(cfg.cap, (v.reduce((s, x) => s + x, 0) / v.length) * 10), n: v.length };
+}
+// OVR aus sechs ungerundeten Kartenwerten, kaufmännisch gerundet; null, solange ein Wert fehlt
+function ovr(a, cfg = CARD_CFG) {
+  if (cfg.attrs.some((x) => a[x.id] == null)) return null;
+  const sum = cfg.attrs.reduce((s, x) => s + x.w * a[x.id], 0) / cfg.attrs.reduce((s, x) => s + x.w, 0);
+  return Math.min(cfg.cap, Math.floor(sum + 0.5 + 1e-9));
+}
+const cardRound = (v) => (v == null ? null : Math.floor(v + 0.5 + 1e-9));
+// docs = {voterId: {r:{zielId:{MECH:..,f:{..},at}}}}
+function cardResult(round, docs, cfg = CARD_CFG) {
+  const members = round.members || [];
+  const out = {};
+  for (const t of members) {
+    const a = {}, n = {}, f = {}, fn = {};
+    const got = members.filter((v) => v !== t).map((v) => {
+      const x = docs[v] && docs[v].r && docs[v].r[t]; if (!x) return null;
+      const at = ms(x.at); if (at != null && at >= round.close) return null;
+      return x;
+    }).filter(Boolean);
+    for (const x of cfg.attrs) { const r = attrValue(got.map((g) => g[x.id]), cfg); a[x.id] = r.v; n[x.id] = r.n; }
+    for (const x of cfg.fun) { const r = attrValue(got.map((g) => g.f && g.f[x.id]), cfg); f[x.id] = r.v; fn[x.id] = r.n; }
+    out[t] = { a, n, ovr: ovr(a, cfg), f, fn, raters: got.length };
+  }
+  return out;
+}
+// Fortschritt einer Person: wie viele Mitspieler vollständig (alle sechs Felder gesetzt, auch „kann ich nicht beurteilen“)
+function rateState(x, cfg = CARD_CFG) {
+  if (!x) return 'open';
+  const set = cfg.attrs.filter((a) => Number.isInteger(x[a.id]) && x[a.id] >= 0 && x[a.id] <= 10).length;
+  return set === cfg.attrs.length ? 'done' : set ? 'part' : 'open';
+}
+// Kompakt speichern (Werte ungerundet)
+function packCards(res) {
+  const o = {};
+  for (const [id, r] of Object.entries(res)) o[id] = { a: r.a, n: r.n, o: r.ovr, f: r.f, fn: r.fn };
+  return o;
+}
+
+return {berlinTs,fromLocal,toLocal,ROUND_LABEL,roundState,roundList,published,roundErrors,ms,PR_TEMPLATES,bordaPoints,ballotError,BALLOT_ERR,prResult,withDelta,packPr,shuffle,alignOrder,move,CARD_CFG,CARD_TEMPLATES,cardCfg,tierOf,attrValue,ovr,cardRound,cardResult,rateState,packCards}})();
+const H=(()=>{
+// Head-to-Head: reine Logik ohne Browser-Abhängigkeiten (auch in Node testbar).
+// Ein Spiel: { id, q ('s'|'f'), t (ms), w (0|1), c, k, d, a, dur (s), tm (1|2), cs, dmg, vis, tk, pos } – fehlende Felder = null.
+
+const POSL = { TOP: 'T', JUNGLE: 'J', MIDDLE: 'M', BOTTOM: 'B', UTILITY: 'U' };
+// Eintrag aus stats.matches (Array, siehe riot-sync) in dieselbe Form bringen
+function fromStats(id, m) {
+  const q = m[5] === 420 ? 's' : m[5] === 440 ? 'f' : null;
+  const n = (i) => (m[i] == null || m[i] === '' ? null : m[i]);
+  return { id, q, t: m[6] || 0, w: m[1] ? 1 : 0, c: m[0], k: n(2), d: n(3), a: n(4), dur: n(7), tm: m[8] === 100 ? 1 : m[8] === 200 ? 2 : null,
+    pos: POSL[m[9]] || '', dmg: n(10), cs: n(11), vis: n(12), tk: n(17) };
+}
+const num = (x) => typeof x === 'number' && Number.isFinite(x);
+
+// Kennzahlen eines Spielers; fehlende Werte zählen nicht als 0, sondern verringern die Abdeckung (n von N)
+function summary(games) {
+  const G = games.slice().sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1));
+  const g = G.length, w = G.filter((x) => x.w).length;
+  const kda = G.filter((x) => num(x.k) && num(x.d) && num(x.a));
+  const K = kda.reduce((s, x) => s + x.k, 0), D = kda.reduce((s, x) => s + x.d, 0), A = kda.reduce((s, x) => s + x.a, 0);
+  const per = (f) => { const L = G.filter((x) => num(x[f]) && num(x.dur) && x.dur > 0); const min = L.reduce((s, x) => s + x.dur, 0) / 60; return { v: L.length ? L.reduce((s, x) => s + x[f], 0) / min : null, n: L.length }; };
+  const kpL = G.filter((x) => num(x.tk) && x.tk > 0 && num(x.k) && num(x.a));
+  let best = 0, cur = 0; for (const x of G) { cur = x.w ? cur + 1 : 0; best = Math.max(best, cur); }
+  const ch = {}; for (const x of G) { const c = ch[x.c] || (ch[x.c] = { c: x.c, g: 0, w: 0 }); c.g++; c.w += x.w; }
+  return {
+    g, w, l: g - w, wr: g ? w / g : null,
+    kdaN: kda.length, k: kda.length ? K / kda.length : null, d: kda.length ? D / kda.length : null, a: kda.length ? A / kda.length : null,
+    ratio: !kda.length ? null : D === 0 ? 'perfect' : (K + A) / D, K, D, A,
+    csm: per('cs'), dpm: per('dmg'), vpm: per('vis'),
+    kp: { v: kpL.length ? kpL.reduce((s, x) => s + x.k + x.a, 0) / kpL.reduce((s, x) => s + x.tk, 0) : null, n: kpL.length },
+    streak: best, last10: G.slice(-10).map((x) => x.w),
+    champs: Object.values(ch).sort((a, b) => b.g - a.g || b.w - a.w || String(a.c).localeCompare(String(b.c))).slice(0, 3),
+  };
+}
+
+// Direkte Duelle: nur Spiele mit identischer Match-ID. Gleiches Ergebnis = gleiches Team (zwei Teams pro Spiel).
+// Widersprechen sich Team-Angabe und Ergebnis, wird das Spiel ausgeschlossen und gezählt.
+function duels(A, B) {
+  const bm = new Map(B.map((x) => [x.id, x]));
+  const seen = new Set(), together = [], against = [];
+  let bad = 0;
+  for (const a of A) {
+    if (seen.has(a.id)) continue; seen.add(a.id);
+    const b = bm.get(a.id); if (!b) continue;
+    if (a.q !== b.q) { bad++; continue; }
+    const same = a.w === b.w;
+    if (a.tm != null && b.tm != null && (a.tm === b.tm) !== same) { bad++; continue; }
+    (same ? together : against).push({ id: a.id, q: a.q, t: a.t, dur: a.dur ?? b.dur ?? null, a, b });
+  }
+  const byT = (x, y) => y.t - x.t;
+  together.sort(byT); against.sort(byT);
+  const tw = together.filter((x) => x.a.w).length, aw = against.filter((x) => x.a.w).length;
+  return {
+    together: { g: together.length, w: tw, l: together.length - tw, wr: together.length ? tw / together.length : null, list: together },
+    against: { g: against.length, a: aw, b: against.length - aw, list: against },
+    bad,
+  };
+}
+
+// Zeiträume; Challenge- und LAN-Daten werden nie gemischt
+function range(key, now, ch, lan, custom) {
+  const day = 864e5;
+  if (key === 'lan') return { src: 'lan', from: lan.start, to: lan.end };
+  if (key === '30') return { src: 'ch', from: Math.max(ch.start, now - 30 * day), to: Math.min(ch.end, now) };
+  if (key === '7') return { src: 'ch', from: Math.max(ch.start, now - 7 * day), to: Math.min(ch.end, now) };
+  if (key === 'custom' && custom && custom.from < custom.to) return { src: 'ch', from: Math.max(ch.start, custom.from), to: Math.min(ch.end, custom.to) };
+  return { src: 'ch', from: ch.start, to: ch.end };
+}
+const within = (games, r, q) => games.filter((x) => x.t >= r.from && x.t < r.to && (!q || x.q === q));
+
+// sachlicher Spruch aus den echten Zahlen
+function line(d, an, bn) {
+  const parts = [];
+  if (d.together.g) parts.push(`Zusammen ${d.together.w} von ${d.together.g} gewonnen.`);
+  if (d.against.g) parts.push(d.against.a === d.against.b ? `Gegeneinander steht's ${d.against.a}:${d.against.b}.` : `Gegeneinander steht's ${Math.max(d.against.a, d.against.b)}:${Math.min(d.against.a, d.against.b)} für ${d.against.a > d.against.b ? an : bn}.`);
+  return parts.join(' ');
+}
+
+return {fromStats,summary,duels,range,within,line}})();
+const MKT=(()=>{
+// pYo Börse: Pool-Tippspiel mit virtuellen pYo Coins. Reine Logik ohne Browser-Abhängigkeiten (in Node getestet).
+// Dokument meta/bank:
+//   mk   { mid: { q, opts:[{id,t}], cat, open, close, decide, rule, src, tie, status: draft|planned|settled|cancelled, lockedAt?, result?, cancel?, review? } }
+//   bets { mid: { u: { o, a, at, id, p:{o,a,at}|null } } }   – aktive Auswahl je Person und Markt; a=0 = zurückgezogen
+//   acc  { u: { s: Startguthaben, at } }                     – genau eine Startgutschrift je Person
+//   jr   "JSON-Liste"                                         – Buchungsjournal (nur anhängen), enthält die Vorgangs-IDs
+// Kontostände werden immer aus Startgutschrift, aktiven Tipps und Abrechnungen abgeleitet, nie separat hochgezählt.
+
+const MK = { start: 10000, min: 50, max: 1000, quick: [50, 100, 250, 500, 1000], maxOpts: 20 };
+const STATE_LABEL = { draft: 'Entwurf', planned: 'Geplant', open: 'Offen', closed: 'Geschlossen', settled: 'Ausgewertet', cancelled: 'Storniert' };
+const CANCEL_TXT = { none: 'Es gab keine gültigen Tipps.', onesided: 'Alle Coins lagen auf derselben Antwort.', nowinner: 'Niemand lag richtig.' };
+const ERR = {
+  dup: 'Schon erledigt.', nomarket: 'Diesen Markt gibt es nicht.', notopen: 'Der Markt ist noch nicht offen.', closed: 'Tippschluss ist vorbei.',
+  member: 'Nur Mitglieder können tippen.', option: 'Diese Antwort gibt es nicht.', int: 'Bitte ganze Coins eingeben.',
+  min: `Mindesteinsatz sind ${MK.min} Coins.`, max: `Höchstens ${MK.max.toLocaleString('de-DE')} Coins pro Markt.`, funds: 'So viele Coins hast du nicht frei.',
+  same: 'Das ist schon dein Tipp.', nobet: 'Du hast hier keinen Tipp.', state: 'Das geht in diesem Status nicht.', negative: 'Die Korrektur würde ein Konto ins Minus bringen.',
+};
+
+// Firestore-Zeitstempel, Zahl oder null → Millisekunden
+const ms = (x) => (x == null ? null : typeof x === 'number' ? x : typeof x.toMillis === 'function' ? x.toMillis() : x.seconds != null ? x.seconds * 1000 + Math.floor((x.nanoseconds || 0) / 1e6) : Number.isFinite(+x) ? +x : null);
+const closeOf = (m) => Math.min(m.close, ms(m.lockedAt) ?? Infinity);
+function mState(m, now) {
+  if (!m) return 'none';
+  if (['draft', 'settled', 'cancelled'].includes(m.status)) return m.status;
+  if (now < m.open) return 'planned';
+  return now < closeOf(m) ? 'open' : 'closed';
+}
+
+// gültige Version eines Tipps: was vor Tippschluss (Serverzeit) beim Server ankam
+function validBet(b, m) {
+  if (!b) return null;
+  const c = closeOf(m), at = ms(b.at);
+  const v = at != null && at < c ? b : b.p && ms(b.p.at) != null && ms(b.p.at) < c ? b.p : null;
+  return v && v.a > 0 ? { o: v.o, a: v.a } : null;
+}
+function stakes(bank, mid) {
+  const m = ((bank || {}).mk || {})[mid], L = ((bank || {}).bets || {})[mid] || {};
+  if (!m) return [];
+  return Object.entries(L).map(([u, b]) => { const v = validBet(b, m); return v ? { u, o: v.o, a: v.a, id: (b && b.id) || u } : null; }).filter(Boolean)
+    .sort((x, y) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0));
+}
+const hasBets = (bank, mid) => Object.keys(((bank || {}).bets || {})[mid] || {}).length > 0;
+function shares(st, opts) {
+  const pool = st.reduce((s, x) => s + x.a, 0);
+  return { pool, n: new Set(st.map((x) => x.u)).size, opts: opts.map((o) => { const L = st.filter((x) => x.o === o.id), c = L.reduce((s, x) => s + x.a, 0); return { id: o.id, t: o.t, coins: c, n: L.length, pct: pool ? c / pool : null }; }) };
+}
+
+// Abrechnung: Brutto = Pool × Einsatz / Gewinnerpool, ganzzahlig abgerundet; Rest-Coins nach größtem Nachkommaanteil, dann stabiler Tipp-ID
+function payout(st, win) {
+  if (!st.length) return { cancel: 'none' };
+  if (new Set(st.map((s) => s.o)).size < 2) return { cancel: 'onesided' };
+  const pool = st.reduce((s, x) => s + x.a, 0), W = st.filter((s) => s.o === win), wpool = W.reduce((s, x) => s + x.a, 0);
+  if (!wpool) return { cancel: 'nowinner' };
+  let given = 0;
+  const rows = W.map((s) => { const num = pool * s.a, base = Math.floor(num / wpool); given += base; return { s, base, rem: num % wpool }; });
+  let left = pool - given;
+  rows.sort((x, y) => y.rem - x.rem || (x.s.id < y.s.id ? -1 : x.s.id > y.s.id ? 1 : 0));
+  for (const r of rows) { if (left <= 0) break; if (r.rem > 0) { r.base++; left--; } }
+  const pay = {}; for (const r of rows) pay[r.s.u] = (pay[r.s.u] || 0) + r.base;
+  const paid = Object.values(pay).reduce((s, x) => s + x, 0);
+  return { pool, wpool, pay, winners: W.length, check: paid === pool };
+}
+// Vorschau für die eigene Auswahl; der bisherige eigene Tipp wird vorher herausgerechnet
+function estimate(st, u, o, a) {
+  const others = st.filter((s) => s.u !== u), pool = others.reduce((s, x) => s + x.a, 0) + a, on = others.filter((s) => s.o === o).reduce((s, x) => s + x.a, 0) + a;
+  const gross = a > 0 ? Math.floor(pool * a / on) : 0;
+  return { gross, net: gross - a, pool, on, counter: others.some((s) => s.o !== o) };
+}
+
+// Kontostände: verfügbar, gebunden, Gesamt = verfügbar + gebunden, Gewinn/Verlust = Gesamt − Start
+function balances(bank, users = []) {
+  const B = bank || {}, mk = B.mk || {}, bets = B.bets || {}, acc = B.acc || {}, out = {};
+  const get = (u) => out[u] || (out[u] = { u, has: !!acc[u], start: acc[u] ? acc[u].s : MK.start, won: 0, bound: 0 });
+  users.forEach(get); Object.keys(acc).forEach(get);
+  for (const [mid, m] of Object.entries(mk)) {
+    for (const [u, b] of Object.entries(bets[mid] || {})) {
+      if (!b) continue;
+      const x = get(u), v = validBet(b, m);
+      if (m.status === 'settled') x.won += ((m.result && m.result.pay && m.result.pay[u]) || 0) - (v ? v.a : 0);
+      else if (m.status !== 'cancelled') x.bound += Math.max(b.a || 0, v ? v.a : 0);
+    }
+  }
+  for (const x of Object.values(out)) { x.total = x.start + x.won; x.avail = x.total - x.bound; x.net = x.total - x.start; }
+  return out;
+}
+function leaderboard(bal) {
+  const L = Object.values(bal).sort((a, b) => b.total - a.total || String(a.u).localeCompare(String(b.u), 'de'));
+  L.forEach((x, i) => { x.place = i && L[i - 1].total === x.total ? L[i - 1].place : i + 1; });
+  return L;
+}
+// Kontrolle: Summe aller Konten (inkl. gebundener Coins) = Summe der Startgutschriften; jede Abrechnung zahlt genau den Pool aus
+function audit(bank) {
+  const B = bank || {}, bal = balances(B), starts = Object.values(B.acc || {}).reduce((s, x) => s + x.s, 0);
+  const totals = Object.values(bal).reduce((s, x) => s + x.total, 0);
+  const markets = Object.entries(B.mk || {}).filter(([, m]) => m.status === 'settled').map(([mid, m]) => {
+    const pool = stakes(B, mid).reduce((s, x) => s + x.a, 0), paid = Object.values((m.result && m.result.pay) || {}).reduce((s, x) => s + x, 0);
+    return { mid, pool, paid, ok: pool === paid };
+  });
+  const neg = Object.values(bal).filter((x) => x.avail < 0).map((x) => x.u);
+  return { ok: starts === totals && markets.every((x) => x.ok) && !neg.length, starts, totals, markets, neg };
+}
+
+// Journal
+const journal = (bank) => { try { const j = JSON.parse((bank || {}).jr || '[]'); return Array.isArray(j) ? j : []; } catch { return []; } };
+const jrAdd = (bank, entries) => JSON.stringify([...journal(bank), ...entries]);
+const seenOp = (bank, op) => !!op && journal(bank).some((e) => e.id === op || e.op === op);
+
+// Tipp abgeben, ändern (Betrag/Antwort) oder zurückziehen (o = null). Gibt { patch } oder { err } zurück.
+function placeBet(bank, { u, mid, o, a, op, now, stamp, users }) {
+  const B = bank || {};
+  if (seenOp(B, op)) return { err: 'dup' };
+  const m = (B.mk || {})[mid]; if (!m) return { err: 'nomarket' };
+  const st = mState(m, now); if (st === 'planned' || st === 'draft') return { err: 'notopen' }; if (st !== 'open') return { err: 'closed' };
+  if (!users.includes(u)) return { err: 'member' };
+  const cur = ((B.bets || {})[mid] || {})[u] || null, had = cur && cur.a > 0 ? cur.a : 0;
+  if (o == null) { if (!had) return { err: 'nobet' }; a = 0; }
+  else {
+    if (!m.opts.some((x) => x.id === o)) return { err: 'option' };
+    if (!Number.isInteger(a)) return { err: 'int' };
+    if (a < MK.min) return { err: 'min' };
+    if (a > MK.max) return { err: 'max' };
+    if (cur && cur.o === o && cur.a === a) return { err: 'same' };
+    const bal = balances(B, users)[u];
+    if (a - had > bal.avail) return { err: 'funds' };
+  }
+  const prev = cur ? (ms(cur.at) != null && ms(cur.at) < closeOf(m) ? { o: cur.o ?? null, a: cur.a || 0, at: cur.at } : cur.p || null) : null;
+  const patch = { bets: { [mid]: { [u]: { o: o ?? null, a, at: stamp, id: (cur && cur.id) || op, p: prev } } } };
+  const E = [];
+  if (!(B.acc || {})[u]) { patch.acc = { [u]: { s: MK.start, at: stamp } }; E.push({ id: op + ':s', op, t: now, u, k: 'start', a: MK.start }); }
+  E.push({ id: op, t: now, u, m: mid, k: o == null ? 'withdraw' : had ? 'change' : 'bet', o: o ?? null, a, d: a - had });
+  patch.jr = jrAdd(B, E);
+  return { patch };
+}
+
+// Abrechnen (Admin, nach Tippschluss). Ohne Gewinner, bei einseitigem oder leerem Pool wird automatisch storniert.
+function settle(bank, { mid, win, reason, src, by, op, now, stamp }) {
+  const B = bank || {};
+  if (seenOp(B, op)) return { err: 'dup' };
+  const m = (B.mk || {})[mid]; if (!m) return { err: 'nomarket' };
+  if (mState(m, now) !== 'closed') return { err: 'state' };
+  if (!m.opts.some((x) => x.id === win)) return { err: 'option' };
+  const st = stakes(B, mid), r = payout(st, win);
+  if (r.cancel) return cancel(B, { mid, reason: CANCEL_TXT[r.cancel], auto: r.cancel, by, op, now, stamp });
+  const E = st.map((s) => ({ id: op + ':' + s.u, op, t: now, u: s.u, m: mid, k: s.o === win ? 'win' : 'loss', s: s.a, a: r.pay[s.u] || 0 }));
+  E.push({ id: op, t: now, m: mid, k: 'settle', o: win, pool: r.pool });
+  return { patch: { mk: { [mid]: { status: 'settled', result: { win, reason: reason || '', src: src || '', by, at: stamp, pool: r.pool, wpool: r.wpool, pay: r.pay } } }, jr: jrAdd(B, E) }, res: r };
+}
+// Stornieren: alle Einsätze vollständig zurück (auch vor dem Tippschluss möglich). Ausgewertete Märkte nur über correct().
+function cancel(bank, { mid, reason, auto, by, op, now, stamp }) {
+  const B = bank || {};
+  if (seenOp(B, op)) return { err: 'dup' };
+  const m = (B.mk || {})[mid]; if (!m) return { err: 'nomarket' };
+  if (['settled', 'cancelled', 'draft'].includes(m.status)) return { err: 'state' };
+  const E = Object.entries((B.bets || {})[mid] || {}).map(([u, b]) => { const v = validBet(b, m), a = Math.max((b && b.a) || 0, v ? v.a : 0); return a ? { id: op + ':' + u, op, t: now, u, m: mid, k: 'refund', a } : null; }).filter(Boolean);
+  E.push({ id: op, t: now, m: mid, k: 'cancel' });
+  return { patch: { mk: { [mid]: { status: 'cancelled', cancel: { reason: reason || '', auto: auto || null, by, at: stamp } } }, jr: jrAdd(B, E) }, cancelled: auto || 'manual' };
+}
+// Korrektur eines ausgewerteten Markts per Gegenbuchung: neue Gewinnantwort oder (win = null) Storno mit voller Erstattung.
+// Würde danach ein Konto ins Minus rutschen, wird nichts gebucht und der Markt zur manuellen Klärung markiert.
+function correct(bank, { mid, win, reason, by, op, now, stamp, users = [] }) {
+  const B = bank || {};
+  if (seenOp(B, op)) return { err: 'dup' };
+  const m = (B.mk || {})[mid]; if (!m || m.status !== 'settled') return { err: 'state' };
+  const st = stakes(B, mid);
+  let pay, status = 'settled';
+  if (win == null) { pay = Object.fromEntries(st.map((s) => [s.u, s.a])); status = 'cancelled'; }
+  else { const r = payout(st, win); if (r.cancel) { pay = Object.fromEntries(st.map((s) => [s.u, s.a])); status = 'cancelled'; } else pay = r.pay; }
+  const old = m.result.pay || {}, us = [...new Set([...Object.keys(old), ...Object.keys(pay)])];
+  pay = { ...Object.fromEntries(us.map((u) => [u, 0])), ...pay }; // Firestore führt Maps zusammen: alte Empfänger ausdrücklich auf 0
+  const E = us.map((u) => ({ id: op + ':' + u, op, t: now, u, m: mid, k: 'corr', a: (pay[u] || 0) - (old[u] || 0) })).filter((e) => e.a);
+  // Probe: Kontostände nach der Korrektur
+  const trial = JSON.parse(JSON.stringify({ ...B, jr: '' }));
+  trial.mk[mid].result = { ...m.result, pay };
+  const neg = Object.values(balances(trial, users)).filter((x) => x.avail < 0).map((x) => x.u);
+  if (neg.length) return { err: 'negative', neg, patch: { mk: { [mid]: { review: { reason: reason || '', neg, at: stamp, by } } } } };
+  E.push({ id: op, t: now, m: mid, k: 'correct', o: win ?? null });
+  const hist = [...(m.result.hist || []), { win: m.result.win, pay: old, reason: m.result.reason, at: m.result.at }];
+  const result = { ...m.result, win: status === 'settled' ? win : m.result.win, pay, reason: reason || '', by, at: stamp, hist, corrected: true };
+  const patch = { mk: { [mid]: { status: 'settled', result, review: null } }, jr: jrAdd(B, E) };
+  if (status === 'cancelled') patch.mk[mid].result.void = true;
+  return { patch };
+}
+// Vorzeitig sperren (Ergebnis vorzeitig bekannt): Tippschluss sofort
+function lock(bank, { mid, now, stamp }) {
+  const m = ((bank || {}).mk || {})[mid]; if (!m || mState(m, now) !== 'open') return { err: 'state' };
+  return { patch: { mk: { [mid]: { lockedAt: stamp } } } };
+}
+
+// Markt prüfen (Admin-Formular)
+function marketErrors(m, now, planning) {
+  const e = [];
+  if (!String(m.q || '').trim()) e.push('Frage fehlt.');
+  const o = (m.opts || []).map((x) => String(x.t || '').trim());
+  if (o.length < 2) e.push('Mindestens zwei Antworten.');
+  if (o.length > MK.maxOpts) e.push(`Höchstens ${MK.maxOpts} Antworten.`);
+  if (o.some((x) => !x)) e.push('Leere Antwort.');
+  if (new Set(o.map((x) => x.toLowerCase())).size !== o.length) e.push('Antworten müssen eindeutig sein.');
+  if (!(m.open < m.close)) e.push('Eröffnung muss vor dem Tippschluss liegen.');
+  if (!(m.close <= m.decide)) e.push('Tippschluss muss vor dem Ereignis liegen.');
+  if (planning && !(m.close > now)) e.push('Tippschluss liegt in der Vergangenheit.');
+  return e;
+}
+
+return {MK,STATE_LABEL,CANCEL_TXT,ERR,ms,closeOf,mState,validBet,stakes,hasBets,shares,payout,estimate,balances,leaderboard,audit,journal,seenOp,placeBet,settle,cancel,correct,lock,marketErrors}})();
+
+const {extend,roadOpen,splitCash,fewerTransfers}=(()=>{
+const stations=[
+ [100,'Der Grind beginnt','challenge','Regeln ansehen'],
+ [75,'Große Klappe, kleiner Championpool','power-ranking','Team sortieren','power'],
+ [50,'Scouting-Abteilung eröffnet','spielerkarten/bewerten','Mitspieler bewerten','cards'],
+ [30,'Die pYo Börse öffnet','prognosen','Ersten Tipp abgeben','market'],
+ [14,'Zeit für persönliche Differenzen','duell','Rivalen auswählen','h2h'],
+ [7,'Letzter Reality Check','power-ranking','Finales Ranking abgeben','power'],
+ [3,'Wer hat die Mehrfachsteckdose?','technik','Packliste prüfen'],
+ [1,'Morgen ist es so weit','haus','Anreise prüfen'],
+ [0,'Willkommen in Houstrup','heute','Zum Tagesplan']
+]
+function schedule(ev,cm){
+ return stations.map(([day,title,link,cta,feature])=>{
+  const date=new Date(Date.UTC(2027,2,29-day)).toISOString().slice(0,10)
+  const cfg=ev.road?.['d'+day]||{}
+  return {day,title:cfg.title||title,link:stations.some(s=>s[2]===cfg.link)?cfg.link:link,cta:cfg.cta||cta,feature,
+   note:cfg.note||'',at:cfg.at||cm.fromLocal(date+'T15:00'),active:cfg.active===true}
+ }).sort((a,b)=>a.at-b.at)
+}
+const questions=[
+ ['victim','Wer wird das fünfte Opfer des ersten Pentakills?','Clip oder Ereignisverlauf erforderlich.'],
+ ['ten','Wer geht zuerst 0/10?','Zehnter Tod vor dem ersten Kill derselben Partie.'],
+ ['ff','Wer startet den ersten Surrender-Vote?','Auch gescheiterte Votes zählen.'],
+ ['loss','Wer hat die längste Niederlagenserie?','Keine Remakes. Pausen unterbrechen die Serie nicht.'],
+ ['uninstall','Wer deinstalliert League zuerst?','Nur bestätigte Deinstallation.'],
+ ['time','Wer spielt die meisten Stunden?','Spielzeit ohne Warteschlangen.'],
+ ['sleep','Wer geht in der ersten Nacht zuerst schlafen?','Nachtruhe, kein Powernap.'],
+ ['wake','Wer steht am ersten vollen Tag zuletzt auf?','Endgültiges Aufstehen.'],
+ ['shower','Wer duscht nach Ankunft zuletzt zum ersten Mal?','Nur freiwillige, vollständige Bestätigung.'],
+ ['forgot','Wer vergisst zuerst etwas zu Hause?','Bei Anreise bestätigt.'],
+ ['damage','Wer verursacht den ersten Sachschaden?','Bestätigtes Ereignis ohne persönliche Details.'],
+ ['food','Wer beschwert sich zuerst über das Essen?','Von der Gruppe bestätigte Beschwerde.'],
+ ['games','Wie viele League-Partien spielen wir?','Jede Match-ID einmal.','Spiele'],
+ ['hours','Wie viele Ingame-Stunden sammeln wir?','Summe aller Personenstunden.','Stunden'],
+ ['deaths','Wie oft sterben wir insgesamt?','Nur LAN-Teilnehmer.','Tode'],
+ ['cost','Wie hoch ist der gemeinsame Einkauf?','Nach Erstattungen, ohne private Ausgaben.','Euro'],
+ ['pizza','Wie viele Pizzen essen wir?','Geteilte Pizza nur einmal.','Pizzen'],
+ ['strikes','Wie viele Strikes werden vergeben?','Nur gültige Vergaben während der LAN.','Strikes'],
+ ['longest','Wie lange dauert das längste Spiel?','Keine Abbrüche oder Remakes.','mm:ss']
+]
+function number(id,value){
+ const s=String(value).trim().replace(',','.')
+ if(id==='longest')return /^\d{1,4}:[0-5]\d$/.test(s)?+s.split(':')[0]*60 + +s.split(':')[1]:null
+ if(!/^\d{1,8}(\.\d{1,2})?$/.test(s))return null
+ const scale={cost:100,hours:100,pizza:2}[id]||1
+ const v=Math.round(+s*100)*scale/100
+ return Number.isInteger(v)?v:null
+}
+function winners(bets,result){
+ if(result==null)return []
+ const dist=Object.entries(bets).filter(([,v])=>v!=null).map(([k,v])=>[k,Array.isArray(result)?(result.includes(v)?0:Infinity):Math.abs(v-result)])
+ const min=Math.min(...dist.map(x=>x[1]))
+ return dist.filter(x=>Number.isFinite(min)&&x[1]===min).map(x=>x[0])
+}
+function purchases(rows){
+ const groups=new Map()
+ for(const r of rows){
+  const u={kg:'g',l:'ml'}[r.unit]||r.unit,f=u===r.unit?1:1000
+  if(!r.name.trim()||!(r.base>0&&r.count>0&&r.qty>0&&r.pack>0&&r.stock>=0))throw Error('Mengen und Portionen prüfen.')
+  const key=[r.name.trim().toLowerCase(),u,r.variant||''].join('|')
+  const g=groups.get(key)||{name:r.name,unit:u,qty:0,stock:r.stock*f,pack:r.pack*f,meals:[]}
+  if(g.stock!==r.stock*f||g.pack!==r.pack*f)throw Error('Für dieselbe Zutat Vorrat und Packungsgröße einheitlich angeben.')
+  g.qty+=r.qty*f*r.count/r.base
+  g.meals.push(r.dish)
+  groups.set(key,g)
+ }
+ return [...groups].map(([key,g])=>({...g,key,need:Math.max(0,g.qty-g.stock),packs:Math.max(0,Math.ceil((g.qty-g.stock)/g.pack-1e-10))}))
+}
+function recap(groups){
+ const games=new Map()
+ let seconds=0, timed=0,longest=0
+ for(const list of groups)for(const m of new Map(list.map(m=>[m.id,m])).values()){
+  games.set(m.id,m)
+  if(m.dur>0){seconds+=m.dur;timed++;longest=Math.max(longest,m.dur)}
+ }
+ return {games:games.size,seconds,timed,longest}
+}
+function splitCash(amount,weights,fixed=false){
+ if(!Number.isSafeInteger(amount)||!weights.length||weights.some(x=>!Number.isSafeInteger(x)||x<=0))throw Error('Anteile positiv und vollständig angeben.')
+ const sum=weights.reduce((a,b)=>a+b,0)
+ if(fixed){
+  if(sum!==amount)throw Error('Teilbeträge müssen genau der Gesamtsumme entsprechen.')
+  return weights
+ }
+ const raw=weights.map(x=>Math.abs(amount)*x/sum)
+ const result=raw.map(Math.floor)
+ const order=raw.map((x,i)=>[i,x-result[i]]).sort((a,b)=>b[1]-a[1])
+ const rest=Math.abs(amount)-result.reduce((a,b)=>a+b,0)
+ for(let i=0;i<rest;i++)result[order[i][0]]++
+ return result.map(x=>x*Math.sign(amount))
+}
+function fewerTransfers(bal,greedy){
+ const rows=Object.entries(bal).filter(x=>x[1]!==0)
+ if(rows.length>12||rows.reduce((s,x)=>s+x[1],0)!==0)return greedy
+ let best=greedy,steps=0
+ function visit(i,path){
+  while(i<rows.length&&!rows[i][1])i++
+  if(i===rows.length){if(path.length<best.length)best=path;return}
+  if(++steps>25000||path.length+1>=best.length)return
+  const tried=new Set()
+  for(let j=i+1;j<rows.length;j++){
+   const [a,x]=rows[i],[b,y]=rows[j]
+   if(x*y>=0||tried.has(y))continue
+   tried.add(y)
+   const z=Math.min(Math.abs(x),Math.abs(y)),delta=x<0?z:-z
+   rows[i][1]+=delta;rows[j][1]-=delta
+   visit(i,[...path,x<0?[a,b,z]:[b,a,z]])
+   rows[i][1]-=delta;rows[j][1]+=delta
+   if(x===-y)break
+  }
+ }
+ visit(0,[])
+ return best
+}
+
+function starters(names, fullHistory=false) {
+  const opening=Date.parse('2027-02-27T15:00:00+01:00')
+  const rows=[
+    ['solo','Live-Prognose · Wer gewinnt die SoloQ-Challenge?', [...names,'Geteilter Sieg','Niemand qualifiziert'],'Eingefrorene SoloQ-Endtabelle','Höchster offizieller Score unter Qualifizierten. Bereits gespielte Partien zählen mit.'],
+    ['serie','Live-Prognose · Wer hat die längste SoloQ-Siegesserie?', [...names,'Gleichstand','Niemand qualifiziert'],'Vollständiger SoloQ-Spielverlauf','Längste ununterbrochene Siegesserie qualifizierter Spieler in der Challenge.'],
+    ['penta','Schafft jemand während der LAN einen Pentakill?', ['Ja','Nein'],'Bestätigter Matchverlauf oder Clip','Nur abgeschlossene Solo/Duo-, Flex- oder interne 5v5-Spiele der LAN. Bei unklarer Datenlage stornieren.'],
+    ['dauer','Wie lange dauert das erste interne 5v5?', ['Unter 25:00','25:00 bis 34:59','Ab 35:00'],'Bestätigter Endbildschirm','Erste abgeschlossene interne Partie, Spielzeit ohne Lobby. Bei Ausfall Erstattung.'],
+    ['anzahl','Wie viele gültige interne 5v5 spielen wir insgesamt?', ['0–4','5–9','10–14','15 oder mehr'],'Bestätigte Runden','Nur dokumentierte, abgeschlossene interne 5v5. Keine Remakes.']
+  ]
+  return Object.fromEntries(rows.filter(([k])=>k!=='serie'||fullHistory).map(([k,q,a,src,rule])=>{
+    const ranked=['solo','serie'].includes(k)
+    return ['dk27_'+k,{q,src,rule,cat:ranked?'Challenge':'LAN',status:'draft',open:opening,
+      close:Date.parse(ranked?'2027-03-15T15:00:00+01:00':'2027-03-29T14:00:00+02:00'),
+      decide:Date.parse(ranked?'2027-03-29T12:00:00+02:00':'2027-04-05T12:00:00+02:00'),
+      tie:ranked?'Bei Gleichstand die gemeinsame Option werten.':'Bei fehlendem Nachweis erstatten.',
+      opts:a.map((t,i)=>({t,id:'o'+i}))}]
+  }))
+}
+function addDrafts(bank, drafts, now, by){
+  const existing=bank?.mk||{}, mk={}
+  for(const [id,m] of Object.entries(drafts)){
+    const norm=q=>String(q).split('·').pop().trim().toLowerCase()
+    if(existing[id]||bank?.imported?.[id]||m.close<=now||Object.values(existing).some(x=>x&&norm(x.q)===norm(m.q)))continue
+    mk[id]={...m,createdAt:now,by,status:'draft'}
+  }
+  return Object.keys(mk).length?{mk, imported:Object.fromEntries(Object.keys(mk).map(k=>[k,true]))}:null
+}
+
+const modes=[
+ ['balanced','Balanced Teams','Wir suchen zwei möglichst gleich starke Teams und achten auf eure Wunschrollen.'],
+ ['random','Komplett zufällig','Das Los entscheidet. Beschwerden bitte direkt an den Zufallsgenerator.'],
+ ['draft','Captains Draft','Zwei Captains wählen ihre Teams abwechselnd selbst.'],
+ ['off','Offrole Only','Heute darf jeder zeigen, warum er seine Mainrolle spielt.'],
+ ['extreme','Höchste gegen niedrigste Elo','Die fünf höchsten Ratings gegen die fünf niedrigsten. David gegen Goliath.'],
+ ['mystery','Mystery Teams','Die Teams stehen schon fest. Wer mit wem spielt, erfahrt ihr beim Reveal.']
+]
+const avg=a=>a.reduce((s,n)=>s+n,0)/a.length
+function history(rounds){
+ const elo={}, games={}, played={}, last={},seen=new Set()
+ for(const [i,r] of rounds.entries()){
+  if(seen.has(r.id)||r.cancel)continue
+  seen.add(r.id)
+  const key=p=>p.id
+  for(const p of [...r.a,...r.b]){played[p.id]=(played[p.id]||0)+1;last[p.id]=i}
+  if(!r.rated||!['a','b'].includes(r.win))continue
+  const rating=p=>elo[key(p)]??1000
+  const expected=1/(1+10**((avg(r.b.map(rating))-avg(r.a.map(rating)))/400))
+  const change=32*(Number(r.win==='a')-expected)
+  for(const team of ['a','b'])for(const p of r[team]){
+   elo[p.id]=rating(p)+(team==='a'?change:-change)
+   games[p.id]=(games[p.id]||0)+1
+  }
+ }
+ return {elo,games,played,last}
+}
+function strength(players,h){
+ const pct=(values,x)=>{
+  const vs=values.filter(Number.isFinite)
+  if(!Number.isFinite(x)||vs.length<2)return 50
+  return 100*(vs.filter(v=>v<x).length+(vs.filter(v=>v===x).length-1)/2)/(vs.length-1)
+ }
+ const elo=p=>h.elo[p.id]??1000
+ return players.map(p=>{
+  const w=Math.min(10,h.games[p.id]||0)/20
+  return {...p,elo:elo(p),s:(.75-w)*pct(players.map(x=>x.rank),p.rank)+w*pct(players.map(elo),elo(p))+.25*(p.ovr??50)}
+ })
+}
+const roles=['TOP','JGL','MID','ADC','SUP']
+function place(team,mode){
+ let best
+ function solve(rest,line,cost){
+  if(best&&best.cost<=cost)return
+  if(!rest.length){best={line,cost};return}
+  const role=roles[line.length]
+  for(const p of rest){
+   if(p.no?.includes(role)||p.lock&&p.lock!==role||mode==='off'&&p.main===role)continue
+   const c=p.main===role||p.fill?0:p.second===role?1:p.also?.includes(role)?3:Infinity
+   if(Number.isFinite(c))solve(rest.filter(q=>q!==p),[...line,{...p,role}],cost+c)
+  }
+ }
+ solve(team,[],0)
+ return best
+}
+function generate(roster,rounds,mode,seed,source='rank',pairs=[]){
+ const h=history(rounds)
+ let state=seed
+ const rand=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296)
+ const ps=strength(roster,h).filter(p=>p.here).map(p=>({...p,lot:rand()})).sort((a,b)=>
+ (h.played[a.id]||0)-(h.played[b.id]||0)||(h.last[a.id]??-1)-(h.last[b.id]??-1)||a.lot-b.lot)
+ if(ps.length<10)throw Error('Es fehlen noch '+(10-ps.length)+' für ein 5v5.')
+ const ten=ps.slice(0,10),bank=ps.slice(10)
+ if(new Set(ps.map(p=>p.id)).size!==ps.length)throw Error('Doppelte Person.')
+ if(ten.some(p=>!p.main&&(!p.fill||mode==='off')))throw Error('Bitte Hauptrolle oder Fill wählen. Offrole braucht eine Hauptrolle.')
+ if(bank.some(p=>p.side||p.lock||pairs.some(pair=>pair.slice(0,2).includes(p.id))))throw Error('Fixierte Person auf der Bank. Anwesenheit oder Vorgabe prüfen.')
+ if(mode==='extreme'){
+  if(ten.some(p=>!Number.isFinite(p[source])))throw Error('Fehlendes Rating. Quelle wechseln oder Rang ergänzen.')
+  ten.sort((a,b)=>b[source]-a[source]||a.lot-b.lot)
+ }
+ const options=[]
+ for(let mask=1;mask<1024;mask++){
+  if(mode==='extreme'&&mask!==31)continue
+  if(!ten.some(p=>p.side)&&!(mask&1))continue
+  const A=ten.filter((_,i)=>mask>>i&1)
+  if(A.length!==5)continue
+  const B=ten.filter(p=>!A.includes(p))
+  if(A.some(p=>p.side==='b')||B.some(p=>p.side==='a'))continue
+  const has=id=>A.some(p=>p.id===id)
+  if(pairs.some(([x,y,same])=> (has(x)===has(y))!==same))continue
+  const a=place(A,mode),b=place(B,mode)
+  if(!a||!b)continue
+  const diff=avg(A.map(p=>p.s))-avg(B.map(p=>p.s))
+  options.push({a:a.line,b:b.line,score:Math.abs(diff)+a.cost+b.cost,chance:ten.filter(p=>p.rank==null&&p.ovr==null&&!h.games[p.id]).length>5?null:Math.round(100/(1+10**(-diff/60))),tie:rand()})
+ }
+ if(!options.length)throw Error('Keine gültige Rollenverteilung. Ausschlüsse, feste Teams und zweite Besetzung jeder Rolle prüfen.')
+ options.sort((x,y)=>(mode==='random'||mode==='draft'?0:x.score-y.score)||x.tie-y.tie)
+ return {...options[0],bank,mode,seed,version:1,choices:options.length}
+}
+
+
+let token='',account=''
+function privateTools(c,add,helpers){
+ const {r,S,esc,CM,idOf}=c
+ const {act,btn,box,safe,el,options,stamp}=helpers
+ const cfg=window.LAN_CONFIG
+ if(!cfg?.personalApi||!['haus','pickem'].includes(r))return
+ const api=new URL(cfg.personalApi)
+ if(api.protocol!=='https:')return
+ const root=add(box('Persönlicher Bereich','<section data-member></section>',true),true)
+ const target=el(root,'[data-member]')
+ const member=idOf(S.me)
+ if(account!==member)token=''
+ async function call(action){
+  if(!navigator.onLine)throw Error('Bitte Verbindung herstellen.')
+  const res=await fetch(api,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify(action)})
+  if(!res.ok)throw Error('Zugang, Eingabe, Frist oder Verfügbarkeit prüfen. Bei abgelaufener Sitzung erneut anmelden.')
+  const data=await res.json()
+  if(data.id!==member){token='';throw Error('Das persönliche Konto passt nicht zum Spielerprofil.')}
+  if(root.isConnected)show(data)
+ }
+ function login(){
+  target.innerHTML='<form><p>Für private Angaben brauchst du dein separat eingerichtetes Firebase-Konto. Das Gruppenpasswort bleibt unverändert.</p><input type="email" placeholder="E-Mail" name="email" required autocomplete="username"><input name="password" type="password" placeholder="Persönliches Firebase-Passwort" required autocomplete="current-password"><button class="btn gold sm">Anmelden</button></form>'
+  el(target,'form').onsubmit=safe(async e=>{
+   const form=e.target
+   const body=JSON.stringify({...Object.fromEntries(new FormData(form)),returnSecureToken:true})
+   form.reset()
+   const res=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+encodeURIComponent(cfg.firebase.apiKey),{method:'POST',headers:{'Content-Type':'application/json'},body})
+   if(!res.ok)throw Error('Anmeldung fehlgeschlagen.')
+   token=(await res.json()).idToken;account=member
+   await call({type:'view'})
+  })
+ }
+ function show(d){
+  target.innerHTML='<h3>'+esc(d.id)+'</h3>'+btn('out','Abmelden')+btn('update','Aktualisieren')
+  act(target,'out',()=>{token='';login()});act(target,'update',()=>call({type:'view'}))
+  function section(html){
+   const part=document.createElement('section')
+   part.innerHTML=html;target.append(part);return part
+  }
+  function form(part,fn){
+   el(part,'form').onsubmit=safe(e=>call(fn(Object.fromEntries(new FormData(e.target)))))
+  }
+  if(r==='pickem'){
+   const points={}
+   for(const [key,title,rule,unit] of questions){
+    const game=d.pick[key],draft=S.ev.bonus?.[key]
+    if(!game){
+     if(d.admin&&draft?.active){
+      const a=section('<p>'+esc(draft.title)+' · '+stamp(draft.close)+'</p>'+btn('activate','Frist bestätigen und aktivieren'))
+      act(a,'activate',()=>call({type:'activate',key,title:draft.title,rule:draft.rule,close:draft.close}))
+     }
+     continue
+    }
+    const scale={cost:100,hours:100,pizza:2}[key]||1
+    const format=x=>x==null?'–':key==='longest'?Math.floor(x/60)+':'+String(x%60).padStart(2,'0'):unit?String(x/scale):String(x)
+    const result=game.result
+    for(const id of result?.winners||[])points[id]=(points[id]||0)+1
+    const a=section('<h3>'+esc(game.title||title)+'</h3><p>'+esc(game.rule||rule)+' · '+stamp(game.close)+'</p><p>Mein Tipp · '+esc(format(game.mine))+'</p>'+
+    (game.canTip?'<form>'+(unit?'<input name="value" required placeholder="'+esc(unit)+'">':'<select name="value" required>'+options([['','Wählen'],...d.users.map(x=>[x,x]),['none','Niemand']],game.mine,esc)+'</select>')+'<button class="btn gold sm">Tipp speichern</button></form>':'<p>Abgabe gesperrt</p>')+
+    (result?'<p>Ergebnis · '+esc(format(result.value))+' · '+esc(result.reason)+' · Punkt für '+esc(result.winners.join(', ')||'niemanden')+'</p>':''))
+    if(game.canTip)form(a,x=>({type:'tip',key,value:x.value}))
+    if(d.admin&&Date.now()>=game.close){
+     const x=section('<form><label>Ergebnis · '+esc(unit||'Spieler-IDs mit Komma oder none')+'<input name="value"></label><label>Nachweis oder Begründung<input required name="reason"></label><label><input type="checkbox" name="cancel">Annullieren</label><button class="btn ghost sm">Ergebnis bestätigen</button></form>')
+     form(x,v=>({...v,type:'resolve',key,cancel:!!v.cancel}))
+    }
+   }
+   section('<h3>Zusatzpunkte</h3>'+Object.entries(points).sort((a,b)=>b[1]-a[1]).map(([k,v])=>'<p>'+esc(k)+' · '+v+'</p>').join(''))
+   return
+  }
+  const wish=section('<form><label>Privater Zimmer- und Mitbewohnerwunsch · keine Zusage<input name="value" maxlength="120" value="'+esc(d.wish)+'"></label><button class="btn ghost sm">Wunsch speichern</button></form>')
+  form(wish,x=>({type:'wish',value:x.value}))
+  if(d.admin)section(Object.entries(d.wishes||{}).map(([k,v])=>'<p>'+esc(k)+' · '+esc(v)+'</p>').join(''))
+  for(const type of ['rooms','seats']){
+   const seats=type==='seats',plan=d[type]||[]
+   section('<h3>'+(seats?'Sitzplätze':'Zimmer')+'</h3>'+plan.map(x=>'<p>'+esc(x.group)+' · '+esc(x.place)+' · '+esc(x.blocked?'Gesperrt':x.who||'Frei')+'</p>').join(''))
+   if(!(seats?d.owner:d.admin))continue
+   const rows=d[type+'Draft']||plan
+   const a=section('<form><p>Eine Zeile pro Platz. '+(seats?'Tisch | Platz | Spieler-ID':'Zimmer | Bett | Spieler-ID | Bettenzahl')+'. Für gesperrte Plätze X einsetzen. Freie Plätze ohne ID lassen.</p><p>'+esc(d.users.join(', '))+'</p><textarea name="rows" rows="6">'+esc(rows.map(x=>[x.group,x.place,x.blocked?'X':x.who,...(seats?[]:[x.beds])].join(' | ')).join('\n'))+'</textarea><label><input type="checkbox" name="publish">Plan jetzt veröffentlichen</label><button class="btn gold sm">Plan speichern</button></form>')
+   form(a,v=>({type,publish:!!v.publish,rows:v.rows.split('\n').filter(l=>l.trim()).map(l=>{
+    const [group,place,p,beds]=l.split('|').map(x=>x.trim())
+    return {group,place,who:p==='X'?'':p,blocked:p==='X',beds:Number(beds)}
+   })}))
+  }
+  for(const key of ['out','back']){
+   const dir=d.rides[key]||{},mine=dir[d.id]||{}
+   const a=section('<h3>'+(key==='out'?'Hinfahrt':'Rückfahrt')+'</h3><form><label>Treffpunkt<input name="place" required value="'+esc(mine.place)+'"></label><label>Abfahrt<input name="at" type="datetime-local" required value="'+CM.toLocal(mine.at)+'"></label><label>Mitfahrerplätze<input name="seats" type="number" min="1" max="12" value="'+(mine.seats||1)+'"></label><label>Platz für PCs, Monitore und Umweg<input name="note" value="'+esc(mine.note)+'"></label><button class="btn ghost sm">Als Fahrer speichern</button></form>')
+   form(a,v=>({...v,type:'car',key,at:CM.fromLocal(v.at),seats:Number(v.seats)}))
+   for(const [id,car] of Object.entries(dir)){
+    const joined=car.yes.includes(d.id)||car.waiting.includes(d.id)
+    const p=section('<p>'+esc(id)+' · '+stamp(car.at)+' · '+esc(car.place)+' · '+esc(car.note)+' · '+car.yes.length+'/'+car.seats+' · '+esc(car.yes.join(', '))+'</p>')
+    function action(other,types){
+     const row=section(esc(other)+types.map(([k,t])=>btn(k,t)).join(''))
+     for(const [type] of types)act(row,type,()=>call({type,key,other}))
+    }
+    if(id===d.id)for(const oid of car.waiting)action(oid,[['agree','Zusagen'],['reject','Ablehnen']])
+    else action(id,joined?[['leave','Absagen']]:[['request','Mitfahrt anfragen']])
+   }
+  }
+ }
+ if(token)call({type:'view'}).catch(login);else login()
+}
+
+
+
+
+
+const stamp=t=>new Date(t).toLocaleString('de-DE',{timeZone:'Europe/Berlin',dateStyle:'medium',timeStyle:'short'})
+const btn=(a,t)=>'<button type="button" class="btn ghost sm" data-do="'+a+'">'+t+'</button>'
+const box=(t,h,open=false)=>'<details class="frame lan" '+(open?'open':'')+'><summary>'+t+'</summary>'+h+'</details>'
+const save='<button class="btn gold sm">Speichern</button>'
+const read=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}}
+const write=(k,x)=>localStorage.setItem(k,JSON.stringify(x))
+const safe=fn=>async e=>{e.preventDefault();try{await fn(e)}catch(err){alert(err.message||'Konnte nicht gespeichert werden.')}}
+const el=(v,s)=>v.querySelector(s)
+const act=(v,k,fn)=>{const b=el(v,'[data-do="'+k+'"]');if(b)b.onclick=safe(fn)}
+const check=x=>x?' checked':''
+const options=(a,current,esc)=>a.map(([v,t])=>'<option value="'+esc(v)+'" '+(v===current?'selected':'')+'>'+esc(t)+'</option>').join('')
+function roadOpen(ev,id){
+ return !!ev.features?.milestones&&stations.some(([day,,,,f])=>{
+  const c=ev.road?.['d'+day]
+  return f===id&&c?.active&&c.at<=Date.now()
+ })
+}
+let timer,slideTimer
+function extend(c){
+ const {r,v,S,admin,esc,featVisible,featOn,CM,render,names,toast}=c
+ clearInterval(timer);clearTimeout(slideTimer)
+ const key='dk27-'+S.ev.id+'-'+c.idOf(S.me)+'-'
+ const add=(html,first=false)=>{
+  const div=document.createElement('div')
+  div.className='lan-wrap'
+  div.innerHTML=html
+  if(first)v.prepend(div);else v.append(div)
+  return div
+ }
+ const setup=async patch=>{
+  if(!admin||!navigator.onLine)throw Error('Nur online als Admin verfügbar.')
+  await S.store.put('meta','event',patch)
+  toast('Gespeichert.')
+ }
+ const enabled=k=>admin||S.ev.extra?.[k]===true
+ if(r==='admin'&&admin){
+  const flags=[['teams','LAN-Teams'],['pick','Zusatzfragen'],['orga','Orga-Hilfen'],['story','Wrapped'],['inbox','Postfach']]
+  const a=add(box('LAN-Erweiterungen',flags.map(([k,t])=>'<label><input type="checkbox" data-extra="'+k+'"'+check(S.ev.extra?.[k])+'>'+t+'</label>').join('')+'<p>Freigabe zeigt die Werkzeuge. Private Eingaben und Sitzplätze bleiben ohne persönliches Backend gesperrt.</p><a href="#meilensteine">Road to Houstrup bearbeiten</a>',true))
+  a.querySelectorAll('[data-extra]').forEach(x=>x.onchange=safe(()=>setup({extra:{[x.dataset.extra]:x.checked}})))
+ }
+ if(r==='prognosen'&&admin){
+  const a=add(box('Startmärkte vorbereiten','<p>Vier Entwürfe ohne Einsätze. Die SoloQ-Prognose berücksichtigt den laufenden Wettbewerb. Vor dem Planen alle Fristen prüfen.</p><label><input type="checkbox">Vollständige SoloQ-Historie geprüft – Siegesserie ergänzen</label>'+btn('draft','Fehlende Entwürfe anlegen')+'<p role="status"></p>',true))
+  act(a,'draft',async()=>{
+   if(!navigator.onLine)throw Error('Bitte online erneut versuchen.')
+   const drafts=starters(names,el(a,'input').checked)
+   if(names.length>18)throw Error('Teilnehmerfeld zu groß für die aktuellen Antwortlimits.')
+   const added=await S.store.tx('meta','bank',d=>addDrafts(d,drafts,Date.now(),S.me))
+   S.mkF='draft';render(true);toast(added?'Entwürfe angelegt.':'Keine fehlenden Vorlagen mit offener Frist.')
+  })
+ }
+ const road=schedule(S.ev,CM)
+ const active=road.filter(x=>x.active)
+ const now=Date.now()
+ const due=active.filter(x=>x.at<=now)
+ const next=active[due.length]
+ if(featVisible('milestones')&&['meilensteine','kalender','heute'].includes(r)){
+  if(r==='meilensteine')v.replaceChildren()
+  const line=(x,when)=>'<li><b>'+(x.at<=when?'✓ '+esc(x.title):'🔒 '+(admin?esc(x.title):'Noch gesperrt'))+'</b> · '+stamp(x.at)+(x.at<=when?'<p>'+esc(x.note)+' <a href="#'+x.link+'">'+esc(x.cta)+'</a></p>':'')+'</li>'
+  const banner=now>=c.T_LEAVE?'Danke, Houstrup! <a href="#statistik">Rückblick</a>':now>=c.T_ARRIVE?'<img src="img/pyo-dk2027-v4.webp" alt="pYo in Houstrup"><a href="#heute">Zum Tagesplan</a>':now>=Date.parse('2026-12-19T15:00:00+01:00')&&now<Date.parse('2026-12-19T18:00:00+01:00')?'Challenge-Start heute um 18 Uhr':now>=Date.parse('2027-03-28T15:00:00+02:00')&&now<Date.parse('2027-03-28T18:00:00+02:00')?'Die Challenge endet heute um 18 Uhr.':''
+  const a=add(box('Road to Houstrup · '+due.length+' / '+active.length+' <small data-tick></small>',banner+'<ol>'+active.map(x=>line(x,now)).join('')+'</ol>'+(admin?'<a href="#meilensteine">Stationen verwalten</a>':'')+'<p><a href="#technik">Technik</a> · <a href="#einkauf">Einkauf</a> · <a href="#haus">Haus</a></p>',r==='meilensteine'||!!banner),true)
+  if(next){
+   const tick=()=>{
+    if(!a.isConnected){clearInterval(timer);return}
+    const s=Math.ceil((next.at-Date.now())/1000)
+    if(s<=0){clearInterval(timer);if(!v.querySelector('input:focus,textarea:focus'))render(true);return}
+    el(a,'[data-tick]').textContent=' · Nächste Freischaltung in '+Math.floor(s/86400)+' T '+[Math.floor(s/3600)%24,Math.floor(s/60)%60,s%60].map(n=>String(n).padStart(2,'0')).join(':')
+   }
+   timer=setInterval(tick,1000);tick()
+  }
+  if(admin&&r==='meilensteine'){
+   const m=add('<section class="frame lan"><h2>Vorschau</h2><p>Berliner Ortszeit. Nur sichtbare Bereiche werden freigeschaltet. Runden und Märkte separat planen. Keine vertraulichen Inhalte eintragen.</p><input type="datetime-local" value="'+CM.toLocal(now)+'"><ol></ol></section>')
+   const preview=()=>el(m,'ol').innerHTML=road.map(x=>line(x,CM.fromLocal(el(m,'input').value))).join('')
+   el(m,'input').onchange=preview;preview()
+   for(const x of road){
+    const row=add(box('T−'+x.day+' · '+esc(x.title)+' · '+(x.active?'Geplant':'Entwurf'),'<form><label>Titel<input name="title" required maxlength="90" value="'+esc(x.title)+'"></label><label>Hinweis<input name="note" maxlength="400" value="'+esc(x.note)+'"></label><label>Ziel<select name="link">'+options(stations.map(z=>[z[2],z[2]]),x.link,esc)+'</select></label><label>Linktext<input name="cta" required value="'+esc(x.cta)+'"></label><label>Termin<input name="at" type="datetime-local" required value="'+CM.toLocal(x.at)+'"></label><label><input type="checkbox" name="active"'+check(x.active)+'>Bei aktivierter Road freigeben</label>'+save+'</form>'))
+    el(row,'form').onsubmit=safe(e=>{
+     const data=Object.fromEntries(new FormData(e.target)),at=CM.fromLocal(data.at)
+     if(CM.toLocal(at)!==data.at)throw Error('Ungültige Berliner Ortszeit.')
+     return setup({road:{['d'+x.day]:{...data,at,active:!!data.active}}})
+    })
+   }
+  }
+ }
+ if(enabled('inbox')&&['heute','community','kalender'].includes(r)){
+  const readIds=read(key+'read',[])
+  const messages=(featOn('milestones')?due:[]).filter(x=>now-x.at<7*86400000)
+  const deadline=Date.parse('2027-03-29T15:00:00+02:00')
+  if(deadline-now>0&&deadline-now<=7200000)messages.push({title:'Letzte Chance für Pick’ems',at:deadline-7200000,link:'pickem'})
+  const unread=messages.filter(x=>!readIds.includes(x.at))
+  const a=add(box('Postfach · '+unread.length+' ungelesen',messages.map(x=>'<p><a href="#'+x.link+'">'+esc(x.title)+'</a> · '+stamp(x.at)+'</p>').join('')+(unread.length?btn('read','Auf diesem Gerät als gelesen markieren'):'<p>Alles gelesen.</p>')+'<p>Externer Push ist nicht eingerichtet.</p>',!!unread.length))
+  act(a,'read',()=>{write(key+'read',messages.map(x=>x.at));render(true)})
+ }
+ if(window.LAN_CONFIG?.personalApi)privateTools(c,add,{act,btn,box,safe,el,options,stamp})
+ if(r==='haus')add(box('Sitzplan','<p>Sitzplatzvergabe gesperrt – Nicolas verteilt die Plätze</p><p>Zimmerwünsche und Fahrten benötigen ein verifiziertes Konto.</p>',true))
+ if(r==='teams'&&enabled('teams'))teamUI(c,add,key)
+ if(r==='pickem'&&enabled('pick'))pickUI(c,add,setup)
+ if(enabled('orga'))orga(c,add,key)
+ if(['community','heute'].includes(r)&&enabled('story'))story(c,add)
+ if(r==='hilfe')add(box('Als App installieren','<p>iPhone oder iPad · In Safari „Teilen“ und „Zum Home-Bildschirm“ wählen.</p><p>Android · In Chrome das Menü öffnen und „App installieren“ oder „Zum Startbildschirm hinzufügen“ wählen.</p><p>Am Computer das Installationssymbol in der Adressleiste verwenden, sofern verfügbar. Für Änderungen brauchst du eine Verbindung.</p>',true),true)
+}
+
+function teamUI(c,add,key){
+ const {names,S,idOf,profOf,scoreOf,cardData,admin,EV,esc,render}=c
+ const rounds=S.ev.lanRounds||[],h=history(rounds)
+ const prefs=read(key+'teams',{})
+ const roleOptions=[['','Profil'],['fill','Fill'],...EV.ROLES.map(x=>[x.id,x.t])]
+ const roster=names.map(n=>{
+  const id=idOf(n),p=profOf(n),s=scoreOf(n)
+  return {...p,id,n,rank:s.src==='none'||/\((Solo|Flex)\)/.test(s.txt)?null:s.v,txt:s.txt,ovr:S.cards&&c.featOn('cards')?cardData(n).o:null}
+ })
+ const panel=add(box('LAN-Lobby · 5 gegen 5','<p>Wer ist da? Auswahl und Rollenwünsche bleiben auf diesem Gerät. Die Queue wählst du im bisherigen Generator.</p>'+
+ roster.map(p=>'<div class="lan-person"><label><input type="checkbox" value="'+p.id+'"'+check(prefs[p.id]?.here)+'>'+esc(p.n)+' · '+Math.round(h.elo[p.id]??1000)+'</label><select aria-label="Rolle für heute">'+options(roleOptions,prefs[p.id]?.temp,esc)+'</select><select aria-label="Team fixieren">'+options([['','Frei'],['a','Blau'],['b','Rot']],prefs[p.id]?.side,esc)+'</select><small>'+esc(p.txt)+' · '+esc(p.main|| (p.fill?'Fill':'Profil fehlt'))+' · OVR '+(p.ovr??'–')+'</small></div>').join('')+
+ '<label>Modus<select id="lanmode">'+options(modes,prefs.mode,esc)+'</select></label><p data-info></p><label>Quelle für höchste gegen niedrigste Elo<select id="source"><option value="rank">Riot</option><option value="elo">LAN-Elo</option></select></label>'+
+ '<p>Für den lokalen Captains Draft die Captains auf Blau und Rot fixieren. Bei fehlenden Profilen Fill nur mit Zustimmung setzen.</p>'+btn('roll','Teams ansehen')+'<section data-out></section><p>Modellschätzung vor dem Spiel · 75 % Rang, 25 % OVR. Pro gewerteter Partie wechseln 5 Prozentpunkte vom Rang zur LAN-Elo, maximal 50. Fehlende Werte zählen neutral.</p>'+
+ rounds.map((r,i)=>'<p>Runde '+(i+1)+' · '+esc(r.mode)+' · '+(r.cancel?'Abbruch':r.win==='a'?'Blau gewinnt':r.win==='b'?'Rot gewinnt':'läuft')+' '+(admin?btn('a'+i,'Blau')+btn('b'+i,'Rot')+btn('x'+i,'Remake'):'')+'</p>').join(''),true),true)
+ const out=el(panel,'[data-out]'),mode=el(panel,'#lanmode')
+ const list=()=>roster.map((p,i)=>{
+  const row=panel.querySelectorAll('.lan-person')[i], [role,side]=row.querySelectorAll('select')
+  const temp=role.value,here=el(row,'input').checked
+  prefs[p.id]={temp,here,side:side.value}
+  return {...p,here,side:side.value,fill:temp?temp==='fill':p.fill,main:temp&&temp!=='fill'?temp:p.main}
+ })
+ const refresh=()=>{
+  list();prefs.mode=mode.value;write(key+'teams',prefs)
+  el(panel,'[data-info]').textContent=(modes.find(x=>x[0]===mode.value)||modes[0])[2]
+  out.replaceChildren()
+ }
+ panel.onchange=e=>{if(!out.contains(e.target))refresh()};refresh()
+ const commit=async fn=>{
+  if(!admin||!navigator.onLine)throw Error('Nur für die Spielleitung mit Verbindung.')
+  await S.store.tx('meta','event',d=>{
+   const live=d?.lanRounds||[]
+   if(JSON.stringify(live)!==JSON.stringify(rounds))throw Error('Die Runde wurde bereits geändert. Bitte neu laden.')
+   return {lanRounds:fn([...live])}
+  })
+ }
+ rounds.forEach((r,i)=>['a','b','x'].forEach(w=>act(panel,w+i,()=>{
+  if(confirm('Ergebnis für Runde '+(i+1)+' bestätigen? Die LAN-Elo wird neu berechnet.'))return commit(rs=>{
+   rs[i]={...rs[i],win:w,cancel:w==='x'};return rs
+  })
+ })))
+ function show(g){
+  const side=(a,t)=>'<h3>'+t+' · '+(a.reduce((s,p)=>s+p.s,0)/5).toFixed(1)+'</h3>'+a.map(p=>'<p>'+esc(p.role)+' · '+esc(p.n)+(p.role===p.main?' ✓':p.fill?' · Fill':'')+'</p>').join('')
+  out.innerHTML='<h2>'+(g.chance==null?'Datenlage zu dünn':'Blau '+g.chance+' % · Rot '+(100-g.chance)+' %')+'</h2>'+side(g.a,'Blau')+side(g.b,'Rot')+'<p>Bank nach Einsätzen und Wartezeit · '+(g.bank.map(p=>esc(p.n)).join(', ')||'niemand')+'</p>'+btn('copy','Teams kopieren')+(admin?'<label><input type="checkbox" id="rated"'+check(g.mode!=='extreme')+'>Gewertet</label>'+btn('begin','Runde starten'):'')
+  act(out,'copy',()=>navigator.clipboard.writeText(out.innerText.split('Teams kopieren')[0]))
+  act(out,'begin',()=>{
+   const rated=el(out,'#rated').checked
+   if(rounds.some(r=>!r.win))throw Error('Bitte die letzte Runde zuerst abschließen.')
+   const trim=team=>team.map(({id,role,s})=>({id,role,s}))
+   return commit(rs=>rs.concat({a:trim(g.a),b:trim(g.b),bank:g.bank.map(p=>p.id),id:crypto.randomUUID(),seed:g.seed,mode:g.mode,version:1,chance:g.chance,at:Date.now(),rated}))
+  })
+ }
+ act(panel,'roll',()=>{
+  const roster=list(),m=mode.value,seed=crypto.getRandomValues(new Uint32Array(1))[0]
+  const solve=()=>generate(roster,rounds,m,seed,el(panel,'#source').value)
+  const g=solve()
+  if(m==='draft'){
+   const ten=[...g.a,...g.b]
+   if(['a','b'].some(k=>ten.filter(p=>p.side===k).length!==1))throw Error('Genau einen Captain pro Seite fixieren.')
+   const order=seed%2?'abbaabba':'baabbaab'
+   const pick=i=>{
+    if(i===8)return show(solve())
+    const side=order[i]
+    out.innerHTML='<h3>Lokaler Draft · '+(side==='a'?'Blau':'Rot')+' wählt</h3>'
+    for(const p of roster.filter(p=>!p.side&&ten.some(x=>x.id===p.id))){
+     p.side=side
+     let ok=true
+     try{solve()}catch{ok=false}
+     p.side=''
+     if(ok){out.insertAdjacentHTML('beforeend',btn('p'+p.id,esc(p.n)));act(out,'p'+p.id,()=>{p.side=side;pick(i+1)})}
+    }
+   }
+   return pick(0)
+  }
+  if(m==='mystery'){
+   out.innerHTML='<p>Lokale Vorschau auf einem Gerät. Noch keine gemeinsame Freigabe.</p>'+btn('reveal','Teams aufdecken')
+   act(out,'reveal',()=>show(g))
+  }else show(g)
+ })
+}
+function pickUI(c,add,setup){
+ const {S,admin,esc,CM}=c
+ const cfg=S.ev.bonus||{}
+ const visible=questions.filter(([k])=>admin||cfg[k]?.active)
+ if(!visible.length)return
+ const panel=add(box('Das war doch absehbar · Zusatzfragen','<p>Vorlagen ohne Coins. Die persönliche Abgabe erfordert ein verifiziertes Konto. Die bisherigen Kategorien oben laufen unverändert.</p>'+visible.map(([k,t,n,u])=>{
+  const d=cfg[k]||{},at=d.close||CM.fromLocal(k==='forgot'?'2027-03-28T18:00':'2027-03-29T15:00')
+  const title=esc(d.title||t)
+  return admin?box(title,'<form data-q="'+k+'"><label>Frage<input name="title" value="'+title+'" required></label><label>Regel<input name="rule" value="'+esc(d.rule||n)+'" required></label><label>Frist<input type="datetime-local" name="close" value="'+CM.toLocal(at)+'" required></label><label><input type="checkbox" name="active"'+check(d.active)+'>Vorlage anzeigen</label>'+save+'</form>'):'<p><b>'+title+'</b> · '+esc(d.rule||n)+' · '+stamp(at)+'</p>'
+ }).join('')))
+ panel.querySelectorAll('form').forEach(f=>f.onsubmit=safe(()=>{
+  const d=Object.fromEntries(new FormData(f)),close=CM.fromLocal(d.close)
+  if(!(close>CM.fromLocal('2027-03-07T18:00')&&close<=c.T_ARRIVE))throw Error('Frist zwischen Öffnung und Anreise festlegen.')
+  return setup({bonus:{[f.dataset.q]:{...d,close,active:!!d.active}}})
+ }))
+}
+
+function orga(c,add,key){
+ const {r,S,admin,esc,names,toast}=c
+ if(r==='technik'){
+  const items=['PC','Monitor und Standfuß','Netz- und Displaykabel','LAN-Kabel','Maus und Mauspad','Tastatur','Headset','Ladekabel','Ausweis','Kleidung','Hygieneartikel','Handtücher','Bettwäsche',...S.gear.filter(g=>g.who?.includes(S.me)).map(g=>'Gruppe · '+g.name)]
+  for(const dir of ['Hinfahrt','Rückfahrt']){
+   const state=read(key+dir,[])
+   const a=add(box('Packliste · '+dir,'<p>Nur auf diesem Browser gespeichert. Auf geteilten Geräten einsehbar.</p><progress max="'+items.length+'"></progress>'+items.map(x=>'<label><input type="checkbox" value="'+esc(x)+'"'+check(state.includes(x))+'>'+esc(x)+'</label>').join('')))
+   const checked=()=>[...a.querySelectorAll('input:checked')].map(e=>e.value)
+   el(a,'progress').value=checked().length
+   a.onchange=()=>{write(key+dir,checked());el(a,'progress').value=checked().length}
+  }
+ }
+ if(['essen','einkauf'].includes(r)){
+  const meals=S.meals.filter(m=>m.dish)
+  if(!meals.length)return
+  const recipes=S.ev.recipes||{}
+  if(admin&&r==='essen')for(const m of meals){
+   const rec=recipes[m.id]||{}
+   const a=add(box('Rezept · '+esc(m.dish),'<form><label>Basisportionen<input name="base" type="number" min="1" value="'+(Number(rec.base)||4)+'" required></label><label>Geplante Portionen<input name="count" type="number" min="1" value="'+(Number(rec.count)||names.length)+'" required></label><label>Eine Zutat pro Zeile · Name, Menge, Einheit, Vorrat, Packungsgröße und optional Variante mit | trennen<textarea name="lines" rows="5" placeholder="Nudeln | 500 | g | 250 | 500">'+esc(rec.lines||'')+'</textarea></label>'+save+'</form>'))
+   el(a,'form').onsubmit=safe(async e=>{
+    const d={...Object.fromEntries(new FormData(e.target)),dish:m.dish}
+    purchases(parse(d))
+    await S.store.put('meta','event',{recipes:{[m.id]:d}});toast('Rezept gespeichert.')
+   })
+  }
+  function parse(d){
+   const num=x=>Number(String(x).replace(',','.'))
+   return d.lines.split('\n').filter(l=>l.trim()).map(l=>{
+    const [name,qty,unit,stock,pack,variant]=l.split('|').map(s=>s.trim())
+    if(!['g','kg','ml','l','Stück'].includes(unit))throw Error('Einheiten g, kg, ml, l oder Stück verwenden.')
+    return {...d,name,qty:num(qty),unit,stock:num(stock),pack:num(pack),variant}
+   })
+  }
+  let rows
+  try{rows=purchases(meals.flatMap(m=>recipes[m.id]?.dish===m.dish?parse(recipes[m.id]):[]))}
+  catch(err){add(box('Zutaten prüfen',esc(err.message),true));return}
+  if(!rows.length)return
+  const a=add(box('Rezeptbedarf',rows.map((g,i)=>'<p><b>'+esc(g.name)+' · '+esc(g.meals.join(', '))+'</b><br>'+g.qty.toFixed(1)+' '+esc(g.unit)+' − '+g.stock+' Vorrat = '+g.need.toFixed(1)+' · '+g.packs+' Packungen à '+g.pack+' '+esc(g.unit)+' '+(admin&&g.packs?btn('buy'+i,'Einkauf aktualisieren'):'')+'</p>').join('')+'<p>Gekaufte Einträge bleiben unverändert. Bitte Teilkäufe im Vorrat berücksichtigen.</p>',true))
+  rows.forEach((g,i)=>act(a,'buy'+i,async()=>{
+   const id='recipe-'+encodeURIComponent(g.key)
+   const ok=await S.store.tx('shop',id,d=>d?.done||d&&d.generated!==g.key?null:{name:g.name,qty:String(g.packs),unit:'Pkg. à '+g.pack+' '+g.unit,generated:g.key,cat:'Sonstiges',at:Date.now(),done:false,by:S.me})
+   toast(ok?'Einkauf aktualisiert.':'Bereits gekauft oder manuell angelegt.')
+  }))
+ }
+ if(r==='kasse'){
+  const a=add(box('DKK in Euro umrechnen','<form><label>Betrag in DKK<input inputmode="decimal" required name="dkk"></label><label>Abrechnungskurs · DKK pro Euro<input inputmode="decimal" required name="rate"></label><button class="btn ghost sm">Berechnen</button><output></output></form>'))
+  el(a,'form').onsubmit=safe(e=>{
+   const [dkk,rate]=[...new FormData(e.target).values()].map(x=>Number(x.replace(',','.')))
+   if(!(dkk>0&&rate>0))throw Error('Bitte Betrag und Kurs prüfen.')
+   el(a,'output').textContent=' '+(dkk/rate).toFixed(2).replace('.',',')+' € · Noch keine Buchung'
+  })
+ }
+}
+function story(c,add){
+ const {S,names,admin,T_ARRIVE,T_LEAVE,h2hGames,esc}=c
+ const demo=Date.now()<T_LEAVE
+ if(demo&&!admin)return
+ const a=add(box('pYo Wrapped 2027'+(demo?' · Vorschau mit Testdaten':''),'<p>Eine Woche Houstrup in 60 Sekunden</p>'+btn('mine','Für mich')+btn('all','Für die Gruppe')+'<div data-story></div>'))
+ for(const mode of ['mine','all'])act(a,mode,()=>{
+  const all=mode==='all',who=all?names:[S.me]
+  const stats=demo?{games:8,seconds:all?72000:14400,longest:2422}:recap(who.map(n=>h2hGames(n,'lan').filter(x=>x.t>=T_ARRIVE&&x.t<T_LEAVE)))
+  const slides=[['29.03. – 05.04.2027',all?'pYo':S.me,'Eine Woche Houstrup']]
+  if(stats.games)slides.push(['Solo/Duo und Flex',stats.games+' Spiele','Eindeutige Matches'])
+  if(stats.seconds)slides.push(['Zeit in der Kluft',(stats.seconds/3600).toFixed(1).replace('.',',')+' h',all?'Personenstunden':'Spielzeit'],['Längstes Match',Math.floor(stats.longest/60)+':'+String(stats.longest%60).padStart(2,'0'),'Minuten'])
+  const n=demo?3:(S.ev.lanRounds||[]).filter(r=>r.win&&!r.cancel&&(all||[...r.a,...r.b].some(p=>p.id===c.idOf(S.me)))).length
+  if(n)slides.push(['Gemeinsam gespielt',n+' interne','Bestätigte Partien'])
+  slides.push(['Houstrup · Dänemark','Bis bald!','pYo 2027'])
+  const root=el(a,'[data-story]')
+  root.innerHTML='<canvas tabindex="0" aria-label="Rückblick" width="1080" height="1920"></canvas><div>'+btn('back','Zurück')+btn('pause','Pause')+btn('next','Weiter')+btn('png','PNG speichern')+'</div>'
+  const canvas=el(root,'canvas'),ctx=canvas.getContext('2d')
+  let i=0,paused=matchMedia('(prefers-reduced-motion: reduce)').matches
+  function draw(){
+   clearTimeout(slideTimer)
+   const grad=ctx.createLinearGradient(0,0,1080,1920)
+   grad.addColorStop(0,'#063d47');grad.addColorStop(.65,'#031526');grad.addColorStop(1,'#281840')
+   ctx.fillStyle=grad;ctx.fillRect(0,0,1080,1920)
+   ctx.strokeStyle='#c8aa6e';ctx.lineWidth=4
+   for(let j=0;j<6;j++){ctx.beginPath();ctx.arc(540,950,465+j*38,3.8+j*.08,5.6+j*.08);ctx.stroke()}
+   ctx.textAlign='center'
+   const drawText=(t,y,size,color)=>{ctx.fillStyle=color;ctx.font='bold '+size+'px sans-serif';ctx.fillText(t,540,y,950)}
+   drawText(demo?'TESTDATEN · VORSCHAU':'pYo WRAPPED',170,50,'#c8aa6e')
+   drawText(slides[i][0],830,54,'#8fe6d9');drawText(slides[i][1],1020,146,'#fff');drawText(slides[i][2],1160,52,'#eee')
+   drawText((i+1)+' / '+slides.length,1750,44,'#c8aa6e')
+   el(root,'[data-do="pause"]').textContent=paused?'Abspielen':'Pause'
+   if(!paused&&i<slides.length-1)slideTimer=setTimeout(()=>move(1),6500)
+  }
+  function move(n){i=(i+n+slides.length)%slides.length;draw()}
+  act(root,'next',()=>move(1));act(root,'back',()=>move(-1));act(root,'pause',()=>{paused=!paused;draw()})
+  canvas.onkeydown=e=>{if(e.key==='ArrowRight')move(1);if(e.key==='ArrowLeft')move(-1)}
+  let start
+  canvas.onpointerdown=e=>start=e.clientX
+  canvas.onpointerup=e=>move(e.clientX-start>30?-1:1)
+  act(root,'png',()=>{const link=document.createElement('a');link.download='pYo-'+(i+1)+'.png';link.href=canvas.toDataURL();link.click()})
+  draw()
+ })
+}
+
+return {extend,roadOpen,splitCash,fewerTransfers}})()
+
+const CFG = window.LAN_CONFIG || {};
+const BASE_NAMES = ['Dolze', 'Lasse', 'Menko', 'Faho', 'Jojo', 'Timmy', 'Matze', 'Mewes', 'Paul', 'Nils', 'Pascal', 'Tjorven', 'Maxi', 'Nicolas'];
+const CHAMPS = ['Ahri', 'Jinx', 'Yasuo', 'Garen', 'Lux', 'Thresh', 'LeeSin', 'Ezreal', 'Darius', 'Teemo', 'Vi', 'Ekko', 'Katarina', 'Zed',
+  'Jhin', 'Akali', 'MissFortune', 'Leona', 'Morgana', 'Caitlyn', 'Kaisa', 'Sett', 'Yone', 'Viego', 'Pyke', 'Senna', 'Aphelios', 'Gwen',
+  'Vex', 'Nami', 'Braum', 'Blitzcrank', 'Annie', 'Malphite', 'Amumu', 'Draven', 'Riven', 'Vayne', 'Fiora', 'Kindred', 'Aatrox', 'Sylas',
+  'Seraphine', 'Jayce', 'Viktor', 'Heimerdinger', 'Singed', 'Warwick', 'Rammus', 'Nasus', 'Renekton', 'Shaco', 'Sona', 'Janna', 'Twitch', 'Kayn'];
+let NAMES = [...BASE_NAMES];
+const syncNames = () => {
+  const extra = Array.isArray(S.fun.people) ? S.fun.people.filter((n) => typeof n === 'string' && n && !BASE_NAMES.includes(n)) : [];
+  NAMES = [...new Set([...BASE_NAMES, ...extra])];
+};
+const hashN = (n) => [...String(n)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+const CHAMP_LABEL = { LeeSin: 'Lee Sin', MissFortune: 'Miss Fortune', Kaisa: "Kai'Sa" };
+const DEFAULT_MAIN = ['Darius', 'Ezreal', 'Thresh', 'Yasuo', 'Jinx', 'Teemo', 'Garen', 'Ahri', 'LeeSin', 'Zed', 'Lux', 'Ekko', 'Vi', 'Jhin'];
+const COLORS = ['#0ac8b9', '#c8aa6e', '#e84057', '#5b8cff', '#9b6bff', '#3fd17a', '#ff8a3d', '#ff5fb7', '#46d3ff', '#e8d26b', '#b0e04a', '#ff6b6b', '#7ee0c3', '#d9a0ff'];
+const DD = 'https://ddragon.leagueoflegends.com/cdn/img/champion/';
+
+// ---------- Zeit ----------
+// Minuten seit Mo 29.03.2027 00:00 (Ortszeit Dänemark, keine Zeitumstellung im Zeitraum)
+const BASE = Date.UTC(2027, 2, 29);
+const DAYSTART = 360;              // Ein LAN-Tag geht von 06:00 bis 06:00
+const NDAYS = 8;                   // Mo 29.03. … Mo 05.04.
+const MAXM = 7 * 1440 + 720;       // Mo 05.04. 12:00
+const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+const WDL = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+const dt = (m) => new Date(BASE + m * 60000);
+const p2 = (n) => String(n).padStart(2, '0');
+const hm = (m) => { const d = dt(m); return p2(d.getUTCHours()) + ':' + p2(d.getUTCMinutes()); };
+const dayOf = (m) => Math.floor((m - DAYSTART) / 1440);
+const dayLabel = (i, long) => { const d = dt(i * 1440); return (long ? WDL : WD)[d.getUTCDay()] + ' ' + p2(d.getUTCDate()) + '.' + p2(d.getUTCMonth() + 1) + '.'; };
+const whenLabel = (s, e) => dayLabel(dayOf(s)) + ' ' + hm(s) + '–' + hm(e) + ' Uhr';
+const nowM = () => { // aktuelle dänische Zeit als Minuten relativ zu BASE
+  const t = new Date(); const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Copenhagen', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(t);
+  const g = (k) => +parts.find((p) => p.type === k).value;
+  return (Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute')) - BASE) / 60000;
+};
+const ago = (ts) => {
+  const s = (Date.now() - ts) / 1000;
+  if (s < 60) return 'gerade eben'; if (s < 3600) return 'vor ' + Math.floor(s / 60) + ' Min.';
+  if (s < 86400) return 'vor ' + Math.floor(s / 3600) + ' Std.';
+  const d = new Date(ts); return d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: '2-digit' }) + ' ' + d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+};
+const fullTs = (ts) => new Date(ts).toLocaleString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+// ---------- Helfer ----------
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const lsGet = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+function sha256js(str) { // Fallback, falls crypto.subtle fehlt
+  const K = [], H = []; let n = 2, c = 0;
+  const frac = (x) => ((x - Math.floor(x)) * 4294967296) | 0;
+  while (c < 64) { let p = true; for (let i = 2; i * i <= n; i++) if (n % i === 0) { p = false; break; } if (p) { if (c < 8) H[c] = frac(n ** 0.5); K[c++] = frac(n ** (1 / 3)); } n++; }
+  const b = [...new TextEncoder().encode(str)], l = b.length * 8; b.push(0x80); while (b.length % 64 !== 56) b.push(0);
+  for (let i = 7; i >= 0; i--) b.push(i > 3 ? 0 : (l >>> (i * 8)) & 255);
+  const r = (x, y) => (x >>> y) | (x << (32 - y));
+  for (let o = 0; o < b.length; o += 64) {
+    const w = []; for (let i = 0; i < 16; i++) w[i] = (b[o + i * 4] << 24) | (b[o + i * 4 + 1] << 16) | (b[o + i * 4 + 2] << 8) | b[o + i * 4 + 3];
+    for (let i = 16; i < 64; i++) { const s0 = r(w[i - 15], 7) ^ r(w[i - 15], 18) ^ (w[i - 15] >>> 3), s1 = r(w[i - 2], 17) ^ r(w[i - 2], 19) ^ (w[i - 2] >>> 10); w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0; }
+    let [a, bb, cc, d, e, f, g, h] = H;
+    for (let i = 0; i < 64; i++) { const t1 = (h + (r(e, 6) ^ r(e, 11) ^ r(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) | 0, t2 = ((r(a, 2) ^ r(a, 13) ^ r(a, 22)) + ((a & bb) ^ (a & cc) ^ (bb & cc))) | 0; h = g; g = f; f = e; e = (d + t1) | 0; d = cc; cc = bb; bb = a; a = (t1 + t2) | 0; }
+    [a, bb, cc, d, e, f, g, h].forEach((v, i) => (H[i] = (H[i] + v) | 0));
+  }
+  return H.map((v) => (v >>> 0).toString(16).padStart(8, '0')).join('');
+}
+const sha = async (s) => { try { return [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, '0')).join(''); } catch { return sha256js(s); } };
+const colorOf = (n) => { const i = NAMES.indexOf(n); return COLORS[(i >= 0 ? i : hashN(n)) % COLORS.length]; };
+const defMain = (n) => { const i = BASE_NAMES.indexOf(n); return i >= 0 ? DEFAULT_MAIN[i] : CHAMPS[hashN(n) % CHAMPS.length]; };
+const mainOf = (n) => (S.fun.mains && S.fun.mains[n]) || defMain(n);
+const champName = (c) => (CH_NAMES && CH_NAMES[c]) || CHAMP_LABEL[c] || c;
+const ava = (n, cls = 'ava') => `<span class="${cls}" style="--c:${colorOf(n)};background-image:url('${DD}loading/${mainOf(n)}_0.jpg')" data-i="${esc((n || '?')[0])}"></span>`;
+// Gruppenfoto (Anmeldeseite, Kalender, Ende des Intros). Zum Austauschen nur diese eine Datei ersetzen.
+const CREW_IMG = 'img/pyo-dk2027-v4.webp';
+document.querySelectorAll('img.crew-src').forEach((im) => {
+  im.onload = () => { (im.decode ? im.decode() : Promise.resolve()).catch(() => {}).then(() => im.closest('.crew-hero,.crew-ban').classList.add('on')); };
+  im.onerror = () => im.closest('.crew-hero,.crew-ban').classList.add('gone');
+  im.src = CREW_IMG;
+});
+const ICON = {
+  trophy: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v2h3v3a4 4 0 0 1-4 4h-.3A5 5 0 0 1 13 14.9V18h3v3H8v-3h3v-3.1A5 5 0 0 1 8.3 12H8a4 4 0 0 1-4-4V5h3zm0 4H6v1a2 2 0 0 0 1 1.7zm10 0v2.7A2 2 0 0 0 18 8V7z" fill="currentColor"/></svg>',
+  strike: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h6l-1 8 9-12h-6z" fill="currentColor"/></svg>',
+  eye: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5C6.5 5 2.7 8.6 1 12c1.7 3.4 5.5 7 11 7s9.3-3.6 11-7c-1.7-3.4-5.5-7-11-7zm0 11.5a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z" fill="currentColor"/></svg>',
+  food: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v8a3 3 0 0 0 2 2.8V22h2v-9.2A3 3 0 0 0 13 10V2h-2v7h-1V2H9v7H8V2zm10 0c-2 0-3 2.5-3 6v5h2v9h2V2z" fill="currentColor"/></svg>',
+  cart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm10 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM1 2v2h2l3.6 7.6-1.4 2.4A2 2 0 0 0 7 17h12v-2H7.4l1.1-2h7.5a2 2 0 0 0 1.7-1l3.6-6.5A1 1 0 0 0 20.4 4H5.2l-.9-2z" fill="currentColor"/></svg>',
+  lock: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a5 5 0 0 0-5 5v3H5v12h14V10h-2V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 1 1 6 0v3z" fill="currentColor"/></svg>',
+  list: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h2v2H4zm4 0h12v2H8zM4 11h2v2H4zm4 0h12v2H8zM4 17h2v2H4zm4 0h12v2H8z" fill="currentColor"/></svg>',
+  cal: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v2H4a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1h-3V2h-2v2H9V2zM5 9h14v10H5z" fill="currentColor"/></svg>',
+  spotify: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5a10.5 10.5 0 1 0 0 21 10.5 10.5 0 0 0 0-21zm4.8 15.15a.65.65 0 0 1-.9.22c-2.46-1.5-5.56-1.84-9.2-1.01a.65.65 0 1 1-.3-1.27c3.99-.91 7.4-.52 10.18 1.17.31.19.4.6.22.89zm1.28-2.85a.82.82 0 0 1-1.12.27c-2.82-1.73-7.12-2.23-10.45-1.22a.82.82 0 1 1-.47-1.57c3.8-1.15 8.54-.6 11.77 1.39.38.24.5.74.27 1.13zm.11-2.97C14.8 8.82 9.2 8.63 5.96 9.62a.98.98 0 1 1-.57-1.88c3.72-1.13 9.9-.91 13.8 1.4a.98.98 0 0 1-1 1.69z" fill="currentColor"/></svg>',
+  clock: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3a9 9 0 0 0-9 9H1l3.9 3.9L9 12H6a7 7 0 1 1 2.06 4.94l-1.42 1.42A9 9 0 1 0 13 3zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8z" fill="currentColor"/></svg>',
+  up: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 21h4V9H2v12zm20-11a2 2 0 0 0-2-2h-6.3l1-4.6v-.3c0-.4-.2-.8-.4-1.1L13.2 1 6.6 7.6c-.4.4-.6.9-.6 1.4v10a2 2 0 0 0 2 2h9c.8 0 1.5-.5 1.8-1.2l3-7.1c.1-.2.2-.5.2-.7v-2z" fill="currentColor"/></svg>',
+  down: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 3h-4v12h4V3zM2 14a2 2 0 0 0 2 2h6.3l-1 4.6v.3c0 .4.2.8.4 1.1l1.1 1 6.6-6.6c.4-.4.6-.9.6-1.4V5a2 2 0 0 0-2-2H7c-.8 0-1.5.5-1.8 1.2l-3 7.1c-.1.2-.2.5-.2.7v2z" fill="currentColor"/></svg>',
+  chat: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12H7l-3 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
+  star: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 21l1.6-7L2 9.2l7.1-.6z" fill="currentColor"/></svg>',
+  gift: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18v4H3zM5 13h14v8H5zM12 9v12M12 9c-2-4-6-4-6-1.5S10 9 12 9zm0 0c2-4 6-4 6-1.5S14 9 12 9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
+  x: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
+};
+
+function toast(msg, bad) {
+  const t = $('#toast'); t.textContent = msg; t.className = 'show' + (bad ? ' bad' : '');
+  clearTimeout(toast._t); toast._t = setTimeout(() => (t.className = ''), 3200);
+}
+
+// ---------- Zustand ----------
+const S = { me: null, key: null, store: null, events: [], comments: [], log: [], fun: {}, loaded: false, shop: [], meals: [], stats: null, gear: [], gearLoaded: false, cash: [], live: null,
+  shopFilter: 'all', team: null, open: {},
+  full: lsGet('dk27-full') || false, day: null, logFilter: 'all', seatSel: null };
+
+// ---------- Login ----------
+async function checkKey(key) { return (await sha('check|' + key)) === CFG.passCheck; }
+
+async function boot() {
+  setBg(true);
+  await spCallback();
+  const saved = lsGet('dk27-auth');
+  if (saved && saved.guest) { S.me = GUEST; S.guest = true; return start(); }
+  if (saved && saved.key && saved.name && await checkKey(saved.key)) { S.key = saved.key; S.me = saved.name; return start(); }
+  showLogin(saved && saved.key && await checkKey(saved.key) ? saved.key : null);
+}
+
+function setBg(login) {
+  const champ = ['Jinx', 'Ahri', 'Yasuo', 'Ekko', 'Vi', 'Lux', 'Thresh', 'Viego'][Math.floor(Math.random() * 8)];
+  $('#bg').innerHTML = `<div class="bg-house"></div>${login ? `<div class="bg-splash" style="background-image:url('${DD}splash/${champ}_0.jpg')"></div>` : ''}<div class="bg-shade"></div>`;
+}
+
+function showLogin(knownKey) {
+  $('#app').hidden = true; $('#login').hidden = false;
+  const tiles = () => {
+    $('#names').innerHTML = NAMES.map((n) => `<button type="button" class="name-tile" data-n="${esc(n)}" style="--c:${colorOf(n)}">
+      <span class="art" style="background-image:url('${DD}loading/${mainOf(n)}_0.jpg')"></span>${pwOf(n) ? `<span class="lock" title="Mit Passwort geschützt">${ICON.lock}</span>` : ''}<span class="nm">${esc(n)}</span></button>`).join('')
+      + `<button type="button" class="name-tile new" data-guest="1"><span class="plus">${ICON.eye || '👁'}</span><span class="nm">Als Gast</span></button>`;
+  };
+  const pick = () => {
+    $('#pwForm').hidden = true; $('#pick').hidden = false;
+    ensureStore();
+    S.store.onFun((f) => { S.fun = f || {}; syncNames(); if (!$('#pick').hidden) tiles(); }, () => {});
+    tiles();
+  };
+  if (knownKey) { S.key = knownKey; pick(); }
+  $('#pwForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const pw = $('#pw').value.trim();
+    const key = await sha('dk27|' + pw);
+    if (!(await checkKey(key))) {
+      $('#pwErr').textContent = 'Falsches Passwort. Frag Nicolas.'; $('#pw').select(); return;
+    }
+    S.key = key; $('#pwErr').textContent = ''; pick();
+  };
+  $('#guestBtn').onclick = () => { lsSet('dk27-auth', { guest: true }); S.me = GUEST; S.guest = true; start(); };
+  $('#names').onclick = (e) => {
+    if (e.target.closest('[data-guest]')) return $('#guestBtn').onclick();
+    if (e.target.closest('[data-new]')) return addPersonDlg((n) => { S.me = n; saveAuth(); start(); });
+    const b = e.target.closest('[data-n]'); if (!b) return;
+    const n = b.dataset.n;
+    if (!pwOf(n)) return pwFirstDlg(n);
+    pwLoginDlg(n);
+  };
+  setTimeout(() => $('#pw') && !$('#pwForm').hidden && $('#pw').focus(), 50);
+}
+
+
+// ---------- Gastzugang (nur ansehen, ohne Passwort) ----------
+// Gäste lesen nie die echten Daten, sondern einen Spiegel unter lan/<GUEST_KEY>/meta/snap (JSON-Text),
+// den die Browser der Mitglieder nach Änderungen schreiben. Rangliste/Live schreiben die Riot-Skripte zusätzlich dorthin.
+// Kasse, Awards, Mitfahrer, Verlauf und Passwörter sind nicht im Spiegel.
+const GUEST = 'Gast';
+const GUEST_KEY = 'ac135ab4fc26386c1cedc9ffbca620edce665a927bfc3a0a42b557540c94e683'; // sha256('dk27-gast-spiegel')
+function guestStore(base) {
+  const subs = []; let snap = null;
+  base.onDoc('meta', 'snap', (x) => { try { snap = x && x.data ? JSON.parse(x.data) : {}; } catch { snap = {}; } subs.forEach((f) => f(snap)); }, () => {});
+  const sub = (f) => { subs.push(f); if (snap) f(snap); };
+  const deny = () => { setTimeout(() => toast('Als Gast kannst du nur ansehen.', true), 30); return Promise.reject(new Error('guest')); };
+  const t = {
+    mode: base.mode,
+    onEvents: (cb) => sub((s) => cb(s.events || [])), onComments: (cb) => sub((s) => cb(s.comments || [])), onLog: (cb) => cb([]),
+    onFun: (cb) => sub((s) => cb(s.fun || {})), onColl: (n, cb) => sub((s) => cb(s[n] || [])),
+    onDoc: (n, id, cb, err) => (id === 'stats' || id === 'live' || id === 'challenge' ? base.onDoc(n, id, cb, err) : id === 'pickem' || id === 'strikes' ? sub((s) => cb(s[id] || {})) : cb(null)),
+  };
+  return new Proxy(t, { get: (o, k) => (k in o ? o[k] : deny) });
+}
+let mirT = null, mirLast = '';
+function mirror() {
+  if (S.guest || !S.loaded || !S.store) return;
+  clearTimeout(mirT);
+  mirT = setTimeout(async () => {
+    const fun = { ...S.fun }; delete fun.pw; delete fun.guest;
+    const data = JSON.stringify({ events: S.events, comments: S.comments, meals: S.meals, shop: S.shop, gear: S.gear, fun, pickem: S.pickem || {}, strikes: S.strikes || {} });
+    if (data === mirLast) return; mirLast = data;
+    try { await createStore(CFG.firebase, GUEST_KEY).put('meta', 'snap', { at: Date.now(), data }, null, false); } catch (e) { mirLast = ''; console.warn('Gast-Spiegel', e); }
+  }, 8000);
+}
+function guestDlg() {
+  openDlg(`<div class="dlg-form"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
+    <h2>Gastzugang</h2><p class="muted">Du siehst die Seite als Gast und kannst nichts ändern.</p>
+    <div class="dlg-actions"><span class="sp"></span><button type="button" class="btn gold" id="gOut">Mit Passwort anmelden</button></div></div>`);
+  $('#dlgBody [data-close]').onclick = closeDlg;
+  $('#gOut').onclick = () => { lsSet('dk27-auth', null); location.hash = ''; location.reload(); };
+}
+
+// ---------- Start ----------
+function ensureStore() {
+  if (S.store) return;
+  S.store = S.guest ? guestStore(createStore(CFG.firebase, GUEST_KEY)) : createStore(CFG.firebase, S.key);
+}
+function start() {
+  S.app = true;
+  $('#login').hidden = true; $('#app').hidden = false; setBg(false);
+  ensureStore();
+  document.body.classList.toggle('guest', !!S.guest);
+  $('#demoBar').hidden = S.store.mode !== 'demo';
+  const fail = (err) => { console.error(err); $('#offline').hidden = false; $('#offline').textContent = 'Datenbank nicht erreichbar (' + (err.code || err.message) + '). Bitte Seite neu laden.'; };
+  const loadedTimer = setTimeout(() => { if (!S.loaded) { $('#offline').hidden = false; } }, 10000);
+  S.store.onEvents((l) => { S.events = l.sort((a, b) => a.s - b.s); S.loaded = true; mirror(); clearTimeout(loadedTimer); $('#offline').hidden = true; render(); }, fail);
+  S.store.onComments((l) => { S.comments = l.sort((a, b) => a.at - b.at); mirror(); render(true); }, fail);
+  S.store.onLog((l) => { S.log = l.filter((x) => !/^prop-/.test(x.action)); // Mitfahrer bleibt anonym, auch alte Einträge
+    if (route() === 'verlauf') render(); else { const b = $('#view .hist-btn'); if (b) { b.remove(); histButton(route()); } } }, fail);
+  S.store.onFun((f) => { S.fun = f || {}; syncNames(); pwGuard(); mirror(); header(); render(true); }, fail);
+  S.store.onColl('shop', (l) => { S.shop = l; mirror(); if (['einkauf', 'heute'].includes(route())) render(true); }, fail);
+  S.store.onColl('meals', (l) => { S.meals = l; mirror(); if (['essen', 'heute'].includes(route())) render(true); }, fail);
+  S.store.onColl('gear', (l) => { S.gear = l; mirror(); S.gearLoaded = true; if (route() === 'technik') render(true); }, fail);
+  S.store.onColl('cash', (l) => { S.cash = l; if (route() === 'kasse') render(true); }, fail);
+  S.store.onDoc('meta', 'strikes', (x) => { S.strikes = x || {}; strikeHeader(); mirror(); const d = dlg(); if (d.open && $('#dlgBody .dlg-strike') && !($('#skText') && $('#skText').value) && document.activeElement !== $('#skWho')) sternDlg(); }, fail);
+  S.store.onDoc('meta', 'pickem', (x) => { S.pickem = x || {}; mirror(); if (route() === 'pickem' && !dlg().open && !S.pkDirty) render(true); }, fail);
+  S.store.onDoc('meta', 'votes', (x) => { S.votes = x || {}; propAuto(); propDot(); if (route() === 'mitfahrer' && !dlg().open) render(true); }, fail);
+  S.store.onDoc('meta', 'klit', (x) => { S.klit = x || {}; if (route() === 'awards' && !dlg().open && !S.awDirty) render(true); }, fail);
+  S.store.onDoc('meta', 'poll', (x) => { S.poll = x || {}; if (route() === 'awards' && !dlg().open && !S.awDirty) render(true); }, fail);
+  S.store.onDoc('meta', 'live', (x) => { S.live = x; liveDot(); if (['rangliste', 'heute', 'statistik'].includes(route())) render(true); }, fail);
+  setInterval(() => { liveDot(); if (route() === 'rangliste' && !dlg().open) render(true); }, 60000);
+  S.store.onDoc('meta', 'event', (x) => { S.ev = EV.eventCfg(x); navFeat(); if (['community', 'admin', 'duell', 'prognosen', 'spieler'].includes(route()) && !dlg().open) render(true); }, fail);
+  S.store.onDoc('meta', 'pr', (x) => { S.pr = x || {}; roundAuto('pr'); if (['power-ranking', 'community', 'admin'].includes(route()) && !dlg().open && !S.prDrag) render(true); }, fail);
+  S.store.onDoc('meta', 'bank', (x) => {
+    S.bank = x || {}; navFeat();
+    if (route() !== 'prognosen' && route() !== 'community') return;
+    if (!dlg().open) render(true); else if ($('#bxPrev') && dlg()._bxUpd) dlg()._bxUpd();
+  }, fail);
+  S.store.onDoc('meta', 'cards', (x) => { S.cards = x || {}; roundAuto('cards'); if (['spielerkarten', 'spieler', 'community', 'admin', 'power-ranking'].includes(route()) && !dlg().open && !S.prDrag) render(true); }, fail);
+  S.store.onDoc('meta', 'profiles', (x) => { S.prof = (x && x.p) || {}; if (['community', 'spielerkarten', 'spieler', 'power-ranking'].includes(route()) && !dlg().open && !S.prDrag) render(true); }, fail);
+  S.store.onDoc('meta', 'challenge', (x) => { S.ch = x || {}; if (['challenge', 'rangliste', 'duell'].includes(route()) && !dlg().open) render(true); }, fail);
+  S.store.onDoc('meta', 'stats', (x) => { S.stats = x; if (['rangliste', 'statistik', 'teams', 'pickem', 'duell'].includes(route()) && !S.pkDirty && !dlg().open) render(true); }, fail);
+  loadChamps();
+  header();
+  window.addEventListener('hashchange', () => render());
+  let w = innerWidth; window.addEventListener('resize', () => { if ((w >= 900) !== (innerWidth >= 900)) { w = innerWidth; render(); } });
+  $('#meBtn').onclick = S.guest ? guestDlg : profileDlg;
+  $('#sternBtn').onclick = sternDlg;
+  $('#jamBtn').onclick = jamDlg;
+  $('#twBtn').onclick = twDlg;
+  $('.logo').onclick = (e) => { e.preventDefault(); showIntro(); };
+  // Intro einmal pro Gerät; bei neuen Nutzern erst, wenn das eigene Passwort festgelegt ist (dann zeigt es pwSetDlg)
+  if (!lsGet('dk27-intro') && (S.guest || pwOf(S.me))) setTimeout(showIntro, 600);
+  setInterval(jamBar, 60000);
+  setInterval(() => { if (route() === 'kalender') drawNow(); }, 60000);
+  render();
+}
+
+function header() {
+  $('#meName').textContent = S.me;
+  $('#meAva').outerHTML = ava(S.me, 'ava').replace('class="ava"', 'class="ava" id="meAva"');
+  strikeHeader();
+  jamBar();
+}
+
+// ---------- Spotify-Jams ----------
+const JAM_TTL = 12 * 3600e3;
+const jams = () => Object.entries((S.fun && S.fun.jams) || {}).filter(([, j]) => j && j.url && Date.now() - (j.at || 0) < JAM_TTL).sort((a, b) => b[1].at - a[1].at);
+const jamOk = (u) => /^https:\/\/([a-z0-9-]+\.)*(spotify\.com|spotify\.link)\/\S+$/i.test(u);
+function jamBar() {
+  const list = jams(), bar = $('#jamBar');
+  $('#jamBtn').classList.toggle('on', list.length > 0);
+  $('#jamCnt').textContent = list.length || '';
+  bar.hidden = !list.length;
+  const np = (j) => (j.now && j.now.t && Date.now() - j.now.at < 300e3 ? j.now : null);
+  bar.innerHTML = list.map(([n, j]) => { const p = np(j); return `<a class="jam ${p ? 'np' : ''}" href="${esc(j.url)}" target="_blank" rel="noopener" style="--c:${colorOf(n)}">${p && p.img ? `<img class="cover" src="${esc(p.img)}" alt="">` : p ? ava(n, 'ava') : `<span class="eq"><i></i><i></i><i></i></span>${ava(n, 'ava xs')}`}<span class="jt"><b>${esc(j.title || n + 's Jam')}</b>${p ? `<span class="song"><span class="eq"><i></i><i></i><i></i></span>${esc(p.t)} · ${esc(p.a)}</span>${p.next ? `<span class="nx">Danach: ${esc(p.next.t)} · ${esc(p.next.a)}</span>` : ''}` : ''}</span><small>beitreten</small></a>`; }).join('')
+    + `<button type="button" class="jam-add" data-jam-new>${ICON.plus}<span>Jam teilen</span></button>`;
+  bar.onclick = (e) => { if (e.target.closest('[data-jam-new]')) jamDlg(); };
+}
+
+// ---------- Spotify: aktueller Song des eigenen Jams (PKCE, nur im Browser des Hosts) ----------
+const SP_ID = (CFG.spotify && CFG.spotify.clientId) || '';
+const SP_REDIRECT = location.origin + location.pathname;
+const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+async function spLogin() {
+  const ver = b64u(crypto.getRandomValues(new Uint8Array(48))), state = b64u(crypto.getRandomValues(new Uint8Array(12)));
+  lsSet('dk27-sp-pkce', { ver, state, hash: location.hash });
+  const ch = b64u(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ver)));
+  const q = new URLSearchParams({ response_type: 'code', client_id: SP_ID, scope: 'user-read-currently-playing user-read-playback-state', code_challenge_method: 'S256', code_challenge: ch, redirect_uri: SP_REDIRECT, state });
+  location.href = 'https://accounts.spotify.com/authorize?' + q;
+}
+async function spToken(body) {
+  const r = await fetch('https://accounts.spotify.com/api/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ client_id: SP_ID, ...body }) });
+  if (!r.ok) throw new Error('spotify ' + r.status);
+  const j = await r.json(); const old = lsGet('dk27-sp') || {};
+  const t = { at: j.access_token, rt: j.refresh_token || old.rt, exp: Date.now() + (j.expires_in - 60) * 1000 };
+  lsSet('dk27-sp', t); return t;
+}
+async function spCallback() {
+  const q = new URLSearchParams(location.search), code = q.get('code'), st = q.get('state'), pk = lsGet('dk27-sp-pkce');
+  if (!pk || !st) return;
+  const back = pk.hash || '';
+  localStorage.removeItem('dk27-sp-pkce');
+  history.replaceState(null, '', SP_REDIRECT + back);
+  if (!code || st !== pk.state) return setTimeout(() => toast('Spotify-Verbindung abgebrochen.', true), 800);
+  try { await spToken({ grant_type: 'authorization_code', code, redirect_uri: SP_REDIRECT, code_verifier: pk.ver }); setTimeout(() => toast('Mit Spotify verbunden.'), 800); }
+  catch { setTimeout(() => toast('Spotify-Anmeldung fehlgeschlagen. Ist dein Konto in der App freigeschaltet?', true), 800); }
+}
+async function spGet(path) {
+  let t = lsGet('dk27-sp'); if (!t || !t.rt) return null;
+  if (Date.now() > t.exp) t = await spToken({ grant_type: 'refresh_token', refresh_token: t.rt });
+  const r = await fetch('https://api.spotify.com/v1' + path, { headers: { Authorization: 'Bearer ' + t.at } });
+  if (r.status === 204) return {};
+  if (r.status === 401) { localStorage.removeItem('dk27-sp'); return null; }
+  if (!r.ok) throw new Error('spotify ' + r.status);
+  return r.json();
+}
+const spTrack = (x) => (x ? { t: x.name, a: (x.artists || [x.show || {}]).map((y) => y.name).filter(Boolean).join(', '), img: ((x.album || x).images || []).slice(-1)[0]?.url || '' } : null);
+let spLast = '';
+async function spPoll() {
+  if (!SP_ID || !lsGet('dk27-sp') || !S.me || !S.fun) return;
+  const mine = (S.fun.jams || {})[S.me];
+  if (!mine || !mine.url || Date.now() - (mine.at || 0) > JAM_TTL) return;
+  try {
+    const q = await spGet('/me/player/queue'); if (!q) return;
+    const cur = spTrack(q.currently_playing), nxt = spTrack((q.queue || [])[0]);
+    const now = cur ? { ...cur, next: nxt ? { t: nxt.t, a: nxt.a } : null, at: Date.now() } : null;
+    const sig = JSON.stringify(now && [now.t, now.a, now.next]);
+    const stale = mine.now && Date.now() - mine.now.at > 120e3;
+    if (sig === spLast && !stale) return;
+    spLast = sig;
+    const all = { ...(S.fun.jams || {}), [S.me]: { ...mine, now } };
+    await S.store.setFun({ jams: all }); S.fun.jams = all; jamBar();
+  } catch (e) { console.warn(e); }
+}
+setInterval(spPoll, 15000);
+function jamDlg() {
+  const mine = jams().find(([n]) => n === S.me);
+  const save = async (val) => { const all = { ...((S.fun && S.fun.jams) || {}), [S.me]: val }; await S.store.setFun({ jams: all }); S.fun.jams = all; jamBar(); };
+  openDlg(`<form class="dlg-form" id="jForm"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
+    <h2 class="jam-h">${ICON.spotify} Spotify-Jam teilen</h2>
+    ${jams().length ? `<ul class="alts">${jams().map(([n, j]) => `<li>${ava(n, 'ava xs')}<span>${esc(j.title || n + 's Jam')} <small class="muted">· ${ago(j.at)}</small></span><a href="${esc(j.url)}" target="_blank" rel="noopener">beitreten</a>${n === S.me ? '' : `<button type="button" class="ico" data-rm="${esc(n)}" aria-label="Jam entfernen">${ICON.x}</button>`}</li>`).join('')}</ul>` : ''}
+    <label for="jUrl">Link zu deinem Jam</label><input id="jUrl" type="url" inputmode="url" placeholder="https://spotify.link/…" value="${esc(mine ? mine[1].url : '')}" autocomplete="off" required>
+    <label for="jTitle">Name <span class="opt">optional</span></label><input id="jTitle" maxlength="40" placeholder="${esc(S.me)}s Jam" value="${esc(mine && mine[1].title ? mine[1].title : '')}">
+    ${SP_ID ? `<div class="sp-con">${ICON.spotify}<span>${lsGet('dk27-sp') ? 'Song wird angezeigt, solange die Seite bei dir offen ist.' : 'Aktuellen Song anzeigen'}</span>${lsGet('dk27-sp') ? '<button type="button" class="link" id="spOff">Trennen</button>' : '<button type="button" class="btn ghost sm" id="spOn">Mit Spotify verbinden</button>'}</div>` : ''}
     <p class="err" id="jErr" role="alert"></p>
-    <div class="dlg-actions">${n?'<button type="button" class="btn danger" id="jEnd">Meinen Jam beenden</button>':""}<span class="sp"></span><button class="btn gold" type="submit">${n?"Aktualisieren":"Teilen"}</button></div></form>`),E("#dlgBody [data-close]").onclick=oe,E("#spOn")&&(E("#spOn").onclick=Ax),E("#spOff")&&(E("#spOff").onclick=async()=>{if(localStorage.removeItem("dk27-sp"),n)try{await e({...n[1],now:null})}catch{}NB()});let t=E("#dlgBody .alts");t&&(t.onclick=async s=>{let r=s.target.closest("[data-rm]");if(!r)return;let i={...d.fun.jams,[r.dataset.rm]:null};try{await d.store.setFun({jams:i}),d.fun.jams=i,Fc(),NB()}catch{ee("Nicht gespeichert.",!0)}}),n&&(E("#jEnd").onclick=async()=>{try{await e(null),oe(),ee("Jam beendet.")}catch{ee("Nicht gespeichert.",!0)}}),E("#jForm").onsubmit=async s=>{s.preventDefault();let r=E("#jUrl").value.trim();if(!Ix(r)){E("#jErr").textContent="Bitte einen Spotify-Link einf\xFCgen (spotify.link oder open.spotify.com).";return}try{await e({url:r,title:E("#jTitle").value.trim(),at:Date.now()}),oe(),ee("Jam geteilt."),eb="",K_()}catch{E("#jErr").textContent="Konnte nicht speichern."}}}var J_=()=>(location.hash||(Nn(ta())>=0&&Nn(ta())<zs?"#heute":"#kalender")).slice(1),Ze=()=>J_().split("/")[0],hb=()=>{try{return decodeURIComponent(J_().split("/").slice(1).join("/"))}catch{return""}},xx=["kasse","awards","mitfahrer","verlauf","community","admin","power-ranking","spielerkarten","spieler","duell","prognosen","meilensteine"];function tb(){document.querySelectorAll("#nav [data-fv]").forEach(n=>n.hidden=!!d.guest||!Ws(n.dataset.fv))}function ae(n){if(d.guest&&xx.includes(Ze())){location.hash="#heute";return}let e=Ze();if(n||(d.pkDirty=!1,d.awDirty=!1),document.querySelectorAll("#nav [data-r]").forEach(a=>a.classList.toggle("on",a.dataset.r.split(" ").includes(e))),E("#infoBtn")&&E("#infoBtn").classList.toggle("on",e==="hilfe"),document.querySelectorAll("#nav .ngm a").forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+e)),tb(),n||Lc(),E("#crewBan").hidden=e!=="kalender"&&e!=="heute",n&&e==="haus")return;let t=E("#view"),s=t.querySelector(".cal-scroll"),r=s?[s.scrollLeft,s.scrollTop]:null;({heute:h2,kalender:f_,programm:Nx,essen:B2,einkauf:c2,technik:v2,kasse:A2,rangliste:f2,challenge:L2,statistik:xR,teams:E2,verlauf:Lx,awards:Kx,pickem:n2,haus:Ux,mitfahrer:l2,hilfe:Hx,community:H2,admin:U2,"power-ranking":tR,spielerkarten:a=>hb()==="bewerten"?sR(a):nR(a),spieler:rR,duell:BR,prognosen:CR,meilensteine:a=>sa(a,"milestones")}[e]||f_)(t);let i=t.querySelector(".cal-scroll");i&&r&&(i.scrollLeft=r[0],i.scrollTop=r[1]),rT(e),E("#dlg").open&&E("#dlg").dataset.ev&&Fx()}function Q_(){return d.full?[6,30]:[10,28]}var Ki=26;function f_(n){let e=innerWidth>=900;if(d.day==null){let o=Nn(ta());d.day=o>=0&&o<zs?o:0}let t=e?[...Array(zs).keys()]:[d.day],[s,r]=Q_(),i=(r-s)*2,a=d.events.length;n.innerHTML=`
+    <div class="dlg-actions">${mine ? '<button type="button" class="btn danger" id="jEnd">Meinen Jam beenden</button>' : ''}<span class="sp"></span><button class="btn gold" type="submit">${mine ? 'Aktualisieren' : 'Teilen'}</button></div></form>`);
+  $('#dlgBody [data-close]').onclick = closeDlg;
+  if ($('#spOn')) $('#spOn').onclick = spLogin;
+  if ($('#spOff')) $('#spOff').onclick = async () => { localStorage.removeItem('dk27-sp'); if (mine) { try { await save({ ...mine[1], now: null }); } catch {} } jamDlg(); };
+  const ul = $('#dlgBody .alts'); if (ul) ul.onclick = async (e) => { const b = e.target.closest('[data-rm]'); if (!b) return; const all = { ...S.fun.jams, [b.dataset.rm]: null }; try { await S.store.setFun({ jams: all }); S.fun.jams = all; jamBar(); jamDlg(); } catch { toast('Nicht gespeichert.', true); } };
+  if (mine) $('#jEnd').onclick = async () => { try { await save(null); closeDlg(); toast('Jam beendet.'); } catch { toast('Nicht gespeichert.', true); } };
+  $('#jForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const url = $('#jUrl').value.trim();
+    if (!jamOk(url)) { $('#jErr').textContent = 'Bitte einen Spotify-Link einfügen (spotify.link oder open.spotify.com).'; return; }
+    try { await save({ url, title: $('#jTitle').value.trim(), at: Date.now() }); closeDlg(); toast('Jam geteilt.'); spLast = ''; spPoll(); } catch { $('#jErr').textContent = 'Konnte nicht speichern.'; }
+  };
+}
+
+const routeFull = () => (location.hash || (dayOf(nowM()) >= 0 && dayOf(nowM()) < NDAYS ? '#heute' : '#kalender')).slice(1);
+const route = () => routeFull().split('/')[0];
+const routeArg = () => { try { return decodeURIComponent(routeFull().split('/').slice(1).join('/')); } catch { return ''; } };
+
+const GUEST_HIDE = ['kasse', 'awards', 'mitfahrer', 'verlauf', 'community', 'admin', 'power-ranking', 'spielerkarten', 'spieler', 'duell', 'prognosen', 'meilensteine'];
+// Menüpunkte für Community-Bereiche erst zeigen, wenn sie offen sind (Admin sieht die Vorschau)
+function navFeat() { document.querySelectorAll('#nav [data-fv]').forEach((a) => (a.hidden = !!S.guest || !featVisible(a.dataset.fv))); }
+function render(soft) {
+  if (S.guest && GUEST_HIDE.includes(route())) { location.hash = '#heute'; return; }
+  const r = route();
+  if (!soft) { S.pkDirty = false; S.awDirty = false; }
+  document.querySelectorAll('#nav [data-r]').forEach((a) => a.classList.toggle('on', a.dataset.r.split(' ').includes(r)));
+  if ($('#infoBtn')) $('#infoBtn').classList.toggle('on', r === 'hilfe');
+  document.querySelectorAll('#nav .ngm a').forEach((a) => a.classList.toggle('on', a.getAttribute('href') === '#' + r));
+  navFeat();
+  if (!soft) navClose();
+  $('#crewBan').hidden = r !== 'kalender' && r !== 'heute';
+  if (soft && (r === 'haus')) return;
+  const v = $('#view');
+  const keepScroll = v.querySelector('.cal-scroll');
+  const sc = keepScroll ? [keepScroll.scrollLeft, keepScroll.scrollTop] : null;
+  ({ heute: viewToday, kalender: viewCal, programm: viewList, essen: viewMeals, einkauf: viewShop, technik: viewGear, kasse: viewCash, rangliste: viewRank, challenge: viewChallenge, statistik: viewStats, teams: viewTeams, verlauf: viewLog, awards: viewAwards, pickem: viewPicks, haus: viewHouse, mitfahrer: viewProps, hilfe: viewHelp, community: viewCommunity, admin: viewAdmin, 'power-ranking': viewPower, spielerkarten: (x) => (routeArg() === 'bewerten' ? viewRate(x) : viewCards(x)), spieler: viewPlayer, duell: viewDuel, prognosen: viewMarket, meilensteine: (x) => lockedView(x, 'milestones') }[r] || viewCal)(v);
+  if (!S.guest) extend({v,r,S,names:NAMES,admin:isAdmin(),idOf,profOf,scoreOf,cardData,h2hGames,CM,EV,esc,toast,render,featOn,featVisible,T_ARRIVE,T_LEAVE,bxBal});
+  const ns = v.querySelector('.cal-scroll'); if (ns && sc) { ns.scrollLeft = sc[0]; ns.scrollTop = sc[1]; }
+  histButton(r);
+  if ($('#dlg').open && $('#dlg').dataset.ev) refreshEventDlg();
+}
+
+// ---------- Kalender ----------
+function rangeH() { return S.full ? [6, 30] : [10, 28]; }
+const ROWH = 26;
+
+function viewCal(v) {
+  const wide = innerWidth >= 900;
+  if (S.day == null) { const n = dayOf(nowM()); S.day = n >= 0 && n < NDAYS ? n : 0; }
+  const days = wide ? [...Array(NDAYS).keys()] : [S.day];
+  const [h0, h1] = rangeH();
+  const rows = (h1 - h0) * 2;
+  const cnt = S.events.length;
+  v.innerHTML = `
   <section class="cal-head">
     <div>
       <h1>Wer plant was?</h1>
-      <p class="muted">${a} ${a===1?"Termin":"Termine"} eingetragen</p>
-      ${zB()}
+      <p class="muted">${cnt} ${cnt === 1 ? 'Termin' : 'Termine'} eingetragen</p>
+      ${countdown()}
     </div>
     <div class="cal-tools">
-      <button class="btn gold" id="newEv" type="button">${re.plus}<span>Termin eintragen</span></button>
-      <a class="btn ghost" href="#programm">${re.list}<span>Listenansicht</span></a>
-      <button class="btn ghost" id="fullT" type="button" aria-pressed="${d.full}">${d.full?"10\u201304 Uhr zeigen":"Ganzen Tag zeigen"}</button>
+      <button class="btn gold" id="newEv" type="button">${ICON.plus}<span>Termin eintragen</span></button>
+      <a class="btn ghost" href="#programm">${ICON.list}<span>Listenansicht</span></a>
+      <button class="btn ghost" id="fullT" type="button" aria-pressed="${S.full}">${S.full ? '10–04 Uhr zeigen' : 'Ganzen Tag zeigen'}</button>
     </div>
   </section>
-  ${e?"":`<div class="day-chips scroll" role="tablist">${[...Array(zs).keys()].map(o=>`<button type="button" role="tab" class="chip ${o===d.day?"on":""}" data-day="${o}"><b>${WC[Vr(o*1440).getUTCDay()]}</b>${ct(Vr(o*1440).getUTCDate())}.${ct(Vr(o*1440).getUTCMonth()+1)}.<i>${d.events.filter(l=>Nn(l.s)===o).length||""}</i></button>`).join("")}</div>`}
+  ${wide ? '' : `<div class="day-chips scroll" role="tablist">${[...Array(NDAYS).keys()].map((i) => `<button type="button" role="tab" class="chip ${i === S.day ? 'on' : ''}" data-day="${i}"><b>${WD[dt(i * 1440).getUTCDay()]}</b>${p2(dt(i * 1440).getUTCDate())}.${p2(dt(i * 1440).getUTCMonth() + 1)}.<i>${S.events.filter((e) => dayOf(e.s) === i).length || ''}</i></button>`).join('')}</div>`}
   <div class="cal-scroll">
-    <div class="cal" style="--cols:${t.length};--rows:${i};--rowh:${Ki}px">
+    <div class="cal" style="--cols:${days.length};--rows:${rows};--rowh:${ROWH}px">
       <div class="corner"></div>
-      ${t.map(o=>`<div class="dh ${o===Nn(ta())?"today":""}"><b>${WC[Vr(o*1440).getUTCDay()]}</b> ${ct(Vr(o*1440).getUTCDate())}.${ct(Vr(o*1440).getUTCMonth()+1)}.${o===0?"<i>Anreise</i>":o===7?"<i>Abreise</i>":o===6?"<i>wohl Abreise</i>":""}</div>`).join("")}
-      <div class="times">${[...Array(i).keys()].map(o=>`<div class="t">${o%2===0?ct((s+o/2)%24)+":00":""}</div>`).join("")}</div>
-      ${t.map(o=>Rx(o,s,r,i)).join("")}
+      ${days.map((d) => `<div class="dh ${d === dayOf(nowM()) ? 'today' : ''}"><b>${WD[dt(d * 1440).getUTCDay()]}</b> ${p2(dt(d * 1440).getUTCDate())}.${p2(dt(d * 1440).getUTCMonth() + 1)}.${d === 0 ? '<i>Anreise</i>' : d === 7 ? '<i>Abreise</i>' : d === 6 ? '<i>wohl Abreise</i>' : ''}</div>`).join('')}
+      <div class="times">${[...Array(rows).keys()].map((r) => `<div class="t">${r % 2 === 0 ? p2((h0 + r / 2) % 24) + ':00' : ''}</div>`).join('')}</div>
+      ${days.map((d) => dayCol(d, h0, h1, rows)).join('')}
     </div>
-  </div>`,E("#newEv").onclick=()=>$B(null,Y_(t[0])),E("#fullT").onclick=()=>{d.full=!d.full,Kt("dk27-full",d.full),ae()},n.querySelectorAll("[data-day]").forEach(o=>o.onclick=()=>{d.day=+o.dataset.day,ae()}),n.querySelector(".cal").onclick=o=>{let l=o.target.closest("[data-ev]");if(l)return Ks(l.dataset.ev);let c=o.target.closest(".col");if(!c||o.target.closest(".blocked"))return;let u=c.getBoundingClientRect(),B=Math.floor((o.clientY-u.top)/Ki),m=+c.dataset.d*1440+s*60+B*30;if(m>=qs||m<0)return;let g=d.events.filter(w=>w.s>=m+30).map(w=>w.s).sort((w,y)=>w-y)[0]??qs;$B(null,{s:m,e:Math.min(m+60,g,qs)})},W_()}function Rx(n,e,t,s){let r=n*1440+e*60,i=n*1440+t*60,a=d.events.filter(l=>l.s<i&&l.e>r),o=[];return n===7&&qs<i&&o.push([Math.max(qs,r),i,"Abreise"]),n===0&&r<900&&o.push([r,900,"Schl\xFCssel ab 15 Uhr"]),`<div class="col" data-d="${n}">
-    ${o.map(([l,c,u])=>`<div class="blocked" style="top:${(l-r)/30*Ki}px;height:${(c-l)/30*Ki}px"><span>${u}</span></div>`).join("")}
-    ${a.map(l=>{let c=Math.max(l.s,r),B=(Math.min(l.e,i)-c)/30*Ki,f=d.comments.filter(g=>g.eventId===l.id).length,m=(l.up||[]).includes(d.me)?"up":(l.down||[]).includes(d.me)?"down":"";return`<button type="button" class="ev ${B<40?"tiny":""} ${m}" data-ev="${b(l.id)}" style="top:${(c-r)/30*Ki+1}px;height:${B-2}px;--c:${it(l.creator)}">
-        <span class="evt">${l.stern?`<i class="st">${re.star}</i>`:""}${b(l.title)}</span>
-        <span class="evm">${ls(l.s)}\u2013${ls(l.e)} \xB7 ${b(l.creator)}${l.desc?"":" \xB7 \xDCberraschung"}</span>
-        ${B>=64?`<span class="evf">${(l.up||[]).length?`<i>${re.up}${l.up.length}</i>`:""}${(l.down||[]).length?`<i>${re.down}${l.down.length}</i>`:""}${f?`<i>${re.chat}${f}</i>`:""}</span>`:""}
-      </button>`}).join("")}
+  </div>`;
+  $('#newEv').onclick = () => eventForm(null, firstFree(days[0]));
+  $('#fullT').onclick = () => { S.full = !S.full; lsSet('dk27-full', S.full); render(); };
+  v.querySelectorAll('[data-day]').forEach((b) => (b.onclick = () => { S.day = +b.dataset.day; render(); }));
+  v.querySelector('.cal').onclick = (e) => {
+    const evb = e.target.closest('[data-ev]'); if (evb) return eventDlg(evb.dataset.ev);
+    const col = e.target.closest('.col'); if (!col || e.target.closest('.blocked')) return;
+    const rect = col.getBoundingClientRect();
+    const slot = Math.floor((e.clientY - rect.top) / ROWH);
+    const d = +col.dataset.d; const s = d * 1440 + h0 * 60 + slot * 30;
+    if (s >= MAXM || s < 0) return;
+    const nxt = S.events.filter((x) => x.s >= s + 30).map((x) => x.s).sort((a, b) => a - b)[0] ?? MAXM;
+    eventForm(null, { s, e: Math.min(s + 60, nxt, MAXM) });
+  };
+  drawNow();
+}
+
+function dayCol(d, h0, h1, rows) {
+  const top = d * 1440 + h0 * 60, bot = d * 1440 + h1 * 60;
+  const evs = S.events.filter((e) => e.s < bot && e.e > top);
+  const blk = [];
+  if (d === 7 && MAXM < bot) blk.push([Math.max(MAXM, top), bot, 'Abreise']);
+  if (d === 0 && top < 15 * 60) blk.push([top, 15 * 60, 'Schlüssel ab 15 Uhr']);
+  return `<div class="col" data-d="${d}">
+    ${blk.map(([a, b, t]) => `<div class="blocked" style="top:${(a - top) / 30 * ROWH}px;height:${(b - a) / 30 * ROWH}px"><span>${t}</span></div>`).join('')}
+    ${evs.map((e) => {
+      const a = Math.max(e.s, top), b = Math.min(e.e, bot);
+      const h = (b - a) / 30 * ROWH;
+      const nc = S.comments.filter((c) => c.eventId === e.id).length;
+      const mine = (e.up || []).includes(S.me) ? 'up' : (e.down || []).includes(S.me) ? 'down' : '';
+      return `<button type="button" class="ev ${h < 40 ? 'tiny' : ''} ${mine}" data-ev="${esc(e.id)}" style="top:${(a - top) / 30 * ROWH + 1}px;height:${h - 2}px;--c:${colorOf(e.creator)}">
+        <span class="evt">${e.stern ? `<i class="st">${ICON.star}</i>` : ''}${esc(e.title)}</span>
+        <span class="evm">${hm(e.s)}–${hm(e.e)} · ${esc(e.creator)}${!e.desc ? ' · Überraschung' : ''}</span>
+        ${h >= 64 ? `<span class="evf">${(e.up || []).length ? `<i>${ICON.up}${e.up.length}</i>` : ''}${(e.down || []).length ? `<i>${ICON.down}${e.down.length}</i>` : ''}${nc ? `<i>${ICON.chat}${nc}</i>` : ''}</span>` : ''}
+      </button>`;
+    }).join('')}
     <div class="now" hidden></div>
-  </div>`}function W_(){let n=ta(),[e]=Q_();document.querySelectorAll(".col").forEach(t=>{let r=+t.dataset.d*1440+e*60,i=t.querySelector(".now"),a=(n-r)/30*Ki;i&&(i.hidden=!(a>=0&&a<=t.clientHeight),i.style.top=a+"px")})}function Y_(n){let e=Math.max(n*1440+1080,0);for(let t=e;t<qs-30;t+=30)if(!yc(X_(),t,t+60))return{s:t,e:t+60};return{s:e,e:e+60}}var X_=()=>Object.fromEntries(d.events.map(n=>[n.id,{s:n.s,e:n.e}]));function Nx(n){let e=ta(),t=d.events.find(s=>s.e>e);n.innerHTML=`
-  <section class="page-head"><h1>Listenansicht</h1><p class="links"><a class="btn ghost sm" href="#kalender">${re.cal}<span>Zur Kalenderansicht</span></a></p></section>
-  ${t?`<button type="button" class="next-up" data-ev="${b(t.id)}"><span class="lbl">${t.s<=e?"L\xE4uft gerade":"Als N\xE4chstes"}</span><b>${b(t.title)}</b><span>${qi(t.s,t.e)} \xB7 von ${b(t.creator)}</span></button>`:""}
+  </div>`;
+}
+
+function drawNow() {
+  const n = nowM(); const [h0] = rangeH();
+  document.querySelectorAll('.col').forEach((c) => {
+    const d = +c.dataset.d; const top = d * 1440 + h0 * 60; const el = c.querySelector('.now');
+    const y = (n - top) / 30 * ROWH;
+    if (el) { el.hidden = !(y >= 0 && y <= c.clientHeight); el.style.top = y + 'px'; }
+  });
+}
+
+function firstFree(d) {
+  const st = Math.max(d * 1440 + 18 * 60, 0);
+  for (let s = st; s < MAXM - 30; s += 30) {
+    if (!overlaps(slotsMap(), s, s + 60)) return { s, e: s + 60 };
+  }
+  return { s: st, e: st + 60 };
+}
+const slotsMap = () => Object.fromEntries(S.events.map((e) => [e.id, { s: e.s, e: e.e }]));
+
+// ---------- Programm (Liste) ----------
+function viewList(v) {
+  const n = nowM();
+  const next = S.events.find((e) => e.e > n);
+  v.innerHTML = `
+  <section class="page-head"><h1>Listenansicht</h1><p class="links"><a class="btn ghost sm" href="#kalender">${ICON.cal}<span>Zur Kalenderansicht</span></a></p></section>
+  ${next ? `<button type="button" class="next-up" data-ev="${esc(next.id)}"><span class="lbl">${next.s <= n ? 'Läuft gerade' : 'Als Nächstes'}</span><b>${esc(next.title)}</b><span>${whenLabel(next.s, next.e)} · von ${esc(next.creator)}</span></button>` : ''}
   <div class="days">
-  ${[...Array(zs).keys()].map(s=>{let r=d.events.filter(i=>Nn(i.s)===s);return`<section class="day"><h2>${na(s,!0)}</h2>
-      ${r.length?r.map($x).join(""):`<button type="button" class="empty" data-add="${s}">Noch nichts geplant. Slot reservieren</button>`}
-    </section>`}).join("")}
-  </div>`,n.onclick=s=>{let r=s.target.closest("[data-ev]");if(r)return Ks(r.dataset.ev);let i=s.target.closest("[data-add]");i&&$B(null,Y_(+i.dataset.add))}}function $x(n){let e=d.comments.filter(t=>t.eventId===n.id).length;return`<button type="button" class="card" data-ev="${b(n.id)}" style="--c:${it(n.creator)}">
-    <span class="when">${ls(n.s)}<small>${ls(n.e)}</small></span>
-    <span class="body"><b>${n.stern?`<i class="st">${re.star}</i>`:""}${b(n.title)}</b>
-      <span class="muted">${n.desc?b(n.desc.length>110?n.desc.slice(0,110)+"\u2026":n.desc):`${re.gift} \xDCberraschung`}</span>
-      <span class="meta">${Ce(n.creator,"ava sm")} ${b(n.creator)}
-        <span class="votes">${re.up}${(n.up||[]).length} ${re.down}${(n.down||[]).length} ${re.chat}${e}</span></span>
-    </span></button>`}var Pe=()=>E("#dlg");function $e(n,e,t){let s=Pe();E("#dlgBody").innerHTML=n,s.dataset.ev=e||"",s.dataset.lock=t?"1":"",s.open||s.showModal()}var OC="nillepilletv";function Ox(){$e(`<div class="dlg-form tw-dlg"><button class="x" type="button" data-close aria-label="Schlie\xDFen">${re.x}</button>
-    <h2>Twitch \xB7 ${OC}</h2>
-    <div class="tw-frame"><iframe src="https://player.twitch.tv/?channel=${OC}&parent=${location.hostname}&autoplay=true" allowfullscreen allow="autoplay; fullscreen"></iframe></div>
-    <a class="btn tw-open" href="https://www.twitch.tv/${OC}" target="_blank" rel="noopener">Auf Twitch \xF6ffnen (mit Chat)</a></div>`),E("#dlgBody [data-close]").onclick=oe}document.addEventListener("change",n=>{n.target.matches&&n.target.matches("[data-pwshow]")&&n.target.closest("form").querySelectorAll("input[type=password],input[data-pw]").forEach(e=>{e.dataset.pw="1",e.type=n.target.checked?"text":"password"})});function oe(){let n=Pe();n.dataset.ev="",n.dataset.lock="",n.open&&n.close()}Pe().addEventListener("click",n=>{n.target===Pe()&&!Pe().dataset.lock&&oe()});Pe().addEventListener("cancel",n=>{Pe().dataset.lock&&n.preventDefault()});Pe().addEventListener("close",()=>{Pe().dataset.ev="",E("#dlgBody .tw-dlg")&&(E("#dlgBody").innerHTML="")});function Ks(n){let e=d.events.find(t=>t.id===n);if(!e)return ee("Der Termin wurde gerade gel\xF6scht.",!0);$e(Z_(e),n),eT(e)}function Fx(){let n=Pe().dataset.ev,e=d.events.find(r=>r.id===n);if(!e)return oe(),ee("Der Termin wurde gel\xF6scht.");let t=E("#cmt")?E("#cmt").value:"",s=document.activeElement&&document.activeElement.id==="cmt";E("#dlgBody").innerHTML=Z_(e),eT(e),E("#cmt")&&(E("#cmt").value=t,s&&E("#cmt").focus())}function Z_(n){let e=d.comments.filter(r=>r.eventId===n.id),t=n.up||[],s=n.down||[];return`<div class="dlg-ev" style="--c:${it(n.creator)}">
-    <button class="x" type="button" data-close aria-label="Schlie\xDFen">${re.x}</button>
-    <p class="when-l">${qi(n.s,n.e)}</p>
-    <h2>${n.stern?`<i class="st">${re.star}</i>`:""}${b(n.title)}</h2>
-    <p class="by">${Ce(n.creator,"ava sm")} geplant von <b>${b(n.creator)}</b>${n.updatedBy&&n.updatedAt&&n.updatedAt-(n.createdAt||0)>2e3?` \xB7 zuletzt ge\xE4ndert von ${b(n.updatedBy)} ${Ft(n.updatedAt)}`:""}</p>
-    ${n.desc?`<p class="desc">${b(n.desc)}</p>`:`<p class="surprise">${re.gift}<span><b>\xDCberraschung!</b></span></p>`}
-    ${n.stern?`<p class="stern-note">${re.star} Mit Stern-Marke-Runde</p>`:""}
+  ${[...Array(NDAYS).keys()].map((d) => {
+    const evs = S.events.filter((e) => dayOf(e.s) === d);
+    return `<section class="day"><h2>${dayLabel(d, true)}</h2>
+      ${evs.length ? evs.map(card).join('') : `<button type="button" class="empty" data-add="${d}">Noch nichts geplant. Slot reservieren</button>`}
+    </section>`;
+  }).join('')}
+  </div>`;
+  v.onclick = (e) => {
+    const b = e.target.closest('[data-ev]'); if (b) return eventDlg(b.dataset.ev);
+    const a = e.target.closest('[data-add]'); if (a) eventForm(null, firstFree(+a.dataset.add));
+  };
+}
+function card(e) {
+  const nc = S.comments.filter((c) => c.eventId === e.id).length;
+  return `<button type="button" class="card" data-ev="${esc(e.id)}" style="--c:${colorOf(e.creator)}">
+    <span class="when">${hm(e.s)}<small>${hm(e.e)}</small></span>
+    <span class="body"><b>${e.stern ? `<i class="st">${ICON.star}</i>` : ''}${esc(e.title)}</b>
+      <span class="muted">${e.desc ? esc(e.desc.length > 110 ? e.desc.slice(0, 110) + '…' : e.desc) : `${ICON.gift} Überraschung`}</span>
+      <span class="meta">${ava(e.creator, 'ava sm')} ${esc(e.creator)}
+        <span class="votes">${ICON.up}${(e.up || []).length} ${ICON.down}${(e.down || []).length} ${ICON.chat}${nc}</span></span>
+    </span></button>`;
+}
+
+// ---------- Termin-Details ----------
+const dlg = () => $('#dlg');
+function openDlg(html, evId, lock) {
+  const d = dlg(); $('#dlgBody').innerHTML = html; d.dataset.ev = evId || ''; d.dataset.lock = lock ? '1' : '';
+  if (!d.open) d.showModal();
+}
+// Twitch-Kanal als eingebetteter Player (parent muss die eigene Domain sein)
+const TW_CH = 'nillepilletv';
+function twDlg() {
+  openDlg(`<div class="dlg-form tw-dlg"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
+    <h2>Twitch · ${TW_CH}</h2>
+    <div class="tw-frame"><iframe src="https://player.twitch.tv/?channel=${TW_CH}&parent=${location.hostname}&autoplay=true" allowfullscreen allow="autoplay; fullscreen"></iframe></div>
+    <a class="btn tw-open" href="https://www.twitch.tv/${TW_CH}" target="_blank" rel="noopener">Auf Twitch öffnen (mit Chat)</a></div>`);
+  $("#dlgBody [data-close]").onclick = closeDlg;
+}
+document.addEventListener('change', (e) => { if (e.target.matches && e.target.matches('[data-pwshow]')) e.target.closest('form').querySelectorAll('input[type=password],input[data-pw]').forEach((i) => { i.dataset.pw = '1'; i.type = e.target.checked ? 'text' : 'password'; }); });
+function closeDlg() { const d = dlg(); d.dataset.ev = ''; d.dataset.lock = ''; if (d.open) d.close(); }
+dlg().addEventListener('click', (e) => { if (e.target === dlg() && !dlg().dataset.lock) closeDlg(); });
+dlg().addEventListener('cancel', (e) => { if (dlg().dataset.lock) e.preventDefault(); });
+dlg().addEventListener('close', () => { dlg().dataset.ev = ''; if ($('#dlgBody .tw-dlg')) $('#dlgBody').innerHTML = ''; });
+
+function eventDlg(id) {
+  const e = S.events.find((x) => x.id === id);
+  if (!e) return toast('Der Termin wurde gerade gelöscht.', true);
+  openDlg(eventHtml(e), id); bindEventDlg(e);
+}
+function refreshEventDlg() {
+  const id = dlg().dataset.ev; const e = S.events.find((x) => x.id === id);
+  if (!e) { closeDlg(); return toast('Der Termin wurde gelöscht.'); }
+  const draft = $('#cmt') ? $('#cmt').value : ''; const focused = document.activeElement && document.activeElement.id === 'cmt';
+  $('#dlgBody').innerHTML = eventHtml(e); bindEventDlg(e);
+  if ($('#cmt')) { $('#cmt').value = draft; if (focused) $('#cmt').focus(); }
+}
+function eventHtml(e) {
+  const cs = S.comments.filter((c) => c.eventId === e.id);
+  const up = e.up || [], down = e.down || [];
+  return `<div class="dlg-ev" style="--c:${colorOf(e.creator)}">
+    <button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
+    <p class="when-l">${whenLabel(e.s, e.e)}</p>
+    <h2>${e.stern ? `<i class="st">${ICON.star}</i>` : ''}${esc(e.title)}</h2>
+    <p class="by">${ava(e.creator, 'ava sm')} geplant von <b>${esc(e.creator)}</b>${e.updatedBy && e.updatedAt && e.updatedAt - (e.createdAt || 0) > 2000 ? ` · zuletzt geändert von ${esc(e.updatedBy)} ${ago(e.updatedAt)}` : ''}</p>
+    ${e.desc ? `<p class="desc">${esc(e.desc)}</p>` : `<p class="surprise">${ICON.gift}<span><b>Überraschung!</b></span></p>`}
+    ${e.stern ? `<p class="stern-note">${ICON.star} Mit Stern-Marke-Runde</p>` : ''}
     <div class="vote">
-      <button type="button" class="vb up ${t.includes(d.me)?"on":""}" data-vote="up">${re.up}<b>${t.length}</b></button>
-      <button type="button" class="vb down ${s.includes(d.me)?"on":""}" data-vote="down">${re.down}<b>${s.length}</b></button>
-      <span class="who muted">${t.length?"Daf\xFCr: "+t.map(b).join(", "):""}${t.length&&s.length?" \xB7 ":""}${s.length?"Dagegen: "+s.map(b).join(", "):""}</span>
+      <button type="button" class="vb up ${up.includes(S.me) ? 'on' : ''}" data-vote="up">${ICON.up}<b>${up.length}</b></button>
+      <button type="button" class="vb down ${down.includes(S.me) ? 'on' : ''}" data-vote="down">${ICON.down}<b>${down.length}</b></button>
+      <span class="who muted">${up.length ? 'Dafür: ' + up.map(esc).join(', ') : ''}${up.length && down.length ? ' · ' : ''}${down.length ? 'Dagegen: ' + down.map(esc).join(', ') : ''}</span>
     </div>
-    <h3>Kommentare (${e.length})</h3>
-    <div class="cmts">${e.length?e.map(r=>`<div class="cmt">${Ce(r.who,"ava sm")}<div><p><b>${b(r.who)}</b> <small class="muted">${Ft(r.at)}</small>${r.who===d.me?` <button type="button" class="link" data-delc="${b(r.id)}">l\xF6schen</button>`:""}</p><p>${b(r.text)}</p></div></div>`).join(""):'<p class="muted">Noch keine Kommentare.</p>'}</div>
-    <form class="cform" id="cform"><input id="cmt" maxlength="500" placeholder="Kommentar schreiben\u2026" autocomplete="off"><button class="btn gold" type="submit">Senden</button></form>
+    <h3>Kommentare (${cs.length})</h3>
+    <div class="cmts">${cs.length ? cs.map((c) => `<div class="cmt">${ava(c.who, 'ava sm')}<div><p><b>${esc(c.who)}</b> <small class="muted">${ago(c.at)}</small>${c.who === S.me ? ` <button type="button" class="link" data-delc="${esc(c.id)}">löschen</button>` : ''}</p><p>${esc(c.text)}</p></div></div>`).join('') : '<p class="muted">Noch keine Kommentare.</p>'}</div>
+    <form class="cform" id="cform"><input id="cmt" maxlength="500" placeholder="Kommentar schreiben…" autocomplete="off"><button class="btn gold" type="submit">Senden</button></form>
     <div class="dlg-actions">
       <button type="button" class="btn ghost" data-edit>Bearbeiten</button>
-      <button type="button" class="btn danger" data-del>L\xF6schen</button>
+      <button type="button" class="btn danger" data-del>Löschen</button>
     </div>
-  </div>`}function eT(n){let e=E("#dlgBody");e.querySelector("[data-close]").onclick=oe,e.querySelectorAll("[data-vote]").forEach(t=>t.onclick=async()=>{let s=t.dataset.vote,r=(n[s]||[]).includes(d.me);try{await d.store.vote(n.id,d.me,r?"none":s)}catch{ee("Konnte nicht abstimmen.",!0)}}),e.querySelector("#cform").onsubmit=async t=>{t.preventDefault();let s=E("#cmt").value.trim();if(s){E("#cmt").value="";try{await d.store.addComment(n,d.me,s)}catch{ee("Kommentar nicht gespeichert.",!0),E("#cmt").value=s}}},e.querySelectorAll("[data-delc]").forEach(t=>t.onclick=()=>d.store.deleteComment(t.dataset.delc)),e.querySelector("[data-edit]").onclick=()=>$B(n),e.querySelector("[data-del]").onclick=()=>Dt(`\u201E${b(n.title)}\u201C wirklich l\xF6schen?`,"Der Termin landet im Verlauf und kann dort wiederhergestellt werden.","L\xF6schen",async()=>{try{await d.store.deleteEvent(n,d.me),oe(),ee("Termin gel\xF6scht.")}catch{ee("L\xF6schen fehlgeschlagen.",!0)}},()=>Ks(n.id))}function Dt(n,e,t,s,r){$e(`<div class="dlg-confirm"><h2>${n}</h2><p class="muted">${e}</p><div class="dlg-actions">
-    <button type="button" class="btn ghost" id="cNo">Abbrechen</button><button type="button" class="btn danger" id="cOk">${t}</button></div></div>`),E("#cNo").onclick=()=>r?r():oe(),E("#cOk").onclick=s}function Px(n,e,t,s){let r=[];for(let i=Math.max(t,n*1440+Oc);i<=Math.min(s,(n+1)*1440+Oc);i+=30)r.push(`<option value="${i}" ${i===e?"selected":""}>${ls(i)}${i>=(n+1)*1440?" (nachts)":""}</option>`);return r.join("")}function $B(n,e){let t=!n,s=n?n.s:e.s,r=n?n.e:e.e,i=Math.min(zs-1,Math.max(0,Nn(s)));$e(`<form class="dlg-form" id="evf" novalidate>
-    <button class="x" type="button" data-close aria-label="Schlie\xDFen">${re.x}</button>
-    <h2>${t?"Slot reservieren":"Termin bearbeiten"}</h2>
+  </div>`;
+}
+function bindEventDlg(e) {
+  const b = $('#dlgBody');
+  b.querySelector('[data-close]').onclick = closeDlg;
+  b.querySelectorAll('[data-vote]').forEach((x) => (x.onclick = async () => {
+    const dir = x.dataset.vote; const on = (e[dir] || []).includes(S.me);
+    try { await S.store.vote(e.id, S.me, on ? 'none' : dir); } catch (err) { toast('Konnte nicht abstimmen.', true); }
+  }));
+  b.querySelector('#cform').onsubmit = async (ev) => {
+    ev.preventDefault(); const t = $('#cmt').value.trim(); if (!t) return;
+    $('#cmt').value = '';
+    try { await S.store.addComment(e, S.me, t); } catch { toast('Kommentar nicht gespeichert.', true); $('#cmt').value = t; }
+  };
+  b.querySelectorAll('[data-delc]').forEach((x) => (x.onclick = () => S.store.deleteComment(x.dataset.delc)));
+  b.querySelector('[data-edit]').onclick = () => eventForm(e);
+  b.querySelector('[data-del]').onclick = () => confirmDlg(`„${esc(e.title)}“ wirklich löschen?`, 'Der Termin landet im Verlauf und kann dort wiederhergestellt werden.', 'Löschen', async () => {
+    try { await S.store.deleteEvent(e, S.me); closeDlg(); toast('Termin gelöscht.'); } catch { toast('Löschen fehlgeschlagen.', true); }
+  }, () => eventDlg(e.id));
+}
+
+function confirmDlg(title, text, okLabel, onOk, onCancel) {
+  openDlg(`<div class="dlg-confirm"><h2>${title}</h2><p class="muted">${text}</p><div class="dlg-actions">
+    <button type="button" class="btn ghost" id="cNo">Abbrechen</button><button type="button" class="btn danger" id="cOk">${okLabel}</button></div></div>`);
+  $('#cNo').onclick = () => (onCancel ? onCancel() : closeDlg());
+  $('#cOk').onclick = onOk;
+}
+
+// ---------- Formular ----------
+function timeOpts(d, sel, from, to) {
+  const out = [];
+  for (let m = Math.max(from, d * 1440 + DAYSTART); m <= Math.min(to, (d + 1) * 1440 + DAYSTART); m += 30) {
+    out.push(`<option value="${m}" ${m === sel ? 'selected' : ''}>${hm(m)}${m >= (d + 1) * 1440 ? ' (nachts)' : ''}</option>`);
+  }
+  return out.join('');
+}
+function eventForm(e, pre) {
+  const isNew = !e;
+  let s = e ? e.s : pre.s, en = e ? e.e : pre.e;
+  let d = Math.min(NDAYS - 1, Math.max(0, dayOf(s)));
+  openDlg(`<form class="dlg-form" id="evf" novalidate>
+    <button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
+    <h2>${isNew ? 'Slot reservieren' : 'Termin bearbeiten'}</h2>
     <label for="fTitle">Titel <span class="req">Pflicht</span></label>
-    <input id="fTitle" maxlength="80" required value="${b(n?n.title:"")}">
+    <input id="fTitle" maxlength="80" required value="${esc(e ? e.title : '')}">
     <label for="fDesc">Beschreibung <span class="opt">optional</span></label>
-    <textarea id="fDesc" maxlength="1000" rows="3">${b(n?n.desc:"")}</textarea>
+    <textarea id="fDesc" maxlength="1000" rows="3">${esc(e ? e.desc : '')}</textarea>
     <div class="grid3">
-      <div><label for="fDay">Tag</label><select id="fDay">${[...Array(zs).keys()].map(l=>`<option value="${l}" ${l===i?"selected":""}>${na(l)}</option>`).join("")}</select></div>
+      <div><label for="fDay">Tag</label><select id="fDay">${[...Array(NDAYS).keys()].map((i) => `<option value="${i}" ${i === d ? 'selected' : ''}>${dayLabel(i)}</option>`).join('')}</select></div>
       <div><label for="fS">Von</label><select id="fS"></select></div>
       <div><label for="fE">Bis</label><select id="fE"></select></div>
     </div>
-    <label class="check"><input type="checkbox" id="fStern" ${n&&n.stern?"checked":""}><span>${re.star} Mit Stern-Marke-Runde</span></label>
+    <label class="check"><input type="checkbox" id="fStern" ${e && e.stern ? 'checked' : ''}><span>${ICON.star} Mit Stern-Marke-Runde</span></label>
     <p class="err" id="fErr" role="alert"></p>
     <div class="dlg-actions">
       <button type="button" class="btn ghost" data-cancel>Abbrechen</button>
-      <button type="submit" class="btn gold">${t?"Eintragen":"Speichern"}</button>
+      <button type="submit" class="btn gold">${isNew ? 'Eintragen' : 'Speichern'}</button>
     </div>
-  </form>`);let a=()=>{i=+E("#fDay").value;let l=i*1440+Oc,c=Math.min((i+1)*1440+Oc-30,qs-30);(s<l||s>c)&&(s=Math.max(l,Math.min(c,i*1440+1080))),E("#fS").innerHTML=Px(i,s,l,c),r<=s&&(r=s+60),r=Math.min(r,s+960,qs),E("#fE").innerHTML=(()=>{let u=[];for(let B=s+30;B<=Math.min(s+960,qs);B+=30)u.push(`<option value="${B}" ${B===r?"selected":""}>${ls(B)}${Nn(B)>i||B>=(i+1)*1440?" (+1)":""} \xB7 ${((B-s)/60).toString().replace(".",",")} h</option>`);return u.join("")})(),o()},o=()=>{let l=yc(X_(),s,r,n&&n.id),c=l&&d.events.find(u=>u.id===l);return E("#fErr").textContent=c?`\xDCberschneidet sich mit \u201E${c.title}\u201C (${qi(c.s,c.e)}).`:"",!l};E("#fDay").onchange=()=>{let l=r-s,c=+E("#fDay").value;s=s+(c-i)*1440,r=s+l,a()},E("#fS").onchange=()=>{let l=r-s;s=+E("#fS").value,r=s+l,a()},E("#fE").onchange=()=>{r=+E("#fE").value,o()},a(),E("#evf [data-close]").onclick=E("#evf [data-cancel]").onclick=()=>t?oe():Ks(n.id),E("#evf").onsubmit=async l=>{l.preventDefault();let c=E("#fTitle").value.trim();if(!c){E("#fErr").textContent="Bitte einen Titel eingeben.",E("#fTitle").focus();return}if(!o())return;let u={id:n&&n.id,title:c,desc:E("#fDesc").value.trim(),s,e:r,stern:E("#fStern").checked},B=n?{title:n.title,desc:n.desc||"",s:n.s,e:n.e,stern:!!n.stern,creator:n.creator}:null;if(B&&B.title===u.title&&B.desc===u.desc&&B.s===s&&B.e===r&&B.stern===u.stern)return Ks(n.id);let f=l.submitter||E("#evf [type=submit]");f.disabled=!0;try{let m=await d.store.saveEvent(u,d.me,B);ee(t?"Slot reserviert.":"Gespeichert."),d.day=Nn(s),Ks(m)}catch(m){f.disabled=!1,m.code==="overlap"?E("#fErr").textContent="Jemand war schneller: Der Slot \xFCberschneidet sich jetzt mit einem anderen Termin.":(console.error(m),E("#fErr").textContent="Speichern fehlgeschlagen. Bist du online?")}},setTimeout(()=>E("#fTitle").focus(),30)}function Lx(n){let e=d.logFilter,t=r=>r.startsWith("shop")?"shop":r.startsWith("gear")?"gear":r.startsWith("cash")?"cash":r.startsWith("meal")?"meal":r==="comment"?"comment":["create","edit","delete"].includes(r)?"cal":"other",s=d.log.filter(r=>e==="all"||(e==="changes"?/edit|del/.test(r.action):t(r.action)===e));n.innerHTML=`<section class="page-head"><h1>Verlauf</h1>
-    <div class="seg">${[["all","Alles"],["changes","\xC4nderungen & L\xF6schungen"],["cal","Kalender"],["shop","Einkauf"],["gear","Technik"],["cash","Kasse"],["meal","Kochplan"],["comment","Kommentare"]].map(([r,i])=>`<button type="button" data-f="${r}" class="${e===r?"on":""}">${i}</button>`).join("")}</div></section>
-    <ol class="log">${s.length?s.map(iT).join(""):'<li class="muted">Noch nichts passiert.</li>'}</ol>`,n.onclick=r=>{let i=r.target.closest("[data-f]");if(i)return d.logFilter=i.dataset.f,ae();tT(r)}}async function tT(n){let e=n.target.closest("[data-restore]");if(e){let s=d.log.find(r=>r.id===e.dataset.restore);if(!s)return;try{let r=await d.store.saveEvent({...s.before,id:s.eventId},d.me,null);ee("Termin wiederhergestellt."),Ks(r)}catch(r){ee(r.code==="overlap"?"Geht nicht: Der Slot ist inzwischen belegt.":"Wiederherstellen fehlgeschlagen.",!0)}return}let t=n.target.closest("[data-ev]");t&&Ks(t.dataset.ev)}var nT={heute:["cal","meal"],kalender:["cal","comment"],programm:["cal","comment"],essen:["meal"],einkauf:["shop"],technik:["gear"],kasse:["cash"],rangliste:["riot","person"],teams:["teams"],"power-ranking":["pr"],spielerkarten:["cards","pic"],prognosen:["market"],admin:["event","pr","cards","pic"]},Mx={hilfe:"Hilfe",mitfahrer:"Mitfahrer",heute:"Heute",kalender:"Kalender",programm:"Listenansicht",essen:"Kochplan",einkauf:"Einkauf",technik:"Technik",kasse:"Kasse",rangliste:"Rangliste",challenge:"Challenge",community:"Community",admin:"Admin","power-ranking":"Power Rankings",spielerkarten:"Spielerkarten",spieler:"Spielerkarte",duell:"Head-to-Head",prognosen:"pYo B\xF6rse",statistik:"Statistik",teams:"Teamgenerator"},Vx=n=>["create","edit","delete"].includes(n)?"cal":n==="comment"?"comment":String(n).split("-")[0];function sT(n){let e=nT[n]||[];return d.log.filter(t=>e.includes(Vx(t.action)))}function rT(n){if(!nT[n]||d.guest)return;let e=E(n==="kalender"?"#view .cal-tools":"#view .page-head");if(!e||e.querySelector(".hist-btn"))return;let t=sT(n)[0],s=document.createElement("button");s.type="button",s.className="hist-btn"+(n==="kalender"?" inl":""),s.title="Verlauf dieser Seite",s.setAttribute("aria-label","Verlauf dieser Seite"),s.innerHTML=`${re.clock}<span>Verlauf</span>${t?`<small>${Ft(t.at)}</small>`:""}`,s.onclick=()=>Gx(n),e.appendChild(s)}function Gx(n){let e=sT(n);$e(`<div class="dlg-hist">
-    <button class="x" type="button" data-close aria-label="Schlie\xDFen">${re.x}</button>
-    <h2>${re.clock} Verlauf \xB7 ${Mx[n]}</h2>
-    <ol class="log">${e.length?e.slice(0,80).map(iT).join(""):'<li class="muted">Hier wurde noch nichts ge\xE4ndert.</li>'}</ol>
-    <div class="dlg-actions"><a class="link" href="#verlauf" data-close>Gesamter Verlauf aller Seiten</a></div></div>`),E("#dlgBody").querySelectorAll("[data-close]").forEach(t=>t.onclick=oe),E("#dlgBody .log").onclick=tT}function iT(n){if(!["create","edit","delete","comment"].includes(n.action))return y2(n);let e=n.before,t=n.after,s=d.events.some(o=>o.id===n.eventId),r=b((t||e||{}).title||n.title||""),i="",a="";if(n.action==="create"&&(i=`hat <b>\u201E${r}\u201C</b> eingetragen`,a=`<p class="muted">${qi(t.s,t.e)}</p>`),n.action==="edit"){i=`hat <b>\u201E${b(e.title)}\u201C</b> ge\xE4ndert`;let o=[];e.title!==t.title&&o.push(`<li>Titel: <s>${b(e.title)}</s> \u2192 ${b(t.title)}</li>`),(e.s!==t.s||e.e!==t.e)&&o.push(`<li>Zeit: <s>${qi(e.s,e.e)}</s> \u2192 ${qi(t.s,t.e)}</li>`),(e.desc||"")!==(t.desc||"")&&o.push(`<li>Beschreibung: <s>${b(e.desc)||"leer"}</s> \u2192 ${b(t.desc)||"leer (\xDCberraschung)"}</li>`),!!e.stern!=!!t.stern&&o.push(`<li>Stern-Marke-Runde: ${t.stern?"an":"aus"}</li>`),a=`<ul class="diff">${o.join("")}</ul>`}return n.action==="delete"&&(i=`hat <b>\u201E${b(e.title)}\u201C</b> gel\xF6scht`,a=`<p class="muted">War: ${qi(e.s,e.e)} \xB7 geplant von ${b(e.creator)}${e.desc?" \xB7 \u201E"+b(e.desc.slice(0,120))+"\u201C":""}</p>${s?"":`<button type="button" class="btn ghost sm" data-restore="${b(n.id)}">Wiederherstellen</button>`}`),n.action==="comment"&&(i=`hat <b>\u201E${r}\u201C</b> kommentiert`,a=`<p class="quote">${b(n.text)}</p>`),`<li class="li ${n.action}">${Ce(n.who,"ava sm")}<div><p><b>${b(n.who)}</b> ${i} ${s&&n.action!=="delete"?`<button type="button" class="link" data-ev="${b(n.eventId)}">\xF6ffnen</button>`:""}</p>${a}<p class="ts" title="${L_(n.at)}">${Ft(n.at)}</p></div></li>`}function Hx(n){let e=(t,s)=>`<section class="help-sec"><h2>${t}</h2><ul>${s.map(([r,i])=>`<li><b>${r}</b> ${i}</li>`).join("")}</ul></section>`;n.innerHTML=`<section class="page-head"><h1>So funktioniert's</h1></section>
+  </form>`);
+  const fill = () => {
+    d = +$('#fDay').value;
+    const minS = d * 1440 + DAYSTART, maxS = Math.min((d + 1) * 1440 + DAYSTART - 30, MAXM - 30);
+    if (s < minS || s > maxS) { s = Math.max(minS, Math.min(maxS, d * 1440 + 18 * 60)); }
+    $('#fS').innerHTML = timeOpts(d, s, minS, maxS);
+    if (en <= s) en = s + 60;
+    en = Math.min(en, s + 16 * 60, MAXM);
+    $('#fE').innerHTML = (() => { const o = []; for (let m = s + 30; m <= Math.min(s + 16 * 60, MAXM); m += 30) o.push(`<option value="${m}" ${m === en ? 'selected' : ''}>${hm(m)}${dayOf(m) > d || m >= (d + 1) * 1440 ? ' (+1)' : ''} · ${((m - s) / 60).toString().replace('.', ',')} h</option>`); return o.join(''); })();
+    checkOv();
+  };
+  const checkOv = () => {
+    const hit = overlaps(slotsMap(), s, en, e && e.id);
+    const ev = hit && S.events.find((x) => x.id === hit);
+    $('#fErr').textContent = ev ? `Überschneidet sich mit „${ev.title}“ (${whenLabel(ev.s, ev.e)}).` : '';
+    return !hit;
+  };
+  $('#fDay').onchange = () => { const dur = en - s, nd = +$('#fDay').value; s = s + (nd - d) * 1440; en = s + dur; fill(); };
+  $('#fS').onchange = () => { const dur = en - s; s = +$('#fS').value; en = s + dur; fill(); };
+  $('#fE').onchange = () => { en = +$('#fE').value; checkOv(); };
+  fill();
+  $('#evf [data-close]').onclick = $('#evf [data-cancel]').onclick = () => (isNew ? closeDlg() : eventDlg(e.id));
+  $('#evf').onsubmit = async (ev) => {
+    ev.preventDefault();
+    const title = $('#fTitle').value.trim();
+    if (!title) { $('#fErr').textContent = 'Bitte einen Titel eingeben.'; $('#fTitle').focus(); return; }
+    if (!checkOv()) return;
+    const data = { id: e && e.id, title, desc: $('#fDesc').value.trim(), s, e: en, stern: $('#fStern').checked };
+    const before = e ? { title: e.title, desc: e.desc || '', s: e.s, e: e.e, stern: !!e.stern, creator: e.creator } : null;
+    if (before && before.title === data.title && before.desc === data.desc && before.s === s && before.e === en && before.stern === data.stern) return eventDlg(e.id);
+    const btn = ev.submitter || $('#evf [type=submit]'); btn.disabled = true;
+    try {
+      const id = await S.store.saveEvent(data, S.me, before);
+      toast(isNew ? 'Slot reserviert.' : 'Gespeichert.');
+      S.day = dayOf(s); eventDlg(id);
+    } catch (err) {
+      btn.disabled = false;
+      if (err.code === 'overlap') { $('#fErr').textContent = 'Jemand war schneller: Der Slot überschneidet sich jetzt mit einem anderen Termin.'; }
+      else { console.error(err); $('#fErr').textContent = 'Speichern fehlgeschlagen. Bist du online?'; }
+    }
+  };
+  setTimeout(() => $('#fTitle').focus(), 30);
+}
+
+// ---------- Verlauf ----------
+function viewLog(v) {
+  const f = S.logFilter;
+  const grp = (a) => (a.startsWith('shop') ? 'shop' : a.startsWith('gear') ? 'gear' : a.startsWith('cash') ? 'cash' : a.startsWith('meal') ? 'meal' : a === 'comment' ? 'comment' : ['create', 'edit', 'delete'].includes(a) ? 'cal' : 'other');
+  const items = S.log.filter((l) => f === 'all' || (f === 'changes' ? /edit|del/.test(l.action) : grp(l.action) === f));
+  v.innerHTML = `<section class="page-head"><h1>Verlauf</h1>
+    <div class="seg">${[['all', 'Alles'], ['changes', 'Änderungen & Löschungen'], ['cal', 'Kalender'], ['shop', 'Einkauf'], ['gear', 'Technik'], ['cash', 'Kasse'], ['meal', 'Kochplan'], ['comment', 'Kommentare']].map(([k, t]) => `<button type="button" data-f="${k}" class="${f === k ? 'on' : ''}">${t}</button>`).join('')}</div></section>
+    <ol class="log">${items.length ? items.map(logItem).join('') : '<li class="muted">Noch nichts passiert.</li>'}</ol>`;
+  v.onclick = (e) => {
+    const fb = e.target.closest('[data-f]'); if (fb) { S.logFilter = fb.dataset.f; return render(); }
+    logClick(e);
+  };
+}
+async function logClick(e) {
+    const r = e.target.closest('[data-restore]');
+    if (r) {
+      const l = S.log.find((x) => x.id === r.dataset.restore); if (!l) return;
+      try { const id = await S.store.saveEvent({ ...l.before, id: l.eventId }, S.me, null); toast('Termin wiederhergestellt.'); eventDlg(id); }
+      catch (err) { toast(err.code === 'overlap' ? 'Geht nicht: Der Slot ist inzwischen belegt.' : 'Wiederherstellen fehlgeschlagen.', true); }
+      return;
+    }
+    const o = e.target.closest('[data-ev]'); if (o) eventDlg(o.dataset.ev);
+}
+// Verlauf pro Seite: kleiner Knopf im Seitenkopf, öffnet nur die Änderungen dieser Seite
+const PAGE_LOG = { heute: ['cal', 'meal'], kalender: ['cal', 'comment'], programm: ['cal', 'comment'], essen: ['meal'], einkauf: ['shop'], technik: ['gear'], kasse: ['cash'], rangliste: ['riot', 'person'], teams: ['teams'], 'power-ranking': ['pr'], spielerkarten: ['cards', 'pic'], prognosen: ['market'], admin: ['event', 'pr', 'cards', 'pic'] };
+const PAGE_T = { hilfe: 'Hilfe', mitfahrer: 'Mitfahrer', heute: 'Heute', kalender: 'Kalender', programm: 'Listenansicht', essen: 'Kochplan', einkauf: 'Einkauf', technik: 'Technik', kasse: 'Kasse', rangliste: 'Rangliste', challenge: 'Challenge', community: 'Community', admin: 'Admin', 'power-ranking': 'Power Rankings', spielerkarten: 'Spielerkarten', spieler: 'Spielerkarte', duell: 'Head-to-Head', prognosen: 'pYo Börse', statistik: 'Statistik', teams: 'Teamgenerator' };
+const logGrp = (a) => (['create', 'edit', 'delete'].includes(a) ? 'cal' : a === 'comment' ? 'comment' : String(a).split('-')[0]);
+function pageLog(r) { const g = PAGE_LOG[r] || []; return S.log.filter((l) => g.includes(logGrp(l.action))); }
+function histButton(r) {
+  if (!PAGE_LOG[r] || S.guest) return;
+  const host = r === 'kalender' ? $('#view .cal-tools') : $('#view .page-head');
+  if (!host || host.querySelector('.hist-btn')) return;
+  const last = pageLog(r)[0];
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'hist-btn' + (r === 'kalender' ? ' inl' : '');
+  b.title = 'Verlauf dieser Seite'; b.setAttribute('aria-label', 'Verlauf dieser Seite');
+  b.innerHTML = `${ICON.clock}<span>Verlauf</span>${last ? `<small>${ago(last.at)}</small>` : ''}`;
+  b.onclick = () => histDlg(r);
+  host.appendChild(b);
+}
+function histDlg(r) {
+  const items = pageLog(r);
+  openDlg(`<div class="dlg-hist">
+    <button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
+    <h2>${ICON.clock} Verlauf · ${PAGE_T[r]}</h2>
+    <ol class="log">${items.length ? items.slice(0, 80).map(logItem).join('') : '<li class="muted">Hier wurde noch nichts geändert.</li>'}</ol>
+    <div class="dlg-actions"><a class="link" href="#verlauf" data-close>Gesamter Verlauf aller Seiten</a></div></div>`);
+  $('#dlgBody').querySelectorAll('[data-close]').forEach((x) => (x.onclick = closeDlg));
+  $('#dlgBody .log').onclick = logClick;
+}
+function logItem(l) {
+  if (!['create', 'edit', 'delete', 'comment'].includes(l.action)) return logItem2(l);
+  const b = l.before, a = l.after; const exists = S.events.some((x) => x.id === l.eventId);
+  const t = esc((a || b || {}).title || l.title || '');
+  let head = '', body = '';
+  if (l.action === 'create') { head = `hat <b>„${t}“</b> eingetragen`; body = `<p class="muted">${whenLabel(a.s, a.e)}</p>`; }
+  if (l.action === 'edit') {
+    head = `hat <b>„${esc(b.title)}“</b> geändert`;
+    const ch = [];
+    if (b.title !== a.title) ch.push(`<li>Titel: <s>${esc(b.title)}</s> → ${esc(a.title)}</li>`);
+    if (b.s !== a.s || b.e !== a.e) ch.push(`<li>Zeit: <s>${whenLabel(b.s, b.e)}</s> → ${whenLabel(a.s, a.e)}</li>`);
+    if ((b.desc || '') !== (a.desc || '')) ch.push(`<li>Beschreibung: <s>${esc(b.desc) || 'leer'}</s> → ${esc(a.desc) || 'leer (Überraschung)'}</li>`);
+    if (!!b.stern !== !!a.stern) ch.push(`<li>Stern-Marke-Runde: ${a.stern ? 'an' : 'aus'}</li>`);
+    body = `<ul class="diff">${ch.join('')}</ul>`;
+  }
+  if (l.action === 'delete') {
+    head = `hat <b>„${esc(b.title)}“</b> gelöscht`;
+    body = `<p class="muted">War: ${whenLabel(b.s, b.e)} · geplant von ${esc(b.creator)}${b.desc ? ' · „' + esc(b.desc.slice(0, 120)) + '“' : ''}</p>${exists ? '' : `<button type="button" class="btn ghost sm" data-restore="${esc(l.id)}">Wiederherstellen</button>`}`;
+  }
+  if (l.action === 'comment') { head = `hat <b>„${t}“</b> kommentiert`; body = `<p class="quote">${esc(l.text)}</p>`; }
+  return `<li class="li ${l.action}">${ava(l.who, 'ava sm')}<div><p><b>${esc(l.who)}</b> ${head} ${exists && l.action !== 'delete' ? `<button type="button" class="link" data-ev="${esc(l.eventId)}">öffnen</button>` : ''}</p>${body}<p class="ts" title="${fullTs(l.at)}">${ago(l.at)}</p></div></li>`;
+}
+
+// ---------- Haus ----------
+// ---------- Hilfe (i-Knopf im Seitenkopf) ----------
+function viewHelp(v) {
+  const sec = (t, items) => `<section class="help-sec"><h2>${t}</h2><ul>${items.map(([a, b]) => `<li><b>${a}</b> ${b}</li>`).join('')}</ul></section>`;
+  v.innerHTML = `<section class="page-head"><h1>So funktioniert's</h1></section>
   <div class="help">
-  ${e("Allgemein",[["Anmelden:","Gruppenpasswort, dann deinen Namen w\xE4hlen und mit deinem eigenen Passwort einloggen. Vergessen? Nicolas setzt es zur\xFCck."],["Profil:","Klick oben rechts auf dein Bild: Main-Champion w\xE4hlen, Passwort \xE4ndern, Person vorschlagen, abmelden."],["Verlauf:","Der Knopf \u201EVerlauf\u201C oben auf einer Seite zeigt, wer dort was ge\xE4ndert hat."],["Logo:","Ein Klick auf das DK-27-Logo spielt das Intro mit Karte und Musik noch mal ab."],["G\xE4ste:","K\xF6nnen alles ansehen, aber nichts \xE4ndern. Kasse, Titel, Mitfahrer und Verlauf sehen sie nicht."]])}
-  ${e("Seitenkopf",[["Twitch:","\xD6ffnet den Stream von nillepilletv direkt auf der Seite."],["Spotify:","Eigenen Jam teilen oder den Jams der anderen beitreten. Aktive Jams stehen in der gr\xFCnen Leiste."],["Strikes:","F\xFCr richtig dumme Spr\xFCche: Vorfall anlegen, jeder andere kann einen Strike vergeben. Mit Rangliste."]])}
-  ${e("Planung",[["Heute:","Essen, Termine, laufende Spiele und deine Eink\xE4ufe des Tages auf einen Blick."],["Kalender:","Termine von 10 bis 4 Uhr eintragen, ohne \xDCberschneidungen. Kommentare und Daumen pro Termin. \u201EListenansicht\u201C zeigt alles als Liste."],["Kochplan:","Wer kocht an welchem Tag was."],["Einkauf:","Einkaufsliste mit Kategorien, \u201EWer kauft?\u201C und abhaken."],["Technik:","Wer bringt welche Ger\xE4te und Kabel mit."],["Kasse:","Ausgaben eintragen, Leute ausklammern; die Seite rechnet aus, wer wem was schuldet."],["Mitfahrer:","Neue Leute vorschlagen und anonym abstimmen. Bei einstimmigem Ja bekommt die Person automatisch ein Profil."]])}
-  ${e("League",[["Rangliste:","R\xE4nge und LP aller, automatisch von Riot abgeglichen, mit LP-Graph (X-Achse: Spiele oder Datum). Der Schalter blendet Zweitaccounts ein."],["Challenge:","Ranked-Challenge vom 19.12. (18 Uhr) bis 28.3. (18 Uhr) nach pYo Score, einer gewichteten Winrate: (Siege + 50) \xF7 (Spiele + 100) \xD7 100. Solo/Duo und Flex getrennt, ab 50 Spielen qualifiziert. Ein Klick auf einen Spieler zeigt Score-Verlauf, Serien, Champions und was er f\xFCr Platz 1 br\xE4uchte. Darunter die Hall of Fame &amp; Shame."],["Gerade im Spiel:","Zeigt, wer gerade League spielt und mit wem."],["Statistik:","Duos, Trios, Champion-Kombis, Uhrzeiten, Rekorde und wer gegen wen gewinnt."],["Teamgenerator:","Teams fair nach Rang (Solo oder Flex) oder zuf\xE4llig bilden, auch nur ein Team aus der Auswahl."],["Community:","Sammelt Power Rankings, Spielerkarten, Head-to-Head und den Prediction Market. Die Bereiche werden nach und nach freigeschaltet. Dort pflegst du auch dein Spielerprofil mit Rollen, Flagge und Spitzname."],["Power Rankings:","In einer Runde sortierst du alle anderen danach, wen du zuerst ins Team holen w\xFCrdest (ziehen, Pfeile oder \u201EPlatz \u2026\u201C). Der Entwurf speichert sich selbst, z\xE4hlt aber erst nach \u201ERanking abgeben\u201C. Platz 1 gibt 100 Rangpunkte, der letzte 0. Das Ergebnis kommt nach der Frist, einzelne Rankings zeigt die Seite nie."],["Spielerkarten:","Sammelkarten mit sechs Werten, die ihr euch gegenseitig gebt (1\u201310, ab 5 Bewertungen sichtbar), daraus der OVR. Antippen dreht die Karte um, \u201EDetails\u201C zeigt alles und speichert die Karte als Bild. Foto und Fun-Werte steuerst du selbst."],["Head-to-Head:","Zwei Spieler nebeneinander: alle Spiele im gew\xE4hlten Zeitraum (Solo/Duo oder Flex) und darunter die direkten Duelle, also nur Spiele, in denen ihr beide wart, getrennt nach miteinander und gegeneinander. Der Link l\xE4sst sich teilen, \xF6ffnen k\xF6nnen ihn nur Mitglieder. Custom Games sind nicht dabei."],["pYo B\xF6rse:","Tippspiel mit virtuellen pYo Coins (10.000 Start, nur Spielgeld). Pro Frage ein gemeinsamer Pool: Wer richtig liegt, teilt ihn sich nach Einsatz. 50 bis 1.000 Coins pro Markt, bis zum Tippschluss \xE4nderbar. \u201EMarkt vorschlagen\u201C schickt Nicolas eine Idee."],["Pick\u2019em:","Vom 7.3. (18 Uhr) bis zur Anreise tippen, wer in der LAN-Woche welche Kategorie gewinnt, getrennt f\xFCr Solo/Duo und Flex. Aufl\xF6sung am 4.4. um 18 Uhr mit Platz 1\u20133, ein Punkt pro richtigem Sieger."]])}
-  ${e("Sonstiges",[["Titel:","Oben das Markier-Spiel, darunter die anonyme Abstimmung f\xFCr die Titel der Woche. Abstimmen geht ab 29.3. um 12 Uhr. Ergebnisse gibt Nicolas frei."],["Haus:","Alle Infos zum Ferienhaus, Ausstattung und Adresse."]])}
-  </div>`}function Ux(n){let e=[["350 m\xB2","Wohnfl\xE4che"],["20","Schlafpl\xE4tze"],["7","Schlafzimmer"],["3","B\xE4der + 2 G\xE4ste-WCs"],["4 km","zum Strand"],["3 km","zum Supermarkt"]],t=["Glasfaser-Internet (kostenlos)","Poolbillard im Gemeinschaftsraum","Airhockey und Tischfu\xDFball im Spielraum","Tischtennis","Whirlpool f\xFCr 2","\xDCberdachte Badetonne f\xFCr 6 (drau\xDFen)","Holzkohlegrill und \xFCberdachte Terrasse","Gro\xDFe Rasenfl\xE4che mit Schaukeln"],s=["Sp\xFClmaschine, Mikrowelle, K\xFChlschrank","Extra Gefrierschrank (200 l)","Waschmaschine und Trockner","2 Flachbild-TVs (dt. + d\xE4n. Programme)","Fu\xDFbodenheizung in den B\xE4dern","Nichtraucherhaus","Kein Laden von E-Autos m\xF6glich","Schl\xFCssel\xFCbergabe ab 15 Uhr"],r="Houstrupvej 164, 6830 N\xF8rre Nebel, D\xE4nemark";n.innerHTML=`
-  <section class="house-hero"><img src="img/haus-raum.jpg" alt="Der gro\xDFe Gemeinschaftsraum mit Sofa, Billardtisch und langen Tischen" loading="lazy">
-    <div class="cap"><h1>Unser Haus 2027</h1><p>${b(r)}</p>
-      <p class="links"><a class="btn gold" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r)}" target="_blank" rel="noopener">In Google Maps \xF6ffnen</a>
+  ${sec('Allgemein', [
+    ['Anmelden:', 'Gruppenpasswort, dann deinen Namen wählen und mit deinem eigenen Passwort einloggen. Vergessen? Nicolas setzt es zurück.'],
+    ['Profil:', 'Klick oben rechts auf dein Bild: Main-Champion wählen, Passwort ändern, Person vorschlagen, abmelden.'],
+    ['Verlauf:', 'Der Knopf „Verlauf“ oben auf einer Seite zeigt, wer dort was geändert hat.'],
+    ['Logo:', 'Ein Klick auf das DK-27-Logo spielt das Intro mit Karte und Musik noch mal ab.'],
+    ['Gäste:', 'Können alles ansehen, aber nichts ändern. Kasse, Titel, Mitfahrer und Verlauf sehen sie nicht.'],
+  ])}
+  ${sec('Seitenkopf', [
+    ['Twitch:', 'Öffnet den Stream von nillepilletv direkt auf der Seite.'],
+    ['Spotify:', 'Eigenen Jam teilen oder den Jams der anderen beitreten. Aktive Jams stehen in der grünen Leiste.'],
+    ['Strikes:', 'Für richtig dumme Sprüche: Vorfall anlegen, jeder andere kann einen Strike vergeben. Mit Rangliste.'],
+  ])}
+  ${sec('Planung', [
+    ['Heute:', 'Essen, Termine, laufende Spiele und deine Einkäufe des Tages auf einen Blick.'],
+    ['Kalender:', 'Termine von 10 bis 4 Uhr eintragen, ohne Überschneidungen. Kommentare und Daumen pro Termin. „Listenansicht“ zeigt alles als Liste.'],
+    ['Kochplan:', 'Wer kocht an welchem Tag was.'],
+    ['Einkauf:', 'Einkaufsliste mit Kategorien, „Wer kauft?“ und abhaken.'],
+    ['Technik:', 'Wer bringt welche Geräte und Kabel mit.'],
+    ['Kasse:', 'Ausgaben eintragen, Leute ausklammern; die Seite rechnet aus, wer wem was schuldet.'],
+    ['Mitfahrer:', 'Neue Leute vorschlagen und anonym abstimmen. Bei einstimmigem Ja bekommt die Person automatisch ein Profil.'],
+  ])}
+  ${sec('League', [
+    ['Rangliste:', 'Ränge und LP aller, automatisch von Riot abgeglichen, mit LP-Graph (X-Achse: Spiele oder Datum). Der Schalter blendet Zweitaccounts ein.'],
+    ['Challenge:', 'Ranked-Challenge vom 19.12. (18 Uhr) bis 28.3. (18 Uhr) nach pYo Score, einer gewichteten Winrate: (Siege + 50) ÷ (Spiele + 100) × 100. Solo/Duo und Flex getrennt, ab 50 Spielen qualifiziert. Ein Klick auf einen Spieler zeigt Score-Verlauf, Serien, Champions und was er für Platz 1 bräuchte. Darunter die Hall of Fame &amp; Shame.'],
+    ['Gerade im Spiel:', 'Zeigt, wer gerade League spielt und mit wem.'],
+    ['Statistik:', 'Duos, Trios, Champion-Kombis, Uhrzeiten, Rekorde und wer gegen wen gewinnt.'],
+    ['Teamgenerator:', 'Teams fair nach Rang (Solo oder Flex) oder zufällig bilden, auch nur ein Team aus der Auswahl.'],
+    ['Community:', 'Sammelt Power Rankings, Spielerkarten, Head-to-Head und den Prediction Market. Die Bereiche werden nach und nach freigeschaltet. Dort pflegst du auch dein Spielerprofil mit Rollen, Flagge und Spitzname.'],
+    ['Power Rankings:', 'In einer Runde sortierst du alle anderen danach, wen du zuerst ins Team holen würdest (ziehen, Pfeile oder „Platz …“). Der Entwurf speichert sich selbst, zählt aber erst nach „Ranking abgeben“. Platz 1 gibt 100 Rangpunkte, der letzte 0. Das Ergebnis kommt nach der Frist, einzelne Rankings zeigt die Seite nie.'],
+    ['Spielerkarten:', 'Sammelkarten mit sechs Werten, die ihr euch gegenseitig gebt (1–10, ab 5 Bewertungen sichtbar), daraus der OVR. Antippen dreht die Karte um, „Details“ zeigt alles und speichert die Karte als Bild. Foto und Fun-Werte steuerst du selbst.'],
+    ['Head-to-Head:', 'Zwei Spieler nebeneinander: alle Spiele im gewählten Zeitraum (Solo/Duo oder Flex) und darunter die direkten Duelle, also nur Spiele, in denen ihr beide wart, getrennt nach miteinander und gegeneinander. Der Link lässt sich teilen, öffnen können ihn nur Mitglieder. Custom Games sind nicht dabei.'],
+    ['pYo Börse:', 'Tippspiel mit virtuellen pYo Coins (10.000 Start, nur Spielgeld). Pro Frage ein gemeinsamer Pool: Wer richtig liegt, teilt ihn sich nach Einsatz. 50 bis 1.000 Coins pro Markt, bis zum Tippschluss änderbar. „Markt vorschlagen“ schickt Nicolas eine Idee.'],
+    ['Pick’em:', 'Vom 7.3. (18 Uhr) bis zur Anreise tippen, wer in der LAN-Woche welche Kategorie gewinnt, getrennt für Solo/Duo und Flex. Auflösung am 4.4. um 18 Uhr mit Platz 1–3, ein Punkt pro richtigem Sieger.'],
+  ])}
+  ${sec('Sonstiges', [
+    ['Titel:', 'Oben das Markier-Spiel, darunter die anonyme Abstimmung für die Titel der Woche. Abstimmen geht ab 29.3. um 12 Uhr. Ergebnisse gibt Nicolas frei.'],
+    ['Haus:', 'Alle Infos zum Ferienhaus, Ausstattung und Adresse.'],
+  ])}
+  </div>`;
+}
+function viewHouse(v) {
+  const facts = [['350 m²', 'Wohnfläche'], ['20', 'Schlafplätze'], ['7', 'Schlafzimmer'], ['3', 'Bäder + 2 Gäste-WCs'], ['4 km', 'zum Strand'], ['3 km', 'zum Supermarkt']];
+  const fun = ['Glasfaser-Internet (kostenlos)', 'Poolbillard im Gemeinschaftsraum', 'Airhockey und Tischfußball im Spielraum', 'Tischtennis', 'Whirlpool für 2', 'Überdachte Badetonne für 6 (draußen)', 'Holzkohlegrill und überdachte Terrasse', 'Große Rasenfläche mit Schaukeln'];
+  const basics = ['Spülmaschine, Mikrowelle, Kühlschrank', 'Extra Gefrierschrank (200 l)', 'Waschmaschine und Trockner', '2 Flachbild-TVs (dt. + dän. Programme)', 'Fußbodenheizung in den Bädern', 'Nichtraucherhaus', 'Kein Laden von E-Autos möglich', 'Schlüsselübergabe ab 15 Uhr'];
+  const addr = 'Houstrupvej 164, 6830 Nørre Nebel, Dänemark';
+  v.innerHTML = `
+  <section class="house-hero"><img src="img/haus-raum.jpg" alt="Der große Gemeinschaftsraum mit Sofa, Billardtisch und langen Tischen" loading="lazy">
+    <div class="cap"><h1>Unser Haus 2027</h1><p>${esc(addr)}</p>
+      <p class="links"><a class="btn gold" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addr)}" target="_blank" rel="noopener">In Google Maps öffnen</a>
       <a class="btn ghost" href="https://esmark.de/ferienhaus-30439/" target="_blank" rel="noopener">Alle Fotos bei Esmark</a></p></div></section>
-  <section class="facts">${e.map(([i,a])=>`<div><b>${i}</b><span>${a}</span></div>`).join("")}</section>
+  <section class="facts">${facts.map(([n, t]) => `<div><b>${n}</b><span>${t}</span></div>`).join('')}</section>
   <section class="two">
-    <div class="panel"><h2>Zum Zocken und Abschalten</h2><ul class="ticks">${t.map(i=>`<li>${i}</li>`).join("")}</ul></div>
-    <div class="panel"><h2>Was sonst da ist</h2><ul class="ticks">${s.map(i=>`<li>${i}</li>`).join("")}</ul></div>
+    <div class="panel"><h2>Zum Zocken und Abschalten</h2><ul class="ticks">${fun.map((x) => `<li>${x}</li>`).join('')}</ul></div>
+    <div class="panel"><h2>Was sonst da ist</h2><ul class="ticks">${basics.map((x) => `<li>${x}</li>`).join('')}</ul></div>
   </section>
   <section class="panel wide"><h2>Lage</h2>
-    <p>Houstrup bei N\xF8rre Nebel an der Westk\xFCste J\xFCtlands, zwischen Henne Strand und dem Ringk\xF8bing Fjord. Superm\xE4rkte und B\xE4cker gibt es in N\xF8rre Nebel (3 km), einen Minimarkt auf dem Campingplatz Houstrup. In Henne Strand (ca. 4 km) gibt es Restaurants und Gesch\xE4fte. Zum Nordseestrand sind es 4 km, also unter 10 Minuten mit Auto oder Rad.</p>
-    <p class="muted">Ferienhaus Nr. 30439 bei Esmark \xB7 Baujahr 1928, renoviert 2015</p>
-  </section>`}function nb(){if(E("#intro"))return;Kt("dk27-intro",1);let n=()=>window.dkIntro({img:"img/zukunft-2027.jpg",crew:V_,countdown:zB(),onClose:()=>{location.hash||(location.hash="#kalender")}});if(window.dkIntro)return n();let e=document.createElement("script");e.src="intro.bundle.js?v=6",e.onload=n,e.onerror=()=>ee("Intro konnte nicht geladen werden.",!0),document.head.appendChild(e)}var Js=Date.UTC(2027,2,29,13,0),OB=Date.UTC(2027,3,5,10,0);function aT(){let n=Date.now(),[e,t]=n<Js?[Js,"bis zur Anreise"]:n<OB?[OB,"bis zur Abreise"]:[0,""];if(!e)return null;let s=Math.max(0,Math.floor((e-n)/1e3));return{lbl:t,d:Math.floor(s/86400),h:Math.floor(s/3600)%24,m:Math.floor(s/60)%60,s:s%60}}function zB(){let n=aT();if(!n)return"";let e=(t,s)=>`<span class="cd-s"><b data-cd="${t}">${t==="d"?n[t]:ct(n[t])}</b><small>${s}</small></span>`;return`<div class="cd" aria-label="Countdown ${n.lbl}">${e("d","Tage")}<i>:</i>${e("h","Std")}<i>:</i>${e("m","Min")}<i>:</i>${e("s","Sek")}<span class="cd-l">${n.lbl}</span></div>`}setInterval(()=>{let n=document.querySelectorAll("[data-cd]");if(!n.length)return;let e=aT();e&&n.forEach(t=>{let s=t.dataset.cd;t.textContent=s==="d"?e[s]:ct(e[s])})},1e3);var FC=Date.UTC(2027,2,7,17,0),PC=Date.UTC(2027,2,29,10,0),oT=n=>{let e=Math.max(0,Math.floor((n-Date.now())/1e3));return`${Math.floor(e/86400)}T ${ct(Math.floor(e/3600)%24)}:${ct(Math.floor(e/60)%60)}:${ct(e%60)}`},Ro=n=>`<span class="ocd" data-ot="${n}">${oT(n)}</span>`;setInterval(()=>{let n=!1;document.querySelectorAll("[data-ot]").forEach(e=>{let t=+e.dataset.ot;Date.now()>=t&&(n=!0),e.textContent=oT(t)}),n&&!Pe().open&&ae(!0)},1e3);var js={x:150,y:101,r:13},FB=()=>d.klit&&d.klit.marks||{},Mr=n=>Math.round(Math.hypot(n.x-js.x,n.y-js.y));function jx(n,e){let t=FB(),s=t[d.me],r=(n?Object.entries(t):s?[[d.me,s]]:[]).map(([i,a])=>`<g class="kl-m ${i===d.me?"me":""}" style="--c:${it(i)}"><circle cx="${a.x}" cy="${a.y}" r="5.5"/><text x="${a.x+8}" y="${a.y+4}">${b(i)}</text></g>`).join("");return`<svg class="kl-svg" viewBox="0 0 300 360" role="img" aria-label="Anatomische Zeichnung, hier tippen zum Markieren">
+    <p>Houstrup bei Nørre Nebel an der Westküste Jütlands, zwischen Henne Strand und dem Ringkøbing Fjord. Supermärkte und Bäcker gibt es in Nørre Nebel (3 km), einen Minimarkt auf dem Campingplatz Houstrup. In Henne Strand (ca. 4 km) gibt es Restaurants und Geschäfte. Zum Nordseestrand sind es 4 km, also unter 10 Minuten mit Auto oder Rad.</p>
+    <p class="muted">Ferienhaus Nr. 30439 bei Esmark · Baujahr 1928, renoviert 2015</p>
+  </section>`;
+}
+
+// ---------- Intro (lädt Karte erst bei Bedarf) ----------
+function showIntro() {
+  if ($('#intro')) return;
+  lsSet('dk27-intro', 1);
+  const go = () => window.dkIntro({ img: 'img/zukunft-2027.jpg', crew: CREW_IMG, countdown: countdown(), onClose: () => { if (!location.hash) location.hash = '#kalender'; } });
+  if (window.dkIntro) return go();
+  const sc = document.createElement('script'); sc.src = 'intro.bundle.js?v=6'; sc.onload = go; sc.onerror = () => toast('Intro konnte nicht geladen werden.', true); document.head.appendChild(sc);
+}
+
+// ---------- Countdown ----------
+const T_ARRIVE = Date.UTC(2027, 2, 29, 13, 0), T_LEAVE = Date.UTC(2027, 3, 5, 10, 0);
+function cdParts() {
+  const now = Date.now();
+  const [to, lbl] = now < T_ARRIVE ? [T_ARRIVE, 'bis zur Anreise'] : now < T_LEAVE ? [T_LEAVE, 'bis zur Abreise'] : [0, ''];
+  if (!to) return null;
+  const x = Math.max(0, Math.floor((to - now) / 1000));
+  return { lbl, d: Math.floor(x / 86400), h: Math.floor(x / 3600) % 24, m: Math.floor(x / 60) % 60, s: x % 60 };
+}
+function countdown() {
+  const c = cdParts(); if (!c) return '';
+  const seg = (k, t) => `<span class="cd-s"><b data-cd="${k}">${k === 'd' ? c[k] : p2(c[k])}</b><small>${t}</small></span>`;
+  return `<div class="cd" aria-label="Countdown ${c.lbl}">${seg('d', 'Tage')}<i>:</i>${seg('h', 'Std')}<i>:</i>${seg('m', 'Min')}<i>:</i>${seg('s', 'Sek')}<span class="cd-l">${c.lbl}</span></div>`;
+}
+setInterval(() => {
+  const els = document.querySelectorAll('[data-cd]'); if (!els.length) return;
+  const c = cdParts(); if (!c) return;
+  els.forEach((e) => { const k = e.dataset.cd; e.textContent = k === 'd' ? c[k] : p2(c[k]); });
+}, 1000);
+
+// Freischaltungen (deutsche Zeit): Pick'em-Tipps ab 07.03.2027 18 Uhr, Titel-Abstimmung ab 29.03.2027 12 Uhr (Markier-Spiel geht immer)
+const T_PK_OPEN = Date.UTC(2027, 2, 7, 17, 0), T_AW_OPEN = Date.UTC(2027, 2, 29, 10, 0);
+const otTxt = (t) => { const x = Math.max(0, Math.floor((t - Date.now()) / 1000)); return `${Math.floor(x / 86400)}T ${p2(Math.floor(x / 3600) % 24)}:${p2(Math.floor(x / 60) % 60)}:${p2(x % 60)}`; };
+const openCd = (t) => `<span class="ocd" data-ot="${t}">${otTxt(t)}</span>`;
+setInterval(() => {
+  let due = false;
+  document.querySelectorAll('[data-ot]').forEach((e) => { const t = +e.dataset.ot; if (Date.now() >= t) due = true; e.textContent = otTxt(t); });
+  if (due && !dlg().open) render(true); // Zeitpunkt erreicht: Seite neu aufbauen, damit Felder bedienbar werden
+}, 1000);
+
+// ---------- Markier-Spiel oben auf „Titel“ ----------
+// meta/klit = { marks: { Name: { x, y, at } } } in Koordinaten der Zeichnung (300 × 360); Ziel liegt bei KL_T
+const KL_T = { x: 150, y: 101, r: 13 };
+const klMarks = () => (S.klit && S.klit.marks) || {};
+const klDist = (m) => Math.round(Math.hypot(m.x - KL_T.x, m.y - KL_T.y));
+function klSvg(showAll, pend) {
+  const marks = klMarks(), me = marks[S.me];
+  const dots = (showAll ? Object.entries(marks) : me ? [[S.me, me]] : []).map(([n, m]) => `<g class="kl-m ${n === S.me ? 'me' : ''}" style="--c:${colorOf(n)}"><circle cx="${m.x}" cy="${m.y}" r="5.5"/><text x="${m.x + 8}" y="${m.y + 4}">${esc(n)}</text></g>`).join('');
+  return `<svg class="kl-svg" viewBox="0 0 300 360" role="img" aria-label="Anatomische Zeichnung, hier tippen zum Markieren">
     <defs>
       <radialGradient id="klSkin" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#f3cdb6"/><stop offset=".7" stop-color="#e5b096"/><stop offset="1" stop-color="#c98d74"/></radialGradient>
       <radialGradient id="klMaj" cx="50%" cy="50%" r="55%"><stop offset="0" stop-color="#c47d70"/><stop offset=".8" stop-color="#d89a86"/><stop offset="1" stop-color="#e2aa93"/></radialGradient>
@@ -195,1876 +2343,2809 @@ This typically indicates that your device does not have a healthy Internet conne
     <circle cx="137" cy="268" r="1.3" fill="#8a3e52"/><circle cx="163" cy="268" r="1.3" fill="#8a3e52"/>
     <path d="M141 293c4 5 14 5 18 0" fill="none" stroke="#94485a" stroke-opacity=".7" stroke-width="1" stroke-linecap="round"/>
     <path d="M150 322v18" stroke="#a8705c" stroke-opacity=".3" stroke-width="1.2" stroke-linecap="round"/>
-    ${n?`<circle class="kl-zone" cx="${js.x}" cy="${js.y}" r="${js.r}"/>`:""}
-    ${r}${e?`<g class="kl-m me pend" style="--c:${it(d.me)}"><circle cx="${e.x}" cy="${e.y}" r="6.5"/></g>`:""}
-  </svg>`}function zx(){if(d.guest)return"";let n=FB(),e=n[d.me],t=Object.keys(n).length,s=Object.values(n).filter(r=>Mr(r)<=js.r).length;return`<section class="frame kl">
+    ${showAll ? `<circle class="kl-zone" cx="${KL_T.x}" cy="${KL_T.y}" r="${KL_T.r}"/>` : ''}
+    ${dots}${pend ? `<g class="kl-m me pend" style="--c:${colorOf(S.me)}"><circle cx="${pend.x}" cy="${pend.y}" r="6.5"/></g>` : ''}
+  </svg>`;
+}
+function klBlock() {
+  if (S.guest) return '';
+  const marks = klMarks(), me = marks[S.me], n = Object.keys(marks).length, hits = Object.values(marks).filter((m) => klDist(m) <= KL_T.r).length;
+  return `<section class="frame kl">
     <div class="kl-txt"><h2>Finde die Klitoris</h2>
-      ${e?`<p>Deine Markierung liegt <b>${Mr(e)<=js.r?"im gr\xFCnen Bereich":Mr(e)+" Punkte daneben"}</b>.</p><p class="muted small">${t} ${t===1?"hat":"haben"} markiert, ${s} Treffer.</p>
-        <ol class="kl-list">${Object.entries(n).sort((r,i)=>Mr(r[1])-Mr(i[1])).map(([r,i])=>`<li>${Ce(r,"ava xs")}<span>${b(r)}</span><b class="${Mr(i)<=js.r?"pos":""}">${Mr(i)<=js.r?"Treffer":Mr(i)+" daneben"}</b></li>`).join("")}</ol>`:`<p>Tipp auf die Stelle und best\xE4tige. Die Markierungen der anderen und die Aufl\xF6sung siehst du erst danach.</p><p class="muted small">${t} ${t===1?"hat":"haben"} schon markiert.</p>
-        <button type="button" class="btn gold" id="klOk" ${d.klPend?"":"disabled"}>Markierung best\xE4tigen</button>`}
+      ${me ? `<p>Deine Markierung liegt <b>${klDist(me) <= KL_T.r ? 'im grünen Bereich' : klDist(me) + ' Punkte daneben'}</b>.</p><p class="muted small">${n} ${n === 1 ? 'hat' : 'haben'} markiert, ${hits} ${hits === 1 ? 'Treffer' : 'Treffer'}.</p>
+        <ol class="kl-list">${Object.entries(marks).sort((a, b) => klDist(a[1]) - klDist(b[1])).map(([nm, m]) => `<li>${ava(nm, 'ava xs')}<span>${esc(nm)}</span><b class="${klDist(m) <= KL_T.r ? 'pos' : ''}">${klDist(m) <= KL_T.r ? 'Treffer' : klDist(m) + ' daneben'}</b></li>`).join('')}</ol>`
+        : `<p>Tipp auf die Stelle und bestätige. Die Markierungen der anderen und die Auflösung siehst du erst danach.</p><p class="muted small">${n} ${n === 1 ? 'hat' : 'haben'} schon markiert.</p>
+        <button type="button" class="btn gold" id="klOk" ${S.klPend ? '' : 'disabled'}>Markierung bestätigen</button>`}
     </div>
-    <div class="kl-pic">${jx(!!e,e?null:d.klPend)}</div>
-  </section>`}function qx(){let n=E("#view .kl-svg");if(!n||FB()[d.me])return;n.onclick=t=>{let s=n.createSVGPoint();s.x=t.clientX,s.y=t.clientY;let r=s.matrixTransform(n.getScreenCTM().inverse());d.klPend={x:Math.round(r.x),y:Math.round(r.y)},ae(!0)};let e=E("#klOk");e&&(e.onclick=async()=>{if(d.klPend)try{await d.store.put("meta","klit",{marks:{[d.me]:{...d.klPend,at:Date.now()}}},null,!0),d.klit={marks:{...FB(),[d.me]:{...d.klPend,at:Date.now()}}},d.klPend=null,ae(!0)}catch{ee("Nicht gespeichert.",!0)}})}var qB="Nicolas",lT=[["mvp","MVP der LAN"],["underrated","Underratedster Spieler"],["carry","Carried jedes Game"],["bank","Ist eine Bank"],["tilt","Gr\xF6\xDFter Tilter"],["shotcaller","Bester Shotcaller"],["inter","Inter der Woche"],["clutch","Clutch-K\xF6nig"],["flame","Meister des Voice-Flames"],["excuse","Beste Ausreden nach dem Game"],["stern","Stern-Marke-K\xF6nig"],["koch","Bester Koch"],["nacht","Geht nie ins Bett"]],Wi=()=>d.poll||{},Bb=()=>Array.isArray(Wi().cats)&&Wi().cats.length?Wi().cats:lT.map(([n,e])=>({id:n,t:e})),p_=()=>"dk27-poll-"+d.me;function m_(n){let e=Pt(p_());return!e&&n&&(e=Array.from(crypto.getRandomValues(new Uint8Array(12)),t=>t.toString(16).padStart(2,"0")).join(""),Kt(p_(),e)),e}function Kx(n){let e=Wi(),t=Bb(),s=e.votes||{},r=e.voted||{},i=Object.keys(r).filter(m=>r[m]).length,a=m_(!1),o=a&&s[a]||{},l=r[d.me]&&!a,c=d.me===qB,u=Date.now()<PC,B=`<section class="page-head"><h1>Titel</h1></section>${zx()}<h2 class="sec-h">Titel-Abstimmung <small class="muted">anonym \xB7 ${i} von ${fe.length} haben abgestimmt</small></h2>${u?`<div class="pk-lock aw-lock"><span>Abstimmen ab 29.3. um 12 Uhr \xB7 noch</span>${Ro(PC)}</div>`:""}`,f=c?`<div class="aw-admin frame"><span>${e.released?"Ergebnisse sind f\xFCr alle sichtbar.":"Ergebnisse sind verborgen."}</span>
-      <button type="button" class="btn ${e.released?"ghost":"gold"} sm" id="awRel">${e.released?"Wieder verbergen":"Ergebnisse freigeben"}</button>
-      <button type="button" class="btn ghost sm" id="awCats">Kategorien bearbeiten</button></div>`:"";if(e.released){let m=t.map(g=>{let w={};Object.values(s).forEach(S=>{let V=S&&S[g.id];V&&(w[V]=(w[V]||0)+1)});let y=Object.entries(w).sort((S,V)=>V[1]-S[1]||S[0].localeCompare(V[0])),x=y.length?y[0][1]:1,F=y.filter(S=>S[1]===x).map(S=>S[0]);return`<article class="aw-res frame">${y.length?`<div class="aw-win" style="background-image:url('${Mc}splash/${UB(F[0])}_0.jpg')"><div><small>${b(g.t)}</small><b>${F.map(b).join(" & ")}</b><span>${x} ${x===1?"Stimme":"Stimmen"}</span></div></div>`:`<div class="aw-win none"><div><small>${b(g.t)}</small><b>\u2013</b></div></div>`}
-        <ol class="bars">${y.map(([S,V])=>`<li>${Ce(S,"ava sm")}<span class="n">${b(S)}</span><span class="bar"><i style="width:${V/x*100}%;--c:${it(S)}"></i></span><b>${V}</b></li>`).join("")}</ol></article>`}).join("");n.innerHTML=`${B}${f}<div class="aw-grid">${m}</div>`}else{let m=fe.filter(w=>w!==d.me);n.innerHTML=`${B}${f}
-    ${l?'<p class="empty-note">Du hast schon auf einem anderen Ger\xE4t abgestimmt.</p>':`<form id="awForm"><div class="aw-grid">${t.map(w=>`<label class="aw frame ${o[w.id]?"set":""}" style="${o[w.id]?`--c:${it(o[w.id])}`:""}">
-        <span class="aw-t">${b(w.t)}</span>
-        ${o[w.id]?Ce(o[w.id],"ava"):'<span class="ava aw-q">?</span>'}
-        <select data-cat="${b(w.id)}"${u?" disabled":""}><option value="">\u2013 niemand \u2013</option>${m.map(y=>`<option ${o[w.id]===y?"selected":""}>${b(y)}</option>`).join("")}</select></label>`).join("")}</div>
-      <div class="aw-go">${u?'<span class="muted small">Abstimmen kannst du ab 29.3. um 12 Uhr.</span>':`<button class="btn gold" type="submit">${r[d.me]?"Stimmen aktualisieren":"Abstimmen"}</button>${r[d.me]?'<span class="muted small">Du hast abgestimmt.</span>':""}`}</div></form>`}`;let g=E("#awForm");g&&(g.onchange=w=>{d.awDirty=!0;let y=w.target.closest("select");if(!y)return;let x=y.closest(".aw"),F=y.value;x.classList.toggle("set",!!F),x.style.setProperty("--c",F?it(F):""),x.querySelector(".ava").outerHTML=F?Ce(F,"ava"):'<span class="ava aw-q">?</span>'},g.onsubmit=async w=>{if(w.preventDefault(),Date.now()<PC)return ee("Abstimmen geht erst ab 29.3. um 12 Uhr.",!0);let y={};if(g.querySelectorAll("select[data-cat]").forEach(F=>{y[F.dataset.cat]=F.value}),!Object.values(y).some(Boolean))return ee("W\xE4hl mindestens eine Kategorie.",!0);let x=m_(!0);d.awDirty=!1;try{await d.store.put("meta","poll",{votes:{...Wi().votes||{},[x]:y},voted:{...Wi().voted||{},[d.me]:!0}},null,!0),ee("Abgestimmt. Danke!")}catch{ee("Nicht gespeichert.",!0)}})}c&&(E("#awRel").onclick=async()=>{try{await d.store.put("meta","poll",{released:!e.released},null,!0)}catch{ee("Nicht gespeichert.",!0)}},E("#awCats").onclick=Jx),n.onclick=null,qx()}function Jx(){let n=Bb().map(t=>({...t})),e=()=>{$e(`<form class="dlg-form" id="acForm"><button class="x" type="button" data-close aria-label="Schlie\xDFen">${re.x}</button>
+    <div class="kl-pic">${klSvg(!!me, me ? null : S.klPend)}</div>
+  </section>`;
+}
+function bindKl() {
+  const svg = $('#view .kl-svg'); if (!svg || klMarks()[S.me]) return;
+  svg.onclick = (e) => {
+    const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+    const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+    S.klPend = { x: Math.round(p.x), y: Math.round(p.y) }; render(true);
+  };
+  const ok = $('#klOk'); if (ok) ok.onclick = async () => {
+    if (!S.klPend) return;
+    try { await S.store.put('meta', 'klit', { marks: { [S.me]: { ...S.klPend, at: Date.now() } } }, null, true); S.klit = { marks: { ...klMarks(), [S.me]: { ...S.klPend, at: Date.now() } } }; S.klPend = null; render(true); }
+    catch { toast('Nicht gespeichert.', true); }
+  };
+}
+
+// ---------- Titel (anonyme Abstimmung, früher Awards) ----------
+const ADMIN = 'Nicolas';
+const AWARDS = [['mvp', 'MVP der LAN'], ['underrated', 'Underratedster Spieler'], ['carry', 'Carried jedes Game'], ['bank', 'Ist eine Bank'], ['tilt', 'Größter Tilter'], ['shotcaller', 'Bester Shotcaller'], ['inter', 'Inter der Woche'], ['clutch', 'Clutch-König'], ['flame', 'Meister des Voice-Flames'], ['excuse', 'Beste Ausreden nach dem Game'], ['stern', 'Stern-Marke-König'], ['koch', 'Bester Koch'], ['nacht', 'Geht nie ins Bett']];
+const poll = () => S.poll || {};
+const awardCats = () => (Array.isArray(poll().cats) && poll().cats.length ? poll().cats : AWARDS.map(([id, t]) => ({ id, t })));
+const tokKey = () => 'dk27-poll-' + S.me;
+function myToken(create) {
+  let t = lsGet(tokKey());
+  if (!t && create) { t = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join(''); lsSet(tokKey(), t); }
+  return t;
+}
+function viewAwards(v) {
+  const p = poll(), cats = awardCats(), votes = p.votes || {}, voted = p.voted || {};
+  const nVoted = Object.keys(voted).filter((n) => voted[n]).length;
+  const tok = myToken(false), mine = (tok && votes[tok]) || {};
+  const lockedElsewhere = voted[S.me] && !tok;
+  const admin = S.me === ADMIN, early = Date.now() < T_AW_OPEN;
+  const head = `<section class="page-head"><h1>Titel</h1></section>${klBlock()}<h2 class="sec-h">Titel-Abstimmung <small class="muted">anonym · ${nVoted} von ${NAMES.length} haben abgestimmt</small></h2>${early ? `<div class="pk-lock aw-lock"><span>Abstimmen ab 29.3. um 12 Uhr · noch</span>${openCd(T_AW_OPEN)}</div>` : ''}`;
+  const adminBar = admin ? `<div class="aw-admin frame"><span>${p.released ? 'Ergebnisse sind für alle sichtbar.' : 'Ergebnisse sind verborgen.'}</span>
+      <button type="button" class="btn ${p.released ? 'ghost' : 'gold'} sm" id="awRel">${p.released ? 'Wieder verbergen' : 'Ergebnisse freigeben'}</button>
+      <button type="button" class="btn ghost sm" id="awCats">Kategorien bearbeiten</button></div>` : '';
+  if (p.released) {
+    const res = cats.map((c) => {
+      const cnt = {}; Object.values(votes).forEach((m) => { const n = m && m[c.id]; if (n) cnt[n] = (cnt[n] || 0) + 1; });
+      const rows = Object.entries(cnt).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+      const max = rows.length ? rows[0][1] : 1;
+      const win = rows.filter((r) => r[1] === max).map((r) => r[0]);
+      return `<article class="aw-res frame">${rows.length ? `<div class="aw-win" style="background-image:url('${DD}splash/${mainOf(win[0])}_0.jpg')"><div><small>${esc(c.t)}</small><b>${win.map(esc).join(' & ')}</b><span>${max} ${max === 1 ? 'Stimme' : 'Stimmen'}</span></div></div>` : `<div class="aw-win none"><div><small>${esc(c.t)}</small><b>–</b></div></div>`}
+        <ol class="bars">${rows.map(([n, k]) => `<li>${ava(n, 'ava sm')}<span class="n">${esc(n)}</span><span class="bar"><i style="width:${k / max * 100}%;--c:${colorOf(n)}"></i></span><b>${k}</b></li>`).join('')}</ol></article>`;
+    }).join('');
+    v.innerHTML = `${head}${adminBar}<div class="aw-grid">${res}</div>`;
+  } else {
+    const opts = NAMES.filter((n) => n !== S.me);
+    v.innerHTML = `${head}${adminBar}
+    ${lockedElsewhere ? '<p class="empty-note">Du hast schon auf einem anderen Gerät abgestimmt.</p>' : `<form id="awForm"><div class="aw-grid">${cats.map((c) => `<label class="aw frame ${mine[c.id] ? 'set' : ''}" style="${mine[c.id] ? `--c:${colorOf(mine[c.id])}` : ''}">
+        <span class="aw-t">${esc(c.t)}</span>
+        ${mine[c.id] ? ava(mine[c.id], 'ava') : '<span class="ava aw-q">?</span>'}
+        <select data-cat="${esc(c.id)}"${early ? ' disabled' : ''}><option value="">– niemand –</option>${opts.map((n) => `<option ${mine[c.id] === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`).join('')}</div>
+      <div class="aw-go">${early ? '<span class="muted small">Abstimmen kannst du ab 29.3. um 12 Uhr.</span>' : `<button class="btn gold" type="submit">${voted[S.me] ? 'Stimmen aktualisieren' : 'Abstimmen'}</button>${voted[S.me] ? '<span class="muted small">Du hast abgestimmt.</span>' : ''}`}</div></form>`}`;
+    const f = $('#awForm');
+    if (f) {
+      f.onchange = (e) => { S.awDirty = true; const sel = e.target.closest('select'); if (!sel) return; const l = sel.closest('.aw'); const n = sel.value; l.classList.toggle('set', !!n); l.style.setProperty('--c', n ? colorOf(n) : ''); l.querySelector('.ava').outerHTML = n ? ava(n, 'ava') : '<span class="ava aw-q">?</span>'; };
+      f.onsubmit = async (e) => {
+        e.preventDefault(); if (Date.now() < T_AW_OPEN) return toast('Abstimmen geht erst ab 29.3. um 12 Uhr.', true);
+        const m = {}; f.querySelectorAll('select[data-cat]').forEach((sel) => { m[sel.dataset.cat] = sel.value; });
+        if (!Object.values(m).some(Boolean)) return toast('Wähl mindestens eine Kategorie.', true);
+        const t = myToken(true);
+        S.awDirty = false;
+        try { await S.store.put('meta', 'poll', { votes: { ...(poll().votes || {}), [t]: m }, voted: { ...(poll().voted || {}), [S.me]: true } }, null, true); toast('Abgestimmt. Danke!'); }
+        catch { toast('Nicht gespeichert.', true); }
+      };
+    }
+  }
+  if (admin) {
+    $('#awRel').onclick = async () => { try { await S.store.put('meta', 'poll', { released: !p.released }, null, true); } catch { toast('Nicht gespeichert.', true); } };
+    $('#awCats').onclick = awardCatsDlg;
+  }
+  v.onclick = null;
+  bindKl();
+}
+function awardCatsDlg() {
+  let cats = awardCats().map((c) => ({ ...c }));
+  const draw = () => {
+    openDlg(`<form class="dlg-form" id="acForm"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
       <h2>Award-Kategorien</h2>
-      <ul class="alts">${n.map((t,s)=>`<li><span>${b(t.t)}</span><button type="button" class="ico" data-rm="${s}" aria-label="Entfernen">${re.x}</button></li>`).join("")}</ul>
-      <div class="row-add"><input id="acNew" maxlength="50" placeholder="Neue Kategorie" autocomplete="off"><button type="button" class="btn ghost" id="acAdd">${re.plus} Dazu</button></div>
-      <div class="dlg-actions"><button type="button" class="link" id="acReset">Standard wiederherstellen</button><span class="sp"></span><button class="btn gold" type="submit">Speichern</button></div></form>`),E("#dlgBody [data-close]").onclick=oe,E("#dlgBody .alts").onclick=t=>{let s=t.target.closest("[data-rm]");s&&(n.splice(+s.dataset.rm,1),e())},E("#acAdd").onclick=()=>{let t=E("#acNew").value.trim();t&&(n.push({id:"c"+Date.now().toString(36),t}),e(),E("#acNew").focus())},E("#acReset").onclick=()=>{n=lT.map(([t,s])=>({id:t,t:s})),e()},E("#acForm").onsubmit=async t=>{t.preventDefault();try{await d.store.put("meta","poll",{cats:n},null,!0),oe(),ee("Gespeichert.")}catch{ee("Nicht gespeichert.",!0)}}};e()}var xc=[["kills","Meiste Kills",n=>n.k],["deaths","Meiste Tode",n=>n.d],["assists","Meiste Assists",n=>n.a],["lp","Meiste LP gewonnen",n=>n.lp],["lpmin","Wenigste LP gewonnen",n=>n.lp,"min"],["games","Meiste Games",n=>n.g],["minutes","Meiste Minuten im Spiel",n=>Math.round(n.min)],["wins","Meiste Siege",n=>n.w],["losses","Meiste Niederlagen",n=>n.g-n.w],["winrate","Beste Winrate",n=>Math.round(n.w/n.g*100),"max",5],["kda","Beste KDA",n=>+((n.k+n.a)/Math.max(1,n.d)).toFixed(2),"max",5],["pool","Meiste verschiedene Champions",n=>n.pool],["poolmin","Wenigste verschiedene Champions",n=>n.pool,"min"],["penta","Meiste Pentakills",n=>n.penta],["quadra","Meiste Quadrakills",n=>n.quadra]],Qx={lp:" LP",lpmin:" LP",minutes:" Min",winrate:" %",kda:""},db=Date.UTC(2027,3,4,16,0),sb={solo:{id:420,t:"Solo/Duo",f:"picks",g:"gainSolo",h:"s",b:"solo"},flex:{id:440,t:"Flex",f:"picksF",g:"gainFlex",h:"f",b:"flex"}},Wx=()=>d.pickem||{},Yx=()=>sb[d.pkQ]||sb.solo,cT=()=>Date.now()>=db;function Xx(n,e){let t=d.stats||{},s=(t.accounts||{})[n]||{};if(!cT())return s[e.g]||0;let r=((t.base||{})[n]||{})[e.b],i=((t.hist||{})[n]||[]).filter(a=>a.t<=db&&a[e.h]!=null);return r!=null&&i.length?i[i.length-1][e.h]-r:0}function Zx(n){let e=d.stats;if(!e||e.phase!=="lan")return null;let t={};return fe.forEach(s=>{let r=us(s);if(!r)return;let i=Object.values((e.matches||{})[r]||{}).filter(a=>a[6]>=Js&&a[6]<db&&a[5]===n.id);t[s]=i.reduce((a,o)=>({...a,g:a.g+1,w:a.w+o[1],k:a.k+o[2],d:a.d+o[3],a:a.a+o[4],min:a.min+(o[7]||0)/60,quadra:a.quadra+(o[15]!=null?o[15]:o[13]===4?1:0),penta:a.penta+(o[16]!=null?o[16]:o[13]>=5?1:0)}),{g:0,w:0,k:0,d:0,a:0,min:0,quadra:0,penta:0,lp:Xx(r,n),pool:new Set(i.map(a=>a[0])).size})}),t}function e2(n){let e={};return xc.forEach(([t,,s,r="max",i=1])=>{let a=Object.entries(n||{}).filter(([,l])=>l.g>=i).map(([l,c])=>[l,s(c)]).filter(([,l])=>r==="min"||l>0).sort((l,c)=>r==="min"?l[1]-c[1]:c[1]-l[1]),o=a.map(([l,c])=>({n:l,v:c,r:1+a.filter(u=>r==="min"?u[1]<c:u[1]>c).length})).filter(l=>l.r<=3);e[t]=a.length?{names:o.filter(l=>l.r===1).map(l=>l.n),val:a[0][1],top:o}:null}),e}var t2=(n,e)=>(n==="lp"||n==="lpmin"?To(e):e)+(Qx[n]||"");function n2(n){let e=Yx(),t=Date.now()>=Js,s=Date.now()<FC,r=cT(),i=Wx()[e.f]||{},a=i[d.me]||{},o=fe.filter(S=>i[S]&&Object.values(i[S]).some(Boolean)),l=Zx(e),c=!!l,u=e2(l),B=S=>xc.filter(([V])=>u[V]&&i[S]&&u[V].names.includes(i[S][V])).length,f=`<div class="seg pk-q">${Object.entries(sb).map(([S,V])=>`<button type="button" data-pq="${S}" class="${e===V?"on":""}">${V.t}</button>`).join("")}</div>`,g=`<section class="page-head"><h1>Pick'em</h1><p class="muted small">${r?"Aufgel\xF6st am 4.4. um 18 Uhr":t?`Tipps geschlossen \xB7 Aufl\xF6sung am 4.4. um 18 Uhr${d.stats&&d.stats.updatedAt?" \xB7 Stand "+Ft(d.stats.updatedAt):""}`:s?"Tippen geht ab 7.3. um 18 Uhr los":`${o.length} von ${fe.length} haben f\xFCr ${e.t} getippt`}</p>
-    ${t?"":s?`<div class="pk-lock"><span>Freischaltung in</span>${Ro(FC)}</div>`:`<div class="pk-lock"><span>Tipps schlie\xDFen bei der Anreise</span>${zB()}</div>`}</section>${f}`,w=t&&o.length?`<section class="pk-board frame"><h2>Tipp-Rangliste ${e.t}${r?"":' <small class="muted">vorl\xE4ufig</small>'}</h2><ol>${o.map(S=>[S,B(S)]).sort((S,V)=>V[1]-S[1]||S[0].localeCompare(V[0])).map(([S,V],X)=>`<li style="--c:${it(S)}"><span class="pl">${X+1}</span>${Ce(S,"ava sm")}<b>${b(S)}</b><span class="pk-pts">${V}<small> / ${xc.length}</small></span></li>`).join("")}</ol></section>`:"",y=(S,V)=>`<div class="pk-pod"><span class="pk-pod-t">${r?"Endstand":"Zwischenstand"}</span>${V?V.top.slice(0,5).map(X=>`<div class="pk-row r${X.r}"><span class="pk-rk">${X.r}</span>${Ce(X.n,"ava xs")}<b>${b(X.n)}</b><small>${t2(S,X.v)}</small></div>`).join("")+(V.top.length>5?`<span class="muted small">+${V.top.length-5} weitere gleichauf</span>`:""):'<span class="muted small">noch offen</span>'}</div>`,x=([S,V])=>{let X=u[S],H=a[S],I=t?fe.filter(A=>i[A]&&i[A][S]):[],v={};return I.forEach(A=>{(v[i[A][S]]=v[i[A][S]]||[]).push(A)}),`<article class="pk frame ${H?"set":""}" style="${H?`--c:${it(H)}`:""}">
-      <span class="pk-t">${b(V)}</span>
-      ${c?y(S,X):""}
-      ${t?`<div class="pk-who">${Object.entries(v).sort((A,$)=>$[1].length-A[1].length).map(([A,$])=>`<span class="pk-g ${X&&X.names.includes(A)?"hit":""}" title="${$.map(b).join(", ")} \u2192 ${b(A)}">${Ce(A,"ava xs")}${b(A)} <small>${$.length}\xD7</small></span>`).join("")||'<span class="muted small">keine Tipps</span>'}</div>${H?`<p class="pk-my">Dein Tipp: <b>${b(H)}</b>${X&&X.names.includes(H)?" \u2713":""}</p>`:""}`:`<select data-pk="${S}"${s?" disabled":""}><option value="">\u2013 kein Tipp \u2013</option>${fe.map(A=>`<option ${H===A?"selected":""}>${b(A)}</option>`).join("")}</select>`}
-    </article>`};n.innerHTML=`${g}${w}${t?`<div class="pk-grid">${xc.map(x).join("")}</div>`:`<form id="pkForm"><div class="pk-grid">${xc.map(x).join("")}</div>
-    <div class="aw-go">${s?'<span class="muted small">Ab 7.3. um 18 Uhr kannst du hier tippen.</span>':`<button class="btn gold" type="submit">${i[d.me]?`${e.t}-Tipps aktualisieren`:`${e.t}-Tipps abgeben`}</button>`}${o.length?`<span class="pk-tip">${o.map(S=>Ce(S,"ava xs")).join("")}</span>`:""}</div></form>`}`,E("#view .pk-q").onclick=S=>{let V=S.target.closest("[data-pq]");if(!(!V||V.dataset.pq===(d.pkQ||"solo"))){if(d.pkDirty)return ee(`Erst die ${e.t}-Tipps speichern.`,!0);d.pkQ=V.dataset.pq,ae(!0)}};let F=E("#pkForm");F&&(F.onchange=S=>{d.pkDirty=!0;let V=S.target.closest("select");if(!V)return;let X=V.closest(".pk");X.classList.toggle("set",!!V.value),X.style.setProperty("--c",V.value?it(V.value):"")},F.onsubmit=async S=>{if(S.preventDefault(),Date.now()>=Js)return ee("Tipps sind geschlossen.",!0);if(Date.now()<FC)return ee("Tippen geht erst ab 7.3. um 18 Uhr.",!0);let V={};F.querySelectorAll("select[data-pk]").forEach(X=>{V[X.dataset.pk]=X.value}),d.pkDirty=!1;try{await d.store.put("meta","pickem",{[e.f]:{[d.me]:V}},null,!0),ee(`${e.t}-Tipps gespeichert.`)}catch{ee("Nicht gespeichert.",!0)}}),n.onclick=null}var rb=()=>Object.entries(d.strikes&&d.strikes.inc||{}).map(([n,e])=>({id:n,...e})).filter(n=>n&&n.who&&!n.gone).sort((n,e)=>e.at-n.at),uT=n=>Object.entries(n.s||{}).filter(([e,t])=>t&&e!==n.who).length;function hT(){let n={};for(let e of rb())n[e.who]=(n[e.who]||0)+uT(e);return n}function BT(){let n=E("#sternTotal");n&&(n.textContent=Object.values(hT()).reduce((e,t)=>e+t,0))}function Nc(){let n=hT(),e=Math.max(1,...Object.values(n)),t=Object.values(n).reduce((o,l)=>o+l,0),s=fe.map(o=>[o,n[o]||0]).sort((o,l)=>l[1]-o[1]||o[0].localeCompare(l[0])),r=fe.length-1,i=rb().slice(0,40);$e(`<div class="dlg-stern dlg-strike">
-    <button class="x" type="button" data-close aria-label="Schlie\xDFen">${re.x}</button>
-    <div class="strike-top"><span class="strike-ico">${re.strike}</span><div><h2>Strike-Z\xE4hler</h2><p class="big">${t} <small>${t===1?"Strike":"Strikes"} insgesamt</small></p></div></div>
-    ${d.guest?"":`<form class="strike-new" id="skForm"><select id="skWho" required aria-label="Wer bekommt den Strike?"><option value="">Wer?</option>${fe.filter(o=>o!==d.me).map(o=>`<option>${b(o)}</option>`).join("")}</select>
-      <input id="skText" maxlength="120" placeholder="Was ist passiert? (optional)" autocomplete="off"><button class="btn gold" type="submit">${re.strike} Strike</button></form>`}
-    ${i.length?`<h3>Vorf\xE4lle</h3><ul class="incs">${i.map(o=>{let l=uT(o),c=o.s&&o.s[d.me];return`<li>
-      <div class="inc-h">${Ce(o.who,"ava sm")}<div><b>${b(o.who)}</b>${o.text?` <span>${b(o.text)}</span>`:""}<small class="muted">${b(o.by)} \xB7 ${Ft(o.at)}</small></div>
-        <span class="inc-c" title="${l} von ${r} m\xF6glichen Strikes">${l}<small>/${r}</small></span></div>
-      ${d.guest||o.who===d.me?"":`<div class="inc-a"><button type="button" class="btn sm ${c?"gold":"ghost"}" data-sk="${b(o.id)}" aria-pressed="${!!c}">${c?"\u2713 Strike gegeben":"+1 Strike"}</button>${o.by===d.me?`<button type="button" class="link sm" data-skdel="${b(o.id)}">L\xF6schen</button>`:""}</div>`}
-    </li>`}).join("")}</ul>`:""}
-    ${s.some(o=>o[1])?`<h3>Rangliste</h3><ol class="bars">${s.filter(o=>o[1]).map(([o,l])=>`<li>${Ce(o,"ava sm")}<span class="n">${b(o)}</span><span class="bar"><i style="width:${l/e*100}%;--c:${it(o)}"></i></span><b>${l}</b></li>`).join("")}</ol>`:'<p class="muted">Noch keine Strikes.</p>'}
-  </div>`),E("#dlgBody [data-close]").onclick=oe;let a=(o,l)=>d.store.put("meta","strikes",{inc:{[o]:l}},null,!0);E("#skForm")&&(E("#skForm").onsubmit=async o=>{o.preventDefault();let l=E("#skWho").value;if(l)try{await a("k"+Date.now().toString(36),{who:l,text:E("#skText").value.trim(),by:d.me,at:Date.now(),s:{[d.me]:!0}}),ee("Strike f\xFCr "+l+"!"),setTimeout(Nc,150)}catch{ee("Nicht gespeichert.",!0)}}),E("#dlgBody").onclick=async o=>{let l=o.target.closest("[data-sk]");if(l){let u=rb().find(B=>B.id===l.dataset.sk);if(!u||u.who===d.me)return;try{await a(u.id,{s:{[d.me]:u.s&&u.s[d.me]?null:!0}}),setTimeout(Nc,150)}catch{ee("Nicht gespeichert.",!0)}return}let c=o.target.closest("[data-skdel]");if(c)try{await a(c.dataset.skdel,{gone:!0}),setTimeout(Nc,150)}catch{ee("Nicht gespeichert.",!0)}}}var Qs=n=>d.fun&&d.fun.pw&&d.fun.pw[n]&&d.fun.pw[n].h?d.fun.pw[n]:null,KB=n=>Array.from(new Uint8Array(n),e=>e.toString(16).padStart(2,"0")).join("");async function PB(n,e){let t=await crypto.subtle.importKey("raw",new TextEncoder().encode(n),"PBKDF2",!1,["deriveBits"]);return KB(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:new TextEncoder().encode(e),iterations:15e4},t,256))}function dT(){let n=Qs(d.me);Kt("dk27-auth",{key:d.key,name:d.me,pwv:n?n.h.slice(0,16):""})}function s2(n){$e(`<form class="dlg-form" id="plForm"><button class="x" type="button" data-close aria-label="Schlie\xDFen">${re.x}</button>
-    <div class="prof-top">${Ce(n,"ava lg")}<div><h2>${b(n)}</h2><p class="muted">Dein Passwort</p></div></div>
-    <input class="vh" type="text" name="username" autocomplete="username" value="${b(n)}" tabindex="-1" aria-hidden="true">
+      <ul class="alts">${cats.map((c, i) => `<li><span>${esc(c.t)}</span><button type="button" class="ico" data-rm="${i}" aria-label="Entfernen">${ICON.x}</button></li>`).join('')}</ul>
+      <div class="row-add"><input id="acNew" maxlength="50" placeholder="Neue Kategorie" autocomplete="off"><button type="button" class="btn ghost" id="acAdd">${ICON.plus} Dazu</button></div>
+      <div class="dlg-actions"><button type="button" class="link" id="acReset">Standard wiederherstellen</button><span class="sp"></span><button class="btn gold" type="submit">Speichern</button></div></form>`);
+    $('#dlgBody [data-close]').onclick = closeDlg;
+    $('#dlgBody .alts').onclick = (e) => { const b = e.target.closest('[data-rm]'); if (b) { cats.splice(+b.dataset.rm, 1); draw(); } };
+    $('#acAdd').onclick = () => { const t = $('#acNew').value.trim(); if (!t) return; cats.push({ id: 'c' + Date.now().toString(36), t }); draw(); $('#acNew').focus(); };
+    $('#acReset').onclick = () => { cats = AWARDS.map(([id, t]) => ({ id, t })); draw(); };
+    $('#acForm').onsubmit = async (e) => { e.preventDefault(); try { await S.store.put('meta', 'poll', { cats }, null, true); closeDlg(); toast('Gespeichert.'); } catch { toast('Nicht gespeichert.', true); } };
+  };
+  draw();
+}
+
+// ---------- Pick'em (Tipps auf die LAN-Woche, Auswertung aus Riot-Daten, nur Hauptaccounts, nur Ranked) ----------
+const PICKS = [
+  ['kills', 'Meiste Kills', (x) => x.k], ['deaths', 'Meiste Tode', (x) => x.d], ['assists', 'Meiste Assists', (x) => x.a],
+  ['lp', 'Meiste LP gewonnen', (x) => x.lp], ['lpmin', 'Wenigste LP gewonnen', (x) => x.lp, 'min'], ['games', 'Meiste Games', (x) => x.g],
+  ['minutes', 'Meiste Minuten im Spiel', (x) => Math.round(x.min)], ['wins', 'Meiste Siege', (x) => x.w], ['losses', 'Meiste Niederlagen', (x) => x.g - x.w],
+  ['winrate', 'Beste Winrate', (x) => Math.round(x.w / x.g * 100), 'max', 5], ['kda', 'Beste KDA', (x) => +((x.k + x.a) / Math.max(1, x.d)).toFixed(2), 'max', 5],
+  ['pool', 'Meiste verschiedene Champions', (x) => x.pool], ['poolmin', 'Wenigste verschiedene Champions', (x) => x.pool, 'min'],
+  ['penta', 'Meiste Pentakills', (x) => x.penta], ['quadra', 'Meiste Quadrakills', (x) => x.quadra]];
+const PICK_UNIT = { lp: ' LP', lpmin: ' LP', minutes: ' Min', winrate: ' %', kda: '' };
+// Auflösung: 04.04.2027 18 Uhr (MESZ); gezählt werden Ranked-Spiele, die zwischen Anreise und Auflösung beginnen
+const T_PK_END = Date.UTC(2027, 3, 4, 16, 0);
+const PK_Q = { solo: { id: 420, t: 'Solo/Duo', f: 'picks', g: 'gainSolo', h: 's', b: 'solo' }, flex: { id: 440, t: 'Flex', f: 'picksF', g: 'gainFlex', h: 'f', b: 'flex' } };
+const pk = () => S.pickem || {};
+const pkQ = () => PK_Q[S.pkQ] || PK_Q.solo;
+const pkResolved = () => Date.now() >= T_PK_END;
+// LP-Gewinn in der Queue: bis zur Auflösung live, danach eingefroren auf den letzten Stand vor 18 Uhr
+function pkLp(id, Q) {
+  const st = S.stats || {}, a = (st.accounts || {})[id] || {};
+  if (!pkResolved()) return a[Q.g] || 0;
+  const b = ((st.base || {})[id] || {})[Q.b], h = ((st.hist || {})[id] || []).filter((p) => p.t <= T_PK_END && p[Q.h] != null);
+  return b != null && h.length ? h[h.length - 1][Q.h] - b : 0;
+}
+function lanTotals(Q) {
+  const st = S.stats; if (!st || st.phase !== 'lan') return null;
+  const out = {};
+  NAMES.forEach((n) => {
+    const id = riotOf(n); if (!id) return;
+    const ms = Object.values((st.matches || {})[id] || {}).filter((m) => m[6] >= T_ARRIVE && m[6] < T_PK_END && m[5] === Q.id);
+    out[n] = ms.reduce((t, m) => ({ ...t, g: t.g + 1, w: t.w + m[1], k: t.k + m[2], d: t.d + m[3], a: t.a + m[4], min: t.min + (m[7] || 0) / 60,
+      quadra: t.quadra + (m[15] != null ? m[15] : m[13] === 4 ? 1 : 0), penta: t.penta + (m[16] != null ? m[16] : m[13] >= 5 ? 1 : 0) }),
+    { g: 0, w: 0, k: 0, d: 0, a: 0, min: 0, quadra: 0, penta: 0, lp: pkLp(id, Q), pool: new Set(ms.map((m) => m[0])).size });
+  });
+  return out;
+}
+// Platz 1–3 je Kategorie (Gleichstand = gleicher Platz); Punkt gibt es für Platz 1
+function pickLeaders(tot) {
+  const res = {};
+  PICKS.forEach(([id, , f, dir = 'max', minG = 1]) => {
+    const vals = Object.entries(tot || {}).filter(([, x]) => x.g >= minG).map(([n, x]) => [n, f(x)]).filter(([, v]) => dir === 'min' || v > 0).sort((a, b) => (dir === 'min' ? a[1] - b[1] : b[1] - a[1]));
+    const top = vals.map(([n, v]) => ({ n, v, r: 1 + vals.filter((o) => (dir === 'min' ? o[1] < v : o[1] > v)).length })).filter((x) => x.r <= 3);
+    res[id] = vals.length ? { names: top.filter((x) => x.r === 1).map((x) => x.n), val: vals[0][1], top } : null;
+  });
+  return res;
+}
+const fmtPick = (id, v) => (id === 'lp' || id === 'lpmin' ? sign(v) : v) + (PICK_UNIT[id] || '');
+function viewPicks(v) {
+  const Q = pkQ(), locked = Date.now() >= T_ARRIVE, early = Date.now() < T_PK_OPEN, done = pkResolved(), picks = pk()[Q.f] || {}, mine = picks[S.me] || {};
+  const tippers = NAMES.filter((n) => picks[n] && Object.values(picks[n]).some(Boolean));
+  const tot = lanTotals(Q), hasData = !!tot, lead = pickLeaders(tot);
+  const pts = (n) => PICKS.filter(([id]) => lead[id] && picks[n] && lead[id].names.includes(picks[n][id])).length;
+  const seg = `<div class="seg pk-q">${Object.entries(PK_Q).map(([k, x]) => `<button type="button" data-pq="${k}" class="${Q === x ? 'on' : ''}">${x.t}</button>`).join('')}</div>`;
+  const status = done ? `Aufgelöst am 4.4. um 18 Uhr` : locked ? `Tipps geschlossen · Auflösung am 4.4. um 18 Uhr${S.stats && S.stats.updatedAt ? ' · Stand ' + ago(S.stats.updatedAt) : ''}` : early ? 'Tippen geht ab 7.3. um 18 Uhr los' : `${tippers.length} von ${NAMES.length} haben für ${Q.t} getippt`;
+  const head = `<section class="page-head"><h1>Pick'em</h1><p class="muted small">${status}</p>
+    ${locked ? '' : early ? `<div class="pk-lock"><span>Freischaltung in</span>${openCd(T_PK_OPEN)}</div>` : `<div class="pk-lock"><span>Tipps schließen bei der Anreise</span>${countdown()}</div>`}</section>${seg}`;
+  const board = locked && tippers.length ? `<section class="pk-board frame"><h2>Tipp-Rangliste ${Q.t}${done ? '' : ' <small class="muted">vorläufig</small>'}</h2><ol>${tippers.map((n) => [n, pts(n)]).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([n, p], i) => `<li style="--c:${colorOf(n)}"><span class="pl">${i + 1}</span>${ava(n, 'ava sm')}<b>${esc(n)}</b><span class="pk-pts">${p}<small> / ${PICKS.length}</small></span></li>`).join('')}</ol></section>` : '';
+  const podium = (id, L) => `<div class="pk-pod"><span class="pk-pod-t">${done ? 'Endstand' : 'Zwischenstand'}</span>${L ? L.top.slice(0, 5).map((x) => `<div class="pk-row r${x.r}"><span class="pk-rk">${x.r}</span>${ava(x.n, 'ava xs')}<b>${esc(x.n)}</b><small>${fmtPick(id, x.v)}</small></div>`).join('') + (L.top.length > 5 ? `<span class="muted small">+${L.top.length - 5} weitere gleichauf</span>` : '') : '<span class="muted small">noch offen</span>'}</div>`;
+  const card = ([id, t]) => {
+    const L = lead[id], my = mine[id];
+    const who = locked ? NAMES.filter((n) => picks[n] && picks[n][id]) : [];
+    const groups = {}; who.forEach((n) => { (groups[picks[n][id]] = groups[picks[n][id]] || []).push(n); });
+    return `<article class="pk frame ${my ? 'set' : ''}" style="${my ? `--c:${colorOf(my)}` : ''}">
+      <span class="pk-t">${esc(t)}</span>
+      ${hasData ? podium(id, L) : ''}
+      ${locked ? `<div class="pk-who">${Object.entries(groups).sort((a, b) => b[1].length - a[1].length).map(([p, ns]) => `<span class="pk-g ${L && L.names.includes(p) ? 'hit' : ''}" title="${ns.map(esc).join(', ')} → ${esc(p)}">${ava(p, 'ava xs')}${esc(p)} <small>${ns.length}×</small></span>`).join('') || '<span class="muted small">keine Tipps</span>'}</div>${my ? `<p class="pk-my">Dein Tipp: <b>${esc(my)}</b>${L && L.names.includes(my) ? ' ✓' : ''}</p>` : ''}`
+        : `<select data-pk="${id}"${early ? ' disabled' : ''}><option value="">– kein Tipp –</option>${NAMES.map((n) => `<option ${my === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`}
+    </article>`;
+  };
+  v.innerHTML = `${head}${board}${locked ? `<div class="pk-grid">${PICKS.map(card).join('')}</div>` : `<form id="pkForm"><div class="pk-grid">${PICKS.map(card).join('')}</div>
+    <div class="aw-go">${early ? '<span class="muted small">Ab 7.3. um 18 Uhr kannst du hier tippen.</span>' : `<button class="btn gold" type="submit">${picks[S.me] ? `${Q.t}-Tipps aktualisieren` : `${Q.t}-Tipps abgeben`}</button>`}${tippers.length ? `<span class="pk-tip">${tippers.map((n) => ava(n, 'ava xs')).join('')}</span>` : ''}</div></form>`}`;
+  $('#view .pk-q').onclick = (e) => {
+    const b = e.target.closest('[data-pq]'); if (!b || b.dataset.pq === (S.pkQ || 'solo')) return;
+    if (S.pkDirty) return toast(`Erst die ${Q.t}-Tipps speichern.`, true);
+    S.pkQ = b.dataset.pq; render(true);
+  };
+  const f = $('#pkForm');
+  if (f) {
+    f.onchange = (e) => { S.pkDirty = true; const sel = e.target.closest('select'); if (!sel) return; const c = sel.closest('.pk'); c.classList.toggle('set', !!sel.value); c.style.setProperty('--c', sel.value ? colorOf(sel.value) : ''); };
+    f.onsubmit = async (e) => {
+      e.preventDefault(); if (Date.now() >= T_ARRIVE) return toast('Tipps sind geschlossen.', true);
+      if (Date.now() < T_PK_OPEN) return toast('Tippen geht erst ab 7.3. um 18 Uhr.', true);
+      const m = {}; f.querySelectorAll('select[data-pk]').forEach((sel) => { m[sel.dataset.pk] = sel.value; });
+      S.pkDirty = false;
+      try { await S.store.put('meta', 'pickem', { [Q.f]: { [S.me]: m } }, null, true); toast(`${Q.t}-Tipps gespeichert.`); } catch { toast('Nicht gespeichert.', true); }
+    };
+  }
+  v.onclick = null;
+}
+
+// ---------- Stern-Marke ----------
+// ---------- Strike-Zähler ----------
+// meta/strikes = { inc: { id: { who, text, by, at, s: { Name: true } } } }; jeder (außer der Person selbst) gibt höchstens einen Strike pro Vorfall
+const strikeIncs = () => Object.entries((S.strikes && S.strikes.inc) || {}).map(([id, x]) => ({ id, ...x })).filter((x) => x && x.who && !x.gone).sort((a, b) => b.at - a.at);
+const strikeCnt = (x) => Object.entries(x.s || {}).filter(([n, v]) => v && n !== x.who).length;
+function strikeTotals() { const t = {}; for (const x of strikeIncs()) t[x.who] = (t[x.who] || 0) + strikeCnt(x); return t; }
+function strikeHeader() { const el = $('#sternTotal'); if (el) el.textContent = Object.values(strikeTotals()).reduce((a, b) => a + b, 0); }
+function sternDlg() {
+  const tot = strikeTotals(), max = Math.max(1, ...Object.values(tot)), all = Object.values(tot).reduce((a, b) => a + b, 0);
+  const rows = NAMES.map((n) => [n, tot[n] || 0]).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const lim = NAMES.length - 1, incs = strikeIncs().slice(0, 40);
+  openDlg(`<div class="dlg-stern dlg-strike">
+    <button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
+    <div class="strike-top"><span class="strike-ico">${ICON.strike}</span><div><h2>Strike-Zähler</h2><p class="big">${all} <small>${all === 1 ? 'Strike' : 'Strikes'} insgesamt</small></p></div></div>
+    ${S.guest ? '' : `<form class="strike-new" id="skForm"><select id="skWho" required aria-label="Wer bekommt den Strike?"><option value="">Wer?</option>${NAMES.filter((n) => n !== S.me).map((n) => `<option>${esc(n)}</option>`).join('')}</select>
+      <input id="skText" maxlength="120" placeholder="Was ist passiert? (optional)" autocomplete="off"><button class="btn gold" type="submit">${ICON.strike} Strike</button></form>`}
+    ${incs.length ? `<h3>Vorfälle</h3><ul class="incs">${incs.map((x) => { const c = strikeCnt(x), mine = x.s && x.s[S.me]; return `<li>
+      <div class="inc-h">${ava(x.who, 'ava sm')}<div><b>${esc(x.who)}</b>${x.text ? ` <span>${esc(x.text)}</span>` : ''}<small class="muted">${esc(x.by)} · ${ago(x.at)}</small></div>
+        <span class="inc-c" title="${c} von ${lim} möglichen Strikes">${c}<small>/${lim}</small></span></div>
+      ${S.guest || x.who === S.me ? '' : `<div class="inc-a"><button type="button" class="btn sm ${mine ? 'gold' : 'ghost'}" data-sk="${esc(x.id)}" aria-pressed="${!!mine}">${mine ? '✓ Strike gegeben' : '+1 Strike'}</button>${x.by === S.me ? `<button type="button" class="link sm" data-skdel="${esc(x.id)}">Löschen</button>` : ''}</div>`}
+    </li>`; }).join('')}</ul>` : ''}
+    ${rows.some((r) => r[1]) ? `<h3>Rangliste</h3><ol class="bars">${rows.filter((r) => r[1]).map(([n, c]) => `<li>${ava(n, 'ava sm')}<span class="n">${esc(n)}</span><span class="bar"><i style="width:${c / max * 100}%;--c:${colorOf(n)}"></i></span><b>${c}</b></li>`).join('')}</ol>` : '<p class="muted">Noch keine Strikes.</p>'}
+  </div>`);
+  $('#dlgBody [data-close]').onclick = closeDlg;
+  const save = (id, data) => S.store.put('meta', 'strikes', { inc: { [id]: data } }, null, true);
+  if ($('#skForm')) $('#skForm').onsubmit = async (e) => {
+    e.preventDefault(); const who = $('#skWho').value; if (!who) return;
+    try { await save('k' + Date.now().toString(36), { who, text: $('#skText').value.trim(), by: S.me, at: Date.now(), s: { [S.me]: true } }); toast('Strike für ' + who + '!'); setTimeout(sternDlg, 150); } catch { toast('Nicht gespeichert.', true); }
+  };
+  $('#dlgBody').onclick = async (e) => {
+    const b = e.target.closest('[data-sk]');
+    if (b) { const x = strikeIncs().find((y) => y.id === b.dataset.sk); if (!x || x.who === S.me) return;
+      try { await save(x.id, { s: { [S.me]: x.s && x.s[S.me] ? null : true } }); setTimeout(sternDlg, 150); } catch { toast('Nicht gespeichert.', true); } return; }
+    const d = e.target.closest('[data-skdel]');
+    if (d) { try { await save(d.dataset.skdel, { gone: true }); setTimeout(sternDlg, 150); } catch { toast('Nicht gespeichert.', true); } }
+  };
+}
+
+// ---------- Profil ----------
+// ---------- Eigenes Passwort pro Person (PBKDF2, Hash liegt in fun.pw) ----------
+const pwOf = (n) => (S.fun && S.fun.pw && S.fun.pw[n] && S.fun.pw[n].h ? S.fun.pw[n] : null);
+const hex = (b) => Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, '0')).join('');
+async function pwHash(pw, salt) {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
+  return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: new TextEncoder().encode(salt), iterations: 150000 }, k, 256));
+}
+function saveAuth() { const p = pwOf(S.me); lsSet('dk27-auth', { key: S.key, name: S.me, pwv: p ? p.h.slice(0, 16) : '' }); }
+function pwLoginDlg(n) {
+  openDlg(`<form class="dlg-form" id="plForm"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
+    <div class="prof-top">${ava(n, 'ava lg')}<div><h2>${esc(n)}</h2><p class="muted">Dein Passwort</p></div></div>
+    <input class="vh" type="text" name="username" autocomplete="username" value="${esc(n)}" tabindex="-1" aria-hidden="true">
     <input id="plPw" name="password" type="password" autocomplete="current-password" required aria-label="Passwort">
     <label class="pw-show"><input type="checkbox" data-pwshow> Passwort anzeigen</label>
     <p class="err" id="plErr" role="alert"></p>
-    <div class="dlg-actions"><span class="muted small">Vergessen? Nicolas kann es zur\xFCcksetzen.</span><span class="sp"></span><button class="btn gold" type="submit">Anmelden</button></div></form>`),E("#dlgBody [data-close]").onclick=oe,setTimeout(()=>E("#plPw")&&E("#plPw").focus(),50),E("#plForm").onsubmit=async e=>{e.preventDefault();let t=Qs(n);if(!t)return fT(n);let s=E("#plPw").value;if(await PB(s,t.s)!==t.h&&(s.trim()===s||await PB(s.trim(),t.s)!==t.h)){E("#plErr").textContent="Falsches Passwort.",E("#plPw").select();return}oe(),d.me=n,dT(),So()}}function fT(n){d.me=n,fb(!0,()=>So())}function fb(n,e){n!==!0&&(n=!1);let t=n?null:Qs(d.me);$e(`<form class="dlg-form" id="psForm">${n?"":`<button class="x" type="button" data-close aria-label="Schlie\xDFen">${re.x}</button>`}
-    ${n?`<div class="prof-top">${Ce(d.me,"ava lg")}<div><h2>Hallo ${b(d.me)}!</h2><p class="muted">Lege dein eigenes Passwort fest. Damit meldest du dich ab jetzt an.</p></div></div>`:`<h2>${t?"Passwort \xE4ndern":"Eigenes Passwort festlegen"}</h2>`}
-    <input class="vh" type="text" name="username" autocomplete="username" value="${b(d.me)}" tabindex="-1" aria-hidden="true">
-    ${t?'<label for="psOld">Aktuelles Passwort</label><input id="psOld" type="password" autocomplete="current-password" required>':""}
-    <label for="psNew">${n?"Dein Passwort":"Neues Passwort"}</label><input id="psNew" name="new-password" type="password" autocomplete="new-password" minlength="4" required>
+    <div class="dlg-actions"><span class="muted small">Vergessen? Nicolas kann es zurücksetzen.</span><span class="sp"></span><button class="btn gold" type="submit">Anmelden</button></div></form>`);
+  $('#dlgBody [data-close]').onclick = closeDlg;
+  setTimeout(() => $('#plPw') && $('#plPw').focus(), 50);
+  $('#plForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const p = pwOf(n); if (!p) return pwFirstDlg(n);
+    const tv = $('#plPw').value; if ((await pwHash(tv, p.s)) !== p.h && (tv.trim() === tv || (await pwHash(tv.trim(), p.s)) !== p.h)) { $('#plErr').textContent = 'Falsches Passwort.'; $('#plPw').select(); return; }
+    closeDlg(); S.me = n; saveAuth(); start();
+  };
+}
+// Erstes Anmelden mit einem Namen ohne Passwort: erst Passwort festlegen, dann geht es los
+function pwFirstDlg(n) { S.me = n; pwSetDlg(true, () => start()); }
+function pwSetDlg(force, done) {
+  if (force !== true) force = false;
+  const cur = force ? null : pwOf(S.me);
+  openDlg(`<form class="dlg-form" id="psForm">${force ? '' : `<button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>`}
+    ${force ? `<div class="prof-top">${ava(S.me, 'ava lg')}<div><h2>Hallo ${esc(S.me)}!</h2><p class="muted">Lege dein eigenes Passwort fest. Damit meldest du dich ab jetzt an.</p></div></div>` : `<h2>${cur ? 'Passwort ändern' : 'Eigenes Passwort festlegen'}</h2>`}
+    <input class="vh" type="text" name="username" autocomplete="username" value="${esc(S.me)}" tabindex="-1" aria-hidden="true">
+    ${cur ? '<label for="psOld">Aktuelles Passwort</label><input id="psOld" type="password" autocomplete="current-password" required>' : ''}
+    <label for="psNew">${force ? 'Dein Passwort' : 'Neues Passwort'}</label><input id="psNew" name="new-password" type="password" autocomplete="new-password" minlength="4" required>
     <label for="psNew2">Wiederholen</label><input id="psNew2" type="password" autocomplete="new-password" minlength="4" required>
     <label class="pw-show"><input type="checkbox" data-pwshow> Passwort anzeigen</label>
     <p class="err" id="psErr" role="alert"></p>
-    <div class="dlg-actions">${n&&!d.app?'<button type="button" class="btn ghost" id="psBack">Zur\xFCck</button>':""}<span class="sp"></span><button class="btn gold" type="submit">Speichern</button></div></form>`,"",n),E("#dlgBody [data-close]")&&(E("#dlgBody [data-close]").onclick=oe),E("#psBack")&&(E("#psBack").onclick=()=>{d.me=null,oe()});let s=async i=>{let a={...d.fun&&d.fun.pw||{},[d.me]:i},o=Pt("dk27-auth");Kt("dk27-auth",{key:d.key,name:d.me,pwv:i?i.h.slice(0,16):""});try{await d.store.setFun({pw:{[d.me]:i}})}catch(l){throw Kt("dk27-auth",o),l}d.fun.pw=a},r=async()=>!t||await PB(E("#psOld").value,t.s)===t.h;E("#psForm").onsubmit=async i=>{i.preventDefault();let a=E("#psNew").value,o=E("#psNew2").value;if(a.length<4){E("#psErr").textContent="Mindestens 4 Zeichen.";return}if(a!==o){E("#psErr").textContent="Die beiden Passw\xF6rter sind verschieden.";return}if(!await r()){E("#psErr").textContent="Aktuelles Passwort stimmt nicht.";return}let l=KB(crypto.getRandomValues(new Uint8Array(16)));try{await s({s:l,h:await PB(a,l)}),oe(),ee("Passwort gespeichert."),e&&e(),n&&nb()}catch{ee("Nicht gespeichert.",!0)}}}function r2(){if(d.guest)return;let n=Qs(d.me),e=Pt("dk27-auth")||{};if(!n&&d.fun&&d.fun.riot&&!(Pe().open&&E("#psForm"))){fb(!0);return}n&&e.pwv!==n.h.slice(0,16)&&(Kt("dk27-auth",{key:d.key,name:null}),location.hash="",location.reload())}function ib(){let n=UB(d.me);$e(`<div class="dlg-prof">
-    <button class="x" type="button" data-close aria-label="Schlie\xDFen">${re.x}</button>
-    <div class="prof-top">${Ce(d.me,"ava lg")}<div><h2>${b(d.me)}</h2><p class="muted">Main: ${b(wn(n))}</p></div></div>
-    <h3>W\xE4hle deinen Main</h3>
-    <input id="chSearch" type="search" placeholder="Champion suchen \u2026" autocomplete="off" aria-label="Champion suchen">
-    <div class="champs">${(as||RB.map(e=>({id:e,name:wn(e)}))).map(e=>`<button type="button" class="champ ${e.id===n?"on":""}" data-c="${b(e.id)}" data-q="${b(e.name.toLowerCase())}" title="${b(e.name)}"><img src="${Mc}loading/${encodeURIComponent(e.id)}_0.jpg" alt="" loading="lazy"><i>${b(e.name)}</i></button>`).join("")}</div>
-    <div class="dlg-actions"><button type="button" class="btn ghost" id="addP">${re.plus} Person vorschlagen</button><button type="button" class="btn ghost" id="ppEdit">Spielerprofil</button>${xt()?'<a class="btn ghost" href="#admin" id="admLink">Admin</a>':""}<button type="button" class="btn ghost" id="pwSet">${re.lock} ${Qs(d.me)?"Passwort \xE4ndern":"Passwort festlegen"}</button><span class="sp"></span><button type="button" class="btn ghost" id="logout">Abmelden / Name wechseln</button></div>
-  </div>`),E("#dlgBody [data-close]").onclick=oe,E("#dlgBody .champs").onclick=async e=>{let t=e.target.closest("[data-c]");if(t)try{await d.store.setMain(d.me,t.dataset.c),d.fun.mains={...d.fun.mains||{},[d.me]:t.dataset.c},XC(),ib()}catch{ee("Nicht gespeichert.",!0)}},E("#chSearch").oninput=e=>{let t=e.target.value.trim().toLowerCase();E("#dlgBody .champs").querySelectorAll(".champ").forEach(s=>s.hidden=!!t&&!s.dataset.q.includes(t))},E("#addP").onclick=()=>{oe(),location.hash="#mitfahrer",setTimeout(pb,50)},E("#pwSet").onclick=fb,E("#ppEdit").onclick=()=>Db(d.me),E("#admLink")&&(E("#admLink").onclick=oe),as||pT().then(()=>{Pe().open&&E("#chSearch")&&!E("#chSearch").value&&ib()}),E("#logout").onclick=()=>{Kt("dk27-auth",{key:d.key,name:null}),location.hash="",location.reload()}}var as=null,ab=null,Rc="15.1.1";async function pT(){if(as)return as;try{let n=Pt("dk27-champs");if(n&&n.t>Date.now()-7*864e5)Rc=n.v,as=n.l;else{Rc=(await(await fetch("https://ddragon.leagueoflegends.com/api/versions.json")).json())[0];let e=await(await fetch(`https://ddragon.leagueoflegends.com/cdn/${Rc}/data/de_DE/champion.json`)).json();as=Object.values(e.data).map(t=>({id:t.id,name:t.name})).sort((t,s)=>t.name.localeCompare(s.name,"de")),Kt("dk27-champs",{t:Date.now(),v:Rc,l:as})}}catch{as=RB.map(n=>({id:n,name:F_[n]||n}))}return ab=Object.fromEntries(as.map(n=>[n.id,n.name])),as}var cn=(n,e="ci")=>`<span class="${e}" title="${b(wn(n))}" style="background-image:url('https://ddragon.leagueoflegends.com/cdn/${Rc}/img/champion/${encodeURIComponent(n)}.png')"></span>`;function i2(n){$e(`<form class="dlg-form" id="pForm">
-    <button class="x" type="button" data-close aria-label="Schlie\xDFen">${re.x}</button>
+    <div class="dlg-actions">${force && !S.app ? '<button type="button" class="btn ghost" id="psBack">Zurück</button>' : ''}<span class="sp"></span><button class="btn gold" type="submit">Speichern</button></div></form>`, '', force);
+  if ($('#dlgBody [data-close]')) $('#dlgBody [data-close]').onclick = closeDlg;
+  if ($('#psBack')) $('#psBack').onclick = () => { S.me = null; closeDlg(); };
+  const write = async (val) => { const all = { ...((S.fun && S.fun.pw) || {}), [S.me]: val }; const prev = lsGet('dk27-auth'); lsSet('dk27-auth', { key: S.key, name: S.me, pwv: val ? val.h.slice(0, 16) : '' }); try { await S.store.setFun({ pw: { [S.me]: val } }); } catch (e) { lsSet('dk27-auth', prev); throw e; } S.fun.pw = all; };
+  const checkOld = async () => !cur || (await pwHash($('#psOld').value, cur.s)) === cur.h;
+  $('#psForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const a = $('#psNew').value, b = $('#psNew2').value;
+    if (a.length < 4) { $('#psErr').textContent = 'Mindestens 4 Zeichen.'; return; }
+    if (a !== b) { $('#psErr').textContent = 'Die beiden Passwörter sind verschieden.'; return; }
+    if (!(await checkOld())) { $('#psErr').textContent = 'Aktuelles Passwort stimmt nicht.'; return; }
+    const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
+    try { await write({ s: salt, h: await pwHash(a, salt) }); closeDlg(); toast('Passwort gespeichert.'); if (done) done(); if (force) showIntro(); } catch { toast('Nicht gespeichert.', true); }
+  };
+}
+// Wurde das Passwort woanders gesetzt oder geändert, muss sich dieses Gerät neu anmelden
+function pwGuard() {
+  if (S.guest) return;
+  const p = pwOf(S.me), a = lsGet('dk27-auth') || {};
+  if (!p && S.fun && S.fun.riot && !(dlg().open && $('#psForm'))) { pwSetDlg(true); return; }
+  if (p && a.pwv !== p.h.slice(0, 16)) { lsSet('dk27-auth', { key: S.key, name: null }); location.hash = ''; location.reload(); }
+}
+
+function profileDlg() {
+  const cur = mainOf(S.me);
+  openDlg(`<div class="dlg-prof">
+    <button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
+    <div class="prof-top">${ava(S.me, 'ava lg')}<div><h2>${esc(S.me)}</h2><p class="muted">Main: ${esc(champName(cur))}</p></div></div>
+    <h3>Wähle deinen Main</h3>
+    <input id="chSearch" type="search" placeholder="Champion suchen …" autocomplete="off" aria-label="Champion suchen">
+    <div class="champs">${(CH_LIST || CHAMPS.map((id) => ({ id, name: champName(id) }))).map((c) => `<button type="button" class="champ ${c.id === cur ? 'on' : ''}" data-c="${esc(c.id)}" data-q="${esc(c.name.toLowerCase())}" title="${esc(c.name)}"><img src="${DD}loading/${encodeURIComponent(c.id)}_0.jpg" alt="" loading="lazy"><i>${esc(c.name)}</i></button>`).join('')}</div>
+    <div class="dlg-actions"><button type="button" class="btn ghost" id="addP">${ICON.plus} Person vorschlagen</button><button type="button" class="btn ghost" id="ppEdit">Spielerprofil</button>${isAdmin() ? '<a class="btn ghost" href="#admin" id="admLink">Admin</a>' : ''}<button type="button" class="btn ghost" id="pwSet">${ICON.lock} ${pwOf(S.me) ? 'Passwort ändern' : 'Passwort festlegen'}</button><span class="sp"></span><button type="button" class="btn ghost" id="logout">Abmelden / Name wechseln</button></div>
+  </div>`);
+  $('#dlgBody [data-close]').onclick = closeDlg;
+  $('#dlgBody .champs').onclick = async (e) => {
+    const b = e.target.closest('[data-c]'); if (!b) return;
+    try { await S.store.setMain(S.me, b.dataset.c); S.fun.mains = { ...(S.fun.mains || {}), [S.me]: b.dataset.c }; header(); profileDlg(); } catch { toast('Nicht gespeichert.', true); }
+  };
+  $('#chSearch').oninput = (e) => { const q = e.target.value.trim().toLowerCase(); $('#dlgBody .champs').querySelectorAll('.champ').forEach((b) => (b.hidden = !!q && !b.dataset.q.includes(q))); };
+  $('#addP').onclick = () => { closeDlg(); location.hash = '#mitfahrer'; setTimeout(propDlg, 50); };
+  $('#pwSet').onclick = pwSetDlg;
+  $('#ppEdit').onclick = () => playerProfileDlg(S.me);
+  if ($('#admLink')) $('#admLink').onclick = closeDlg;
+  if (!CH_LIST) loadChamps().then(() => { if (dlg().open && $('#chSearch') && !$('#chSearch').value) profileDlg(); });
+  $('#logout').onclick = () => { lsSet('dk27-auth', { key: S.key, name: null }); location.hash = ''; location.reload(); };
+}
+
+
+// ---------- Alle Champions (Data Dragon) ----------
+let CH_LIST = null, CH_NAMES = null, DD_VER = '15.1.1';
+async function loadChamps() {
+  if (CH_LIST) return CH_LIST;
+  try {
+    const cached = lsGet('dk27-champs');
+    if (cached && cached.t > Date.now() - 7 * 864e5) { DD_VER = cached.v; CH_LIST = cached.l; }
+    else {
+      DD_VER = (await (await fetch('https://ddragon.leagueoflegends.com/api/versions.json')).json())[0];
+      const j = await (await fetch(`https://ddragon.leagueoflegends.com/cdn/${DD_VER}/data/de_DE/champion.json`)).json();
+      CH_LIST = Object.values(j.data).map((c) => ({ id: c.id, name: c.name })).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+      lsSet('dk27-champs', { t: Date.now(), v: DD_VER, l: CH_LIST });
+    }
+  } catch { CH_LIST = CHAMPS.map((id) => ({ id, name: CHAMP_LABEL[id] || id })); }
+  CH_NAMES = Object.fromEntries(CH_LIST.map((c) => [c.id, c.name]));
+  return CH_LIST;
+}
+const champIcon = (id, cls = 'ci') => `<span class="${cls}" title="${esc(champName(id))}" style="background-image:url('https://ddragon.leagueoflegends.com/cdn/${DD_VER}/img/champion/${encodeURIComponent(id)}.png')"></span>`;
+
+// ---------- Personen ----------
+function addPersonDlg(done) {
+  openDlg(`<form class="dlg-form" id="pForm">
+    <button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
     <h2>Neue Person</h2>
     <label for="pName">Name</label><input id="pName" maxlength="20" required autocomplete="off">
     <p class="err" id="pErr" role="alert"></p>
-    <div class="dlg-actions"><button class="btn gold" type="submit">${re.plus} Hinzuf\xFCgen</button></div></form>`),E("#dlgBody [data-close]").onclick=oe,setTimeout(()=>E("#pName").focus(),30),E("#pForm").onsubmit=async e=>{e.preventDefault();let t=E("#pName").value.trim().replace(/\s+/g," ");if(t){if(fe.some(s=>s.toLowerCase()===t.toLowerCase())){E("#pErr").textContent="Den Namen gibt es schon.";return}try{await d.store.person(t,d.me||t,!0),d.fun.people=[...new Set([...d.fun.people||[],t])],HB(),oe(),ee(t+" ist dabei."),n&&n(t)}catch{E("#pErr").textContent="Konnte nicht speichern."}}}}var _o=()=>Object.entries(d.votes&&d.votes.props||{}).map(([n,e])=>({id:n,...e})).filter(n=>n&&n.name&&n.state!=="gone"),LC=n=>(Pt("dk27-pv")||{})[n];function mT(n){let e={y:0,n:0,a:0};for(let t of Object.values(n.ballots||{}))e[t]!=null&&e[t]++;return e}function Ji(n){let e=n.voted||{},t=fe.filter(r=>!e[r]&&r!==n.name);if(n.added||fe.includes(n.name))return"yes";if(t.length)return"open";let s=mT(n);return!s.n&&s.y?"yes":"no"}var MC=!1;async function a2(){if(!(d.guest||MC)){for(let n of _o())if(Ji(n)==="yes"&&!n.added){MC=!0;try{fe.includes(n.name)||(await d.store.person(n.name,"Abstimmung",!0),d.fun.people=[...new Set([...d.fun.people||[],n.name])],HB()),await d.store.put("meta","votes",{props:{[n.id]:{added:!0}}},null,!0)}catch{}finally{MC=!1}}}}function o2(){let n=d.guest?0:_o().filter(t=>Ji(t)==="open"&&!(t.voted||{})[d.me]&&t.name!==d.me).length,e=E('#nav a[href="#mitfahrer"]');e&&(e.dataset.cnt=n||"")}function l2(n){let e=_o().sort((i,a)=>a.at-i.at),t=e.filter(i=>Ji(i)==="open"),s=e.filter(i=>Ji(i)!=="open"),r=i=>{let a=Ji(i),o=i.voted||{},l=LC(i.id),c=l?(i.ballots||{})[l]:null,u=mT(i),B=fe.filter(m=>!o[m]&&m!==i.name),f=o[d.me]&&!c;return`<article class="frame prop ${a}">
-      <div class="prop-h">${Ce(i.name,"ava")}<div><h2>${b(i.name)}</h2><p class="muted small">vorgeschlagen von ${b(i.by)} \xB7 ${Ft(i.at)}</p></div>
-        <span class="prop-st">${a==="yes"?"Dabei":a==="no"?"Abgelehnt":`${fe.length-B.length-(fe.includes(i.name)?1:0)} von ${fe.filter(m=>m!==i.name).length} abgestimmt`}</span></div>
-      ${i.note?`<p class="prop-note">${b(i.note)}</p>`:""}
-      ${a==="open"&&f?'<p class="muted small">Du hast auf einem anderen Ger\xE4t abgestimmt.</p>':""}
-      ${a==="open"&&!f?`<div class="prop-vote" role="group" aria-label="Deine Stimme (anonym)">${["y","n","a"].map(m=>`<button type="button" class="pv pv-${m} ${c===m?"on":""}" data-pv="${m}" data-id="${b(i.id)}" aria-pressed="${c===m}">${m==="y"?"Ja, soll mit":m==="n"?"Nein":"Enthaltung"}</button>`).join("")}</div>`:""}
-      <div class="prop-tally"><span class="t-y">${u.y} Ja</span><span class="t-n">${u.n} Nein</span><span class="t-a">${u.a} Enthaltung</span></div>
+    <div class="dlg-actions"><button class="btn gold" type="submit">${ICON.plus} Hinzufügen</button></div></form>`);
+  $('#dlgBody [data-close]').onclick = closeDlg;
+  setTimeout(() => $('#pName').focus(), 30);
+  $('#pForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const n = $('#pName').value.trim().replace(/\s+/g, ' ');
+    if (!n) return;
+    if (NAMES.some((x) => x.toLowerCase() === n.toLowerCase())) { $('#pErr').textContent = 'Den Namen gibt es schon.'; return; }
+    try { await S.store.person(n, S.me || n, true); S.fun.people = [...new Set([...(S.fun.people || []), n])]; syncNames(); closeDlg(); toast(n + ' ist dabei.'); done && done(n); }
+    catch { $('#pErr').textContent = 'Konnte nicht speichern.'; }
+  };
+}
 
-      ${a==="open"&&i.by===d.me?`<button type="button" class="link sm" data-pdel="${b(i.id)}">Vorschlag zur\xFCckziehen</button>`:""}
-    </article>`};n.innerHTML=`<section class="page-head"><h1>Mitfahrer</h1>
-    <div class="st-tools"><button type="button" class="btn gold" id="pNew">${re.plus} Person vorschlagen</button></div></section>
+
+// ---------- Mitfahrer-Vorschläge ----------
+// meta/votes = { props: { id: { name, note, by, at, votes: { Name: 'y'|'n'|'a' }, state: 'open'|'gone', added } } }
+// Angenommen, wenn alle aktuellen Mitglieder abgestimmt haben, niemand Nein und mindestens einer Ja; dann bekommt die Person ein Profil.
+// anonym: voted{Name:true} zeigt nur, wer schon abgestimmt hat; die Stimmen liegen unter ballots{Zufallsschlüssel: y|n|a},
+// der Schlüssel bleibt nur im Browser der Person (localStorage dk27-pv)
+const props = () => Object.entries((S.votes && S.votes.props) || {}).map(([id, p]) => ({ id, ...p })).filter((p) => p && p.name && p.state !== 'gone');
+const myBallot = (id) => (lsGet('dk27-pv') || {})[id];
+function tally(p) { const c = { y: 0, n: 0, a: 0 }; for (const v of Object.values(p.ballots || {})) if (c[v] != null) c[v]++; return c; }
+function propState(p) {
+  const voted = p.voted || {}, missing = NAMES.filter((n) => !voted[n] && n !== p.name);
+  if (p.added || NAMES.includes(p.name)) return 'yes';
+  if (missing.length) return 'open';
+  const c = tally(p);
+  return !c.n && c.y ? 'yes' : 'no';
+}
+let propBusy = false;
+async function propAuto() {
+  if (S.guest || propBusy) return;
+  for (const p of props()) if (propState(p) === 'yes' && !p.added) {
+    propBusy = true;
+    try {
+      if (!NAMES.includes(p.name)) { await S.store.person(p.name, 'Abstimmung', true); S.fun.people = [...new Set([...(S.fun.people || []), p.name])]; syncNames(); }
+      await S.store.put('meta', 'votes', { props: { [p.id]: { added: true } } }, null, true);
+    } catch {} finally { propBusy = false; }
+  }
+}
+function propDot() {
+  const n = S.guest ? 0 : props().filter((p) => propState(p) === 'open' && !(p.voted || {})[S.me] && p.name !== S.me).length;
+  const a = $('#nav a[href="#mitfahrer"]'); if (a) a.dataset.cnt = n || '';
+}
+function viewProps(v) {
+  const list = props().sort((a, b) => b.at - a.at), open = list.filter((p) => propState(p) === 'open'), done = list.filter((p) => propState(p) !== 'open');
+  const card = (p) => {
+    const st = propState(p), v2 = p.voted || {}, mb = myBallot(p.id), mine = mb ? (p.ballots || {})[mb] : null, cnt = tally(p);
+    const missing = NAMES.filter((n) => !v2[n] && n !== p.name), elsewhere = v2[S.me] && !mine;
+    return `<article class="frame prop ${st}">
+      <div class="prop-h">${ava(p.name, 'ava')}<div><h2>${esc(p.name)}</h2><p class="muted small">vorgeschlagen von ${esc(p.by)} · ${ago(p.at)}</p></div>
+        <span class="prop-st">${st === 'yes' ? 'Dabei' : st === 'no' ? 'Abgelehnt' : `${NAMES.length - missing.length - (NAMES.includes(p.name) ? 1 : 0)} von ${NAMES.filter((n) => n !== p.name).length} abgestimmt`}</span></div>
+      ${p.note ? `<p class="prop-note">${esc(p.note)}</p>` : ''}
+      ${st === 'open' && elsewhere ? '<p class="muted small">Du hast auf einem anderen Gerät abgestimmt.</p>' : ''}
+      ${st === 'open' && !elsewhere ? `<div class="prop-vote" role="group" aria-label="Deine Stimme (anonym)">${['y', 'n', 'a'].map((k) => `<button type="button" class="pv pv-${k} ${mine === k ? 'on' : ''}" data-pv="${k}" data-id="${esc(p.id)}" aria-pressed="${mine === k}">${k === 'y' ? 'Ja, soll mit' : k === 'n' ? 'Nein' : 'Enthaltung'}</button>`).join('')}</div>` : ''}
+      <div class="prop-tally"><span class="t-y">${cnt.y} Ja</span><span class="t-n">${cnt.n} Nein</span><span class="t-a">${cnt.a} Enthaltung</span></div>
+
+      ${st === 'open' && p.by === S.me ? `<button type="button" class="link sm" data-pdel="${esc(p.id)}">Vorschlag zurückziehen</button>` : ''}
+    </article>`;
+  };
+  v.innerHTML = `<section class="page-head"><h1>Mitfahrer</h1>
+    <div class="st-tools"><button type="button" class="btn gold" id="pNew">${ICON.plus} Person vorschlagen</button></div></section>
     <p class="muted small prop-rule">Die Abstimmung ist anonym: Man sieht nur, wie viele schon abgestimmt haben. Jemand kommt mit, wenn alle abgestimmt haben, niemand Nein sagt und mindestens einer Ja. Dann wird das Profil automatisch angelegt.</p>
-    ${t.length?`<div class="props">${t.map(r).join("")}</div>`:'<section class="frame st-empty"><p class="muted">Gerade keine offenen Vorschl\xE4ge.</p></section>'}
-    ${s.length?`<h2 class="sec-h">Entschieden</h2><div class="props">${s.map(r).join("")}</div>`:""}`,E("#pNew").onclick=pb,n.onclick=async i=>{let a=i.target.closest("[data-pv]");if(a){let l=_o().find(B=>B.id===a.dataset.id);if(!l||Ji(l)!=="open"||(l.voted||{})[d.me]&&!LC(l.id))return;let c=LC(l.id);!c&&(c=KB(crypto.getRandomValues(new Uint8Array(12))),Kt("dk27-pv",{...Pt("dk27-pv")||{},[l.id]:c}));try{await d.store.put("meta","votes",{props:{[l.id]:{voted:{[d.me]:!0},ballots:{[c]:a.dataset.pv}}}},null,!0)}catch{ee("Nicht gespeichert.",!0)}return}let o=i.target.closest("[data-pdel]");if(o){let l=_o().find(c=>c.id===o.dataset.pdel);if(!l)return;Dt("Vorschlag zur\xFCckziehen?",`Der Vorschlag \u201E${b(l.name)}\u201C wird entfernt.`,"Zur\xFCckziehen",async()=>{try{await d.store.put("meta","votes",{props:{[l.id]:{state:"gone"}}},null,!0),oe()}catch{ee("Nicht gespeichert.",!0)}})}}}function pb(){d.guest||($e(`<form class="dlg-form" id="prForm"><button class="x" type="button" data-close aria-label="Schlie\xDFen">${re.x}</button>
+    ${open.length ? `<div class="props">${open.map(card).join('')}</div>` : '<section class="frame st-empty"><p class="muted">Gerade keine offenen Vorschläge.</p></section>'}
+    ${done.length ? `<h2 class="sec-h">Entschieden</h2><div class="props">${done.map(card).join('')}</div>` : ''}`;
+  $('#pNew').onclick = propDlg;
+  v.onclick = async (e) => {
+    const b = e.target.closest('[data-pv]');
+    if (b) {
+      const p = props().find((x) => x.id === b.dataset.id); if (!p || propState(p) !== 'open') return;
+      if ((p.voted || {})[S.me] && !myBallot(p.id)) return;
+      let tok = myBallot(p.id); const fresh = !tok;
+      if (fresh) { tok = hex(crypto.getRandomValues(new Uint8Array(12))); lsSet('dk27-pv', { ...(lsGet('dk27-pv') || {}), [p.id]: tok }); }
+      try { await S.store.put('meta', 'votes', { props: { [p.id]: { voted: { [S.me]: true }, ballots: { [tok]: b.dataset.pv } } } }, null, true); } catch { toast('Nicht gespeichert.', true); }
+      return;
+    }
+    const d = e.target.closest('[data-pdel]');
+    if (d) { const p = props().find((x) => x.id === d.dataset.pdel); if (!p) return;
+      confirmDlg('Vorschlag zurückziehen?', `Der Vorschlag „${esc(p.name)}“ wird entfernt.`, 'Zurückziehen', async () => { try { await S.store.put('meta', 'votes', { props: { [p.id]: { state: 'gone' } } }, null, true); closeDlg(); } catch { toast('Nicht gespeichert.', true); } }); }
+  };
+}
+function propDlg() {
+  if (S.guest) return;
+  openDlg(`<form class="dlg-form" id="prForm"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
     <h2>Person vorschlagen</h2>
     <label for="prName">Name</label><input id="prName" maxlength="40" required autocomplete="off">
     <label for="prNote">Warum? <span class="opt">optional</span></label><input id="prNote" maxlength="200" autocomplete="off">
     <label class="chk"><input type="checkbox" id="prYes" checked> Ich stimme direkt mit Ja</label>
     <p class="err" id="prErr" role="alert"></p>
-    <div class="dlg-actions"><span class="sp"></span><button class="btn gold" type="submit">${re.plus} Vorschlagen</button></div></form>`),E("#dlgBody [data-close]").onclick=oe,setTimeout(()=>E("#prName").focus(),30),E("#prForm").onsubmit=async n=>{n.preventDefault();let e=E("#prName").value.trim().replace(/\s+/g," ");if(!e)return;let t=e.toLowerCase();if(fe.some(o=>o.toLowerCase()===t)){E("#prErr").textContent=e+" ist schon dabei.";return}if(_o().some(o=>Ji(o)==="open"&&o.name.toLowerCase()===t)){E("#prErr").textContent=e+" ist schon vorgeschlagen.";return}let s="p"+Date.now().toString(36),r=E("#prYes").checked,i=KB(crypto.getRandomValues(new Uint8Array(12))),a={name:e,note:E("#prNote").value.trim(),by:d.me,at:Date.now(),state:"open",voted:r?{[d.me]:!0}:{},ballots:r?{[i]:"y"}:{}};r&&Kt("dk27-pv",{...Pt("dk27-pv")||{},[s]:i});try{await d.store.put("meta","votes",{props:{[s]:a}},null,!0),oe(),ae(!0),ee(e+" ist vorgeschlagen.")}catch{E("#prErr").textContent="Konnte nicht speichern."}})}var vB=["Getr\xE4nke","Snacks","Fr\xFChst\xFCck","Kochen","Haushalt","Sonstiges"],gT=["St\xFCck","Packung","Flasche","Kiste","Dose","Liter","kg","g","Beutel","Glas"],$c=n=>({name:n.name,qty:n.qty??"",unit:n.unit||"",cat:n.cat,resp:n.resp||"",done:!!n.done}),os=n=>[n.qty,n.unit].filter(e=>e!==""&&e!=null).join(" ");function c2(n){let e=d.shopFilter,t=d.shop.slice().sort((a,o)=>a.done-o.done||(a.at||0)-(o.at||0)),s=t.filter(a=>a.done).length,r=t.filter(a=>e==="all"||(e==="open"?!a.done:a.done)),i=[...vB,...new Set(r.map(a=>a.cat).filter(a=>!vB.includes(a)))];n.innerHTML=`<section class="page-head"><h1>Einkaufsliste</h1></section>
+    <div class="dlg-actions"><span class="sp"></span><button class="btn gold" type="submit">${ICON.plus} Vorschlagen</button></div></form>`);
+  $('#dlgBody [data-close]').onclick = closeDlg;
+  setTimeout(() => $('#prName').focus(), 30);
+  $('#prForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const n = $('#prName').value.trim().replace(/\s+/g, ' '); if (!n) return;
+    const low = n.toLowerCase();
+    if (NAMES.some((x) => x.toLowerCase() === low)) { $('#prErr').textContent = n + ' ist schon dabei.'; return; }
+    if (props().some((p) => propState(p) === 'open' && p.name.toLowerCase() === low)) { $('#prErr').textContent = n + ' ist schon vorgeschlagen.'; return; }
+    const id = 'p' + Date.now().toString(36);
+    const yes = $('#prYes').checked, tok = hex(crypto.getRandomValues(new Uint8Array(12)));
+    const data = { name: n, note: $('#prNote').value.trim(), by: S.me, at: Date.now(), state: 'open', voted: yes ? { [S.me]: true } : {}, ballots: yes ? { [tok]: 'y' } : {} };
+    if (yes) lsSet('dk27-pv', { ...(lsGet('dk27-pv') || {}), [id]: tok });
+    try { await S.store.put('meta', 'votes', { props: { [id]: data } }, null, true); closeDlg(); render(true); toast(n + ' ist vorgeschlagen.'); } catch { $('#prErr').textContent = 'Konnte nicht speichern.'; }
+  };
+}
+
+// ---------- Einkaufsliste ----------
+const CATS = ['Getränke', 'Snacks', 'Frühstück', 'Kochen', 'Haushalt', 'Sonstiges'];
+const UNITS = ['Stück', 'Packung', 'Flasche', 'Kiste', 'Dose', 'Liter', 'kg', 'g', 'Beutel', 'Glas'];
+const shopSnap = (i) => ({ name: i.name, qty: i.qty ?? '', unit: i.unit || '', cat: i.cat, resp: i.resp || '', done: !!i.done });
+const qtyLabel = (i) => [i.qty, i.unit].filter((x) => x !== '' && x != null).join(' ');
+
+function viewShop(v) {
+  const f = S.shopFilter;
+  const all = S.shop.slice().sort((a, b) => (a.done - b.done) || (a.at || 0) - (b.at || 0));
+  const done = all.filter((i) => i.done).length;
+  const shown = all.filter((i) => f === 'all' || (f === 'open' ? !i.done : i.done));
+  const cats = [...CATS, ...new Set(shown.map((i) => i.cat).filter((c) => !CATS.includes(c)))];
+  v.innerHTML = `<section class="page-head"><h1>Einkaufsliste</h1></section>
   <form class="shop-add panel" id="shopAdd">
     <input id="sName" placeholder="Artikel" maxlength="60" required autocomplete="off" aria-label="Artikel">
     <input id="sQty" placeholder="Menge" inputmode="decimal" maxlength="8" aria-label="Menge">
-    <select id="sUnit" aria-label="Einheit"><option value="">Einheit</option>${gT.map(a=>`<option>${a}</option>`).join("")}</select>
-    <select id="sCat" aria-label="Kategorie">${vB.map(a=>`<option ${a===(d.lastCat||"Getr\xE4nke")?"selected":""}>${a}</option>`).join("")}</select>
-    <select id="sResp" aria-label="Verantwortlich"><option value="">Wer kauft?</option>${fe.map(a=>`<option>${b(a)}</option>`).join("")}</select>
-    <button class="btn gold" type="submit">${re.plus}<span>Dazu</span></button>
+    <select id="sUnit" aria-label="Einheit"><option value="">Einheit</option>${UNITS.map((u) => `<option>${u}</option>`).join('')}</select>
+    <select id="sCat" aria-label="Kategorie">${CATS.map((c) => `<option ${c === (S.lastCat || 'Getränke') ? 'selected' : ''}>${c}</option>`).join('')}</select>
+    <select id="sResp" aria-label="Verantwortlich"><option value="">Wer kauft?</option>${NAMES.map((n) => `<option>${esc(n)}</option>`).join('')}</select>
+    <button class="btn gold" type="submit">${ICON.plus}<span>Dazu</span></button>
   </form>
-  <div class="shop-bar"><div class="seg">${[["all","Alles"],["open","Offen"],["done","Gekauft"]].map(([a,o])=>`<button type="button" data-sf="${a}" class="${e===a?"on":""}">${o}</button>`).join("")}</div>
-    <div class="prog"><span>${s} von ${t.length} gekauft</span><i><b style="width:${t.length?s/t.length*100:0}%"></b></i></div></div>
-  ${r.length?i.map(a=>{let o=r.filter(l=>(l.cat||"Sonstiges")===a);return o.length?`<section class="shop-cat"><h2>${b(a)} <small>${o.length}</small></h2><ul class="shop">${o.map(u2).join("")}</ul></section>`:""}).join(""):`<p class="empty-note">${t.length?"Nichts in dieser Ansicht.":"Die Liste ist noch leer. Trag oben das Erste ein."}</p>`}`,E("#shopAdd").onsubmit=async a=>{a.preventDefault();let o=E("#sName").value.trim();if(!o)return;let l={name:o,qty:E("#sQty").value.trim(),unit:E("#sUnit").value,cat:E("#sCat").value,resp:E("#sResp").value};d.lastCat=l.cat;try{await d.store.put("shop",null,{...l,by:d.me,at:Date.now(),done:!1,up:[],down:[]},{who:d.me,action:"shop-add",after:$c(l)},!1),E("#sName").value="",E("#sQty").value="",E("#sName").focus()}catch{ee("Nicht gespeichert.",!0)}},n.onclick=async a=>{let o=a.target.closest("[data-sf]");if(o)return d.shopFilter=o.dataset.sf,ae();let l=a.target.closest("[data-item]");if(!l)return;let c=d.shop.find(u=>u.id===l.dataset.item);if(c)try{if(a.target.closest("[data-done]")){let u=!c.done;await d.store.put("shop",c.id,{done:u,doneBy:u?d.me:null,doneAt:u?Date.now():null},{who:d.me,action:u?"shop-done":"shop-undone",after:$c({...c,done:u})})}else if(a.target.closest("[data-v]")){let u=a.target.closest("[data-v]").dataset.v,B=(c[u]||[]).includes(d.me);await d.store.voteIn("shop",c.id,d.me,B?"none":u)}else a.target.closest("[data-edit]")&&CT(c)}catch{ee("Nicht gespeichert.",!0)}}}function u2(n){let e=n.up||[],t=n.down||[];return`<li class="si ${n.done?"done":""}" data-item="${b(n.id)}">
-    <button type="button" class="tick" data-done aria-pressed="${!!n.done}" aria-label="${n.done?"Als offen markieren":"Als gekauft abhaken"}"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-    <div class="si-main"><b>${b(n.name)}</b>${os(n)?`<span class="qty">${b(os(n))}</span>`:""}
-      ${n.resp?`<span class="resp ${n.resp===d.me?"me":""}" title="Verantwortlich">${re.cart}${Ce(n.resp,"ava xs")}${b(n.resp)}</span>`:""}
-      <span class="si-meta">${Ce(n.by,"ava xs")} ${b(n.by)}${n.done&&n.doneBy?` \xB7 gekauft von ${b(n.doneBy)}`:""}</span></div>
+  <div class="shop-bar"><div class="seg">${[['all', 'Alles'], ['open', 'Offen'], ['done', 'Gekauft']].map(([k, t]) => `<button type="button" data-sf="${k}" class="${f === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+    <div class="prog"><span>${done} von ${all.length} gekauft</span><i><b style="width:${all.length ? done / all.length * 100 : 0}%"></b></i></div></div>
+  ${shown.length ? cats.map((c) => { const it = shown.filter((i) => (i.cat || 'Sonstiges') === c); return it.length ? `<section class="shop-cat"><h2>${esc(c)} <small>${it.length}</small></h2><ul class="shop">${it.map(shopRow).join('')}</ul></section>` : ''; }).join('')
+    : `<p class="empty-note">${all.length ? 'Nichts in dieser Ansicht.' : 'Die Liste ist noch leer. Trag oben das Erste ein.'}</p>`}`;
+  $('#shopAdd').onsubmit = async (e) => {
+    e.preventDefault();
+    const name = $('#sName').value.trim(); if (!name) return;
+    const it = { name, qty: $('#sQty').value.trim(), unit: $('#sUnit').value, cat: $('#sCat').value, resp: $('#sResp').value };
+    S.lastCat = it.cat;
+    try { await S.store.put('shop', null, { ...it, by: S.me, at: Date.now(), done: false, up: [], down: [] }, { who: S.me, action: 'shop-add', after: shopSnap(it) }, false); $('#sName').value = ''; $('#sQty').value = ''; $('#sName').focus(); }
+    catch { toast('Nicht gespeichert.', true); }
+  };
+  v.onclick = async (e) => {
+    const sf = e.target.closest('[data-sf]'); if (sf) { S.shopFilter = sf.dataset.sf; return render(); }
+    const row = e.target.closest('[data-item]'); if (!row) return;
+    const it = S.shop.find((x) => x.id === row.dataset.item); if (!it) return;
+    try {
+      if (e.target.closest('[data-done]')) {
+        const nd = !it.done;
+        await S.store.put('shop', it.id, { done: nd, doneBy: nd ? S.me : null, doneAt: nd ? Date.now() : null }, { who: S.me, action: nd ? 'shop-done' : 'shop-undone', after: shopSnap({ ...it, done: nd }) });
+      } else if (e.target.closest('[data-v]')) {
+        const dir = e.target.closest('[data-v]').dataset.v; const mine = (it[dir] || []).includes(S.me);
+        await S.store.voteIn('shop', it.id, S.me, mine ? 'none' : dir);
+      } else if (e.target.closest('[data-edit]')) shopForm(it);
+    } catch { toast('Nicht gespeichert.', true); }
+  };
+}
+function shopRow(i) {
+  const up = i.up || [], dn = i.down || [];
+  return `<li class="si ${i.done ? 'done' : ''}" data-item="${esc(i.id)}">
+    <button type="button" class="tick" data-done aria-pressed="${!!i.done}" aria-label="${i.done ? 'Als offen markieren' : 'Als gekauft abhaken'}"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <div class="si-main"><b>${esc(i.name)}</b>${qtyLabel(i) ? `<span class="qty">${esc(qtyLabel(i))}</span>` : ''}
+      ${i.resp ? `<span class="resp ${i.resp === S.me ? 'me' : ''}" title="Verantwortlich">${ICON.cart}${ava(i.resp, 'ava xs')}${esc(i.resp)}</span>` : ''}
+      <span class="si-meta">${ava(i.by, 'ava xs')} ${esc(i.by)}${i.done && i.doneBy ? ` · gekauft von ${esc(i.doneBy)}` : ''}</span></div>
     <div class="si-act">
-      <button type="button" class="vote ${e.includes(d.me)?"on":""}" data-v="up" title="${b(e.join(", ")||"Daumen hoch")}">${re.up}<span>${e.length}</span></button>
-      <button type="button" class="vote dn ${t.includes(d.me)?"on":""}" data-v="down" title="${b(t.join(", ")||"Daumen runter")}">${re.down}<span>${t.length}</span></button>
+      <button type="button" class="vote ${up.includes(S.me) ? 'on' : ''}" data-v="up" title="${esc(up.join(', ') || 'Daumen hoch')}">${ICON.up}<span>${up.length}</span></button>
+      <button type="button" class="vote dn ${dn.includes(S.me) ? 'on' : ''}" data-v="down" title="${esc(dn.join(', ') || 'Daumen runter')}">${ICON.down}<span>${dn.length}</span></button>
       <button type="button" class="ico" data-edit aria-label="Bearbeiten"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
-    </div></li>`}function CT(n){$e(`<form class="dlg-form" id="seForm">
-    <button class="x" type="button" data-close aria-label="Schlie\xDFen">${re.x}</button>
-    <h2>Artikel bearbeiten</h2><p class="muted small">Eingetragen von ${b(n.by)} \xB7 ${Ft(n.at)}</p>
-    <label for="eName">Artikel</label><input id="eName" maxlength="60" required value="${b(n.name)}">
-    <div class="grid3"><div><label for="eQty">Menge</label><input id="eQty" maxlength="8" inputmode="decimal" value="${b(n.qty??"")}"></div>
-    <div><label for="eUnit">Einheit</label><select id="eUnit"><option value="">\u2013</option>${gT.map(e=>`<option ${e===n.unit?"selected":""}>${e}</option>`).join("")}</select></div>
-    <div><label for="eCat">Kategorie</label><select id="eCat">${vB.map(e=>`<option ${e===n.cat?"selected":""}>${e}</option>`).join("")}</select></div></div>
-    <label for="eResp">Wer kauft? <span class="opt">optional</span></label><select id="eResp"><option value="">\u2013 niemand \u2013</option>${fe.map(e=>`<option ${e===n.resp?"selected":""}>${b(e)}</option>`).join("")}</select>
-    <div class="dlg-actions"><button type="button" class="btn danger" id="eDel">L\xF6schen</button><span class="sp"></span><button class="btn gold" type="submit">Speichern</button></div></form>`),E("#dlgBody [data-close]").onclick=oe,E("#seForm").onsubmit=async e=>{e.preventDefault();let t={name:E("#eName").value.trim(),qty:E("#eQty").value.trim(),unit:E("#eUnit").value,cat:E("#eCat").value,resp:E("#eResp").value};if(t.name)try{await d.store.put("shop",n.id,t,{who:d.me,action:"shop-edit",before:$c(n),after:$c({...n,...t})}),oe(),ee("Gespeichert.")}catch{ee("Nicht gespeichert.",!0)}},E("#eDel").onclick=()=>Dt("Artikel l\xF6schen?",`\u201E${b(n.name)}\u201C verschwindet von der Liste. Im Verlauf bleibt es sichtbar.`,"L\xF6schen",async()=>{try{await d.store.del("shop",n.id,{who:d.me,action:"shop-del",before:{...$c(n),by:n.by}}),oe(),ee("Gel\xF6scht.")}catch{ee("Nicht gel\xF6scht.",!0)}},()=>CT(n))}function h2(n){let e=ta(),t=Nn(e),s=t<0,r=Math.max(0,Math.min(zs-1,t)),i=d.events.filter(u=>Nn(u.s)===r).sort((u,B)=>u.s-B.s),a=d.meals.find(u=>u.day===r&&u.slot==="essen"),o=xo(),l=d.shop.filter(u=>u.resp===d.me&&!u.done),c=u=>{let B=u.e<=e?"past":u.s<=e?"now":"";return`<button type="button" class="td-ev ${B}" data-ev="${b(u.id)}" style="--c:${it(u.creator)}"><span class="td-t">${ls(u.s)}<small>${ls(u.e)}</small></span><span class="td-b"><b>${u.stern?`<i class="st">${re.star||"\u2605"}</i>`:""}${b(u.title)}</b><small>${B==="now"?'<span class="td-now">L\xE4uft gerade</span> \xB7 ':""}von ${b(u.creator)}</small></span></button>`};n.innerHTML=`<section class="page-head"><h1>${s?"Tag 1":t>=zs?"Letzter Tag":"Heute"}</h1><p class="muted">${na(r,!0)}${s?" \xB7 so sieht der erste Tag aus":""}</p>${s?zB():""}</section>
+    </div></li>`;
+}
+function shopForm(it) {
+  openDlg(`<form class="dlg-form" id="seForm">
+    <button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
+    <h2>Artikel bearbeiten</h2><p class="muted small">Eingetragen von ${esc(it.by)} · ${ago(it.at)}</p>
+    <label for="eName">Artikel</label><input id="eName" maxlength="60" required value="${esc(it.name)}">
+    <div class="grid3"><div><label for="eQty">Menge</label><input id="eQty" maxlength="8" inputmode="decimal" value="${esc(it.qty ?? '')}"></div>
+    <div><label for="eUnit">Einheit</label><select id="eUnit"><option value="">–</option>${UNITS.map((u) => `<option ${u === it.unit ? 'selected' : ''}>${u}</option>`).join('')}</select></div>
+    <div><label for="eCat">Kategorie</label><select id="eCat">${CATS.map((c) => `<option ${c === it.cat ? 'selected' : ''}>${c}</option>`).join('')}</select></div></div>
+    <label for="eResp">Wer kauft? <span class="opt">optional</span></label><select id="eResp"><option value="">– niemand –</option>${NAMES.map((n) => `<option ${n === it.resp ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
+    <div class="dlg-actions"><button type="button" class="btn danger" id="eDel">Löschen</button><span class="sp"></span><button class="btn gold" type="submit">Speichern</button></div></form>`);
+  $('#dlgBody [data-close]').onclick = closeDlg;
+  $('#seForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const nu = { name: $('#eName').value.trim(), qty: $('#eQty').value.trim(), unit: $('#eUnit').value, cat: $('#eCat').value, resp: $('#eResp').value };
+    if (!nu.name) return;
+    try { await S.store.put('shop', it.id, nu, { who: S.me, action: 'shop-edit', before: shopSnap(it), after: shopSnap({ ...it, ...nu }) }); closeDlg(); toast('Gespeichert.'); }
+    catch { toast('Nicht gespeichert.', true); }
+  };
+  $('#eDel').onclick = () => confirmDlg('Artikel löschen?', `„${esc(it.name)}“ verschwindet von der Liste. Im Verlauf bleibt es sichtbar.`, 'Löschen',
+    async () => { try { await S.store.del('shop', it.id, { who: S.me, action: 'shop-del', before: { ...shopSnap(it), by: it.by } }); closeDlg(); toast('Gelöscht.'); } catch { toast('Nicht gelöscht.', true); } },
+    () => shopForm(it));
+}
+
+// ---------- Heute ----------
+function viewToday(v) {
+  const n = nowM(), d0 = dayOf(n), pre = d0 < 0, d = Math.max(0, Math.min(NDAYS - 1, d0));
+  const evs = S.events.filter((e) => dayOf(e.s) === d).sort((a, b) => a.s - b.s);
+  const meal = S.meals.find((m) => m.day === d && m.slot === 'essen');
+  const live = liveGames(), mineShop = S.shop.filter((i) => i.resp === S.me && !i.done);
+  const ev = (e) => { const st = e.e <= n ? 'past' : e.s <= n ? 'now' : ''; return `<button type="button" class="td-ev ${st}" data-ev="${esc(e.id)}" style="--c:${colorOf(e.creator)}"><span class="td-t">${hm(e.s)}<small>${hm(e.e)}</small></span><span class="td-b"><b>${e.stern ? `<i class="st">${ICON.star || '★'}</i>` : ''}${esc(e.title)}</b><small>${st === 'now' ? '<span class="td-now">Läuft gerade</span> · ' : ''}von ${esc(e.creator)}</small></span></button>`; };
+  v.innerHTML = `<section class="page-head"><h1>${pre ? 'Tag 1' : d0 >= NDAYS ? 'Letzter Tag' : 'Heute'}</h1><p class="muted">${dayLabel(d, true)}${pre ? ' · so sieht der erste Tag aus' : ''}</p>${pre ? countdown() : ''}</section>
   <div class="td-grid">
-    <section class="td-meal frame ${a?"":"empty"}">
-      <h2>${re.food} Essen</h2>
-      ${a?`<b class="td-dish">${b(a.dish)}</b><p class="muted">${b(a.time||"19:00")} Uhr${a.note?" \xB7 "+b(a.note):""}</p><p class="cooks">${(a.cooks||[]).map(u=>`<span class="ck">${Ce(u,"ava xs")}${b(u)}</span>`).join("")||'<span class="muted">Koch gesucht</span>'}</p>`:'<p class="muted">Noch nichts geplant.</p>'}
+    <section class="td-meal frame ${meal ? '' : 'empty'}">
+      <h2>${ICON.food} Essen</h2>
+      ${meal ? `<b class="td-dish">${esc(meal.dish)}</b><p class="muted">${esc(meal.time || '19:00')} Uhr${meal.note ? ' · ' + esc(meal.note) : ''}</p><p class="cooks">${(meal.cooks || []).map((c) => `<span class="ck">${ava(c, 'ava xs')}${esc(c)}</span>`).join('') || '<span class="muted">Koch gesucht</span>'}</p>` : `<p class="muted">Noch nichts geplant.</p>`}
       <a class="btn ghost sm" href="#essen">Kochplan</a>
     </section>
-    <section class="td-evs frame"><h2>${re.cal} Programm</h2>
-      ${i.length?i.map(c).join(""):'<p class="muted">Noch keine Termine.</p>'}
+    <section class="td-evs frame"><h2>${ICON.cal} Programm</h2>
+      ${evs.length ? evs.map(ev).join('') : '<p class="muted">Noch keine Termine.</p>'}
       <a class="btn ghost sm" href="#kalender">Kalender</a>
     </section>
-    ${Object.keys(o).length?`<section class="td-live frame"><h2><i class="dot"></i> Gerade im Spiel</h2>${ZT()}</section>`:""}
-    ${l.length?`<section class="td-shop frame"><h2>${re.cart} Du kaufst</h2><ul>${l.map(u=>`<li><b>${b(u.name)}</b>${os(u)?` <span class="qty">${b(os(u))}</span>`:""}</li>`).join("")}</ul><a class="btn ghost sm" href="#einkauf">Einkaufsliste</a></section>`:""}
-  </div>`,n.onclick=u=>{let B=u.target.closest("[data-ev]");B&&Ks(B.dataset.ev)}}var bT=[["essen","Essen","19:00"]],g_=()=>[...Array(7).keys()],VC=n=>({day:n.day,slot:n.slot,dish:n.dish,cooks:n.cooks||[],time:n.time||"",note:n.note||""}),GC=n=>`${na(n.day)}${n.time?" \xB7 "+n.time+" Uhr":""}`;function B2(n){let e=Object.fromEntries(d.meals.map(r=>[r.id,r])),t=d.meals.filter(r=>r.slot==="essen").length,s=g_().length;n.innerHTML=`<section class="page-head"><h1>Kochplan</h1>
-    <p class="muted">${t} von ${s} Mahlzeiten geplant.</p></section>
-  <div class="meals">${g_().map(r=>`<section class="meal-day"><h2>${na(r,!0)}</h2>
-    ${bT.map(([i,a,o])=>{let l=e[r+"-"+i];return l?`<button type="button" class="meal set" data-meal="${r}-${i}"><span class="ml">${a}<small>${b(l.time||o)}</small></span>
-          <span class="mb"><b>${b(l.dish)}</b>${l.note?`<span class="muted">${b(l.note)}</span>`:""}
-          <span class="cooks">${(l.cooks||[]).map(c=>`<span class="ck">${Ce(c,"ava xs")}${b(c)}</span>`).join("")||'<span class="muted">Koch gesucht</span>'}</span></span></button>`:`<button type="button" class="meal" data-meal="${r}-${i}"><span class="ml">${a}<small>${o}</small></span><span class="muted">${re.plus} Eintragen</span></button>`}).join("")}</section>`).join("")}</div>`,n.onclick=r=>{let i=r.target.closest("[data-meal]");i&&ET(i.dataset.meal)}}function ET(n){let[e,t]=n.split("-"),s=+e,r=d.meals.find(o=>o.id===n),i=new Set(r?r.cooks||[]:[d.me]),a=bT.find(o=>o[0]===t);$e(`<form class="dlg-form" id="mForm">
-    <button class="x" type="button" data-close aria-label="Schlie\xDFen">${re.x}</button>
-    <h2>Essen \xB7 ${na(s,!0)}</h2>${r?`<p class="muted small">Eingetragen von ${b(r.by)} \xB7 ${Ft(r.at)}</p>`:""}
-    <label for="mDish">Was gibt es?</label><input id="mDish" maxlength="80" required value="${b(r?r.dish:"")}">
-    <div class="grid3"><div><label for="mTime">Uhrzeit</label><input id="mTime" type="time" step="900" value="${b(r&&r.time?r.time:a[2])}"></div>
-    <div style="grid-column:span 2"><label for="mNote">Notiz</label><input id="mNote" maxlength="120" value="${b(r&&r.note||"")}"></div></div>
-    <label>Wer kocht?</label><div class="pick-names">${fe.map(o=>`<button type="button" class="pn ${i.has(o)?"on":""}" data-cook="${b(o)}" aria-pressed="${i.has(o)}">${Ce(o,"ava xs")}${b(o)}</button>`).join("")}</div>
-    <div class="dlg-actions">${r?'<button type="button" class="btn danger" id="mDel">L\xF6schen</button>':""}<span class="sp"></span><button class="btn gold" type="submit">Speichern</button></div></form>`),E("#dlgBody [data-close]").onclick=oe,E("#dlgBody .pick-names").onclick=o=>{let l=o.target.closest("[data-cook]");if(!l)return;let c=l.dataset.cook;i.has(c)?i.delete(c):i.add(c),l.classList.toggle("on"),l.setAttribute("aria-pressed",i.has(c))},E("#mForm").onsubmit=async o=>{o.preventDefault();let l={day:s,slot:t,dish:E("#mDish").value.trim(),time:E("#mTime").value,note:E("#mNote").value.trim(),cooks:fe.filter(u=>i.has(u))};if(!l.dish)return;let c=r?l:{...l,by:d.me,at:Date.now()};try{await d.store.put("meals",n,c,{who:d.me,action:r?"meal-edit":"meal-add",before:r?VC(r):null,after:VC(l)}),oe(),ee("Gespeichert.")}catch{ee("Nicht gespeichert.",!0)}},r&&(E("#mDel").onclick=()=>Dt("Mahlzeit l\xF6schen?",`\u201E${b(r.dish)}\u201C wird aus dem Kochplan entfernt.`,"L\xF6schen",async()=>{try{await d.store.del("meals",n,{who:d.me,action:"meal-del",before:{...VC(r),by:r.by}}),oe(),ee("Gel\xF6scht.")}catch{ee("Nicht gel\xF6scht.",!0)}},()=>ET(n)))}var JB=["IRON","BRONZE","SILVER","GOLD","PLATINUM","EMERALD","DIAMOND","MASTER","GRANDMASTER","CHALLENGER"],mb={IRON:"Eisen",BRONZE:"Bronze",SILVER:"Silber",GOLD:"Gold",PLATINUM:"Platin",EMERALD:"Smaragd",DIAMOND:"Diamant",MASTER:"Meister",GRANDMASTER:"Gro\xDFmeister",CHALLENGER:"Herausforderer"},gb={IRON:"#8a7f78",BRONZE:"#b0703f",SILVER:"#a8b4bd",GOLD:"#e0b54a",PLATINUM:"#3fc7b5",EMERALD:"#2fcf72",DIAMOND:"#6f8dff",MASTER:"#b85cff",GRANDMASTER:"#ff4d5e",CHALLENGER:"#f4d06f"},d2={IV:0,III:1,II:2,I:3},Do=n=>{if(!n||!n.tier)return null;let e=JB.indexOf(n.tier);return e>=7?2800+(n.lp||0):e*400+(d2[n.rank]||0)*100+(n.lp||0)},cs=n=>!n||!n.tier?"Unranked":mb[n.tier]+(JB.indexOf(n.tier)>=7?"":" "+n.rank)+" \xB7 "+(n.lp||0)+" LP",us=n=>d.fun.riot&&d.fun.riot[n]||"",LB=()=>d.fun.region||"euw",Cb=n=>`https://op.gg/lol/summoners/${LB()}/${encodeURIComponent(n.replace("#","-"))}`,wT=n=>`https://u.gg/lol/profile/${LB()==="euw"?"euw1":LB()}/${encodeURIComponent(n.replace("#","-").toLowerCase())}/overview`,To=n=>n>0?"+"+n:n<0?"\u2212"+Math.abs(n):"\xB10",st=(n,e)=>e?Math.round(n/e*100):0,No=(n,e,t)=>e?((n+t)/e).toFixed(2):n+t?"Perfekt":"\u2013";function bb(n){if(!n)return null;if(n.error)return{error:n.error,champs:[],tot:{g:0},gain:0};let e=Object.entries(n.champs||{}).map(([s,r])=>({c:s,g:r.g||0,w:r.w||0,k:r.k||0,d:r.d||0,a:r.a||0})).sort((s,r)=>r.g-s.g||r.w-s.w),t=e.reduce((s,r)=>({g:s.g+r.g,w:s.w+r.w,k:s.k+r.k,d:s.d+r.d,a:s.a+r.a}),{g:0,w:0,k:0,d:0,a:0});return{...n,champs:e,tot:t,gain:(n.gainSolo||0)+(n.gainFlex||0)}}var Qi=n=>d.fun.alts&&Array.isArray(d.fun.alts[n])?d.fun.alts[n].filter(Boolean):[];function yT(n){let e=d.stats&&d.stats.accounts&&d.stats.accounts[n];return bb(e)}function DT(n){let e=us(n);return e&&yT(e)||bb(d.stats&&d.stats.players&&d.stats.players[n])}function f2(n){let e=d.stats,t=e&&e.phase==="lan",s=fe.map(i=>({n:i,id:us(i),p:TR(i)})).sort((i,a)=>{let o=l=>l.p?t?l.p.gain:Do(l.p.solo)??Do(l.p.flex)??-1:-1e9;return o(a)-o(i)||i.n.localeCompare(a.n)}),r=fe.filter(i=>!us(i)).length;n.innerHTML=`<section class="page-head"><h1>Rangliste</h1>
-    <p class="muted small">${e&&e.updatedAt?`Aktualisiert ${Ft(e.updatedAt)}`:""}</p>
-    <div class="st-tools">${WT()}</div></section>
-  ${XT().length?`<section class="frame lv-box"><h2><i class="dot"></i> Gerade im Spiel</h2>${ZT()}</section>`:""}
-  ${t?"":R2()}
-  ${m2(t)}
-  <div class="rank-tools"><button type="button" class="btn ghost sm" id="rAdd">${re.plus} Person vorschlagen</button></div>
-  <div class="rank">${s.map((i,a)=>g2(i,a,t)).join("")}</div>`,E("#rAdd").onclick=()=>{location.hash="#mitfahrer",setTimeout(pb,50)},YT(),n.onclick=i=>{let a=i.target.closest("[data-cm]");if(a)return d.chartMode=a.dataset.cm,ae(!0);let o=i.target.closest("[data-cx]");if(o)return d.chartX=o.dataset.cx,ae(!0);let l=i.target.closest("[data-hi]");if(l)return d.chartHi=d.chartHi===l.dataset.hi?null:l.dataset.hi,ae(!0);let c=i.target.closest("[data-acc]");if(c)return i.stopPropagation(),_B(c.dataset.acc);if(i.target.closest("a"))return;let u=i.target.closest("[data-row]");u&&(d.open[u.dataset.row]=!d.open[u.dataset.row],ae())}}function p2(n,e){let t=e==="solo"?[["s","sg"]]:e==="flex"?[["f","fg"]]:[["s","sg"],["f","fg"]],s=[],r=1/0;for(let l of kb(n)){let c=d.stats&&d.stats.hist&&d.stats.hist[l]||[];if(c.length){if(SB()){let u=c.findIndex(B=>B.t>=Eb);c=u<0?c.slice(-1):c.slice(Math.max(0,u-1))}r=Math.min(r,c[0].t);for(let u=1;u<c.length;u++){let B=c[u-1],f=c[u],m=0,g=0;for(let[w,y]of t){let x=(f[y]||0)-(B[y]||0);x<=0||(m+=x,B[w]!=null&&f[w]!=null&&(g+=f[w]-B[w]))}m&&s.push([f.t,m,g])}}}if(!isFinite(r))return[];let i=[[0,0,r]],a=0,o=0;for(let[l,c,u]of s.sort((B,f)=>B[0]-f[0]))a+=c,o+=u,i.push([a,o,l]);return i}function MB(n,e){let t=n/e,s=10**Math.floor(Math.log10(t||1));return[1,2,5,10].map(r=>r*s).find(r=>r>=t)||s*10}function m2(n){let e=d.chartMode||"all",t=fe.filter(W=>us(W)).map(W=>({n:W,pts:p2(W,e)})).filter(W=>W.pts.length),s=t.filter(W=>W.pts.length>1),r=Math.round(Math.max(300,Math.min(1360,(E("#view").clientWidth||900)-34))),i=r<640,a=i?250:330,o=46,l=i?14:92,c=16,u=34,B=d.chartX==="time",f=Date.now(),m=n?Js:SB()?Eb:Math.min(f-864e5,...s.map(W=>W.pts[0][2])),g=n?OB:SB()?k2:f;if(B)for(let W of s){W.pts=W.pts.map(tt=>[Math.max(m,tt[2]),tt[1],tt[2],tt[0]]);let ve=W.pts[W.pts.length-1];f>ve[0]&&W.pts.push([Math.min(f,g),ve[1],f,ve[3],1])}let w=B?g:Math.max(5,...s.flatMap(W=>W.pts.map(ve=>ve[0]))),y=B?m:0,x=Math.min(0,...s.flatMap(W=>W.pts.map(ve=>ve[1]))),F=Math.max(0,...s.flatMap(W=>W.pts.map(ve=>ve[1])));F-x<40&&(F+=20,x-=20);let S=MB(F-x,i?4:6),V=Math.max(1,MB(w,i?5:10));x=Math.floor(x/S)*S,F=Math.ceil(F/S)*S;let X=W=>o+(W-y)/(w-y)*(r-o-l),H=W=>c+(F-W)/(F-x)*(a-c-u),I="";for(let W=x;W<=F;W+=S)I+=`<line x1="${o}" x2="${r-l}" y1="${H(W)}" y2="${H(W)}" class="${W===0?"zero":""}"/><text x="${o-8}" y="${H(W)+4}" text-anchor="end">${W>0?"+"+W:W<0?"\u2212"+-W:0}</text>`;if(B){let W=(g-m)/864e5,ve=[1,2,7,14,21,28,42].find(G=>W/G<=(i?4:8))||56,tt=new Date(m);tt.setHours(0,0,0,0),tt.getTime()<m&&tt.setDate(tt.getDate()+1);let nn=G=>new Date(G).toLocaleDateString("de-DE",{day:"numeric",month:"numeric"});I+=`<text x="${X(m)}" y="${a-12}" text-anchor="start">${nn(m)}</text><text x="${X(g)}" y="${a-12}" text-anchor="end">${nn(g)}</text>`;for(let G=new Date(tt);G.getTime()<g;G.setDate(G.getDate()+ve)){let ue=X(G.getTime());ue-X(m)>46&&X(g)-ue>46&&(I+=`<line class="vt" x1="${ue}" x2="${ue}" y1="${c}" y2="${a-u}"/><text x="${ue}" y="${a-12}" text-anchor="middle">${nn(G.getTime())}</text>`)}f>m&&f<g&&(I+=`<line class="now" x1="${X(f)}" x2="${X(f)}" y1="${c}" y2="${a-u}"/>`)}else for(let W=0;W<=w;W+=V)X(W)<r-l-50&&(I+=`<text x="${X(W)}" y="${a-12}" text-anchor="middle">${W}</text>`);let v=d.chartHi&&s.some(W=>W.n===d.chartHi)?d.chartHi:null,A=[...s].sort((W,ve)=>(W.n===v)-(ve.n===v)),$={};[...s].map(W=>({n:W.n,y:H(W.pts[W.pts.length-1][1])+4})).sort((W,ve)=>W.y-ve.y).forEach((W,ve,tt)=>{ve&&W.y-tt[ve-1].y<13&&(W.y=tt[ve-1].y+13),$[W.n]=W.y});let N=A.map(({n:W,pts:ve})=>{let tt=it(W),nn=ve[ve.length-1],G=v&&v!==W?" dim":"",ue=ve.map((ye,nt)=>`${nt?"L":"M"}${X(ye[0]).toFixed(1)} ${H(ye[1]).toFixed(1)}`).join("");return`<g class="ln${G}${v===W?" hi":""}" style="--c:${tt}" data-hi="${b(W)}"><path d="${ue}"/>
-      ${ve.slice(1).filter(ye=>!ye[4]).map(ye=>`<circle cx="${X(ye[0]).toFixed(1)}" cy="${H(ye[1]).toFixed(1)}" r="${v===W?4:2.6}"><title>${b(W)} \xB7 ${B?new Date(ye[2]).toLocaleString("de-DE",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"})+" \xB7 "+ye[3]:ye[0]} Spiele \xB7 ${To(ye[1])} LP</title></circle>`).join("")}
-      ${i?"":`<text x="${X(nn[0])+8}" y="${$[W]}">${b(W)} ${To(nn[1])}</text>`}</g>`}).join(""),P=d.stats&&d.stats.hist?Math.min(...Object.values(d.stats.hist).map(W=>W&&W[0]?W[0].t:1/0)):null,k=n?"seit LAN-Start":SB()?"seit Start der Challenge (19.12., 18 Uhr)":P&&isFinite(P)?"seit "+new Date(P).toLocaleDateString("de-DE",{day:"numeric",month:"numeric"}):"",We=t.map(({n:W,pts:ve})=>({n:W,g:B?ve[ve.length-1][3]??0:ve[ve.length-1][0],lp:ve[ve.length-1][1]})).sort((W,ve)=>ve.lp-W.lp||ve.g-W.g);return`<section class="chart frame">
-    <div class="chart-h"><h2>LP-Verlauf <small>${k}</small></h2>
-      <div class="chart-segs"><div class="seg">${[["all","Gesamt"],["solo","Solo/Duo"],["flex","Flex"]].map(([W,ve])=>`<button type="button" data-cm="${W}" class="${e===W?"on":""}">${ve}</button>`).join("")}</div>
-      <div class="seg" aria-label="X-Achse">${[["games","Spiele"],["time","Datum"]].map(([W,ve])=>`<button type="button" data-cx="${W}" class="${(d.chartX||"games")===W?"on":""}">${ve}</button>`).join("")}</div></div></div>
-    <svg class="lp" viewBox="0 0 ${r} ${a}" width="${r}" height="${a}" role="img" aria-label="LP-Ver\xE4nderung je Spieler \xFCber die Anzahl gespielter Spiele">
-      <g class="grid">${I}</g>
-      ${B?"":`<text class="ax" x="${r-l}" y="${a-12}" text-anchor="end">Spiele</text>`}
-      ${s.length?N:`<text class="none" x="${r/2}" y="${a/2}" text-anchor="middle">Noch keine Ranked-Spiele erfasst</text>`}
+    ${Object.keys(live).length ? `<section class="td-live frame"><h2><i class="dot"></i> Gerade im Spiel</h2>${liveBlock()}</section>` : ''}
+    ${mineShop.length ? `<section class="td-shop frame"><h2>${ICON.cart} Du kaufst</h2><ul>${mineShop.map((i) => `<li><b>${esc(i.name)}</b>${qtyLabel(i) ? ` <span class="qty">${esc(qtyLabel(i))}</span>` : ''}</li>`).join('')}</ul><a class="btn ghost sm" href="#einkauf">Einkaufsliste</a></section>` : ''}
+  </div>`;
+  v.onclick = (e) => { const b = e.target.closest('[data-ev]'); if (b) eventDlg(b.dataset.ev); };
+}
+
+// ---------- Kochplan ----------
+const MEAL_SLOTS = [['essen', 'Essen', '19:00']];
+const mealDays = () => [...Array(7).keys()]; // Mo 29.03. bis So 04.04.
+const mealSnap = (m) => ({ day: m.day, slot: m.slot, dish: m.dish, cooks: m.cooks || [], time: m.time || '', note: m.note || '' });
+const mealWhen = (m) => `${dayLabel(m.day)}${m.time ? ' · ' + m.time + ' Uhr' : ''}`;
+
+function viewMeals(v) {
+  const byId = Object.fromEntries(S.meals.map((m) => [m.id, m]));
+  const planned = S.meals.filter((m) => m.slot === 'essen').length, total = mealDays().length;
+  v.innerHTML = `<section class="page-head"><h1>Kochplan</h1>
+    <p class="muted">${planned} von ${total} Mahlzeiten geplant.</p></section>
+  <div class="meals">${mealDays().map((d) => `<section class="meal-day"><h2>${dayLabel(d, true)}</h2>
+    ${MEAL_SLOTS.map(([k, t, def]) => {
+      const m = byId[d + '-' + k];
+      return m ? `<button type="button" class="meal set" data-meal="${d}-${k}"><span class="ml">${t}<small>${esc(m.time || def)}</small></span>
+          <span class="mb"><b>${esc(m.dish)}</b>${m.note ? `<span class="muted">${esc(m.note)}</span>` : ''}
+          <span class="cooks">${(m.cooks || []).map((c) => `<span class="ck">${ava(c, 'ava xs')}${esc(c)}</span>`).join('') || '<span class="muted">Koch gesucht</span>'}</span></span></button>`
+        : `<button type="button" class="meal" data-meal="${d}-${k}"><span class="ml">${t}<small>${def}</small></span><span class="muted">${ICON.plus} Eintragen</span></button>`;
+    }).join('')}</section>`).join('')}</div>`;
+  v.onclick = (e) => { const b = e.target.closest('[data-meal]'); if (b) mealForm(b.dataset.meal); };
+}
+function mealForm(id) {
+  const [d, k] = id.split('-'); const day = +d;
+  const m = S.meals.find((x) => x.id === id);
+  const cooks = new Set(m ? m.cooks || [] : [S.me]);
+  const slot = MEAL_SLOTS.find((x) => x[0] === k);
+  openDlg(`<form class="dlg-form" id="mForm">
+    <button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
+    <h2>Essen · ${dayLabel(day, true)}</h2>${m ? `<p class="muted small">Eingetragen von ${esc(m.by)} · ${ago(m.at)}</p>` : ''}
+    <label for="mDish">Was gibt es?</label><input id="mDish" maxlength="80" required value="${esc(m ? m.dish : '')}">
+    <div class="grid3"><div><label for="mTime">Uhrzeit</label><input id="mTime" type="time" step="900" value="${esc(m && m.time ? m.time : slot[2])}"></div>
+    <div style="grid-column:span 2"><label for="mNote">Notiz</label><input id="mNote" maxlength="120" value="${esc(m ? m.note || '' : '')}"></div></div>
+    <label>Wer kocht?</label><div class="pick-names">${NAMES.map((n) => `<button type="button" class="pn ${cooks.has(n) ? 'on' : ''}" data-cook="${esc(n)}" aria-pressed="${cooks.has(n)}">${ava(n, 'ava xs')}${esc(n)}</button>`).join('')}</div>
+    <div class="dlg-actions">${m ? '<button type="button" class="btn danger" id="mDel">Löschen</button>' : ''}<span class="sp"></span><button class="btn gold" type="submit">Speichern</button></div></form>`);
+  $('#dlgBody [data-close]').onclick = closeDlg;
+  $('#dlgBody .pick-names').onclick = (e) => { const b = e.target.closest('[data-cook]'); if (!b) return; const n = b.dataset.cook; cooks.has(n) ? cooks.delete(n) : cooks.add(n); b.classList.toggle('on'); b.setAttribute('aria-pressed', cooks.has(n)); };
+  $('#mForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const nu = { day, slot: k, dish: $('#mDish').value.trim(), time: $('#mTime').value, note: $('#mNote').value.trim(), cooks: NAMES.filter((n) => cooks.has(n)) };
+    if (!nu.dish) return;
+    const data = m ? nu : { ...nu, by: S.me, at: Date.now() };
+    try { await S.store.put('meals', id, data, { who: S.me, action: m ? 'meal-edit' : 'meal-add', before: m ? mealSnap(m) : null, after: mealSnap(nu) }); closeDlg(); toast('Gespeichert.'); }
+    catch { toast('Nicht gespeichert.', true); }
+  };
+  if (m) $('#mDel').onclick = () => confirmDlg('Mahlzeit löschen?', `„${esc(m.dish)}“ wird aus dem Kochplan entfernt.`, 'Löschen',
+    async () => { try { await S.store.del('meals', id, { who: S.me, action: 'meal-del', before: { ...mealSnap(m), by: m.by } }); closeDlg(); toast('Gelöscht.'); } catch { toast('Nicht gelöscht.', true); } },
+    () => mealForm(id));
+}
+
+// ---------- Rangliste ----------
+const TIERS = ['IRON', 'BRONZE', 'SILVER', 'GOLD', 'PLATINUM', 'EMERALD', 'DIAMOND', 'MASTER', 'GRANDMASTER', 'CHALLENGER'];
+const TIER_DE = { IRON: 'Eisen', BRONZE: 'Bronze', SILVER: 'Silber', GOLD: 'Gold', PLATINUM: 'Platin', EMERALD: 'Smaragd', DIAMOND: 'Diamant', MASTER: 'Meister', GRANDMASTER: 'Großmeister', CHALLENGER: 'Herausforderer' };
+const TIER_C = { IRON: '#8a7f78', BRONZE: '#b0703f', SILVER: '#a8b4bd', GOLD: '#e0b54a', PLATINUM: '#3fc7b5', EMERALD: '#2fcf72', DIAMOND: '#6f8dff', MASTER: '#b85cff', GRANDMASTER: '#ff4d5e', CHALLENGER: '#f4d06f' };
+const DIVS = { IV: 0, III: 1, II: 2, I: 3 };
+const rankVal = (r) => { if (!r || !r.tier) return null; const t = TIERS.indexOf(r.tier); return t >= 7 ? 2800 + (r.lp || 0) : t * 400 + (DIVS[r.rank] || 0) * 100 + (r.lp || 0); };
+const rankTxt = (r) => (!r || !r.tier ? 'Unranked' : TIER_DE[r.tier] + (TIERS.indexOf(r.tier) >= 7 ? '' : ' ' + r.rank) + ' · ' + (r.lp || 0) + ' LP');
+const riotOf = (n) => (S.fun.riot && S.fun.riot[n]) || '';
+const REGION = () => (S.fun.region || 'euw');
+const opgg = (id) => `https://op.gg/lol/summoners/${REGION()}/${encodeURIComponent(id.replace('#', '-'))}`;
+const ugg = (id) => `https://u.gg/lol/profile/${REGION() === 'euw' ? 'euw1' : REGION()}/${encodeURIComponent(id.replace('#', '-').toLowerCase())}/overview`;
+const sign = (x) => (x > 0 ? '+' + x : x < 0 ? '−' + Math.abs(x) : '±0');
+const pct = (w, g) => (g ? Math.round(w / g * 100) : 0);
+const kdaOf = (k, d, a) => (d ? ((k + a) / d).toFixed(2) : (k + a ? 'Perfekt' : '–'));
+function statsFrom(p) {
+  if (!p) return null;
+  if (p.error) return { error: p.error, champs: [], tot: { g: 0 }, gain: 0 };
+  const champs = Object.entries(p.champs || {}).map(([c, x]) => ({ c, g: x.g || 0, w: x.w || 0, k: x.k || 0, d: x.d || 0, a: x.a || 0 })).sort((a, b) => b.g - a.g || b.w - a.w);
+  const tot = champs.reduce((s, x) => ({ g: s.g + x.g, w: s.w + x.w, k: s.k + x.k, d: s.d + x.d, a: s.a + x.a }), { g: 0, w: 0, k: 0, d: 0, a: 0 });
+  return { ...p, champs, tot, gain: (p.gainSolo || 0) + (p.gainFlex || 0) };
+}
+const altsOf = (n) => (S.fun.alts && Array.isArray(S.fun.alts[n]) ? S.fun.alts[n].filter(Boolean) : []);
+function acctStats(id) { const a = S.stats && S.stats.accounts && S.stats.accounts[id]; return statsFrom(a); }
+function playerStats(n) {
+  const id = riotOf(n);
+  return (id && acctStats(id)) || statsFrom(S.stats && S.stats.players && S.stats.players[n]);
+}
+function viewRank(v) {
+  const st = S.stats; const lan = st && st.phase === 'lan';
+  const rows = NAMES.map((n) => ({ n, id: riotOf(n), p: playerAgg(n) }))
+    .sort((a, b) => { const k = (r) => (r.p ? (lan ? r.p.gain : rankVal(r.p.solo) ?? rankVal(r.p.flex) ?? -1) : -1e9); return k(b) - k(a) || a.n.localeCompare(b.n); });
+  const missing = NAMES.filter((n) => !riotOf(n)).length;
+  v.innerHTML = `<section class="page-head"><h1>Rangliste</h1>
+    <p class="muted small">${st && st.updatedAt ? `Aktualisiert ${ago(st.updatedAt)}` : ''}</p>
+    <div class="st-tools">${altToggle()}</div></section>
+  ${liveGroups().length ? `<section class="frame lv-box"><h2><i class="dot"></i> Gerade im Spiel</h2>${liveBlock()}</section>` : ''}
+  ${lan ? '' : compBanner()}
+  ${lpChart(lan)}
+  <div class="rank-tools"><button type="button" class="btn ghost sm" id="rAdd">${ICON.plus} Person vorschlagen</button></div>
+  <div class="rank">${rows.map((r, i) => rankRow(r, i, lan)).join('')}</div>`;
+  $('#rAdd').onclick = () => { location.hash = '#mitfahrer'; setTimeout(propDlg, 50); };
+  bindAltToggle();
+  v.onclick = (e) => {
+    const cm = e.target.closest('[data-cm]'); if (cm) { S.chartMode = cm.dataset.cm; return render(true); }
+    const cx = e.target.closest('[data-cx]'); if (cx) { S.chartX = cx.dataset.cx; return render(true); }
+    const hi = e.target.closest('[data-hi]'); if (hi) { S.chartHi = S.chartHi === hi.dataset.hi ? null : hi.dataset.hi; return render(true); }
+    const ac = e.target.closest('[data-acc]'); if (ac) { e.stopPropagation(); return accountsDlg(ac.dataset.acc); }
+    if (e.target.closest('a')) return;
+    const row = e.target.closest('[data-row]'); if (row) { S.open[row.dataset.row] = !S.open[row.dataset.row]; render(); }
+  };
+}
+// LP-Verlauf: x = gespielte Ranked-Spiele, y = LP-Differenz seit Beginn der Aufzeichnung
+// mit Zweitaccounts: die Schritte aller Accounts einer Person nach Zeit zusammenführen
+function lpSeries(n, mode) {
+  const qs = mode === 'solo' ? [['s', 'sg']] : mode === 'flex' ? [['f', 'fg']] : [['s', 'sg'], ['f', 'fg']];
+  const steps = []; let t0 = Infinity;
+  for (const id of acctsOf(n)) {
+    let h = (S.stats && S.stats.hist && S.stats.hist[id]) || []; if (!h.length) continue;
+    // während des LP-Rennens zählt der Graph erst ab Rennstart (letzter Punkt davor ist der Ausgangswert)
+    if (compOn()) { const i = h.findIndex((p) => p.t >= COMP_START); h = i < 0 ? h.slice(-1) : h.slice(Math.max(0, i - 1)); }
+    t0 = Math.min(t0, h[0].t);
+    for (let i = 1; i < h.length; i++) {
+      const a = h[i - 1], b = h[i]; let dx = 0, dy = 0;
+      for (const [v, g] of qs) {
+        const dg = (b[g] || 0) - (a[g] || 0);
+        if (dg <= 0) continue;
+        dx += dg; if (a[v] != null && b[v] != null) dy += b[v] - a[v];
+      }
+      if (dx) steps.push([b.t, dx, dy]);
+    }
+  }
+  if (!isFinite(t0)) return [];
+  const pts = [[0, 0, t0]]; let x = 0, y = 0;
+  for (const [t, dx, dy] of steps.sort((a, b) => a[0] - b[0])) { x += dx; y += dy; pts.push([x, y, t]); }
+  return pts;
+}
+function niceStep(range, n) { const r = range / n; const p = 10 ** Math.floor(Math.log10(r || 1)); return [1, 2, 5, 10].map((m) => m * p).find((m) => m >= r) || p * 10; }
+function lpChart(lan) {
+  const mode = S.chartMode || 'all';
+  const tracked = NAMES.filter((n) => riotOf(n)).map((n) => ({ n, pts: lpSeries(n, mode) })).filter((r) => r.pts.length);
+  const all = tracked.filter((r) => r.pts.length > 1);
+  const W = Math.round(Math.max(300, Math.min(1360, ($('#view').clientWidth || 900) - 34))), small = W < 640;
+  const H = small ? 250 : 330, L = 46, R = small ? 14 : 92, T = 16, B = 34;
+  // X-Achse: Spiele oder Zeit (Datum); Zeitachse im Rennen 19.12.–28.3., in der LAN-Woche Anreise–Abreise
+  const tm = S.chartX === 'time', now = Date.now();
+  const t0 = lan ? T_ARRIVE : compOn() ? COMP_START : Math.min(now - 864e5, ...all.map((r) => r.pts[0][2]));
+  const t1 = lan ? T_LEAVE : compOn() ? COMP_END : now;
+  if (tm) for (const r of all) { r.pts = r.pts.map((p) => [Math.max(t0, p[2]), p[1], p[2], p[0]]); const l = r.pts[r.pts.length - 1]; if (now > l[0]) r.pts.push([Math.min(now, t1), l[1], now, l[3], 1]); }
+  const maxX = tm ? t1 : Math.max(5, ...all.flatMap((r) => r.pts.map((p) => p[0]))), minX = tm ? t0 : 0;
+  let minY = Math.min(0, ...all.flatMap((r) => r.pts.map((p) => p[1]))), maxY = Math.max(0, ...all.flatMap((r) => r.pts.map((p) => p[1])));
+  if (maxY - minY < 40) { maxY += 20; minY -= 20; }
+  const ys = niceStep(maxY - minY, small ? 4 : 6), xs = Math.max(1, niceStep(maxX, small ? 5 : 10));
+  minY = Math.floor(minY / ys) * ys; maxY = Math.ceil(maxY / ys) * ys;
+  const X = (x) => L + (x - minX) / (maxX - minX) * (W - L - R), Y = (y) => T + (maxY - y) / (maxY - minY) * (H - T - B);
+  let grid = '';
+  for (let y = minY; y <= maxY; y += ys) grid += `<line x1="${L}" x2="${W - R}" y1="${Y(y)}" y2="${Y(y)}" class="${y === 0 ? 'zero' : ''}"/><text x="${L - 8}" y="${Y(y) + 4}" text-anchor="end">${y > 0 ? '+' + y : y < 0 ? '−' + -y : 0}</text>`;
+  if (!tm) { for (let x = 0; x <= maxX; x += xs) if (X(x) < W - R - 50) grid += `<text x="${X(x)}" y="${H - 12}" text-anchor="middle">${x}</text>`; }
+  else {
+    const days = (t1 - t0) / 864e5, step = [1, 2, 7, 14, 21, 28, 42].find((d) => days / d <= (small ? 4 : 8)) || 56;
+    const d0 = new Date(t0); d0.setHours(0, 0, 0, 0); if (d0.getTime() < t0) d0.setDate(d0.getDate() + 1);
+    const fmt = (t) => new Date(t).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' });
+    grid += `<text x="${X(t0)}" y="${H - 12}" text-anchor="start">${fmt(t0)}</text><text x="${X(t1)}" y="${H - 12}" text-anchor="end">${fmt(t1)}</text>`;
+    for (let d = new Date(d0); d.getTime() < t1; d.setDate(d.getDate() + step)) { const x = X(d.getTime()); if (x - X(t0) > 46 && X(t1) - x > 46) grid += `<line class="vt" x1="${x}" x2="${x}" y1="${T}" y2="${H - B}"/><text x="${x}" y="${H - 12}" text-anchor="middle">${fmt(d.getTime())}</text>`; }
+    if (now > t0 && now < t1) grid += `<line class="now" x1="${X(now)}" x2="${X(now)}" y1="${T}" y2="${H - B}"/>`;
+  }
+  const hi = S.chartHi && all.some((r) => r.n === S.chartHi) ? S.chartHi : null;
+  const order = [...all].sort((a, b) => (a.n === hi) - (b.n === hi));
+  const ly = {}; [...all].map((r) => ({ n: r.n, y: Y(r.pts[r.pts.length - 1][1]) + 4 })).sort((a, b) => a.y - b.y).forEach((r, i, arr) => { if (i && r.y - arr[i - 1].y < 13) r.y = arr[i - 1].y + 13; ly[r.n] = r.y; });
+  const lines = order.map(({ n, pts }) => {
+    const c = colorOf(n), last = pts[pts.length - 1], dim = hi && hi !== n ? ' dim' : '';
+    const d = pts.map((p, i) => `${i ? 'L' : 'M'}${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}`).join('');
+    return `<g class="ln${dim}${hi === n ? ' hi' : ''}" style="--c:${c}" data-hi="${esc(n)}"><path d="${d}"/>
+      ${pts.slice(1).filter((p) => !p[4]).map((p) => `<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="${hi === n ? 4 : 2.6}"><title>${esc(n)} · ${tm ? new Date(p[2]).toLocaleString('de-DE', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' · ' + p[3] : p[0]} Spiele · ${sign(p[1])} LP</title></circle>`).join('')}
+      ${small ? '' : `<text x="${X(last[0]) + 8}" y="${ly[n]}">${esc(n)} ${sign(last[1])}</text>`}</g>`;
+  }).join('');
+  const since = S.stats && S.stats.hist ? Math.min(...Object.values(S.stats.hist).map((h) => (h && h[0] ? h[0].t : Infinity))) : null;
+  const sub = lan ? 'seit LAN-Start' : compOn() ? 'seit Start der Challenge (19.12., 18 Uhr)' : since && isFinite(since) ? 'seit ' + new Date(since).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' }) : '';
+  const tot = tracked.map(({ n, pts }) => ({ n, g: tm ? (pts[pts.length - 1][3] ?? 0) : pts[pts.length - 1][0], lp: pts[pts.length - 1][1] })).sort((a, b) => b.lp - a.lp || b.g - a.g);
+  return `<section class="chart frame">
+    <div class="chart-h"><h2>LP-Verlauf <small>${sub}</small></h2>
+      <div class="chart-segs"><div class="seg">${[['all', 'Gesamt'], ['solo', 'Solo/Duo'], ['flex', 'Flex']].map(([k, t]) => `<button type="button" data-cm="${k}" class="${mode === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+      <div class="seg" aria-label="X-Achse">${[['games', 'Spiele'], ['time', 'Datum']].map(([k, t]) => `<button type="button" data-cx="${k}" class="${(S.chartX || 'games') === k ? 'on' : ''}">${t}</button>`).join('')}</div></div></div>
+    <svg class="lp" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="LP-Veränderung je Spieler über die Anzahl gespielter Spiele">
+      <g class="grid">${grid}</g>
+      ${tm ? '' : `<text class="ax" x="${W - R}" y="${H - 12}" text-anchor="end">Spiele</text>`}
+      ${all.length ? lines : `<text class="none" x="${W / 2}" y="${H / 2}" text-anchor="middle">Noch keine Ranked-Spiele erfasst</text>`}
     </svg>
-    ${We.length?`<div class="legend">${We.map(W=>`<button type="button" class="lg ${v===W.n?"on":""} ${v&&v!==W.n?"dim":""}" data-hi="${b(W.n)}" style="--c:${it(W.n)}"><i></i>${b(W.n)} <b class="${W.lp>0?"pos":W.lp<0?"neg":""}">${To(W.lp)}</b><small>${W.g} Sp.</small></button>`).join("")}</div>`:""}
-  </section>`}function g2({n,id:e,p:t},s,r){let i=(l,c)=>t?`<div class="q"><span class="tier" style="--tc:${gb[(l||{}).tier]||"#5c5b57"}">${b(cs(l))}</span>${r&&t?`<b class="gain ${c>0?"pos":c<0?"neg":""}">${To(c||0)} LP</b>`:l&&l.tier?`<small>${l.w||0}S ${l.l||0}N</small>`:""}</div>`:'<div class="q"><span class="muted">\u2013</span></div>',a=t?t.champs.slice(0,3):[],o=d.open[n];return`<article class="rr ${o?"open":""}" style="--c:${it(n)}">
-    <div class="rr-main" data-row="${b(n)}">
-      <span class="pl">${s+1}</span>
-      <div class="who">${Ce(n,"ava")}<div>${xo()[n]?NR(xo()[n]):""}<button type="button" class="pname" data-acc="${b(n)}">${b(n)}</button>${Qi(n).length?`<small class="alt-badge">+${Qi(n).length} ${Qi(n).length===1?"Account":"Accounts"}</small>`:""}${e?`<span class="rid">${b(e)} <a href="${Cb(e)}" target="_blank" rel="noopener">op.gg</a> <a href="${wT(e)}" target="_blank" rel="noopener">u.gg</a></span>`:""}
-${t&&t.error?`<span class="err small">${b(t.error)}</span>`:""}
-        ${e?"":`<button type="button" class="link sm" data-acc="${b(n)}">Riot-ID eintragen</button>`}</div></div>
-      <div class="qs"><div><small class="ql">Solo/Duo</small>${i(t&&t.solo,t&&t.gainSolo)}</div><div><small class="ql">Flex</small>${i(t&&t.flex,t&&t.gainFlex)}</div></div>
-      <div class="nums">${t&&t.tot.g?`<span><b>${st(t.tot.w,t.tot.g)} %</b><small>WR \xB7 ${t.tot.g} Sp.</small></span><span><b>${No(t.tot.k,t.tot.d,t.tot.a)}</b><small>KDA</small></span>`:'<span class="muted small">keine Spiele</span>'}</div>
-      <div class="top3">${a.map(l=>`<span class="tc">${cn(l.c)}<small>${l.g} \xB7 ${st(l.w,l.g)} %</small></span>`).join("")}</div>
+    ${tot.length ? `<div class="legend">${tot.map((r) => `<button type="button" class="lg ${hi === r.n ? 'on' : ''} ${hi && hi !== r.n ? 'dim' : ''}" data-hi="${esc(r.n)}" style="--c:${colorOf(r.n)}"><i></i>${esc(r.n)} <b class="${r.lp > 0 ? 'pos' : r.lp < 0 ? 'neg' : ''}">${sign(r.lp)}</b><small>${r.g} Sp.</small></button>`).join('')}</div>` : ''}
+  </section>`;
+}
+function rankRow({ n, id, p }, i, lan) {
+  const q = (r, g) => !p ? '<div class="q"><span class="muted">–</span></div>' : `<div class="q"><span class="tier" style="--tc:${TIER_C[(r || {}).tier] || '#5c5b57'}">${esc(rankTxt(r))}</span>${lan && p ? `<b class="gain ${g > 0 ? 'pos' : g < 0 ? 'neg' : ''}">${sign(g || 0)} LP</b>` : r && r.tier ? `<small>${r.w || 0}S ${r.l || 0}N</small>` : ''}</div>`;
+  const top = p ? p.champs.slice(0, 3) : [];
+  const open = S.open[n];
+  return `<article class="rr ${open ? 'open' : ''}" style="--c:${colorOf(n)}">
+    <div class="rr-main" data-row="${esc(n)}">
+      <span class="pl">${i + 1}</span>
+      <div class="who">${ava(n, 'ava')}<div>${liveGames()[n] ? liveBadge(liveGames()[n]) : ''}<button type="button" class="pname" data-acc="${esc(n)}">${esc(n)}</button>${altsOf(n).length ? `<small class="alt-badge">+${altsOf(n).length} ${altsOf(n).length === 1 ? 'Account' : 'Accounts'}</small>` : ''}${id ? `<span class="rid">${esc(id)} <a href="${opgg(id)}" target="_blank" rel="noopener">op.gg</a> <a href="${ugg(id)}" target="_blank" rel="noopener">u.gg</a></span>` : ''}
+${p && p.error ? `<span class="err small">${esc(p.error)}</span>` : ''}
+        ${id ? '' : `<button type="button" class="link sm" data-acc="${esc(n)}">Riot-ID eintragen</button>`}</div></div>
+      <div class="qs"><div><small class="ql">Solo/Duo</small>${q(p && p.solo, p && p.gainSolo)}</div><div><small class="ql">Flex</small>${q(p && p.flex, p && p.gainFlex)}</div></div>
+      <div class="nums">${p && p.tot.g ? `<span><b>${pct(p.tot.w, p.tot.g)} %</b><small>WR · ${p.tot.g} Sp.</small></span><span><b>${kdaOf(p.tot.k, p.tot.d, p.tot.a)}</b><small>KDA</small></span>` : '<span class="muted small">keine Spiele</span>'}</div>
+      <div class="top3">${top.map((c) => `<span class="tc">${champIcon(c.c)}<small>${c.g} · ${pct(c.w, c.g)} %</small></span>`).join('')}</div>
     </div>
-    ${o?`<div class="rr-more">${vT(t,e)}${Qi(n).map(l=>C2(l,r)).join("")}</div>`:""}
-  </article>`}function vT(n,e){return n&&n.champs&&n.champs.length?`<table class="ct"><thead><tr><th>Champion</th><th>Spiele</th><th>Winrate</th><th>KDA</th><th>\xD8 K / D / A</th></tr></thead><tbody>
-      ${n.champs.map(t=>`<tr><td>${cn(t.c,"ci sm")} ${b(wn(t.c))}</td><td>${t.g}</td><td><span class="wr" style="--w:${st(t.w,t.g)}%">${st(t.w,t.g)} %</span></td><td>${No(t.k,t.d,t.a)}</td><td>${(t.k/t.g).toFixed(1)} / ${(t.d/t.g).toFixed(1)} / ${(t.a/t.g).toFixed(1)}</td></tr>`).join("")}
-      </tbody></table>`:`<p class="muted">${e?n&&n.error?b(n.error):"Noch keine Ranked-Spiele erfasst.":"Ohne Riot-ID keine Daten."}</p>`}function C2(n,e){let t=yT(n),s=(r,i,a)=>`<span><small class="ql">${r}</small><span class="tier" style="--tc:${gb[(i||{}).tier]||"#5c5b57"}">${b(cs(i))}</span>${e&&t?` <b class="gain ${a>0?"pos":a<0?"neg":""}">${To(a||0)} LP</b>`:""}</span>`;return`<section class="alt"><h3>Zweitaccount <span class="rid">${b(n)} <a href="${Cb(n)}" target="_blank" rel="noopener">op.gg</a> <a href="${wT(n)}" target="_blank" rel="noopener">u.gg</a></span></h3>
-    <div class="alt-sum">${s("Solo/Duo",t&&t.solo,t&&t.gainSolo)}${s("Flex",t&&t.flex,t&&t.gainFlex)}${t&&t.tot&&t.tot.g?`<span><small class="ql">Winrate</small><b>${st(t.tot.w,t.tot.g)} %</b> \xB7 ${t.tot.g} Sp.</span><span><small class="ql">KDA</small><b>${No(t.tot.k,t.tot.d,t.tot.a)}</b></span>`:""}</div>
-    ${vT(t,n)}</section>`}function _B(n){let e=us(n),t=Qi(n);$e(`<form class="dlg-form" id="aForm">
-    <button class="x" type="button" data-close aria-label="Schlie\xDFen">${re.x}</button>
-    <div class="prof-top">${Ce(n,"ava lg")}<div><h2>${b(n)}</h2><p class="muted">League-Accounts \xB7 Server ${LB().toUpperCase()}</p></div></div>
-    <label for="aMain">Hauptaccount</label><input id="aMain" maxlength="40" placeholder="Name#Tag" value="${b(e)}" autocomplete="off">
+    ${open ? `<div class="rr-more">${champTable(p, id)}${altsOf(n).map((a) => altBlock(a, lan)).join('')}</div>` : ''}
+  </article>`;
+}
+function champTable(p, id) {
+  return p && p.champs && p.champs.length ? `<table class="ct"><thead><tr><th>Champion</th><th>Spiele</th><th>Winrate</th><th>KDA</th><th>Ø K / D / A</th></tr></thead><tbody>
+      ${p.champs.map((c) => `<tr><td>${champIcon(c.c, 'ci sm')} ${esc(champName(c.c))}</td><td>${c.g}</td><td><span class="wr" style="--w:${pct(c.w, c.g)}%">${pct(c.w, c.g)} %</span></td><td>${kdaOf(c.k, c.d, c.a)}</td><td>${(c.k / c.g).toFixed(1)} / ${(c.d / c.g).toFixed(1)} / ${(c.a / c.g).toFixed(1)}</td></tr>`).join('')}
+      </tbody></table>` : `<p class="muted">${id ? (p && p.error ? esc(p.error) : 'Noch keine Ranked-Spiele erfasst.') : 'Ohne Riot-ID keine Daten.'}</p>`;
+}
+function altBlock(id, lan) {
+  const p = acctStats(id);
+  const q = (lbl, r, g) => `<span><small class="ql">${lbl}</small><span class="tier" style="--tc:${TIER_C[(r || {}).tier] || '#5c5b57'}">${esc(rankTxt(r))}</span>${lan && p ? ` <b class="gain ${g > 0 ? 'pos' : g < 0 ? 'neg' : ''}">${sign(g || 0)} LP</b>` : ''}</span>`;
+  return `<section class="alt"><h3>Zweitaccount <span class="rid">${esc(id)} <a href="${opgg(id)}" target="_blank" rel="noopener">op.gg</a> <a href="${ugg(id)}" target="_blank" rel="noopener">u.gg</a></span></h3>
+    <div class="alt-sum">${q('Solo/Duo', p && p.solo, p && p.gainSolo)}${q('Flex', p && p.flex, p && p.gainFlex)}${p && p.tot && p.tot.g ? `<span><small class="ql">Winrate</small><b>${pct(p.tot.w, p.tot.g)} %</b> · ${p.tot.g} Sp.</span><span><small class="ql">KDA</small><b>${kdaOf(p.tot.k, p.tot.d, p.tot.a)}</b></span>` : ''}</div>
+    ${champTable(p, id)}</section>`;
+}
+function accountsDlg(n) {
+  const main = riotOf(n), alts = altsOf(n);
+  openDlg(`<form class="dlg-form" id="aForm">
+    <button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
+    <div class="prof-top">${ava(n, 'ava lg')}<div><h2>${esc(n)}</h2><p class="muted">League-Accounts · Server ${REGION().toUpperCase()}</p></div></div>
+    <label for="aMain">Hauptaccount</label><input id="aMain" maxlength="40" placeholder="Name#Tag" value="${esc(main)}" autocomplete="off">
     <label>Weitere Accounts</label>
-    <ul class="alts">${t.map((a,o)=>`<li><span>${b(a)}</span><a href="${Cb(a)}" target="_blank" rel="noopener">op.gg</a><button type="button" class="ico" data-rm="${o}" aria-label="Account entfernen">${re.x}</button></li>`).join("")||'<li class="muted">noch keine</li>'}</ul>
-    <div class="row-add"><input id="aAlt" maxlength="40" placeholder="Zweitaccount#Tag" autocomplete="off"><button type="button" class="btn ghost" id="aAdd">${re.plus} Hinzuf\xFCgen</button></div>
+    <ul class="alts">${alts.map((a, i) => `<li><span>${esc(a)}</span><a href="${opgg(a)}" target="_blank" rel="noopener">op.gg</a><button type="button" class="ico" data-rm="${i}" aria-label="Account entfernen">${ICON.x}</button></li>`).join('') || '<li class="muted">noch keine</li>'}</ul>
+    <div class="row-add"><input id="aAlt" maxlength="40" placeholder="Zweitaccount#Tag" autocomplete="off"><button type="button" class="btn ghost" id="aAdd">${ICON.plus} Hinzufügen</button></div>
     <p class="err" id="aErr" role="alert"></p>
-    <div class="dlg-actions">${d.me===qB&&n!==d.me&&Qs(n)?'<button type="button" class="btn danger" id="aPwReset">Passwort zur\xFCcksetzen</button>':""}<span class="sp"></span><button class="btn gold" type="submit">Speichern</button></div></form>`),E("#aPwReset")&&(E("#aPwReset").onclick=()=>Dt("Passwort zur\xFCcksetzen?",`${b(n)} kann sich danach ohne eigenes Passwort anmelden und ein neues festlegen.`,"Zur\xFCcksetzen",async()=>{let a={...d.fun.pw||{},[n]:null};try{await d.store.setFun({pw:{[n]:null}}),d.fun.pw=a,ee("Zur\xFCckgesetzt."),oe()}catch{ee("Nicht gespeichert.",!0)}},()=>_B(n))),E("#dlgBody [data-close]").onclick=oe;let s=a=>/^[^#]{3,16}#[^#]{2,5}$/.test(a),r=a=>a.trim().replace(/\s*#\s*/,"#"),i=async(a,o)=>{await d.store.setFunLogged({riot:{[n]:a},alts:{[n]:o}},{who:d.me,action:"riot",name:n,before:[e,...t].filter(Boolean).join(", "),after:[a,...o].filter(Boolean).join(", ")}),d.fun.riot={...d.fun.riot||{},[n]:a},d.fun.alts={...d.fun.alts||{},[n]:o}};E("#aAdd").onclick=async()=>{let a=r(E("#aAlt").value);if(a){if(!s(a)){E("#aErr").textContent="Format: Name#Tag";return}if(a===e||t.includes(a)){E("#aErr").textContent="Den Account gibt es schon.";return}try{await i(e,[...t,a]),_B(n),ae()}catch{E("#aErr").textContent="Konnte nicht speichern."}}},E("#dlgBody .alts").onclick=async a=>{let o=a.target.closest("[data-rm]");if(o)try{await i(e,t.filter((l,c)=>c!==+o.dataset.rm)),_B(n),ae()}catch{ee("Nicht gespeichert.",!0)}},E("#aForm").onsubmit=async a=>{a.preventDefault();let o=r(E("#aMain").value);if(o&&!s(o)){E("#aErr").textContent="Format: Name#Tag, z. B. Faker#KR1";return}try{await i(o,t.filter(l=>l!==o)),oe(),ae(),ee("Gespeichert. Die Werte kommen mit dem n\xE4chsten Abgleich.")}catch{E("#aErr").textContent="Konnte nicht speichern."}}}var _T=[["","unbekannt"],...JB.slice(0,7).flatMap(n=>["IV","II"].map(e=>[n+" "+e,mb[n]+" "+e])),["MASTER I","Meister+"]];function TB(n){let e=DT(n),t=d.team&&d.team.q||"solo",s=e&&(t==="flex"?e.flex:e.solo),r=e&&(t==="flex"?e.solo:e.flex),i=Do(s)!=null?s:Do(r)!=null?r:null;if(i)return{v:Do(i),src:"riot",txt:cs(i)+(i===r?t==="flex"?" (Solo)":" (Flex)":"")};let a=d.fun.rank&&d.fun.rank[n];if(a){let[o,l]=a.split(" ");return{v:Do({tier:o,rank:l,lp:50}),src:"manual",txt:(_T.find(c=>c[0]===a)||[0,a])[1]}}return{v:1250,src:"none",txt:"unbekannt (z\xE4hlt als Silber)"}}var HC=n=>{n=n.slice();for(let e=n.length-1;e>0;e--){let t=Math.floor(Math.random()*(e+1));[n[e],n[t]]=[n[t],n[e]]}return n};function b2(n,e,t){if(e===1)return[HC(n).slice(0,5)];let s=[...Array(e)].map((u,B)=>Math.floor(n.length/e)+(B<n.length%e?1:0)),r=u=>{let B=[],f=0;return s.forEach(m=>{B.push(u.slice(f,f+m)),f+=m}),B};if(t==="random")return r(HC(n));let i=Object.fromEntries(n.map(u=>[u,TB(u).v])),a=u=>{let B=u.map(f=>f.reduce((m,g)=>m+i[g],0)/f.length);return Math.max(...B)-Math.min(...B)},o=[];for(let u=0;u<40;u++){let B=r(HC(n));for(let f=0;f<400;f++){let m=Math.floor(Math.random()*e),g=Math.floor(Math.random()*e);if(m===g)continue;let w=Math.floor(Math.random()*B[m].length),y=Math.floor(Math.random()*B[g].length),x=a(B);[B[m][w],B[g][y]]=[B[g][y],B[m][w]],a(B)>x&&([B[m][w],B[g][y]]=[B[g][y],B[m][w]])}o.push([a(B),B])}let l=Math.min(...o.map(u=>u[0])),c=o.filter(u=>u[0]<=l+40);return c[Math.floor(Math.random()*c.length)][1]}function E2(n){let e=d.team||(d.team={sel:fe.slice(0,10),k:2,mode:"fair",q:"solo",res:null});e.q||(e.q="solo"),e.sel=e.sel.filter(r=>fe.includes(r));let t=d.fun.teams,s=(r,i)=>`<div class="teams">${r.map((a,o)=>{let l=Math.round(a.reduce((c,u)=>c+TB(u).v,0)/a.length);return`<section class="team t${o%4}"><h2>${["Blau","Rot","Gr\xFCn","Lila"][o%4]} <small>${i==="fair"?"\xD8 "+w2(l):""}</small></h2><ul>${a.map(c=>`<li>${Ce(c,"ava sm")}<b>${b(c)}</b><small>${b(TB(c).txt)}</small></li>`).join("")}</ul></section>`}).join("")}</div>`;n.innerHTML=`<section class="page-head"><h1>Teamgenerator</h1></section>
+    <div class="dlg-actions">${S.me === ADMIN && n !== S.me && pwOf(n) ? '<button type="button" class="btn danger" id="aPwReset">Passwort zurücksetzen</button>' : ''}<span class="sp"></span><button class="btn gold" type="submit">Speichern</button></div></form>`);
+  if ($('#aPwReset')) $('#aPwReset').onclick = () => confirmDlg('Passwort zurücksetzen?', `${esc(n)} kann sich danach ohne eigenes Passwort anmelden und ein neues festlegen.`, 'Zurücksetzen',
+    async () => { const all = { ...(S.fun.pw || {}), [n]: null }; try { await S.store.setFun({ pw: { [n]: null } }); S.fun.pw = all; toast('Zurückgesetzt.'); closeDlg(); } catch { toast('Nicht gespeichert.', true); } }, () => accountsDlg(n));
+  $('#dlgBody [data-close]').onclick = closeDlg;
+  const ok = (id) => /^[^#]{3,16}#[^#]{2,5}$/.test(id);
+  const norm = (x) => x.trim().replace(/\s*#\s*/, '#');
+  const save = async (nm, na) => {
+    await S.store.setFunLogged({ riot: { [n]: nm }, alts: { [n]: na } }, { who: S.me, action: 'riot', name: n, before: [main, ...alts].filter(Boolean).join(', '), after: [nm, ...na].filter(Boolean).join(', ') });
+    S.fun.riot = { ...(S.fun.riot || {}), [n]: nm }; S.fun.alts = { ...(S.fun.alts || {}), [n]: na };
+  };
+  $('#aAdd').onclick = async () => {
+    const a = norm($('#aAlt').value); if (!a) return;
+    if (!ok(a)) { $('#aErr').textContent = 'Format: Name#Tag'; return; }
+    if (a === main || alts.includes(a)) { $('#aErr').textContent = 'Den Account gibt es schon.'; return; }
+    try { await save(main, [...alts, a]); accountsDlg(n); render(); } catch { $('#aErr').textContent = 'Konnte nicht speichern.'; }
+  };
+  $('#dlgBody .alts').onclick = async (e) => {
+    const b = e.target.closest('[data-rm]'); if (!b) return;
+    try { await save(main, alts.filter((_, i) => i !== +b.dataset.rm)); accountsDlg(n); render(); } catch { toast('Nicht gespeichert.', true); }
+  };
+  $('#aForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const m = norm($('#aMain').value);
+    if (m && !ok(m)) { $('#aErr').textContent = 'Format: Name#Tag, z. B. Faker#KR1'; return; }
+    try { await save(m, alts.filter((a) => a !== m)); closeDlg(); render(); toast('Gespeichert. Die Werte kommen mit dem nächsten Abgleich.'); }
+    catch { $('#aErr').textContent = 'Konnte nicht speichern.'; }
+  };
+}
+function riotForm(n) {
+  const cur = riotOf(n);
+  openDlg(`<form class="dlg-form" id="rForm">
+    <button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
+    <h2>Riot-ID von ${esc(n)}</h2>
+    <p class="muted">So, wie sie im Client steht: Name und Tag, getrennt durch #. Server ist ${REGION().toUpperCase()}.</p>
+    <label for="rId">Riot-ID</label><input id="rId" maxlength="40" placeholder="Name#EUW" value="${esc(cur)}" autocomplete="off">
+    <p class="err" id="rErr" role="alert"></p>
+    <div class="dlg-actions"><button class="btn gold" type="submit">Speichern</button></div></form>`);
+  $('#dlgBody [data-close]').onclick = closeDlg;
+  $('#rForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const id = $('#rId').value.trim().replace(/\s*#\s*/, '#');
+    if (id && !/^[^#]{3,16}#[^#]{2,5}$/.test(id)) { $('#rErr').textContent = 'Format: Name#Tag, z. B. Faker#KR1'; return; }
+    try { await S.store.setFunLogged({ riot: { [n]: id } }, { who: S.me, action: 'riot', name: n, before: cur, after: id }); S.fun.riot = { ...(S.fun.riot || {}), [n]: id }; closeDlg(); render(); toast('Gespeichert. Die Werte kommen mit dem nächsten Abgleich.'); }
+    catch { $('#rErr').textContent = 'Konnte nicht speichern.'; }
+  };
+}
+
+// ---------- Team-Generator ----------
+const RANK_OPTS = [['', 'unbekannt'], ...TIERS.slice(0, 7).flatMap((t) => (['IV', 'II'].map((d) => [t + ' ' + d, TIER_DE[t] + ' ' + d]))), ['MASTER I', 'Meister+']];
+// Rang für den Teamgenerator: gewählte Queue (Solo/Duo oder Flex), sonst die andere, sonst manuell
+function scoreOf(n) {
+  const p = playerStats(n), q = (S.team && S.team.q) || 'solo';
+  const a = p && (q === 'flex' ? p.flex : p.solo), b = p && (q === 'flex' ? p.solo : p.flex);
+  const r = rankVal(a) != null ? a : rankVal(b) != null ? b : null;
+  if (r) return { v: rankVal(r), src: 'riot', txt: rankTxt(r) + (r === b ? (q === 'flex' ? ' (Solo)' : ' (Flex)') : '') };
+  const m = S.fun.rank && S.fun.rank[n];
+  if (m) { const [t, d] = m.split(' '); return { v: rankVal({ tier: t, rank: d, lp: 50 }), src: 'manual', txt: (RANK_OPTS.find((x) => x[0] === m) || [0, m])[1] }; }
+  return { v: 1250, src: 'none', txt: 'unbekannt (zählt als Silber)' };
+}
+const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function makeTeams(players, k, mode) {
+  if (k === 1) return [shuffle(players).slice(0, 5)]; // ein Team: 5 aus der Auswahl losen
+  const sizes = [...Array(k)].map((_, i) => Math.floor(players.length / k) + (i < players.length % k ? 1 : 0));
+  const split = (arr) => { const t = []; let o = 0; sizes.forEach((s) => { t.push(arr.slice(o, o + s)); o += s; }); return t; };
+  if (mode === 'random') return split(shuffle(players));
+  const sc = Object.fromEntries(players.map((n) => [n, scoreOf(n).v]));
+  const spread = (t) => { const s = t.map((x) => x.reduce((a, n) => a + sc[n], 0) / x.length); return Math.max(...s) - Math.min(...s); };
+  const sols = [];
+  for (let run = 0; run < 40; run++) {
+    let t = split(shuffle(players));
+    for (let it = 0; it < 400; it++) {
+      const a = Math.floor(Math.random() * k), b = Math.floor(Math.random() * k); if (a === b) continue;
+      const i = Math.floor(Math.random() * t[a].length), j = Math.floor(Math.random() * t[b].length);
+      const before = spread(t); [t[a][i], t[b][j]] = [t[b][j], t[a][i]];
+      if (spread(t) > before) [t[a][i], t[b][j]] = [t[b][j], t[a][i]];
+    }
+    sols.push([spread(t), t]);
+  }
+  const best = Math.min(...sols.map((s) => s[0]));
+  const good = sols.filter((s) => s[0] <= best + 40);
+  return good[Math.floor(Math.random() * good.length)][1];
+}
+function viewTeams(v) {
+  const T = S.team || (S.team = { sel: NAMES.slice(0, 10), k: 2, mode: 'fair', q: 'solo', res: null });
+  if (!T.q) T.q = 'solo';
+  T.sel = T.sel.filter((n) => NAMES.includes(n));
+  const saved = S.fun.teams;
+  const teamHtml = (teams, mode) => `<div class="teams">${teams.map((t, i) => { const avg = Math.round(t.reduce((a, n) => a + scoreOf(n).v, 0) / t.length);
+    return `<section class="team t${i % 4}"><h2>${['Blau', 'Rot', 'Grün', 'Lila'][i % 4]} <small>${mode === 'fair' ? 'Ø ' + valTxt(avg) : ''}</small></h2><ul>${t.map((n) => `<li>${ava(n, 'ava sm')}<b>${esc(n)}</b><small>${esc(scoreOf(n).txt)}</small></li>`).join('')}</ul></section>`; }).join('')}</div>`;
+  v.innerHTML = `<section class="page-head"><h1>Teamgenerator</h1></section>
   <div class="panel tg">
-    <div class="tg-row"><div class="seg">${[["fair","Fair nach Rang"],["random","Komplett zuf\xE4llig"]].map(([r,i])=>`<button type="button" data-mode="${r}" class="${e.mode===r?"on":""}">${i}</button>`).join("")}</div>
-      ${e.mode==="fair"?`<div class="seg">${[["solo","Solo/Duo-Rang"],["flex","Flex-Rang"]].map(([r,i])=>`<button type="button" data-tq="${r}" class="${e.q===r?"on":""}">${i}</button>`).join("")}</div>`:""}
-      <label class="inl">Teams <select id="tK">${[1,2,3,4].map(r=>`<option ${r===e.k?"selected":""}>${r}</option>`).join("")}</select></label>
-      <span class="muted small">${e.sel.length} ausgew\xE4hlt${e.k===1?e.sel.length?" \xB7 5 davon werden gelost":"":e.sel.length?" \xB7 "+Math.floor(e.sel.length/e.k)+(e.sel.length%e.k?"\u2013"+Math.ceil(e.sel.length/e.k):"")+" pro Team":""}</span>
+    <div class="tg-row"><div class="seg">${[['fair', 'Fair nach Rang'], ['random', 'Komplett zufällig']].map(([k, t]) => `<button type="button" data-mode="${k}" class="${T.mode === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+      ${T.mode === 'fair' ? `<div class="seg">${[['solo', 'Solo/Duo-Rang'], ['flex', 'Flex-Rang']].map(([k, t]) => `<button type="button" data-tq="${k}" class="${T.q === k ? 'on' : ''}">${t}</button>`).join('')}</div>` : ''}
+      <label class="inl">Teams <select id="tK">${[1, 2, 3, 4].map((k) => `<option ${k === T.k ? 'selected' : ''}>${k}</option>`).join('')}</select></label>
+      <span class="muted small">${T.sel.length} ausgewählt${T.k === 1 ? (T.sel.length ? ' · 5 davon werden gelost' : '') : T.sel.length ? ' · ' + Math.floor(T.sel.length / T.k) + (T.sel.length % T.k ? '–' + Math.ceil(T.sel.length / T.k) : '') + ' pro Team' : ''}</span>
       <span class="sp"></span><button type="button" class="link" data-all>Alle</button><button type="button" class="link" data-none>Keiner</button></div>
-    <div class="pick-names">${fe.map(r=>{let i=TB(r);return`<button type="button" class="pn ${e.sel.includes(r)?"on":""}" data-p="${b(r)}" aria-pressed="${e.sel.includes(r)}">${Ce(r,"ava xs")}${b(r)}<small>${i.src==="none"?"?":b(i.txt.split(" \xB7 ")[0])}</small></button>`}).join("")}</div>
-    <details class="manual"><summary>Rang manuell setzen (f\xFCr alle ohne Riot-Daten)</summary>
-      <div class="man-grid">${fe.map(r=>`<label>${b(r)}<select data-rank="${b(r)}">${_T.map(([i,a])=>`<option value="${i}" ${(d.fun.rank&&d.fun.rank[r]||"")===i?"selected":""}>${a}</option>`).join("")}</select></label>`).join("")}</div></details>
-    <div class="tg-go"><button type="button" class="btn gold" id="tGo" ${e.sel.length<e.k?"disabled":""}>${e.res?"Neu w\xFCrfeln":"Teams bilden"}</button>
-      ${e.res?'<button type="button" class="btn ghost" id="tSave">F\xFCr alle speichern</button>':""}</div>
+    <div class="pick-names">${NAMES.map((n) => { const s = scoreOf(n); return `<button type="button" class="pn ${T.sel.includes(n) ? 'on' : ''}" data-p="${esc(n)}" aria-pressed="${T.sel.includes(n)}">${ava(n, 'ava xs')}${esc(n)}<small>${s.src === 'none' ? '?' : esc(s.txt.split(' · ')[0])}</small></button>`; }).join('')}</div>
+    <details class="manual"><summary>Rang manuell setzen (für alle ohne Riot-Daten)</summary>
+      <div class="man-grid">${NAMES.map((n) => `<label>${esc(n)}<select data-rank="${esc(n)}">${RANK_OPTS.map(([k, t]) => `<option value="${k}" ${(S.fun.rank && S.fun.rank[n] || '') === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`).join('')}</div></details>
+    <div class="tg-go"><button type="button" class="btn gold" id="tGo" ${T.sel.length < T.k ? 'disabled' : ''}>${T.res ? 'Neu würfeln' : 'Teams bilden'}</button>
+      ${T.res ? '<button type="button" class="btn ghost" id="tSave">Für alle speichern</button>' : ''}</div>
   </div>
-  ${e.res?s(e.res,e.mode):""}
-  ${t&&t.teams?`<section class="saved"><h2>Zuletzt gespeichert <small>von ${b(t.by)} \xB7 ${Ft(t.at)} \xB7 ${t.mode==="fair"?"fair":"zuf\xE4llig"}</small></h2>${s(t.teams.map(r=>String(r).split("|")),t.mode)}</section>`:""}`,n.onclick=async r=>{let i=r.target.closest("[data-mode]");if(i)return e.mode=i.dataset.mode,e.res=null,ae();let a=r.target.closest("[data-tq]");if(a)return e.q=a.dataset.tq,e.res=null,ae();let o=r.target.closest("[data-p]");if(o){let l=o.dataset.p;return e.sel=e.sel.includes(l)?e.sel.filter(c=>c!==l):[...e.sel,l],e.res=null,ae()}if(r.target.closest("[data-all]"))return e.sel=fe.slice(),e.res=null,ae();if(r.target.closest("[data-none]"))return e.sel=[],e.res=null,ae();if(r.target.closest("#tGo"))return e.res=b2(e.sel,e.k,e.mode),ae();if(r.target.closest("#tSave"))try{await d.store.setFunLogged({teams:{at:Date.now(),by:d.me,mode:e.mode,teams:e.res.map(l=>l.join("|"))}},{who:d.me,action:"teams",mode:e.mode,teams:e.res.map(l=>l.join("|"))}),ee("Teams gespeichert.")}catch{ee("Nicht gespeichert.",!0)}},E("#tK").onchange=r=>{e.k=+r.target.value,e.res=null,ae()},n.querySelectorAll("[data-rank]").forEach(r=>r.onchange=async()=>{try{await d.store.setFunLogged({rank:{[r.dataset.rank]:r.value}}),d.fun.rank={...d.fun.rank||{},[r.dataset.rank]:r.value}}catch{ee("Nicht gespeichert.",!0)}})}var w2=n=>{if(n>=2800)return"Meister+";let e=Math.min(6,Math.floor(n/400)),t=Math.floor((n-e*400)/100);return mb[JB[e]]+" "+["IV","III","II","I"][Math.min(3,t)]};function y2(n){let e=n.before||{},t=n.after||{},s=o=>`<b>\u201E${b(o.name)}\u201C</b>${os(o)?` <span class="muted">(${b(os(o))})</span>`:""}`,r="",i="",a="edit";switch(n.action){case"shop-add":r=`hat ${s(t)} auf die Einkaufsliste gesetzt`,i=`<p class="muted">${b(t.cat||"")}</p>`,a="create";break;case"shop-edit":{r=`hat ${s(e)} auf der Einkaufsliste ge\xE4ndert`;let o=[];e.name!==t.name&&o.push(`<li>Artikel: <s>${b(e.name)}</s> \u2192 ${b(t.name)}</li>`),os(e)!==os(t)&&o.push(`<li>Menge: <s>${b(os(e))||"leer"}</s> \u2192 ${b(os(t))||"leer"}</li>`),e.cat!==t.cat&&o.push(`<li>Kategorie: <s>${b(e.cat)}</s> \u2192 ${b(t.cat)}</li>`),i=`<ul class="diff">${o.join("")||"<li>keine sichtbare \xC4nderung</li>"}</ul>`;break}case"shop-del":r=`hat ${s(e)} von der Einkaufsliste gel\xF6scht`,i=`<p class="muted">${b(e.cat||"")}${e.by?" \xB7 eingetragen von "+b(e.by):""}${e.done?" \xB7 war schon gekauft":""}</p>`,a="delete";break;case"shop-done":r=`hat ${s(t)} als gekauft abgehakt`,a="create";break;case"shop-undone":r=`hat bei ${s(t)} den Haken entfernt`;break;case"meal-add":r=`hat <b>\u201E${b(t.dish)}\u201C</b> in den Kochplan eingetragen`,i=`<p class="muted">${GC(t)}${t.cooks&&t.cooks.length?" \xB7 kocht: "+t.cooks.map(b).join(", "):""}</p>`,a="create";break;case"meal-edit":{r=`hat <b>\u201E${b(e.dish)}\u201C</b> im Kochplan ge\xE4ndert`;let o=[];e.dish!==t.dish&&o.push(`<li>Gericht: <s>${b(e.dish)}</s> \u2192 ${b(t.dish)}</li>`),(e.time||"")!==(t.time||"")&&o.push(`<li>Uhrzeit: <s>${b(e.time)||"leer"}</s> \u2192 ${b(t.time)||"leer"}</li>`),(e.cooks||[]).join()!==(t.cooks||[]).join()&&o.push(`<li>K\xF6che: <s>${(e.cooks||[]).map(b).join(", ")||"niemand"}</s> \u2192 ${(t.cooks||[]).map(b).join(", ")||"niemand"}</li>`),(e.note||"")!==(t.note||"")&&o.push(`<li>Notiz: <s>${b(e.note)||"leer"}</s> \u2192 ${b(t.note)||"leer"}</li>`),i=`<p class="muted">${GC(t)}</p><ul class="diff">${o.join("")||"<li>keine sichtbare \xC4nderung</li>"}</ul>`;break}case"meal-del":r=`hat <b>\u201E${b(e.dish)}\u201C</b> aus dem Kochplan gel\xF6scht`,i=`<p class="muted">War: ${GC(e)}${e.cooks&&e.cooks.length?" \xB7 kocht: "+e.cooks.map(b).join(", "):""}</p>`,a="delete";break;case"gear-add":r=`hat <b>\u201E${b(t.name)}\u201C</b> zur Technikliste hinzugef\xFCgt`,a="create";break;case"gear-edit":r=`hat <b>\u201E${b(e.name)}\u201C</b> auf der Technikliste ge\xE4ndert`,i=`<ul class="diff">${e.name!==t.name?`<li>Ger\xE4t: <s>${b(e.name)}</s> \u2192 ${b(t.name)}</li>`:""}${e.qty!==t.qty?`<li>Anzahl: <s>${e.qty}</s> \u2192 ${t.qty}</li>`:""}</ul>`;break;case"gear-del":r=`hat <b>\u201E${b(e.name)}\u201C</b> von der Technikliste gel\xF6scht`,a="delete";break;case"gear-bring":r=`bringt <b>\u201E${b(t.name)}\u201C</b> mit`,a="create";break;case"gear-unbring":r=`bringt <b>\u201E${b(t.name)}\u201C</b> doch nicht mit`;break;case"cash-add":r=t.kind==="settle"?`hat einen Ausgleich eingetragen: <b>${b(t.payer)} \u2192 ${(t.for||[]).map(b).join(", ")}</b>, ${Rn(t.amount)}`:`hat <b>\u201E${b(t.title)}\u201C</b> \xFCber ${Rn(t.amount)} in die Kasse eingetragen`,i=t.kind==="settle"?"":`<p class="muted">bezahlt von ${b(t.payer)} \xB7 f\xFCr ${(t.for||[]).length===fe.length?"alle":(t.for||[]).map(b).join(", ")}</p>`,a="create";break;case"cash-edit":{r=`hat <b>\u201E${b(e.title)}\u201C</b> in der Kasse ge\xE4ndert`;let o=[];if(e.title!==t.title&&o.push(`<li>Wof\xFCr: <s>${b(e.title)}</s> \u2192 ${b(t.title)}</li>`),e.amount!==t.amount&&o.push(`<li>Betrag: <s>${Rn(e.amount)}</s> \u2192 ${Rn(t.amount)}</li>`),e.payer!==t.payer&&o.push(`<li>Bezahlt von: <s>${b(e.payer)}</s> \u2192 ${b(t.payer)}</li>`),(e.for||[]).join()!==(t.for||[]).join()){let l=(e.for||[]).filter(u=>!(t.for||[]).includes(u)),c=(t.for||[]).filter(u=>!(e.for||[]).includes(u));o.push(`<li>F\xFCr wen: ${c.length?"+ "+c.map(b).join(", "):""} ${l.length?"\u2212 "+l.map(b).join(", "):""}</li>`)}i=`<ul class="diff">${o.join("")||"<li>keine sichtbare \xC4nderung</li>"}</ul>`;break}case"cash-del":r=`hat <b>\u201E${b(e.title)}\u201C</b> \xFCber ${Rn(e.amount)} aus der Kasse gel\xF6scht`,i=`<p class="muted">bezahlt von ${b(e.payer)}</p>`,a="delete";break;case"prop-add":r=`hat <b>${b(n.name)}</b> als Mitfahrer vorgeschlagen`,a="create";break;case"prop-vote":r=`hat \xFCber <b>${b(n.name)}</b> abgestimmt`;break;case"prop-del":r=`hat den Vorschlag <b>${b(n.name)}</b> zur\xFCckgezogen`,a="delete";break;case"person-add":r=`hat <b>${b(n.name)}</b> zur Gruppe hinzugef\xFCgt`,a="create";break;case"person-del":r=`hat <b>${b(n.name)}</b> aus der Gruppe entfernt`,a="delete";break;case"riot":r=`hat die Riot-ID von <b>${b(n.name)}</b> ${n.before?"ge\xE4ndert":"eingetragen"}`,i=`<p class="muted">${n.before?`<s>${b(n.before)}</s> \u2192 `:""}${b(n.after)||"entfernt"}</p>`;break;case"teams":r=`hat Teams gespeichert (${n.mode==="fair"?"fair":"zuf\xE4llig"})`,i=`<p class="muted">${(n.teams||[]).map(o=>String(o).split("|").map(b).join(", ")).join(" <b>vs.</b> ")}</p>`,a="create";break;case"event-feature":r=`hat \u201E${b(n.text)}\u201C geschaltet`;break;case"pr-round":case"cards-round":case"pic":case"market":r=b(n.text||n.action),a=/gelöscht|entfernt|abgebrochen|verworfen/.test(n.text||"")?"delete":"edit";break;default:r=b(n.action)}return`<li class="li ${a}">${Ce(n.who,"ava sm")}<div><p><b>${b(n.who)}</b> ${r}</p>${i}<p class="ts" title="${L_(n.at)}">${Ft(n.at)}</p></div></li>`}var D2=[["Kabeltrommel",2],["Mehrfachsteckdosen",6],["Langes LAN-Kabel (20 m+)",2],["LAN-Switch",2],["LAN-Kabel (kurz)",15],["Router / Access Point",1],["Verl\xE4ngerungskabel",4],["Beamer",1],["Lautsprecher",1],["Ersatz-Headset",1],["Ersatz-Maus und -Tastatur",1],["Kabelbinder und Panzertape",1]],IB=n=>({name:n.name,qty:n.qty||1,who:n.who||[]}),UC=!1;function v2(n){!d.gear.length&&d.gearLoaded&&!UC&&!d.fun.gearSeeded&&(UC=!0,d.store.setFunLogged({gearSeeded:!0}).then(()=>Promise.all(D2.map(([s,r],i)=>d.store.put("gear",null,{name:s,qty:r,who:[],by:d.me,at:Date.now()+i},null,!1)))).catch(()=>{}).finally(()=>{UC=!1}));let e=d.gear.slice().sort((s,r)=>(s.at||0)-(r.at||0)),t=e.filter(s=>(s.who||[]).length<(s.qty||1)).length;n.innerHTML=`<section class="page-head"><h1>Technik</h1><p class="muted small">${e.length?t?`${t} von ${e.length} noch offen`:"Alles abgedeckt":""}</p></section>
+  ${T.res ? teamHtml(T.res, T.mode) : ''}
+  ${saved && saved.teams ? `<section class="saved"><h2>Zuletzt gespeichert <small>von ${esc(saved.by)} · ${ago(saved.at)} · ${saved.mode === 'fair' ? 'fair' : 'zufällig'}</small></h2>${teamHtml(saved.teams.map((t) => String(t).split('|')), saved.mode)}</section>` : ''}`;
+  v.onclick = async (e) => {
+    const m = e.target.closest('[data-mode]'); if (m) { T.mode = m.dataset.mode; T.res = null; return render(); }
+    const tq = e.target.closest('[data-tq]'); if (tq) { T.q = tq.dataset.tq; T.res = null; return render(); }
+    const p = e.target.closest('[data-p]'); if (p) { const n = p.dataset.p; T.sel = T.sel.includes(n) ? T.sel.filter((x) => x !== n) : [...T.sel, n]; T.res = null; return render(); }
+    if (e.target.closest('[data-all]')) { T.sel = NAMES.slice(); T.res = null; return render(); }
+    if (e.target.closest('[data-none]')) { T.sel = []; T.res = null; return render(); }
+    if (e.target.closest('#tGo')) { T.res = makeTeams(T.sel, T.k, T.mode); return render(); }
+    if (e.target.closest('#tSave')) {
+      try { await S.store.setFunLogged({ teams: { at: Date.now(), by: S.me, mode: T.mode, teams: T.res.map((t) => t.join('|')) } }, { who: S.me, action: 'teams', mode: T.mode, teams: T.res.map((t) => t.join('|')) }); toast('Teams gespeichert.'); }
+      catch { toast('Nicht gespeichert.', true); }
+    }
+  };
+  $('#tK').onchange = (e) => { T.k = +e.target.value; T.res = null; render(); };
+  v.querySelectorAll('[data-rank]').forEach((s) => (s.onchange = async () => {
+    try { await S.store.setFunLogged({ rank: { [s.dataset.rank]: s.value } }); S.fun.rank = { ...(S.fun.rank || {}), [s.dataset.rank]: s.value }; } catch { toast('Nicht gespeichert.', true); }
+  }));
+}
+const valTxt = (v) => { if (v >= 2800) return 'Meister+'; const t = Math.min(6, Math.floor(v / 400)); const d = Math.floor((v - t * 400) / 100); return TIER_DE[TIERS[t]] + ' ' + ['IV', 'III', 'II', 'I'][Math.min(3, d)]; };
+
+function logItem2(l) {
+  const b = l.before || {}, a = l.after || {};
+  const it = (o) => `<b>„${esc(o.name)}“</b>${qtyLabel(o) ? ` <span class="muted">(${esc(qtyLabel(o))})</span>` : ''}`;
+  let head = '', body = '', cls = 'edit';
+  switch (l.action) {
+    case 'shop-add': head = `hat ${it(a)} auf die Einkaufsliste gesetzt`; body = `<p class="muted">${esc(a.cat || '')}</p>`; cls = 'create'; break;
+    case 'shop-edit': {
+      head = `hat ${it(b)} auf der Einkaufsliste geändert`;
+      const ch = [];
+      if (b.name !== a.name) ch.push(`<li>Artikel: <s>${esc(b.name)}</s> → ${esc(a.name)}</li>`);
+      if (qtyLabel(b) !== qtyLabel(a)) ch.push(`<li>Menge: <s>${esc(qtyLabel(b)) || 'leer'}</s> → ${esc(qtyLabel(a)) || 'leer'}</li>`);
+      if (b.cat !== a.cat) ch.push(`<li>Kategorie: <s>${esc(b.cat)}</s> → ${esc(a.cat)}</li>`);
+      body = `<ul class="diff">${ch.join('') || '<li>keine sichtbare Änderung</li>'}</ul>`; break;
+    }
+    case 'shop-del': head = `hat ${it(b)} von der Einkaufsliste gelöscht`; body = `<p class="muted">${esc(b.cat || '')}${b.by ? ' · eingetragen von ' + esc(b.by) : ''}${b.done ? ' · war schon gekauft' : ''}</p>`; cls = 'delete'; break;
+    case 'shop-done': head = `hat ${it(a)} als gekauft abgehakt`; cls = 'create'; break;
+    case 'shop-undone': head = `hat bei ${it(a)} den Haken entfernt`; break;
+    case 'meal-add': head = `hat <b>„${esc(a.dish)}“</b> in den Kochplan eingetragen`; body = `<p class="muted">${mealWhen(a)}${a.cooks && a.cooks.length ? ' · kocht: ' + a.cooks.map(esc).join(', ') : ''}</p>`; cls = 'create'; break;
+    case 'meal-edit': {
+      head = `hat <b>„${esc(b.dish)}“</b> im Kochplan geändert`;
+      const ch = [];
+      if (b.dish !== a.dish) ch.push(`<li>Gericht: <s>${esc(b.dish)}</s> → ${esc(a.dish)}</li>`);
+      if ((b.time || '') !== (a.time || '')) ch.push(`<li>Uhrzeit: <s>${esc(b.time) || 'leer'}</s> → ${esc(a.time) || 'leer'}</li>`);
+      if ((b.cooks || []).join() !== (a.cooks || []).join()) ch.push(`<li>Köche: <s>${(b.cooks || []).map(esc).join(', ') || 'niemand'}</s> → ${(a.cooks || []).map(esc).join(', ') || 'niemand'}</li>`);
+      if ((b.note || '') !== (a.note || '')) ch.push(`<li>Notiz: <s>${esc(b.note) || 'leer'}</s> → ${esc(a.note) || 'leer'}</li>`);
+      body = `<p class="muted">${mealWhen(a)}</p><ul class="diff">${ch.join('') || '<li>keine sichtbare Änderung</li>'}</ul>`; break;
+    }
+    case 'meal-del': head = `hat <b>„${esc(b.dish)}“</b> aus dem Kochplan gelöscht`; body = `<p class="muted">War: ${mealWhen(b)}${b.cooks && b.cooks.length ? ' · kocht: ' + b.cooks.map(esc).join(', ') : ''}</p>`; cls = 'delete'; break;
+    case 'gear-add': head = `hat <b>„${esc(a.name)}“</b> zur Technikliste hinzugefügt`; cls = 'create'; break;
+    case 'gear-edit': head = `hat <b>„${esc(b.name)}“</b> auf der Technikliste geändert`; body = `<ul class="diff">${b.name !== a.name ? `<li>Gerät: <s>${esc(b.name)}</s> → ${esc(a.name)}</li>` : ''}${b.qty !== a.qty ? `<li>Anzahl: <s>${b.qty}</s> → ${a.qty}</li>` : ''}</ul>`; break;
+    case 'gear-del': head = `hat <b>„${esc(b.name)}“</b> von der Technikliste gelöscht`; cls = 'delete'; break;
+    case 'gear-bring': head = `bringt <b>„${esc(a.name)}“</b> mit`; cls = 'create'; break;
+    case 'gear-unbring': head = `bringt <b>„${esc(a.name)}“</b> doch nicht mit`; break;
+    case 'cash-add': head = a.kind === 'settle' ? `hat einen Ausgleich eingetragen: <b>${esc(a.payer)} → ${(a.for || []).map(esc).join(', ')}</b>, ${eur(a.amount)}` : `hat <b>„${esc(a.title)}“</b> über ${eur(a.amount)} in die Kasse eingetragen`; body = a.kind === 'settle' ? '' : `<p class="muted">bezahlt von ${esc(a.payer)} · für ${(a.for || []).length === NAMES.length ? 'alle' : (a.for || []).map(esc).join(', ')}</p>`; cls = 'create'; break;
+    case 'cash-edit': {
+      head = `hat <b>„${esc(b.title)}“</b> in der Kasse geändert`;
+      const ch = [];
+      if (b.title !== a.title) ch.push(`<li>Wofür: <s>${esc(b.title)}</s> → ${esc(a.title)}</li>`);
+      if (b.amount !== a.amount) ch.push(`<li>Betrag: <s>${eur(b.amount)}</s> → ${eur(a.amount)}</li>`);
+      if (b.payer !== a.payer) ch.push(`<li>Bezahlt von: <s>${esc(b.payer)}</s> → ${esc(a.payer)}</li>`);
+      if ((b.for || []).join() !== (a.for || []).join()) { const rm = (b.for || []).filter((n) => !(a.for || []).includes(n)), ad = (a.for || []).filter((n) => !(b.for || []).includes(n)); ch.push(`<li>Für wen: ${ad.length ? '+ ' + ad.map(esc).join(', ') : ''} ${rm.length ? '− ' + rm.map(esc).join(', ') : ''}</li>`); }
+      body = `<ul class="diff">${ch.join('') || '<li>keine sichtbare Änderung</li>'}</ul>`; break;
+    }
+    case 'cash-del': head = `hat <b>„${esc(b.title)}“</b> über ${eur(b.amount)} aus der Kasse gelöscht`; body = `<p class="muted">bezahlt von ${esc(b.payer)}</p>`; cls = 'delete'; break;
+    case 'prop-add': head = `hat <b>${esc(l.name)}</b> als Mitfahrer vorgeschlagen`; cls = 'create'; break;
+    case 'prop-vote': head = `hat über <b>${esc(l.name)}</b> abgestimmt`; break;
+    case 'prop-del': head = `hat den Vorschlag <b>${esc(l.name)}</b> zurückgezogen`; cls = 'delete'; break;
+    case 'person-add': head = `hat <b>${esc(l.name)}</b> zur Gruppe hinzugefügt`; cls = 'create'; break;
+    case 'person-del': head = `hat <b>${esc(l.name)}</b> aus der Gruppe entfernt`; cls = 'delete'; break;
+    case 'riot': head = `hat die Riot-ID von <b>${esc(l.name)}</b> ${l.before ? 'geändert' : 'eingetragen'}`; body = `<p class="muted">${l.before ? `<s>${esc(l.before)}</s> → ` : ''}${esc(l.after) || 'entfernt'}</p>`; break;
+    case 'teams': head = `hat Teams gespeichert (${l.mode === 'fair' ? 'fair' : 'zufällig'})`; body = `<p class="muted">${(l.teams || []).map((t) => String(t).split('|').map(esc).join(', ')).join(' <b>vs.</b> ')}</p>`; cls = 'create'; break;
+    case 'event-feature': head = `hat „${esc(l.text)}“ geschaltet`; break;
+    case 'pr-round': case 'cards-round': case 'pic': case 'market': head = esc(l.text || l.action); cls = /gelöscht|entfernt|abgebrochen|verworfen/.test(l.text || '') ? 'delete' : 'edit'; break;
+    default: head = esc(l.action);
+  }
+  return `<li class="li ${cls}">${ava(l.who, 'ava sm')}<div><p><b>${esc(l.who)}</b> ${head}</p>${body}<p class="ts" title="${fullTs(l.at)}">${ago(l.at)}</p></div></li>`;
+}
+
+// ---------- Technikliste ----------
+const GEAR_DEFAULT = [['Kabeltrommel', 2], ['Mehrfachsteckdosen', 6], ['Langes LAN-Kabel (20 m+)', 2], ['LAN-Switch', 2], ['LAN-Kabel (kurz)', 15], ['Router / Access Point', 1], ['Verlängerungskabel', 4], ['Beamer', 1], ['Lautsprecher', 1], ['Ersatz-Headset', 1], ['Ersatz-Maus und -Tastatur', 1], ['Kabelbinder und Panzertape', 1]];
+const gearSnap = (g) => ({ name: g.name, qty: g.qty || 1, who: g.who || [] });
+let gearSeeding = false;
+function viewGear(v) {
+  if (!S.gear.length && S.gearLoaded && !gearSeeding && !S.fun.gearSeeded) {
+    gearSeeding = true;
+    S.store.setFunLogged({ gearSeeded: true }).then(() => Promise.all(GEAR_DEFAULT.map(([name, qty], i) => S.store.put('gear', null, { name, qty, who: [], by: S.me, at: Date.now() + i }, null, false)))).catch(() => {}).finally(() => { gearSeeding = false; });
+  }
+  const list = S.gear.slice().sort((a, b) => (a.at || 0) - (b.at || 0));
+  const open = list.filter((g) => (g.who || []).length < (g.qty || 1)).length;
+  v.innerHTML = `<section class="page-head"><h1>Technik</h1><p class="muted small">${list.length ? (open ? `${open} von ${list.length} noch offen` : 'Alles abgedeckt') : ''}</p></section>
   <form class="shop-add gear-add panel" id="gAdd">
-    <input id="gName" placeholder="Ger\xE4t" maxlength="60" required autocomplete="off" aria-label="Ger\xE4t">
+    <input id="gName" placeholder="Gerät" maxlength="60" required autocomplete="off" aria-label="Gerät">
     <input id="gQty" type="number" min="1" max="50" value="1" aria-label="Anzahl">
-    <button class="btn gold" type="submit">${re.plus}<span>Dazu</span></button>
+    <button class="btn gold" type="submit">${ICON.plus}<span>Dazu</span></button>
   </form>
-  <ul class="gear">${e.map(_2).join("")}</ul>`,E("#gAdd").onsubmit=async s=>{s.preventDefault();let r=E("#gName").value.trim();if(!r)return;let i=Math.max(1,Math.min(50,+E("#gQty").value||1));try{await d.store.put("gear",null,{name:r,qty:i,who:[],by:d.me,at:Date.now()},{who:d.me,action:"gear-add",after:{name:r,qty:i,who:[]}},!1),E("#gName").value="",E("#gQty").value=1,E("#gName").focus()}catch{ee("Nicht gespeichert.",!0)}},n.onclick=async s=>{let r=s.target.closest("[data-gear]");if(!r)return;let i=d.gear.find(a=>a.id===r.dataset.gear);if(i)try{if(s.target.closest("[data-bring]")){let a=i.who||[],o=a.includes(d.me)?a.filter(l=>l!==d.me):[...a,d.me];await d.store.put("gear",i.id,{who:o},{who:d.me,action:a.includes(d.me)?"gear-unbring":"gear-bring",after:IB({...i,who:o})})}else s.target.closest("[data-edit]")&&TT(i)}catch{ee("Nicht gespeichert.",!0)}}}function _2(n){let e=n.who||[],t=n.qty||1,s=e.length>=t,r=e.includes(d.me);return`<li class="gi ${s?"ok":""}" data-gear="${b(n.id)}">
-    <div class="gi-main"><b>${b(n.name)}</b><span class="cnt ${s?"ok":""}">${e.length} / ${t}</span>
-      <span class="gi-who">${e.map(i=>`<span class="ck">${Ce(i,"ava xs")}${b(i)}</span>`).join("")||'<span class="muted">Noch niemand</span>'}</span></div>
-    <div class="si-act"><button type="button" class="btn sm ${r?"gold":"ghost"}" data-bring>${r?"Bringe ich mit \u2713":"Bringe ich mit"}</button>
-      <button type="button" class="ico" data-edit aria-label="Bearbeiten"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button></div></li>`}function TT(n){$e(`<form class="dlg-form" id="geForm">
-    <button class="x" type="button" data-close aria-label="Schlie\xDFen">${re.x}</button>
-    <h2>Ger\xE4t bearbeiten</h2>
-    <label for="geName">Ger\xE4t</label><input id="geName" maxlength="60" required value="${b(n.name)}">
-    <label for="geQty">Anzahl gebraucht</label><input id="geQty" type="number" min="1" max="50" value="${b(n.qty||1)}">
-    <div class="dlg-actions"><button type="button" class="btn danger" id="geDel">L\xF6schen</button><span class="sp"></span><button class="btn gold" type="submit">Speichern</button></div></form>`),E("#dlgBody [data-close]").onclick=oe,E("#geForm").onsubmit=async e=>{e.preventDefault();let t={name:E("#geName").value.trim(),qty:Math.max(1,Math.min(50,+E("#geQty").value||1))};if(t.name)try{await d.store.put("gear",n.id,t,{who:d.me,action:"gear-edit",before:IB(n),after:IB({...n,...t})}),oe()}catch{ee("Nicht gespeichert.",!0)}},E("#geDel").onclick=()=>Dt("Ger\xE4t l\xF6schen?",`\u201E${b(n.name)}\u201C verschwindet von der Technikliste.`,"L\xF6schen",async()=>{try{await d.store.del("gear",n.id,{who:d.me,action:"gear-del",before:IB(n)}),oe()}catch{ee("Nicht gel\xF6scht.",!0)}},()=>TT(n))}var Rn=n=>(n/100).toLocaleString("de-DE",{style:"currency",currency:"EUR"}),C_=n=>{let e=Number(String(n).trim().replace(/\s|€/g,"").replace(/\.(?=\d{3}(\D|$))/g,"").replace(",","."));return Number.isFinite(e)&&e>0?Math.round(e*100):null},AB=n=>({title:n.title,amount:n.amount,payer:n.payer,for:n.for||[],kind:n.kind||"expense"});function T2(){let n=Object.fromEntries(fe.map(e=>[e,0]));for(let e of d.cash){let t=(e.for||[]).filter(Boolean);if(!t.length||!e.amount)continue;n[e.payer]=(n[e.payer]||0)+e.amount;let s=Math.floor(e.amount/t.length),r=e.amount-s*t.length;t.forEach(i=>{n[i]=(n[i]||0)-s-(r-- >0?1:0)})}return n}function I2(n){let e=Object.entries(n).filter(([,a])=>a<0).map(([a,o])=>[a,-o]).sort((a,o)=>o[1]-a[1]),t=Object.entries(n).filter(([,a])=>a>0).sort((a,o)=>o[1]-a[1]),s=[],r=0,i=0;for(;r<e.length&&i<t.length;){let a=Math.min(e[r][1],t[i][1]);a>0&&s.push([e[r][0],t[i][0],a]),e[r][1]-=a,t[i][1]-=a,e[r][1]<=0&&r++,t[i][1]<=0&&i++}return s}function A2(n){let e=d.cash.slice().sort((o,l)=>(l.at||0)-(o.at||0)),t=e.filter(o=>o.kind!=="settle").reduce((o,l)=>o+(l.amount||0),0),s=T2(),r=I2(s),i=fe.map(o=>[o,s[o]||0]).filter(([o,l])=>l!==0||e.some(c=>c.payer===o)).sort((o,l)=>l[1]-o[1]),a=Math.max(1,...i.map(([,o])=>Math.abs(o)));n.innerHTML=`<section class="page-head"><h1>Kasse</h1><p class="muted small">${e.length?`Ausgaben gesamt: <b>${Rn(t)}</b>`:""}</p></section>
-  <div class="cash-top"><button type="button" class="btn gold" id="cNew">${re.plus}<span>Ausgabe eintragen</span></button></div>
+  <ul class="gear">${list.map(gearRow).join('')}</ul>`;
+  $('#gAdd').onsubmit = async (e) => {
+    e.preventDefault();
+    const name = $('#gName').value.trim(); if (!name) return;
+    const qty = Math.max(1, Math.min(50, +$('#gQty').value || 1));
+    try { await S.store.put('gear', null, { name, qty, who: [], by: S.me, at: Date.now() }, { who: S.me, action: 'gear-add', after: { name, qty, who: [] } }, false); $('#gName').value = ''; $('#gQty').value = 1; $('#gName').focus(); }
+    catch { toast('Nicht gespeichert.', true); }
+  };
+  v.onclick = async (e) => {
+    const row = e.target.closest('[data-gear]'); if (!row) return;
+    const g = S.gear.find((x) => x.id === row.dataset.gear); if (!g) return;
+    try {
+      if (e.target.closest('[data-bring]')) {
+        const who = g.who || []; const nu = who.includes(S.me) ? who.filter((x) => x !== S.me) : [...who, S.me];
+        await S.store.put('gear', g.id, { who: nu }, { who: S.me, action: who.includes(S.me) ? 'gear-unbring' : 'gear-bring', after: gearSnap({ ...g, who: nu }) });
+      } else if (e.target.closest('[data-edit]')) gearForm(g);
+    } catch { toast('Nicht gespeichert.', true); }
+  };
+}
+function gearRow(g) {
+  const who = g.who || [], need = g.qty || 1, ok = who.length >= need, mine = who.includes(S.me);
+  return `<li class="gi ${ok ? 'ok' : ''}" data-gear="${esc(g.id)}">
+    <div class="gi-main"><b>${esc(g.name)}</b><span class="cnt ${ok ? 'ok' : ''}">${who.length} / ${need}</span>
+      <span class="gi-who">${who.map((n) => `<span class="ck">${ava(n, 'ava xs')}${esc(n)}</span>`).join('') || '<span class="muted">Noch niemand</span>'}</span></div>
+    <div class="si-act"><button type="button" class="btn sm ${mine ? 'gold' : 'ghost'}" data-bring>${mine ? 'Bringe ich mit ✓' : 'Bringe ich mit'}</button>
+      <button type="button" class="ico" data-edit aria-label="Bearbeiten"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button></div></li>`;
+}
+function gearForm(g) {
+  openDlg(`<form class="dlg-form" id="geForm">
+    <button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
+    <h2>Gerät bearbeiten</h2>
+    <label for="geName">Gerät</label><input id="geName" maxlength="60" required value="${esc(g.name)}">
+    <label for="geQty">Anzahl gebraucht</label><input id="geQty" type="number" min="1" max="50" value="${esc(g.qty || 1)}">
+    <div class="dlg-actions"><button type="button" class="btn danger" id="geDel">Löschen</button><span class="sp"></span><button class="btn gold" type="submit">Speichern</button></div></form>`);
+  $('#dlgBody [data-close]').onclick = closeDlg;
+  $('#geForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const nu = { name: $('#geName').value.trim(), qty: Math.max(1, Math.min(50, +$('#geQty').value || 1)) };
+    if (!nu.name) return;
+    try { await S.store.put('gear', g.id, nu, { who: S.me, action: 'gear-edit', before: gearSnap(g), after: gearSnap({ ...g, ...nu }) }); closeDlg(); } catch { toast('Nicht gespeichert.', true); }
+  };
+  $('#geDel').onclick = () => confirmDlg('Gerät löschen?', `„${esc(g.name)}“ verschwindet von der Technikliste.`, 'Löschen',
+    async () => { try { await S.store.del('gear', g.id, { who: S.me, action: 'gear-del', before: gearSnap(g) }); closeDlg(); } catch { toast('Nicht gelöscht.', true); } }, () => gearForm(g));
+}
+
+// ---------- Kasse ----------
+const eur = (c) => (c / 100).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
+const parseEur = (s) => { const n = Number(String(s).trim().replace(/\s|€/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')); return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : null; };
+const cashSnap = (c) => ({ title: c.title, amount: c.amount, payer: c.payer, for: c.for || [], kind: c.kind || 'expense' });
+function balances() {
+  const bal = Object.fromEntries(NAMES.map((n) => [n, 0]));
+  for (const c of S.cash) {
+    const f = (c.for || []).filter(Boolean); if (!f.length || !c.amount) continue;
+    bal[c.payer] = (bal[c.payer] || 0) + c.amount;
+    if (Array.isArray(c.parts) && c.parts.length===f.length && c.parts.every(Number.isSafeInteger) && c.parts.reduce((a,b)=>a+b,0)===c.amount) {
+      f.forEach((n,i)=>{bal[n]=(bal[n]||0)-c.parts[i]})
+      continue
+    }
+    const share = Math.floor(c.amount / f.length); let rest = c.amount - share * f.length;
+    f.forEach((n) => { bal[n] = (bal[n] || 0) - share - (rest-- > 0 ? 1 : 0); });
+  }
+  return bal;
+}
+function settle(bal) {
+  const deb = Object.entries(bal).filter(([, v]) => v < 0).map(([n, v]) => [n, -v]).sort((a, b) => b[1] - a[1]);
+  const cre = Object.entries(bal).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+  const out = []; let i = 0, j = 0;
+  while (i < deb.length && j < cre.length) {
+    const x = Math.min(deb[i][1], cre[j][1]);
+    if (x > 0) out.push([deb[i][0], cre[j][0], x]);
+    deb[i][1] -= x; cre[j][1] -= x;
+    if (deb[i][1] <= 0) i++; if (cre[j][1] <= 0) j++;
+  }
+  return out;
+}
+function viewCash(v) {
+  const list = S.cash.slice().sort((a, b) => (b.at || 0) - (a.at || 0));
+  const total = list.filter((c) => c.kind !== 'settle').reduce((s, c) => s + (c.amount || 0), 0);
+  const bal = balances(); const tr = fewerTransfers(bal,settle(bal));
+  const rows = NAMES.map((n) => [n, bal[n] || 0]).filter(([n, b]) => b !== 0 || list.some((c) => c.payer === n)).sort((a, b) => b[1] - a[1]);
+  const max = Math.max(1, ...rows.map(([, b]) => Math.abs(b)));
+  v.innerHTML = `<section class="page-head"><h1>Kasse</h1><p class="muted small">${list.length ? `Ausgaben gesamt: <b>${eur(total)}</b>` : ''}</p></section>
+  <div class="cash-top"><button type="button" class="btn gold" id="cNew">${ICON.plus}<span>Ausgabe eintragen</span></button></div>
   <section class="two cash">
-    <div class="panel"><h2>Wer zahlt wem</h2>${r.length?`<ul class="tr">${r.map(([o,l,c])=>`<li>${Ce(o,"ava xs")}<b>${b(o)}</b><span class="arr">\u2192</span>${Ce(l,"ava xs")}<b>${b(l)}</b><span class="amt">${Rn(c)}</span><button type="button" class="btn ghost sm" data-paid="${b(o)}|${b(l)}|${c}">Bezahlt</button></li>`).join("")}</ul>`:`<p class="muted">${e.length?"Alles ausgeglichen.":"Noch keine Ausgaben."}</p>`}</div>
-    <div class="panel"><h2>Kontostand</h2>${i.length?`<ul class="bal">${i.map(([o,l])=>`<li>${Ce(o,"ava xs")}<span class="n">${b(o)}</span><span class="bbar"><i class="${l<0?"neg":"pos"}" style="width:${Math.abs(l)/a*50}%"></i></span><b class="${l<0?"neg":l>0?"pos":""}">${l>0?"+":""}${Rn(l)}</b></li>`).join("")}</ul>`:'<p class="muted">\u2013</p>'}</div>
+    <div class="panel"><h2>Wer zahlt wem</h2>${tr.length ? `<ul class="tr">${tr.map(([a, b, x]) => `<li>${ava(a, 'ava xs')}<b>${esc(a)}</b><span class="arr">→</span>${ava(b, 'ava xs')}<b>${esc(b)}</b><span class="amt">${eur(x)}</span><button type="button" class="btn ghost sm" data-paid="${esc(a)}|${esc(b)}|${x}">Bezahlt</button></li>`).join('')}</ul>` : `<p class="muted">${list.length ? 'Alles ausgeglichen.' : 'Noch keine Ausgaben.'}</p>`}</div>
+    <div class="panel"><h2>Kontostand</h2>${rows.length ? `<ul class="bal">${rows.map(([n, b]) => `<li>${ava(n, 'ava xs')}<span class="n">${esc(n)}</span><span class="bbar"><i class="${b < 0 ? 'neg' : 'pos'}" style="width:${Math.abs(b) / max * 50}%"></i></span><b class="${b < 0 ? 'neg' : b > 0 ? 'pos' : ''}">${b > 0 ? '+' : ''}${eur(b)}</b></li>`).join('')}</ul>` : '<p class="muted">–</p>'}</div>
   </section>
-  ${e.length?`<h2 class="sec-h">Eintr\xE4ge</h2><ul class="cash-list">${e.map(S2).join("")}</ul>`:""}`,E("#cNew").onclick=()=>ob(null),n.onclick=async o=>{let l=o.target.closest("[data-paid]");if(l){let[u,B,f]=l.dataset.paid.split("|");return Dt("Als bezahlt eintragen?",`${b(u)} hat ${b(B)} ${Rn(+f)} \xFCberwiesen.`,"Eintragen",async()=>{let m={title:"Ausgleich",amount:+f,payer:u,for:[B],kind:"settle"};try{await d.store.put("cash",null,{...m,by:d.me,at:Date.now()},{who:d.me,action:"cash-add",after:AB(m)},!1),oe(),ee("Eingetragen.")}catch{ee("Nicht gespeichert.",!0)}})}let c=o.target.closest("[data-cash]");if(c){let u=d.cash.find(B=>B.id===c.dataset.cash);u&&ob(u)}}}function S2(n){let e=n.for||[],t=e.length===fe.length,s=fe.filter(r=>!e.includes(r));return`<li><button type="button" class="ce ${n.kind==="settle"?"settle":""}" data-cash="${b(n.id)}">
-    <span class="ce-amt">${Rn(n.amount)}</span>
-    <span class="ce-main"><b>${b(n.title)}</b><span class="muted small">${Ce(n.payer,"ava xs")}${b(n.payer)} ${n.kind==="settle"?"an "+e.map(b).join(", "):`hat bezahlt \xB7 f\xFCr ${t?"alle":e.length<=4?e.map(b).join(", "):e.length+" Leute"}${!t&&s.length&&s.length<=4?` (ohne ${s.map(b).join(", ")})`:""}`} \xB7 ${Ft(n.at)}</span></span></button></li>`}function ob(n){let e=new Set(n?n.for||[]:fe),t=n&&n.kind==="settle";$e(`<form class="dlg-form" id="caForm">
-    <button class="x" type="button" data-close aria-label="Schlie\xDFen">${re.x}</button>
-    <h2>${n?t?"Ausgleich":"Ausgabe bearbeiten":"Ausgabe eintragen"}</h2>${n?`<p class="muted small">Eingetragen von ${b(n.by)} \xB7 ${Ft(n.at)}</p>`:""}
-    <div class="grid3"><div style="grid-column:span 2"><label for="caTitle">Wof\xFCr?</label><input id="caTitle" maxlength="60" required value="${b(n?n.title:"")}"></div>
-    <div><label for="caAmt">Betrag (\u20AC)</label><input id="caAmt" inputmode="decimal" required value="${n?(n.amount/100).toFixed(2).replace(".",","):""}"></div></div>
-    <label for="caPayer">Bezahlt von</label><select id="caPayer">${fe.map(i=>`<option ${i===(n?n.payer:d.me)?"selected":""}>${b(i)}</option>`).join("")}</select>
-    <label>${t?"An":"F\xFCr wen"} <span class="sel-tools"><button type="button" class="link sm" data-all>alle</button> <button type="button" class="link sm" data-none>keiner</button></span></label>
-    <div class="pick-names">${fe.map(i=>`<button type="button" class="pn ${e.has(i)?"on":""}" data-for="${b(i)}" aria-pressed="${e.has(i)}">${Ce(i,"ava xs")}${b(i)}</button>`).join("")}</div>
+  ${list.length ? `<h2 class="sec-h">Einträge</h2><ul class="cash-list">${list.map(cashRow).join('')}</ul>` : ''}`;
+  $('#cNew').onclick = () => cashForm(null);
+  v.onclick = async (e) => {
+    const p = e.target.closest('[data-paid]');
+    if (p) {
+      const [a, b, x] = p.dataset.paid.split('|');
+      return confirmDlg('Als bezahlt eintragen?', `${esc(a)} hat ${esc(b)} ${eur(+x)} überwiesen.`, 'Eintragen', async () => {
+        const c = { title: 'Ausgleich', amount: +x, payer: a, for: [b], kind: 'settle' };
+        try { await S.store.put('cash', null, { ...c, by: S.me, at: Date.now() }, { who: S.me, action: 'cash-add', after: cashSnap(c) }, false); closeDlg(); toast('Eingetragen.'); } catch { toast('Nicht gespeichert.', true); }
+      });
+    }
+    const r = e.target.closest('[data-cash]'); if (r) { const c = S.cash.find((x) => x.id === r.dataset.cash); if (c) cashForm(c); }
+  };
+}
+function cashRow(c) {
+  const f = c.for || []; const all = f.length === NAMES.length;
+  const out = NAMES.filter((n) => !f.includes(n));
+  return `<li><button type="button" class="ce ${c.kind === 'settle' ? 'settle' : ''}" data-cash="${esc(c.id)}">
+    <span class="ce-amt">${eur(c.amount)}</span>
+    <span class="ce-main"><b>${esc(c.title)}</b><span class="muted small">${ava(c.payer, 'ava xs')}${esc(c.payer)} ${c.kind === 'settle' ? 'an ' + f.map(esc).join(', ') : `hat bezahlt · für ${all ? 'alle' : f.length <= 4 ? f.map(esc).join(', ') : f.length + ' Leute'}${!all && out.length && out.length <= 4 ? ` (ohne ${out.map(esc).join(', ')})` : ''}`} · ${ago(c.at)}</span></span></button></li>`;
+}
+function cashForm(c) {
+  const sel = new Set(c ? c.for || [] : NAMES);
+  const settleKind = c && c.kind === 'settle';
+  openDlg(`<form class="dlg-form" id="caForm">
+    <button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
+    <h2>${c ? (settleKind ? 'Ausgleich' : 'Ausgabe bearbeiten') : 'Ausgabe eintragen'}</h2>${c ? `<p class="muted small">Eingetragen von ${esc(c.by)} · ${ago(c.at)}</p>` : ''}
+    <div class="grid3"><div style="grid-column:span 2"><label for="caTitle">Wofür?</label><input id="caTitle" maxlength="60" required value="${esc(c ? c.title : '')}"></div>
+    <div><label for="caAmt">Betrag (€)</label><input id="caAmt" inputmode="decimal" required value="${c ? (c.amount / 100).toFixed(2).replace('.', ',') : ''}"></div></div>
+    <label for="caPayer">Bezahlt von</label><select id="caPayer">${NAMES.map((n) => `<option ${n === (c ? c.payer : S.me) ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
+    <label>${settleKind ? 'An' : 'Für wen'} <span class="sel-tools"><button type="button" class="link sm" data-all>alle</button> <button type="button" class="link sm" data-none>keiner</button></span></label>
+    <div class="pick-names">${NAMES.map((n) => `<button type="button" class="pn ${sel.has(n) ? 'on' : ''}" data-for="${esc(n)}" aria-pressed="${sel.has(n)}">${ava(n, 'ava xs')}${esc(n)}</button>`).join('')}</div>
+    ${!settleKind && (S.ev.extra?.orga || c?.parts || c?.dkk) ? `<details class="lan"><summary>DKK und abweichende Anteile</summary>
+      <label>Originalbetrag in DKK · oben tatsächlichen Eurobetrag eintragen<input id="caDkk" inputmode="decimal" value="${c?.dkk ? esc(c.dkk/100) : ''}"></label>
+      <label>Aufteilung<select id="caHow"><option value="equal">Gleichmäßig</option><option value="weight">Gewichte</option><option value="fixed" ${c?.parts?'selected':''}>Teilbeträge in Euro</option></select></label>
+      ${NAMES.map((n,i)=>`<label>${esc(n)}<input id="part${i}" inputmode="decimal" value="${c?.parts&&c.for.includes(n)?esc(c.parts[c.for.indexOf(n)]/100):''}"></label>`).join('')}
+      <p>Nur ausgewählte Personen zählen. Bei Gewichten zum Beispiel 2 und 1 eingeben.</p></details>` : ''}
     <p class="muted small" id="caShare"></p><p class="err" id="caErr" role="alert"></p>
-    <div class="dlg-actions">${n?'<button type="button" class="btn danger" id="caDel">L\xF6schen</button>':""}<span class="sp"></span><button class="btn gold" type="submit">Speichern</button></div></form>`),E("#dlgBody [data-close]").onclick=oe;let s=()=>{let i=C_(E("#caAmt").value);E("#caShare").textContent=i&&e.size?`${e.size} ${e.size===1?"Person":"Personen"} \xB7 je ${Rn(Math.round(i/e.size))}`:""},r=()=>{E("#dlgBody .pick-names").querySelectorAll("[data-for]").forEach(i=>{let a=e.has(i.dataset.for);i.classList.toggle("on",a),i.setAttribute("aria-pressed",a)}),s()};E("#caAmt").oninput=s,s(),E("#dlgBody .pick-names").onclick=i=>{let a=i.target.closest("[data-for]");if(!a)return;let o=a.dataset.for;e.has(o)?e.delete(o):e.add(o),r()},E("#dlgBody [data-all]").onclick=()=>{fe.forEach(i=>e.add(i)),r()},E("#dlgBody [data-none]").onclick=()=>{e.clear(),r()},E("#caForm").onsubmit=async i=>{i.preventDefault();let a=C_(E("#caAmt").value);if(!a){E("#caErr").textContent="Bitte einen Betrag eingeben, z. B. 23,50";return}if(!e.size){E("#caErr").textContent="Mindestens eine Person ausw\xE4hlen.";return}let o={title:E("#caTitle").value.trim(),amount:a,payer:E("#caPayer").value,for:fe.filter(l=>e.has(l)),kind:n&&n.kind||"expense"};if(o.title)try{await d.store.put("cash",n?n.id:null,n?o:{...o,by:d.me,at:Date.now()},{who:d.me,action:n?"cash-edit":"cash-add",before:n?AB(n):null,after:AB(o)},!!n),oe(),ee("Gespeichert.")}catch{ee("Nicht gespeichert.",!0)}},n&&(E("#caDel").onclick=()=>Dt("Eintrag l\xF6schen?",`\u201E${b(n.title)}\u201C \xFCber ${Rn(n.amount)} wird aus der Kasse entfernt.`,"L\xF6schen",async()=>{try{await d.store.del("cash",n.id,{who:d.me,action:"cash-del",before:AB(n)}),oe()}catch{ee("Nicht gel\xF6scht.",!0)}},()=>ob(n)))}var de=Rv(Gr.challenge),Eb=de.start,k2=de.end,SB=()=>Date.now()>=Eb&&!(d.stats&&d.stats.phase==="lan"),IT=()=>d.chQ==="f"?"f":"s",AT=()=>{let n=Date.now();return n<de.start?"pre":n<de.end?"run":"done"},Io=n=>{let e=Bo(n);return e.mi?`${ct(e.h)}:${ct(e.mi)}`:String(e.h)},un=(n,e)=>new Date(n).toLocaleString("de-DE",{timeZone:"Europe/Berlin",...e||{day:"numeric",month:"numeric",year:"numeric"}}),VB=(n,e)=>e?(Math.round(n/e*1e3)/10).toLocaleString("de-DE",{minimumFractionDigits:1,maximumFractionDigits:1})+" %":"\u2013",vo=(n,e=1)=>n.toLocaleString("de-DE",{minimumFractionDigits:e,maximumFractionDigits:e}),x2=n=>Math.abs(n)<.005?"\xB10,00":(n>0?"+":"\u2212")+tn(Math.abs(n)),jC={k:null,v:null};function Vc(){let n=d.ch||{},e=n.p||{},t=n.main||{},s=(n.updatedAt||0)+"|"+fe.join(",")+"|"+JSON.stringify(d.fun.riot||{});if(jC.k===s)return jC.v;let r=fe.map(i=>{let a=t[i]||us(i),o=a&&e[a]||{};return a?{n:i,rid:a,list:Nv(o.m),cur:o.cur||null,peak:o.peak||{}}:null}).filter(Boolean);return jC={k:s,v:r},r}function wb(n,e){if(n&&n.cur)return n.cur[e]||null;let t=n&&d.stats&&d.stats.accounts&&d.stats.accounts[n.rid];return t?e==="f"?t.flex:t.solo:null}var ST=n=>`<span class="tier" style="--tc:${gb[(n||{}).tier]||"#5c5b57"}">${b(cs(n))}</span>`;function QB(n){let e=Vc(),t=Date.now(),s=dB(e,n,de),r=Math.min(CC(t),CC(de.end-1)),i=t>de.start&&r>de.start?dB(e,n,de,r):null,a={};if(i)for(let o of i.rows)a[o.n]=o;for(let o of s.rows)o.prev=i&&a[o.n]||null,o.p=e.find(l=>l.n===o.n);return s}function kT(){let n=Date.now(),e=n<de.start?de.start:n<de.end?de.end:0;if(!e)return"beendet";let t=Math.max(0,Math.floor((e-n)/1e3));return`${Math.floor(t/86400)}T ${ct(Math.floor(t/3600)%24)}:${ct(Math.floor(t/60)%60)}:${ct(t%60)}`}var lb=()=>`<span class="comp-cd" data-ccd>${kT()}</span>`;setInterval(()=>{document.querySelectorAll("[data-ccd]").forEach(n=>{n.textContent=kT()})},1e3);function R2(){let n=AT(),e=s=>{let r=dB(Vc(),s,de).ranked[0];return`${is[s]}: ${r?`<b>${b(r.n)}</b> ${tn(r.score)}`:"\u2013"}`},t=n==="pre"?`Start in ${lb()} \xB7 ${un(de.start,{day:"numeric",month:"numeric"})} um ${Io(de.start)} Uhr`:n==="run"?`Ende in ${lb()} \xB7 ${e("s")} \xB7 ${e("f")}`:`${d.ch&&d.ch.frozen?"Endstand":"Beendet"} \xB7 ${e("s")} \xB7 ${e("f")}`;return`<a class="comp-ban" href="#challenge"><span class="comp-ico">${re.trophy}</span><span class="comp-t"><b>pYo-Score-Challenge</b><small>${t}</small></span><span class="comp-go">Zur Challenge \u203A</span></a>`}var xT=n=>n===1?" g1":n===2?" g2":n===3?" g3":"",RT=n=>n>0?`<b class="pos">${n} S</b>`:n<0?`<b class="neg">${-n} N</b>`:'<span class="muted">\u2013</span>',N2=n=>`<span class="ch-dots" aria-label="Letzte ${n.length} Spiele: ${n.map(e=>e?"S":"N").join(" ")}">${n.map(e=>`<i class="${e?"w":"l"}"></i>`).join("")}</span>`;function $2(n){let e=n.prev;if(!e)return'<span class="ch-d muted">\u2013</span>';if(n.q&&!e.q)return'<span class="ch-d new" title="Seit heute qualifiziert">NEU</span>';let t=n.score-e.score,s=n.g!==e.g?`<small class="${t>0?"pos":t<0?"neg":""}">${x2(t)}</small>`:"";if(n.q){let r=e.place-n.place;return`<span class="ch-d ${r>0?"up":r<0?"down":""}" title="Gestern Platz ${e.place}">${r>0?"\u25B2 "+r:r<0?"\u25BC "+-r:"="}${s}</span>`}return`<span class="ch-d" title="Spiele seit heute 0 Uhr">${n.g-e.g?"+"+(n.g-e.g)+" Sp.":'<span class="muted">\u2013</span>'}${s}</span>`}function b_(n,e){let t=n.n===d.me?" ch-me":"",s=n.q?n.place:0;return`<button type="button" class="ch-row${n.q?xT(s):" open"}${t}" data-chp="${b(n.n)}">
-    <span class="ch-pl">${n.q?s:"\u2013"}</span>
-    <span class="ch-who">${Ce(n.n,"ava sm")}<span class="ch-nm"><b>${b(n.n)}</b>${ST(wb(n.p,e))}</span></span>
-    ${n.q?"":`<span class="ch-prog"><span class="ch-bar"><i style="width:${Math.min(100,n.g/de.min*100)}%"></i></span><small>${n.g}/${de.min} Spiele \xB7 noch ${n.missing}</small></span>`}
-    <span class="ch-sc${n.q?"":" pre"}" title="${n.q?"pYo Score":"Vorl\xE4ufiger pYo Score"}">${tn(n.score)}${n.q?"":"<small>vorl\xE4ufig</small>"}</span>
+    <div class="dlg-actions">${c ? '<button type="button" class="btn danger" id="caDel">Löschen</button>' : ''}<span class="sp"></span><button class="btn gold" type="submit">Speichern</button></div></form>`);
+  $('#dlgBody [data-close]').onclick = closeDlg;
+  const share = () => { if ($('#caHow') && $('#caHow').value!=='equal') {$('#caShare').textContent='Individuelle Anteile';return} const a = parseEur($('#caAmt').value); $('#caShare').textContent = a && sel.size ? `${sel.size} ${sel.size === 1 ? 'Person' : 'Personen'} · je ${eur(Math.round(a / sel.size))}` : ''; };
+  const paint = () => { $('#dlgBody .pick-names').querySelectorAll('[data-for]').forEach((b) => { const on = sel.has(b.dataset.for); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); share(); };
+  $('#caAmt').oninput = share; if($('#caHow'))$('#caHow').onchange=share; share();
+  $('#dlgBody .pick-names').onclick = (e) => { const b = e.target.closest('[data-for]'); if (!b) return; const n = b.dataset.for; sel.has(n) ? sel.delete(n) : sel.add(n); paint(); };
+  $('#dlgBody [data-all]').onclick = () => { NAMES.forEach((n) => sel.add(n)); paint(); };
+  $('#dlgBody [data-none]').onclick = () => { sel.clear(); paint(); };
+  $('#caForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const amount = parseEur($('#caAmt').value);
+    if (!amount) { $('#caErr').textContent = 'Bitte einen Betrag eingeben, z. B. 23,50'; return; }
+    if (!sel.size) { $('#caErr').textContent = 'Mindestens eine Person auswählen.'; return; }
+    const nu = { title: $('#caTitle').value.trim(), amount, payer: $('#caPayer').value, for: NAMES.filter((n) => sel.has(n)), kind: c ? c.kind || 'expense' : 'expense' };
+    if ($('#caHow')) {
+      const mode=$('#caHow').value
+      nu.dkk=$('#caDkk').value.trim()?parseEur($('#caDkk').value):0
+      if(nu.dkk===null){$('#caErr').textContent='DKK-Betrag prüfen.';return}
+      try {nu.parts=mode==='equal'?null:splitCash(amount,nu.for.map(n=>parseEur($('#part'+NAMES.indexOf(n)).value)),mode==='fixed')}
+      catch(err){$('#caErr').textContent=err.message;return}
+    }
+    if (!nu.title) return;
+    try { await S.store.put('cash', c ? c.id : null, c ? nu : { ...nu, by: S.me, at: Date.now() }, { who: S.me, action: c ? 'cash-edit' : 'cash-add', before: c ? cashSnap(c) : null, after: cashSnap(nu) }, !!c); closeDlg(); toast('Gespeichert.'); }
+    catch { toast('Nicht gespeichert.', true); }
+  };
+  if (c) $('#caDel').onclick = () => confirmDlg('Eintrag löschen?', `„${esc(c.title)}“ über ${eur(c.amount)} wird aus der Kasse entfernt.`, 'Löschen',
+    async () => { try { await S.store.del('cash', c.id, { who: S.me, action: 'cash-del', before: cashSnap(c) }); closeDlg(); } catch { toast('Nicht gelöscht.', true); } }, () => cashForm(c));
+}
+
+// ---------- pYo-Score-Challenge (Rechenlogik in challenge.mjs, Einstellungen in config.js) ----------
+const CHS = CH.settings(CFG.challenge);
+// der LP-Verlauf auf der Rangliste zeigt während der Challenge nur deren Zeitraum
+const COMP_START = CHS.start, COMP_END = CHS.end;
+const compOn = () => { const n = Date.now(); return n >= COMP_START && !(S.stats && S.stats.phase === 'lan'); };
+const chQ = () => (S.chQ === 'f' ? 'f' : 's');
+const chState = () => { const n = Date.now(); return n < CHS.start ? 'pre' : n < CHS.end ? 'run' : 'done'; };
+const chAt = (t) => { const b = CH.berlin(t); return b.mi ? `${p2(b.h)}:${p2(b.mi)}` : String(b.h); };
+const chDate = (t, o) => new Date(t).toLocaleString('de-DE', { timeZone: 'Europe/Berlin', ...(o || { day: 'numeric', month: 'numeric', year: 'numeric' }) });
+const chPct = (w, g) => (g ? (Math.round(w / g * 1000) / 10).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' %' : '–');
+const chDec = (x, n = 1) => x.toLocaleString('de-DE', { minimumFractionDigits: n, maximumFractionDigits: n });
+const chSd = (x) => (Math.abs(x) < 0.005 ? '±0,00' : (x > 0 ? '+' : '−') + CH.fmtScore(Math.abs(x)));
+let chMemo = { k: null, v: null };
+function chPlayers() {
+  const d = S.ch || {}, P = d.p || {}, main = d.main || {};
+  const k = (d.updatedAt || 0) + '|' + NAMES.join(',') + '|' + JSON.stringify(S.fun.riot || {});
+  if (chMemo.k === k) return chMemo.v;
+  const v = NAMES.map((n) => { const rid = main[n] || riotOf(n), e = (rid && P[rid]) || {}; return rid ? { n, rid, list: CH.decode(e.m), cur: e.cur || null, peak: e.peak || {} } : null; }).filter(Boolean);
+  chMemo = { k, v }; return v;
+}
+// aktueller Rang: aus der Challenge (nach dem Ende eingefroren), sonst aus dem normalen Abgleich
+function chRank(p, q) {
+  if (p && p.cur) return p.cur[q] || null;
+  const a = p && S.stats && S.stats.accounts && S.stats.accounts[p.rid]; return a ? (q === 'f' ? a.flex : a.solo) : null;
+}
+const chTier = (r) => `<span class="tier" style="--tc:${TIER_C[(r || {}).tier] || '#5c5b57'}">${esc(rankTxt(r))}</span>`;
+// Rangliste jetzt und zum Beginn des heutigen Tages (deutsche Zeit) für die Pfeile
+function chStand(q) {
+  const P = chPlayers(), now = Date.now(), st = CH.standings(P, q, CHS);
+  const cut = Math.min(CH.berlinMidnight(now), CH.berlinMidnight(CHS.end - 1));
+  const prev = now > CHS.start && cut > CHS.start ? CH.standings(P, q, CHS, cut) : null;
+  const pm = {}; if (prev) for (const r of prev.rows) pm[r.n] = r;
+  for (const r of st.rows) { r.prev = prev ? pm[r.n] || null : null; r.p = P.find((x) => x.n === r.n); }
+  return st;
+}
+function chCdTxt() {
+  const now = Date.now(), to = now < CHS.start ? CHS.start : now < CHS.end ? CHS.end : 0;
+  if (!to) return 'beendet';
+  const x = Math.max(0, Math.floor((to - now) / 1000));
+  return `${Math.floor(x / 86400)}T ${p2(Math.floor(x / 3600) % 24)}:${p2(Math.floor(x / 60) % 60)}:${p2(x % 60)}`;
+}
+const chCd = () => `<span class="comp-cd" data-ccd>${chCdTxt()}</span>`;
+setInterval(() => { document.querySelectorAll('[data-ccd]').forEach((e) => { e.textContent = chCdTxt(); }); }, 1000);
+// Banner auf der Rangliste
+function compBanner() {
+  const state = chState(), lead = (q) => { const r = CH.standings(chPlayers(), q, CHS).ranked[0]; return `${CH.QUEUE_NAME[q]}: ${r ? `<b>${esc(r.n)}</b> ${CH.fmtScore(r.score)}` : '–'}`; };
+  const sub = state === 'pre' ? `Start in ${chCd()} · ${chDate(CHS.start, { day: 'numeric', month: 'numeric' })} um ${chAt(CHS.start)} Uhr`
+    : state === 'run' ? `Ende in ${chCd()} · ${lead('s')} · ${lead('f')}` : `${S.ch && S.ch.frozen ? 'Endstand' : 'Beendet'} · ${lead('s')} · ${lead('f')}`;
+  return `<a class="comp-ban" href="#challenge"><span class="comp-ico">${ICON.trophy}</span><span class="comp-t"><b>pYo-Score-Challenge</b><small>${sub}</small></span><span class="comp-go">Zur Challenge ›</span></a>`;
+}
+const chMedal = (pl) => (pl === 1 ? ' g1' : pl === 2 ? ' g2' : pl === 3 ? ' g3' : '');
+const chStreak = (s) => (s > 0 ? `<b class="pos">${s} S</b>` : s < 0 ? `<b class="neg">${-s} N</b>` : '<span class="muted">–</span>');
+const chDots = (l) => `<span class="ch-dots" aria-label="Letzte ${l.length} Spiele: ${l.map((w) => (w ? 'S' : 'N')).join(' ')}">${l.map((w) => `<i class="${w ? 'w' : 'l'}"></i>`).join('')}</span>`;
+function chDelta(r) {
+  const p = r.prev;
+  if (!p) return '<span class="ch-d muted">–</span>';
+  if (r.q && !p.q) return '<span class="ch-d new" title="Seit heute qualifiziert">NEU</span>';
+  const sd = r.score - p.score, sdt = r.g !== p.g ? `<small class="${sd > 0 ? 'pos' : sd < 0 ? 'neg' : ''}">${chSd(sd)}</small>` : '';
+  if (r.q) { const d = p.place - r.place; return `<span class="ch-d ${d > 0 ? 'up' : d < 0 ? 'down' : ''}" title="Gestern Platz ${p.place}">${d > 0 ? '▲ ' + d : d < 0 ? '▼ ' + -d : '='}${sdt}</span>`; }
+  return `<span class="ch-d" title="Spiele seit heute 0 Uhr">${r.g - p.g ? '+' + (r.g - p.g) + ' Sp.' : '<span class="muted">–</span>'}${sdt}</span>`;
+}
+function chRow(r, q) {
+  const me = r.n === S.me ? ' ch-me' : '', pl = r.q ? r.place : 0;
+  return `<button type="button" class="ch-row${r.q ? chMedal(pl) : ' open'}${me}" data-chp="${esc(r.n)}">
+    <span class="ch-pl">${r.q ? pl : '–'}</span>
+    <span class="ch-who">${ava(r.n, 'ava sm')}<span class="ch-nm"><b>${esc(r.n)}</b>${chTier(chRank(r.p, q))}</span></span>
+    ${r.q ? '' : `<span class="ch-prog"><span class="ch-bar"><i style="width:${Math.min(100, r.g / CHS.min * 100)}%"></i></span><small>${r.g}/${CHS.min} Spiele · noch ${r.missing}</small></span>`}
+    <span class="ch-sc${r.q ? '' : ' pre'}" title="${r.q ? 'pYo Score' : 'Vorläufiger pYo Score'}">${CH.fmtScore(r.score)}${r.q ? '' : '<small>vorläufig</small>'}</span>
     <span class="ch-sub">
-      <span class="ch-c" data-l="Spiele">${n.g}</span><span class="ch-c" data-l="S">${n.w}</span><span class="ch-c" data-l="N">${n.l}</span>
-      <span class="ch-c ch-wr" data-l="Winrate">${VB(n.w,n.g)}</span>
-      <span class="ch-c" data-l="Serie">${RT(n.streak)}</span>
-      <span class="ch-c ch-l10" data-l="Letzte 10">${n.g?N2(n.last10):'<span class="muted">\u2013</span>'}</span>
-      <span class="ch-c" data-l="Seit gestern">${$2(n)}</span>
+      <span class="ch-c" data-l="Spiele">${r.g}</span><span class="ch-c" data-l="S">${r.w}</span><span class="ch-c" data-l="N">${r.l}</span>
+      <span class="ch-c ch-wr" data-l="Winrate">${chPct(r.w, r.g)}</span>
+      <span class="ch-c" data-l="Serie">${chStreak(r.streak)}</span>
+      <span class="ch-c ch-l10" data-l="Letzte 10">${r.g ? chDots(r.last10) : '<span class="muted">–</span>'}</span>
+      <span class="ch-c" data-l="Seit gestern">${chDelta(r)}</span>
     </span>
-  </button>`}function O2(){let n=[["A",50,31],["B",100,60],["C",200,116]];return`<details class="frame ch-how" id="chHow"${d.chHow?" open":""}><summary><h2>Wie funktioniert die Challenge?</h2></summary>
+  </button>`;
+}
+function chHow() {
+  const ex = [['A', 50, 31], ['B', 100, 60], ['C', 200, 116]];
+  return `<details class="frame ch-how" id="chHow"${S.chHow ? ' open' : ''}><summary><h2>Wie funktioniert die Challenge?</h2></summary>
     <div class="ch-how-b">
-    <p>Damit auch unsere Silber-Gener\xE4le eine Chance gegen die arbeitslosen Master-Spieler haben, wird die Challenge anhand einer gewichteten Winrate entschieden.</p>
-    <p>Jeder startet rechnerisch mit ${de.vw} Siegen und ${de.vg-de.vw} Niederlagen. Anschlie\xDFend werden eure tats\xE4chlichen Ranked-Spiele hinzugerechnet.</p>
-    <p>Dadurch werden kurze Gl\xFCcksstr\xE4hnen abgeschw\xE4cht und konstant gute Leistungen \xFCber viele Spiele belohnt.</p>
-    <p>Wer besonders viel spielt, gewinnt also nicht automatisch. Wer allerdings \xFCber 200 Spiele eine starke Winrate h\xE4lt, wird daf\xFCr entsprechend belohnt.</p>
-    <p>Ab ${de.min} absolvierten Spielen seid ihr f\xFCr die jeweilige Rangliste qualifiziert.</p>
-    <p>Euer bisheriger Rang und eure LP-Gewinne flie\xDFen nicht in den Score ein.</p>
-    <p class="ch-quote">M\xF6ge derjenige gewinnen, der seine vier zuf\xE4lligen Mitspieler am besten kompensieren kann.</p>
-    <p class="ch-formula">pYo Score = (Siege + ${de.vw}) \xF7 (Spiele + ${de.vg}) \xD7 100</p>
-    ${de.vw===50&&de.vg===100?`<table class="ct ch-ex"><thead><tr><th>Spieler</th><th>Spiele</th><th>Winrate</th><th>Siege \u2013 Niederlagen</th><th>pYo Score</th></tr></thead><tbody>
-      ${n.map(([e,t,s])=>`<tr><td>Spieler ${e}</td><td>${t}</td><td>${Math.round(s/t*100)} %</td><td>${s} \u2013 ${t-s}</td><td><b>${tn(Dc(s,t,de))}</b></td></tr>`).join("")}</tbody></table>
-    <p><b>Warum liegt C vorn?</b> C hat zwar die niedrigste Winrate, aber \xFCber viel mehr Spiele. Bei A machen die 100 virtuellen Spiele noch zwei Drittel der Rechnung aus (100 von 150), bei C nur ein Drittel (100 von 300). Je mehr echte Spiele, desto st\xE4rker z\xE4hlt die echte Winrate. Am Ende entscheidet, wie viele Siege man mehr als Niederlagen hat: A liegt 12 Siege im Plus, B 20 und C 32. Darum hat C den h\xF6chsten Score, obwohl seine Winrate niedriger ist.</p>`:""}
+    <p>Damit auch unsere Silber-Generäle eine Chance gegen die arbeitslosen Master-Spieler haben, wird die Challenge anhand einer gewichteten Winrate entschieden.</p>
+    <p>Jeder startet rechnerisch mit ${CHS.vw} Siegen und ${CHS.vg - CHS.vw} Niederlagen. Anschließend werden eure tatsächlichen Ranked-Spiele hinzugerechnet.</p>
+    <p>Dadurch werden kurze Glückssträhnen abgeschwächt und konstant gute Leistungen über viele Spiele belohnt.</p>
+    <p>Wer besonders viel spielt, gewinnt also nicht automatisch. Wer allerdings über 200 Spiele eine starke Winrate hält, wird dafür entsprechend belohnt.</p>
+    <p>Ab ${CHS.min} absolvierten Spielen seid ihr für die jeweilige Rangliste qualifiziert.</p>
+    <p>Euer bisheriger Rang und eure LP-Gewinne fließen nicht in den Score ein.</p>
+    <p class="ch-quote">Möge derjenige gewinnen, der seine vier zufälligen Mitspieler am besten kompensieren kann.</p>
+    <p class="ch-formula">pYo Score = (Siege + ${CHS.vw}) ÷ (Spiele + ${CHS.vg}) × 100</p>
+    ${CHS.vw === 50 && CHS.vg === 100 ? `<table class="ct ch-ex"><thead><tr><th>Spieler</th><th>Spiele</th><th>Winrate</th><th>Siege – Niederlagen</th><th>pYo Score</th></tr></thead><tbody>
+      ${ex.map(([n, g, w]) => `<tr><td>Spieler ${n}</td><td>${g}</td><td>${Math.round(w / g * 100)} %</td><td>${w} – ${g - w}</td><td><b>${CH.fmtScore(CH.score(w, g, CHS))}</b></td></tr>`).join('')}</tbody></table>
+    <p><b>Warum liegt C vorn?</b> C hat zwar die niedrigste Winrate, aber über viel mehr Spiele. Bei A machen die 100 virtuellen Spiele noch zwei Drittel der Rechnung aus (100 von 150), bei C nur ein Drittel (100 von 300). Je mehr echte Spiele, desto stärker zählt die echte Winrate. Am Ende entscheidet, wie viele Siege man mehr als Niederlagen hat: A liegt 12 Siege im Plus, B 20 und C 32. Darum hat C den höchsten Score, obwohl seine Winrate niedriger ist.</p>` : ''}
     <ul class="ch-rules">
-      <li>Zeitraum: ${un(de.start,{day:"numeric",month:"numeric",year:"numeric",hour:"2-digit",minute:"2-digit"})} bis ${un(de.end-1e3,{day:"numeric",month:"numeric",year:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit"})} Uhr. Es z\xE4hlt der Spielbeginn, auch \xFCber den Seasonwechsel im Januar hinweg.</li>
-      <li>Zwei getrennte Wertungen: Ranked Solo/Duo und Ranked Flex, jeweils mit eigenen ${de.min} Mindestspielen.</li>
-      <li>Nur dein Hauptaccount. Normals, ARAM, Arena, Custom- und Botspiele z\xE4hlen nicht. Remakes z\xE4hlen nicht, eine fr\xFChe Aufgabe ist eine normale Niederlage.</li>
+      <li>Zeitraum: ${chDate(CHS.start, { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })} bis ${chDate(CHS.end - 1000, { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' })} Uhr. Es zählt der Spielbeginn, auch über den Seasonwechsel im Januar hinweg.</li>
+      <li>Zwei getrennte Wertungen: Ranked Solo/Duo und Ranked Flex, jeweils mit eigenen ${CHS.min} Mindestspielen.</li>
+      <li>Nur dein Hauptaccount. Normals, ARAM, Arena, Custom- und Botspiele zählen nicht. Remakes zählen nicht, eine frühe Aufgabe ist eine normale Niederlage.</li>
       <li>Gleicher Score (ungerundet): mehr Spiele liegt vorn, sonst geteilter Platz.</li>
       <li>Nach dem Ende werden noch Spiele nachgetragen, die vorher begonnen haben, dann ist die Rangliste eingefroren.</li>
-    </ul></div></details>`}function F2(n){return n.v==null?"":n.fmt==="score"?tn(n.v)+" Punkte":n.fmt==="rank"?cs(n.extra):n.fmt==="games"?n.v+(n.v===1?" Spiel":" Spiele"):n.fmt==="wins"?n.v+" Siege in Folge":n.fmt==="losses"?n.v+" Niederlagen in Folge":n.fmt==="avg"?vo(n.v)+" pro Spiel":n.fmt==="kda"?vo(n.v,2)+" KDA":n.fmt==="share"?Math.round(n.v*100)+" % "+wn(n.extra):String(n.v)}function P2(n,e){let t=Object.fromEntries(Vc().map(r=>[r.n,r.peak&&r.peak[e]])),s=Fv(n,t,de);return`<details class="frame ch-hof"${d.chHof===!1?"":" open"}><summary><h2>Hall of Fame &amp; Shame <small>${is[e]}</small></h2></summary>
-    <div class="ch-hof-g">${s.map(r=>`<div class="ch-aw${r.who.length?"":" none"}"><span class="ch-aw-e" aria-hidden="true">${r.e}</span><div><b>${b(r.t)}</b><small>${b(r.d)}</small>
-      ${r.who.length?`<span class="ch-aw-w">${r.who.map(i=>`<span class="st-n">${Ce(i,"ava xs")}${b(i)}</span>`).join("")}</span><span class="ch-aw-v">${b(F2(r))}</span>`:'<span class="ch-aw-v muted">noch offen</span>'}</div></div>`).join("")}</div>
-    <p class="muted small">Leistungswerte (Tode, KDA, Assists, Champion-Anteil, Hardstuck) erst ab ${de.min} Spielen. Der Elo-K\xF6nig z\xE4hlt den h\xF6chsten Rang, den der Abgleich w\xE4hrend der Challenge gesehen hat. Kein Einfluss auf die Wertung.</p></details>`}function L2(n){let e=IT(),t=QB(e),s=AT(),r=d.ch||{},i=t.rows.reduce((l,c)=>l+c.g,0),a=Math.max(0,Math.ceil((de.end-Date.now())/864e5)),o=[[lb(),s==="pre"?"bis zum Start":s==="run"?"bis zum Ende":r.frozen?"Endstand":"Endstand wird erg\xE4nzt"],[s==="pre"?Math.round((de.end-de.start)/864e5):a,s==="pre"?"Tage Laufzeit":"Tage \xFCbrig"],[`${t.ranked.length}<small>/${t.rows.length}</small>`,"qualifiziert"],[i,"Spiele "+is[e]]];n.innerHTML=`<section class="page-head"><h1>Challenge</h1>
-    <p class="muted small">pYo Score \xB7 ${un(de.start,{day:"numeric",month:"numeric"})}, ${Io(de.start)} Uhr bis ${un(de.end-1e3,{day:"numeric",month:"numeric",year:"numeric"})}, ${Io(de.end)} Uhr${r.updatedAt?` \xB7 Daten von ${un(r.updatedAt,{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"})} Uhr (${Ft(r.updatedAt)})`:""}</p>
-    <div class="st-tools"><div class="seg ch-q">${[["s","Solo/Duo"],["f","Flex"]].map(([l,c])=>`<button type="button" data-chq="${l}" class="${e===l?"on":""}">${c}</button>`).join("")}</div></div></section>
-  <div class="st-kpi ch-kpi">${o.map(([l,c],u)=>`<div class="frame${u?"":" ch-cdt"}"><b>${l}</b><small>${c}</small></div>`).join("")}</div>
+    </ul></div></details>`;
+}
+function chAwardVal(a) {
+  if (a.v == null) return '';
+  if (a.fmt === 'score') return CH.fmtScore(a.v) + ' Punkte';
+  if (a.fmt === 'rank') return rankTxt(a.extra);
+  if (a.fmt === 'games') return a.v + (a.v === 1 ? ' Spiel' : ' Spiele');
+  if (a.fmt === 'wins') return a.v + ' Siege in Folge';
+  if (a.fmt === 'losses') return a.v + ' Niederlagen in Folge';
+  if (a.fmt === 'avg') return chDec(a.v) + ' pro Spiel';
+  if (a.fmt === 'kda') return chDec(a.v, 2) + ' KDA';
+  if (a.fmt === 'share') return Math.round(a.v * 100) + ' % ' + champName(a.extra);
+  return String(a.v);
+}
+function chHof(st, q) {
+  const peaks = Object.fromEntries(chPlayers().map((p) => [p.n, p.peak && p.peak[q]]));
+  const list = CH.awards(st, peaks, CHS);
+  return `<details class="frame ch-hof"${S.chHof === false ? '' : ' open'}><summary><h2>Hall of Fame &amp; Shame <small>${CH.QUEUE_NAME[q]}</small></h2></summary>
+    <div class="ch-hof-g">${list.map((a) => `<div class="ch-aw${a.who.length ? '' : ' none'}"><span class="ch-aw-e" aria-hidden="true">${a.e}</span><div><b>${esc(a.t)}</b><small>${esc(a.d)}</small>
+      ${a.who.length ? `<span class="ch-aw-w">${a.who.map((n) => `<span class="st-n">${ava(n, 'ava xs')}${esc(n)}</span>`).join('')}</span><span class="ch-aw-v">${esc(chAwardVal(a))}</span>` : '<span class="ch-aw-v muted">noch offen</span>'}</div></div>`).join('')}</div>
+    <p class="muted small">Leistungswerte (Tode, KDA, Assists, Champion-Anteil, Hardstuck) erst ab ${CHS.min} Spielen. Der Elo-König zählt den höchsten Rang, den der Abgleich während der Challenge gesehen hat. Kein Einfluss auf die Wertung.</p></details>`;
+}
+function viewChallenge(v) {
+  const q = chQ(), st = chStand(q), state = chState(), d = S.ch || {};
+  const totalG = st.rows.reduce((s, r) => s + r.g, 0), days = Math.max(0, Math.ceil((CHS.end - Date.now()) / 864e5));
+  const kpi = [
+    [chCd(), state === 'pre' ? 'bis zum Start' : state === 'run' ? 'bis zum Ende' : d.frozen ? 'Endstand' : 'Endstand wird ergänzt'],
+    [state === 'pre' ? Math.round((CHS.end - CHS.start) / 864e5) : days, state === 'pre' ? 'Tage Laufzeit' : 'Tage übrig'],
+    [`${st.ranked.length}<small>/${st.rows.length}</small>`, 'qualifiziert'],
+    [totalG, 'Spiele ' + CH.QUEUE_NAME[q]],
+  ];
+  v.innerHTML = `<section class="page-head"><h1>Challenge</h1>
+    <p class="muted small">pYo Score · ${chDate(CHS.start, { day: 'numeric', month: 'numeric' })}, ${chAt(CHS.start)} Uhr bis ${chDate(CHS.end - 1000, { day: 'numeric', month: 'numeric', year: 'numeric' })}, ${chAt(CHS.end)} Uhr${d.updatedAt ? ` · Daten von ${chDate(d.updatedAt, { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })} Uhr (${ago(d.updatedAt)})` : ''}</p>
+    <div class="st-tools"><div class="seg ch-q">${[['s', 'Solo/Duo'], ['f', 'Flex']].map(([k, t]) => `<button type="button" data-chq="${k}" class="${q === k ? 'on' : ''}">${t}</button>`).join('')}</div></div></section>
+  <div class="st-kpi ch-kpi">${kpi.map(([n, l], i) => `<div class="frame${i ? '' : ' ch-cdt'}"><b>${n}</b><small>${l}</small></div>`).join('')}</div>
   <section class="frame ch-table">
-    <div class="ch-head"><span class="ch-pl">#</span><span>Spieler \xB7 aktueller Rang</span><span class="ch-sc">pYo Score <button type="button" class="ch-i" data-chinfo aria-label="Was ist der pYo Score?" title="Was ist der pYo Score?">i</button></span>
+    <div class="ch-head"><span class="ch-pl">#</span><span>Spieler · aktueller Rang</span><span class="ch-sc">pYo Score <button type="button" class="ch-i" data-chinfo aria-label="Was ist der pYo Score?" title="Was ist der pYo Score?">i</button></span>
       <span class="ch-sub"><span class="ch-c">Spiele</span><span class="ch-c">S</span><span class="ch-c">N</span><span class="ch-c">Winrate</span><span class="ch-c">Serie</span><span class="ch-c">Letzte 10</span><span class="ch-c">Seit gestern</span></span></div>
-    ${t.ranked.length?t.ranked.map(l=>b_(l,e)).join(""):`<p class="muted ch-empty">${s==="pre"?`Die Challenge startet am ${un(de.start,{day:"numeric",month:"numeric"})} um ${Io(de.start)} Uhr.`:`Noch niemand hat ${de.min} ${is[e]}-Spiele.`}</p>`}
+    ${st.ranked.length ? st.ranked.map((r) => chRow(r, q)).join('') : `<p class="muted ch-empty">${state === 'pre' ? `Die Challenge startet am ${chDate(CHS.start, { day: 'numeric', month: 'numeric' })} um ${chAt(CHS.start)} Uhr.` : `Noch niemand hat ${CHS.min} ${CH.QUEUE_NAME[q]}-Spiele.`}</p>`}
   </section>
-  ${t.open.length?`<section class="frame ch-table ch-open"><h2>Noch nicht qualifiziert <small>ab ${de.min} Spielen in der Wertung</small></h2>${t.open.map(l=>b_(l,e)).join("")}</section>`:""}
-  ${O2()}
-  ${P2(t,e)}`,E("#chHow").ontoggle=l=>{d.chHow=l.target.open},n.querySelector(".ch-hof").ontoggle=l=>{d.chHof=l.target.open},n.onclick=l=>{let c=l.target.closest("[data-chq]");if(c)return d.chQ=c.dataset.chq,ae(!0);if(l.target.closest("[data-chinfo]")){let B=E("#chHow");B.open=!0,d.chHow=!0,B.scrollIntoView({behavior:"smooth",block:"start"});return}let u=l.target.closest("[data-chp]");u&&(d.chDq=e,NT(u.dataset.chp))}}function M2(n,e){let t=[[de.start,0,50],...n.series],s=560,r=220,i=40,a=12,o=14,l=28,c=t.map(V=>V[2]).concat(e?[e.score]:[]),u=Math.min(48,...c),B=Math.max(52,...c),f=(B-u)*.12;u=Math.floor(u-f),B=Math.ceil(B+f);let m=Math.max(de.min,n.g),g=V=>i+V/m*(s-i-a),w=V=>o+(B-V)/(B-u)*(r-o-l),y=MB(B-u,4),x="";for(let V=Math.ceil(u/y)*y;V<=B;V+=y)x+=`<line x1="${i}" x2="${s-a}" y1="${w(V)}" y2="${w(V)}"${V===50?' class="zero"':""}/><text x="${i-6}" y="${w(V)+4}" text-anchor="end">${V}</text>`;let F=Math.max(1,MB(m,5));for(let V=0;V<=m;V+=F)x+=`<text x="${g(V)}" y="${r-8}" text-anchor="middle">${V}</text>`;let S=t.map((V,X)=>`${X?"L":"M"}${g(V[1]).toFixed(1)} ${w(V[2]).toFixed(1)}`).join("");return`<svg class="ch-chart" viewBox="0 0 ${s} ${r}" role="img" aria-label="Entwicklung des pYo Scores \xFCber die Spiele">
-    <g class="grid">${x}</g>
-    <line class="ch-min" x1="${g(de.min)}" x2="${g(de.min)}" y1="${o}" y2="${r-l}"/><text class="ch-min-t" x="${g(de.min)-4}" y="${o+10}" text-anchor="end">Quali</text>
-    ${e&&e.n!==n.n?`<line class="ch-lead" x1="${i}" x2="${s-a}" y1="${w(e.score)}" y2="${w(e.score)}"/><text class="ch-lead-t" x="${s-a}" y="${w(e.score)-4}" text-anchor="end">Platz 1: ${b(e.n)} ${tn(e.score)}</text>`:""}
-    <path class="ch-line" d="${S}"/>
-    ${n.g?`<circle class="ch-end" cx="${g(n.g)}" cy="${w(n.score)}" r="4"/>`:""}
-    <g class="ch-tip"><line y1="${o}" y2="${r-l}"/><circle r="5"/><rect rx="2" height="34"/><text class="a"></text><text class="b"></text></g>
-  </svg>`}function V2(n,e){if(!n||!e.g)return;let t=[[de.start,0,50,null],...e.series],s=n.viewBox.baseVal,r=40,i=12,a=Math.max(de.min,e.g),o=n.querySelector(".ch-tip"),l=n.querySelector(".ch-line").getAttribute("d").slice(1).split("L").map(u=>u.split(" ").map(Number)),c=u=>{let B=n.getBoundingClientRect(),f=(u.clientX-B.left)/B.width*s.width,m=Math.max(0,Math.min(e.g,Math.round((f-r)/(s.width-r-i)*a))),g=Math.min(t.length-1,m),[w,y]=l[g],x=t[g];o.classList.add("on"),o.querySelector("line").setAttribute("x1",w),o.querySelector("line").setAttribute("x2",w);let F=o.querySelector("circle");F.setAttribute("cx",w),F.setAttribute("cy",y);let S=o.querySelector(".a"),V=o.querySelector(".b");S.textContent=g?`Spiel ${x[1]} \xB7 ${x[3]?"Sieg":"Niederlage"}`:"Start",V.textContent=`${tn(x[2])}${g?" \xB7 "+un(x[0],{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"}):""}`;let X=Math.max(S.getComputedTextLength(),V.getComputedTextLength())+14,H=w+X+10>s.width-i?w-X-8:w+8,I=Math.max(4,Math.min(y-40,s.height-70)),v=o.querySelector("rect");v.setAttribute("x",H),v.setAttribute("y",I),v.setAttribute("width",X),S.setAttribute("x",H+7),S.setAttribute("y",I+14),V.setAttribute("x",H+7),V.setAttribute("y",I+28)};n.addEventListener("pointermove",c),n.addEventListener("pointerdown",c),n.addEventListener("pointerleave",()=>{o.classList.remove("on")})}function NT(n){let e=d.chDq||IT(),t=QB(e),s=t.rows.find(l=>l.n===n);if(!s)return;let r=t.ranked[0]||null,i=t.ranked.find(l=>l.n!==n)||null,a;if(r&&r.n===n){let l=Ov(s,i,de);a=t.ranked.filter(u=>u.place===1).length>1?"Du teilst dir Platz 1. Ein Sieg mehr und du bist allein vorn.":`Du bist auf Platz 1. ${l==null?"Niemand ist hinter dir qualifiziert.":l<=1?"Schon eine Niederlage kann dich Platz 1 kosten.":`Du kannst dir ${l-1} Niederlage${l-1===1?"":"n"} in Folge leisten, bevor ${b(i.n)} vorbeizieht.`}`}else{let l=$v(s,r,de);a=r?l==null?"Rechnerisch nicht erreichbar.":`<b class="ch-need">${l} Siege in Folge</b> br\xE4uchtest du, um ${b(r.n)} (${tn(r.score)}) zu \xFCberholen${s.q?"":`, die ${s.missing} fehlenden Spiele zur Qualifikation eingerechnet`}. Danach h\xE4ttest du ${tn(Dc(s.w+l,s.g+l,de))} Punkte.`:s.q?"Noch ist niemand au\xDFer dir qualifiziert.":`Noch ist niemand qualifiziert. Dir fehlen ${s.missing} Spiele zur Qualifikation.`}let o=(l,c,u="")=>`<div class="ch-t ${u}"><b>${l}</b><small>${c}</small></div>`;$e(`<div class="dlg-form ch-dlg"><button class="x" type="button" data-close aria-label="Schlie\xDFen">${re.x}</button>
-    <h2>${Ce(n,"ava sm")} ${b(n)}</h2>
-    <div class="ch-dlg-top">${ST(wb(s.p,e))}<div class="seg">${[["s","Solo/Duo"],["f","Flex"]].map(([l,c])=>`<button type="button" data-dq="${l}" class="${e===l?"on":""}">${c}</button>`).join("")}</div></div>
+  ${st.open.length ? `<section class="frame ch-table ch-open"><h2>Noch nicht qualifiziert <small>ab ${CHS.min} Spielen in der Wertung</small></h2>${st.open.map((r) => chRow(r, q)).join('')}</section>` : ''}
+  ${chHow()}
+  ${chHof(st, q)}`;
+  $('#chHow').ontoggle = (e) => { S.chHow = e.target.open; };
+  v.querySelector('.ch-hof').ontoggle = (e) => { S.chHof = e.target.open; };
+  v.onclick = (e) => {
+    const b = e.target.closest('[data-chq]'); if (b) { S.chQ = b.dataset.chq; return render(true); }
+    if (e.target.closest('[data-chinfo]')) { const h = $('#chHow'); h.open = true; S.chHow = true; h.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    const r = e.target.closest('[data-chp]'); if (r) { S.chDq = q; chDlg(r.dataset.chp); }
+  };
+}
+// Score-Verlauf als Liniendiagramm (x = Spiele, y = Score), mit Zeiger-Anzeige
+function chChart(r, leader) {
+  const pts = [[CHS.start, 0, 50], ...r.series];
+  const W = 560, H = 220, L = 40, R = 12, T = 14, B = 28;
+  const ys = pts.map((p) => p[2]).concat(leader ? [leader.score] : []);
+  let y0 = Math.min(48, ...ys), y1 = Math.max(52, ...ys); const pad = (y1 - y0) * 0.12; y0 = Math.floor(y0 - pad); y1 = Math.ceil(y1 + pad);
+  const maxX = Math.max(CHS.min, r.g), X = (x) => L + x / maxX * (W - L - R), Y = (y) => T + (y1 - y) / (y1 - y0) * (H - T - B);
+  const step = niceStep(y1 - y0, 4); let grid = '';
+  for (let y = Math.ceil(y0 / step) * step; y <= y1; y += step) grid += `<line x1="${L}" x2="${W - R}" y1="${Y(y)}" y2="${Y(y)}"${y === 50 ? ' class="zero"' : ''}/><text x="${L - 6}" y="${Y(y) + 4}" text-anchor="end">${y}</text>`;
+  const xs = Math.max(1, niceStep(maxX, 5)); for (let x = 0; x <= maxX; x += xs) grid += `<text x="${X(x)}" y="${H - 8}" text-anchor="middle">${x}</text>`;
+  const line = pts.map((p, i) => `${i ? 'L' : 'M'}${X(p[1]).toFixed(1)} ${Y(p[2]).toFixed(1)}`).join('');
+  return `<svg class="ch-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Entwicklung des pYo Scores über die Spiele">
+    <g class="grid">${grid}</g>
+    <line class="ch-min" x1="${X(CHS.min)}" x2="${X(CHS.min)}" y1="${T}" y2="${H - B}"/><text class="ch-min-t" x="${X(CHS.min) - 4}" y="${T + 10}" text-anchor="end">Quali</text>
+    ${leader && leader.n !== r.n ? `<line class="ch-lead" x1="${L}" x2="${W - R}" y1="${Y(leader.score)}" y2="${Y(leader.score)}"/><text class="ch-lead-t" x="${W - R}" y="${Y(leader.score) - 4}" text-anchor="end">Platz 1: ${esc(leader.n)} ${CH.fmtScore(leader.score)}</text>` : ''}
+    <path class="ch-line" d="${line}"/>
+    ${r.g ? `<circle class="ch-end" cx="${X(r.g)}" cy="${Y(r.score)}" r="4"/>` : ''}
+    <g class="ch-tip"><line y1="${T}" y2="${H - B}"/><circle r="5"/><rect rx="2" height="34"/><text class="a"></text><text class="b"></text></g>
+  </svg>`;
+}
+function bindChChart(svg, r) {
+  if (!svg || !r.g) return;
+  const pts = [[CHS.start, 0, 50, null], ...r.series], vb = svg.viewBox.baseVal, L = 40, R = 12, maxX = Math.max(CHS.min, r.g);
+  const tip = svg.querySelector('.ch-tip'), path = svg.querySelector('.ch-line').getAttribute('d').slice(1).split('L').map((s) => s.split(' ').map(Number));
+  const show = (ev) => {
+    const b = svg.getBoundingClientRect(), x = (ev.clientX - b.left) / b.width * vb.width;
+    const g = Math.max(0, Math.min(r.g, Math.round((x - L) / (vb.width - L - R) * maxX))), i = Math.min(pts.length - 1, g), [px, py] = path[i], p = pts[i];
+    tip.classList.add('on'); tip.querySelector('line').setAttribute('x1', px); tip.querySelector('line').setAttribute('x2', px);
+    const c = tip.querySelector('circle'); c.setAttribute('cx', px); c.setAttribute('cy', py);
+    const a = tip.querySelector('.a'), bt = tip.querySelector('.b');
+    a.textContent = i ? `Spiel ${p[1]} · ${p[3] ? 'Sieg' : 'Niederlage'}` : 'Start'; bt.textContent = `${CH.fmtScore(p[2])}${i ? ' · ' + chDate(p[0], { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''}`;
+    const w = Math.max(a.getComputedTextLength(), bt.getComputedTextLength()) + 14, rx = px + w + 10 > vb.width - R ? px - w - 8 : px + 8, ry = Math.max(4, Math.min(py - 40, vb.height - 70));
+    const rc = tip.querySelector('rect'); rc.setAttribute('x', rx); rc.setAttribute('y', ry); rc.setAttribute('width', w);
+    a.setAttribute('x', rx + 7); a.setAttribute('y', ry + 14); bt.setAttribute('x', rx + 7); bt.setAttribute('y', ry + 28);
+  };
+  svg.addEventListener('pointermove', show); svg.addEventListener('pointerdown', show);
+  svg.addEventListener('pointerleave', () => { tip.classList.remove('on'); });
+}
+function chDlg(n) {
+  const q = S.chDq || chQ(), st = chStand(q), r = st.rows.find((x) => x.n === n); if (!r) return;
+  const leader = st.ranked[0] || null, second = st.ranked.find((x) => x.n !== n) || null;
+  let need;
+  if (leader && leader.n === n) {
+    const k = CH.lossesToLose(r, second, CHS), tie = st.ranked.filter((x) => x.place === 1).length > 1;
+    need = tie ? 'Du teilst dir Platz 1. Ein Sieg mehr und du bist allein vorn.' : `Du bist auf Platz 1. ${k == null ? 'Niemand ist hinter dir qualifiziert.' : k <= 1 ? 'Schon eine Niederlage kann dich Platz 1 kosten.' : `Du kannst dir ${k - 1} Niederlage${k - 1 === 1 ? '' : 'n'} in Folge leisten, bevor ${esc(second.n)} vorbeizieht.`}`;
+  } else {
+    const k = CH.winsNeeded(r, leader, CHS);
+    need = !leader ? (r.q ? 'Noch ist niemand außer dir qualifiziert.' : `Noch ist niemand qualifiziert. Dir fehlen ${r.missing} Spiele zur Qualifikation.`)
+      : k == null ? 'Rechnerisch nicht erreichbar.' : `<b class="ch-need">${k} Siege in Folge</b> bräuchtest du, um ${esc(leader.n)} (${CH.fmtScore(leader.score)}) zu überholen${!r.q ? `, die ${r.missing} fehlenden Spiele zur Qualifikation eingerechnet` : ''}. Danach hättest du ${CH.fmtScore(CH.score(r.w + k, r.g + k, CHS))} Punkte.`;
+  }
+  const tile = (b, s, cls = '') => `<div class="ch-t ${cls}"><b>${b}</b><small>${s}</small></div>`;
+  openDlg(`<div class="dlg-form ch-dlg"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
+    <h2>${ava(n, 'ava sm')} ${esc(n)}</h2>
+    <div class="ch-dlg-top">${chTier(chRank(r.p, q))}<div class="seg">${[['s', 'Solo/Duo'], ['f', 'Flex']].map(([k, t]) => `<button type="button" data-dq="${k}" class="${q === k ? 'on' : ''}">${t}</button>`).join('')}</div></div>
     <div class="ch-tiles">
-      ${o(s.q?s.place+".":`${s.g}/${de.min}`,s.q?"Platz":"noch nicht qualifiziert",s.q?xT(s.place):"")}
-      ${o(tn(s.score),s.q?"pYo Score":"pYo Score (vorl\xE4ufig)","sc")}
-      ${o(VB(s.w,s.g),"echte Winrate")}
-      ${o(`${s.g}<small> \xB7 ${s.w} S \xB7 ${s.l} N</small>`,"Spiele")}
-      ${o(s.best!=null?tn(s.best):"\u2013","bester Score seit Quali")}
-      ${o(s.g?vo(s.kda,2):"\u2013",s.g?`KDA \xB7 \xD8 ${vo(s.k/s.g)} / ${vo(s.d/s.g)} / ${vo(s.a/s.g)}`:"KDA")}
-      ${o(RT(s.streak),"aktuelle Serie")}
-      ${o(`<span class="pos">${s.maxW}</span> / <span class="neg">${s.maxL}</span>`,"l\xE4ngste Sieges- / Niederlagenserie")}
+      ${tile(r.q ? r.place + '.' : `${r.g}/${CHS.min}`, r.q ? 'Platz' : 'noch nicht qualifiziert', r.q ? chMedal(r.place) : '')}
+      ${tile(CH.fmtScore(r.score), r.q ? 'pYo Score' : 'pYo Score (vorläufig)', 'sc')}
+      ${tile(chPct(r.w, r.g), 'echte Winrate')}
+      ${tile(`${r.g}<small> · ${r.w} S · ${r.l} N</small>`, 'Spiele')}
+      ${tile(r.best != null ? CH.fmtScore(r.best) : '–', 'bester Score seit Quali')}
+      ${tile(r.g ? chDec(r.kda, 2) : '–', r.g ? `KDA · Ø ${chDec(r.k / r.g)} / ${chDec(r.d / r.g)} / ${chDec(r.a / r.g)}` : 'KDA')}
+      ${tile(chStreak(r.streak), 'aktuelle Serie')}
+      ${tile(`<span class="pos">${r.maxW}</span> / <span class="neg">${r.maxL}</span>`, 'längste Sieges- / Niederlagenserie')}
     </div>
-    <div class="ch-need-box"><h3>Was brauche ich f\xFCr Platz 1?</h3><p>${a}</p>${r&&r.n!==n?'<p class="muted small">Annahme: der Erste spielt bis dahin nicht weiter.</p>':""}</div>
-    <h3>Score-Verlauf</h3>${s.g?M2(s,r):'<p class="muted small">Noch keine Spiele in dieser Queue.</p>'}
-    ${s.champs.length?`<h3>Meistgespielte Champions</h3><table class="ct"><thead><tr><th>Champion</th><th>Spiele</th><th>Winrate</th><th>KDA</th></tr></thead><tbody>
-      ${s.champs.slice(0,8).map(l=>`<tr><td>${cn(l.c,"ci sm")} ${b(wn(l.c))}</td><td>${l.g}</td><td><span class="wr" style="--w:${st(l.w,l.g)}%">${VB(l.w,l.g)}</span></td><td>${No(l.k,l.d,l.a)}</td></tr>`).join("")}</tbody></table>`:""}
-    ${s.recent.length?`<h3>Letzte ${s.recent.length} Spiele</h3><ul class="ch-recent">${s.recent.map(l=>`<li class="${l.w?"w":"l"}"><b>${l.w?"S":"N"}</b>${cn(l.c,"ci sm")}<span>${b(wn(l.c))}</span><span class="kda">${l.k} / ${l.d} / ${l.a}</span><small>${un(l.t,{weekday:"short",day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"})}</small></li>`).join("")}</ul>`:""}
-  </div>`),E("#dlgBody [data-close]").onclick=oe,E("#dlgBody .ch-dlg-top .seg").onclick=l=>{let c=l.target.closest("[data-dq]");c&&(d.chDq=c.dataset.dq,NT(n))},V2(E("#dlgBody .ch-chart"),s)}d.ev=EC(null);d.prof={};var xt=()=>d.me===qB&&!d.guest,zC={k:"",v:null},$T=()=>{let n=fe.join("|");return zC.k!==n&&(zC={k:n,v:Vv(fe)}),zC.v},Oe=n=>$T().byName[n],Un=n=>$T().byId[n],$o=n=>wC(d.prof[Oe(n)]),yb=n=>!!(d.ev.features[n]||d.ev.allOpen||n==="power"&&w_("pr")||n==="cards"&&w_("cards")||n==="market"&&gR()),Ws=n=>yb(n)||xt(),G2=n=>!yb(n)&&xt(),Gc=n=>G2(n)?`<p class="cm-prev">${re.lock} Vorschau nur f\xFCr dich: \u201E${b(fo.find(e=>e.id===n).t)}\u201C ist f\xFCr die anderen noch nicht freigeschaltet. <a href="#admin">Schalter</a></p>`:"",Pc=(n,e="")=>n?`<span class="role-chip ${e}">${b(Mv(n))}</span>`:"";function sa(n,e){let t=fo.find(s=>s.id===e);n.innerHTML=`<section class="page-head"><h1>${b(t.t)}</h1></section>
-    <section class="frame cm-locked"><span class="cm-lock">${re.lock}</span><h2>Noch gesperrt</h2><p>${b(t.d)}</p><p class="muted small">Wird freigeschaltet, sobald es so weit ist. Zur\xFCck zur <a href="#community">Community-\xDCbersicht</a>.</p></section>`}function H2(n){let e=fo.filter(t=>t.id!=="milestones").map(t=>{let s=yb(t.id),r=Ws(t.id);return`<${r?`a href="#${t.route}"`:"div"} class="frame cm-tile${s?"":" off"}"><span class="cm-st">${s?"Offen":xt()?"Vorschau":"Gesperrt"}</span><h2>${b(t.t)}</h2><p>${b(t.d)}</p>${r?'<span class="cm-go">\xD6ffnen \u203A</span>':`<span class="cm-go muted">${re.lock} kommt noch</span>`}</${r?"a":"div"}>`}).join("");n.innerHTML=`<section class="page-head"><h1>Community</h1><p class="muted small">Alles, was wir \xFCbereinander denken, tippen und vergleichen.</p></section>
-    <div class="cm-grid">${e}</div>
-    <section class="frame cm-me"><h2>Dein Spielerprofil</h2><p class="muted small">Rollen, Flagge und Spitzname nutzt die Seite f\xFCr Spielerkarten, Vergleich und Teamgenerator.</p>
-      ${OT(d.me)}<button type="button" class="btn ghost sm" id="cmProf">Profil bearbeiten</button>${xt()?' <a class="btn ghost sm" href="#admin">Admin-Einstellungen</a>':""}</section>`,E("#cmProf").onclick=()=>Db(d.me)}function OT(n){let e=$o(n);return`<div class="cm-ps">${Ce(n,"ava")}<div><b>${b(n)}</b>${e.flag?` <span class="flag">${e.flag}</span>`:""}${e.nick?` <i class="muted">\u201E${b(e.nick)}\u201C</i>`:""}
-    <div class="cm-roles">${e.main?Pc(e.main,"main"):'<span class="muted small">Keine Hauptrolle</span>'}${Pc(e.second)}${e.fill?'<span class="role-chip">Fill</span>':""}</div></div></div>`}function Db(n){if(n!==d.me&&!xt())return;let e=$o(n),t=(r,i)=>`<option value="">${i}</option>`+po.map(a=>`<option value="${a.id}"${r===a.id?" selected":""}>${b(a.t)}</option>`).join(""),s=(r,i)=>po.map(a=>`<label class="chk"><input type="checkbox" name="${r}" value="${a.id}"${i.includes(a.id)?" checked":""}> ${b(a.t)}</label>`).join("");$e(`<form class="dlg-form" id="ppForm"><button class="x" type="button" data-close aria-label="Schlie\xDFen">${re.x}</button>
-    <h2>Spielerprofil \xB7 ${b(n)}</h2>
-    <div class="row2"><div><label for="ppMain">Hauptrolle</label><select id="ppMain">${t(e.main,"\u2013 keine \u2013")}</select></div>
-      <div><label for="ppSec">Nebenrolle</label><select id="ppSec">${t(e.second,"\u2013 keine \u2013")}</select></div></div>
-    <label class="chk"><input type="checkbox" id="ppFill"${e.fill?" checked":""}> Ich spiele auch Fill</label>
-    <label>Weitere Rollen, die gehen</label><div class="chks">${s("also",e.also)}</div>
-    <label>Rollen, die ich auf keinen Fall spiele</label><div class="chks">${s("no",e.no)}</div>
-    <div class="row2"><div><label for="ppFlag">Flagge <span class="opt">optional</span></label><select id="ppFlag"><option value="">\u2013 keine \u2013</option>${bC.map(r=>`<option${e.flag===r?" selected":""}>${r}</option>`).join("")}</select></div>
-      <div><label for="ppNick">Spitzname <span class="opt">optional, max. 24 Zeichen</span></label><input id="ppNick" maxlength="24" value="${b(e.nick)}" autocomplete="off"></div></div>
-    <label class="chk"><input type="checkbox" id="ppFun"${e.hideFun?" checked":""}> Fun-Werte auf meiner Karte ausblenden</label>
+    <div class="ch-need-box"><h3>Was brauche ich für Platz 1?</h3><p>${need}</p>${leader && leader.n !== n ? '<p class="muted small">Annahme: der Erste spielt bis dahin nicht weiter.</p>' : ''}</div>
+    <h3>Score-Verlauf</h3>${r.g ? chChart(r, leader) : '<p class="muted small">Noch keine Spiele in dieser Queue.</p>'}
+    ${r.champs.length ? `<h3>Meistgespielte Champions</h3><table class="ct"><thead><tr><th>Champion</th><th>Spiele</th><th>Winrate</th><th>KDA</th></tr></thead><tbody>
+      ${r.champs.slice(0, 8).map((c) => `<tr><td>${champIcon(c.c, 'ci sm')} ${esc(champName(c.c))}</td><td>${c.g}</td><td><span class="wr" style="--w:${pct(c.w, c.g)}%">${chPct(c.w, c.g)}</span></td><td>${kdaOf(c.k, c.d, c.a)}</td></tr>`).join('')}</tbody></table>` : ''}
+    ${r.recent.length ? `<h3>Letzte ${r.recent.length} Spiele</h3><ul class="ch-recent">${r.recent.map((m) => `<li class="${m.w ? 'w' : 'l'}"><b>${m.w ? 'S' : 'N'}</b>${champIcon(m.c, 'ci sm')}<span>${esc(champName(m.c))}</span><span class="kda">${m.k} / ${m.d} / ${m.a}</span><small>${chDate(m.t, { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}</small></li>`).join('')}</ul>` : ''}
+  </div>`);
+  $('#dlgBody [data-close]').onclick = closeDlg;
+  $('#dlgBody .ch-dlg-top .seg').onclick = (e) => { const b = e.target.closest('[data-dq]'); if (b) { S.chDq = b.dataset.dq; chDlg(n); } };
+  bindChChart($('#dlgBody .ch-chart'), r);
+}
+
+// ---------- Community-Grundlage: Event, Funktionsschalter, Profile ----------
+// Vertrauensmodell (von Nicolas so gewählt): wie der Rest der Seite prüft die Seite selbst, wer was darf.
+// Firestore kennt nur das Gruppenpasswort, nicht die einzelne Person.
+S.ev = EV.eventCfg(null); S.prof = {};
+const isAdmin = () => S.me === ADMIN && !S.guest;
+let idMemo = { k: '', v: null };
+const ids = () => { const k = NAMES.join('|'); if (idMemo.k !== k) idMemo = { k, v: EV.idMap(NAMES) }; return idMemo.v; };
+const idOf = (n) => ids().byName[n];
+const nameOf = (id) => ids().byId[id];
+const profOf = (n) => EV.cleanProfile(S.prof[idOf(n)]);
+// Bereich offen: Schalter, „alle sichtbar“ oder eine geplante Runde ist gestartet/ausgewertet
+const featOn = (id) => !!(S.ev.features[id] || roadOpen(S.ev,id) || S.ev.allOpen || (id === 'power' && liveRound('pr')) || (id === 'cards' && liveRound('cards')) || (id === 'market' && liveMarket()));
+const featVisible = (id) => featOn(id) || isAdmin();
+const featPreview = (id) => !featOn(id) && isAdmin();
+const previewBar = (id) => (featPreview(id) ? `<p class="cm-prev">${ICON.lock} Vorschau nur für dich: „${esc(EV.FEATURES.find((f) => f.id === id).t)}“ ist für die anderen noch nicht freigeschaltet. <a href="#admin">Schalter</a></p>` : '');
+const roleChip = (id, cls = '') => (id ? `<span class="role-chip ${cls}">${esc(EV.roleName(id))}</span>` : '');
+function lockedView(v, id) {
+  const f = EV.FEATURES.find((x) => x.id === id);
+  v.innerHTML = `<section class="page-head"><h1>${esc(f.t)}</h1></section>
+    <section class="frame cm-locked"><span class="cm-lock">${ICON.lock}</span><h2>Noch gesperrt</h2><p>${esc(f.d)}</p><p class="muted small">Wird freigeschaltet, sobald es so weit ist. Zurück zur <a href="#community">Community-Übersicht</a>.</p></section>`;
+}
+function viewCommunity(v) {
+  const tiles = EV.FEATURES.filter((f) => f.id !== 'milestones').map((f) => {
+    const on = featOn(f.id), see = featVisible(f.id);
+    return `<${see ? `a href="#${f.route}"` : 'div'} class="frame cm-tile${on ? '' : ' off'}"><span class="cm-st">${on ? 'Offen' : isAdmin() ? 'Vorschau' : 'Gesperrt'}</span><h2>${esc(f.t)}</h2><p>${esc(f.d)}</p>${see ? '<span class="cm-go">Öffnen ›</span>' : `<span class="cm-go muted">${ICON.lock} kommt noch</span>`}</${see ? 'a' : 'div'}>`;
+  }).join('');
+  v.innerHTML = `<section class="page-head"><h1>Community</h1><p class="muted small">Alles, was wir übereinander denken, tippen und vergleichen.</p></section>
+    <div class="cm-grid">${tiles}</div>
+    <section class="frame cm-me"><h2>Dein Spielerprofil</h2><p class="muted small">Rollen, Flagge und Spitzname nutzt die Seite für Spielerkarten, Vergleich und Teamgenerator.</p>
+      ${profSummary(S.me)}<button type="button" class="btn ghost sm" id="cmProf">Profil bearbeiten</button>${isAdmin() ? ' <a class="btn ghost sm" href="#admin">Admin-Einstellungen</a>' : ''}</section>`;
+  $('#cmProf').onclick = () => playerProfileDlg(S.me);
+}
+function profSummary(n) {
+  const p = profOf(n);
+  return `<div class="cm-ps">${ava(n, 'ava')}<div><b>${esc(n)}</b>${p.flag ? ` <span class="flag">${p.flag}</span>` : ''}${p.nick ? ` <i class="muted">„${esc(p.nick)}“</i>` : ''}
+    <div class="cm-roles">${p.main ? roleChip(p.main, 'main') : '<span class="muted small">Keine Hauptrolle</span>'}${roleChip(p.second)}${p.fill ? '<span class="role-chip">Fill</span>' : ''}</div></div></div>`;
+}
+function playerProfileDlg(n) {
+  if (n !== S.me && !isAdmin()) return;
+  const p = profOf(n);
+  const opt = (sel, none) => `<option value="">${none}</option>` + EV.ROLES.map((r) => `<option value="${r.id}"${sel === r.id ? ' selected' : ''}>${esc(r.t)}</option>`).join('');
+  const box = (name, list) => EV.ROLES.map((r) => `<label class="chk"><input type="checkbox" name="${name}" value="${r.id}"${list.includes(r.id) ? ' checked' : ''}> ${esc(r.t)}</label>`).join('');
+  openDlg(`<form class="dlg-form" id="ppForm"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
+    <h2>Spielerprofil · ${esc(n)}</h2>
+    <div class="row2"><div><label for="ppMain">Hauptrolle</label><select id="ppMain">${opt(p.main, '– keine –')}</select></div>
+      <div><label for="ppSec">Nebenrolle</label><select id="ppSec">${opt(p.second, '– keine –')}</select></div></div>
+    <label class="chk"><input type="checkbox" id="ppFill"${p.fill ? ' checked' : ''}> Ich spiele auch Fill</label>
+    <label>Weitere Rollen, die gehen</label><div class="chks">${box('also', p.also)}</div>
+    <label>Rollen, die ich auf keinen Fall spiele</label><div class="chks">${box('no', p.no)}</div>
+    <div class="row2"><div><label for="ppFlag">Flagge <span class="opt">optional</span></label><select id="ppFlag"><option value="">– keine –</option>${EV.FLAGS.map((f) => `<option${p.flag === f ? ' selected' : ''}>${f}</option>`).join('')}</select></div>
+      <div><label for="ppNick">Spitzname <span class="opt">optional, max. 24 Zeichen</span></label><input id="ppNick" maxlength="24" value="${esc(p.nick)}" autocomplete="off"></div></div>
+    <label class="chk"><input type="checkbox" id="ppFun"${p.hideFun ? ' checked' : ''}> Fun-Werte auf meiner Karte ausblenden</label>
     <p class="err" id="ppErr"></p>
-    <div class="dlg-actions"><span class="sp"></span><button class="btn gold" type="submit">Speichern</button></div></form>`),E("#dlgBody [data-close]").onclick=oe,E("#ppForm").onsubmit=async r=>{r.preventDefault();let i=B=>[...document.querySelectorAll(`#ppForm input[name=${B}]:checked`)].map(f=>f.value),a={main:E("#ppMain").value,second:E("#ppSec").value,fill:E("#ppFill").checked,also:i("also"),no:i("no"),flag:E("#ppFlag").value,nick:E("#ppNick").value,hideFun:E("#ppFun").checked},o=Gv(a);if(o.length){E("#ppErr").textContent=o.join(" ");return}let l=wC(a),c=Oe(n),u=r.submitter||E("#ppForm .btn.gold");u.disabled=!0;try{await d.store.put("meta","profiles",{p:{[c]:{...l,name:n,at:Date.now(),by:d.me}}}),d.prof={...d.prof,[c]:{...l,name:n}},oe(),ee("Profil gespeichert."),ae(!0)}catch{E("#ppErr").textContent="Speichern fehlgeschlagen. Bitte noch einmal versuchen.",u.disabled=!1}}}function U2(n){if(!xt()){location.hash="#community";return}let e=d.ev;n.innerHTML=`<section class="page-head"><h1>Admin</h1><p class="muted small">Nur f\xFCr dich sichtbar. Event: <b>${b(e.id)}</b> \xB7 Zeitzone ${b(e.tz)}</p></section>
+    <div class="dlg-actions"><span class="sp"></span><button class="btn gold" type="submit">Speichern</button></div></form>`);
+  $('#dlgBody [data-close]').onclick = closeDlg;
+  $('#ppForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const vals = (name) => [...document.querySelectorAll(`#ppForm input[name=${name}]:checked`)].map((x) => x.value);
+    const raw = { main: $('#ppMain').value, second: $('#ppSec').value, fill: $('#ppFill').checked, also: vals('also'), no: vals('no'), flag: $('#ppFlag').value, nick: $('#ppNick').value, hideFun: $('#ppFun').checked };
+    const errs = EV.profileErrors(raw); if (errs.length) { $('#ppErr').textContent = errs.join(' '); return; }
+    const clean = EV.cleanProfile(raw), id = idOf(n), btn = e.submitter || $('#ppForm .btn.gold');
+    btn.disabled = true;
+    try { await S.store.put('meta', 'profiles', { p: { [id]: { ...clean, name: n, at: Date.now(), by: S.me } } }); S.prof = { ...S.prof, [id]: { ...clean, name: n } }; closeDlg(); toast('Profil gespeichert.'); render(true); }
+    catch { $('#ppErr').textContent = 'Speichern fehlgeschlagen. Bitte noch einmal versuchen.'; btn.disabled = false; }
+  };
+}
+function viewAdmin(v) {
+  if (!isAdmin()) { location.hash = '#community'; return; }
+  const E = S.ev;
+  v.innerHTML = `<section class="page-head"><h1>Admin</h1><p class="muted small">Nur für dich sichtbar. Event: <b>${esc(E.id)}</b> · Zeitzone ${esc(E.tz)}</p></section>
     <section class="frame adm"><h2>Funktionen freischalten</h2>
-      <p class="muted small">Ausgeschaltet sehen nur du (als Vorschau) die Bereiche. Einschalten l\xF6st keine Runden, M\xE4rkte oder Gutschriften aus.</p>
-      ${fo.map(t=>`<label class="adm-sw"><input type="checkbox" data-feat="${t.id}"${e.features[t.id]?" checked":""}><span><b>${b(t.t)}</b><small>${b(t.d)}</small></span></label>`).join("")}
-      <label class="adm-sw all"><input type="checkbox" data-all${e.allOpen?" checked":""}><span><b>Alle f\xFCnf Bereiche sofort verf\xFCgbar</b><small>\xC4ndert nur, was man sieht. Fristen, Abstimmungen und Coins bleiben unber\xFChrt.</small></span></label>
+      <p class="muted small">Ausgeschaltet sehen nur du (als Vorschau) die Bereiche. Einschalten löst keine Runden, Märkte oder Gutschriften aus.</p>
+      ${EV.FEATURES.map((f) => `<label class="adm-sw"><input type="checkbox" data-feat="${f.id}"${E.features[f.id] ? ' checked' : ''}><span><b>${esc(f.t)}</b><small>${esc(f.d)}</small></span></label>`).join('')}
+      <label class="adm-sw all"><input type="checkbox" data-all${E.allOpen ? ' checked' : ''}><span><b>Alle fünf Bereiche sofort verfügbar</b><small>Ändert nur, was man sieht. Fristen, Abstimmungen und Coins bleiben unberührt.</small></span></label>
       <p class="muted small" id="admSt"></p></section>
-    <section class="frame adm"><h2>Rechte</h2><p class="small">Wie bisher entscheidet die Seite selbst, wer was darf: Admin bist nur du (${b(qB)}), alle anderen bearbeiten nur ihre eigenen Eintr\xE4ge. Der Server pr\xFCft nur das Gruppenpasswort, nicht die einzelne Person. So hast du es entschieden (\u201Eich vertraue den anderen\u201C).</p></section>
-    <section class="frame adm"><h2>Runden</h2><p class="small">Runden legst du direkt auf der jeweiligen Seite an, unten im Bereich \u201ERunden verwalten\u201C: <a href="#power-ranking">Power Rankings</a> \xB7 <a href="#spielerkarten">Spielerkarten und Team of the LAN</a>.</p></section>
-    ${aR()}`,n.onclick=t=>{let s=t.target.closest("[data-pic]");s&&Tb(s.dataset.pic)},n.onchange=async t=>{let s=t.target.closest("[data-feat]"),r=t.target.closest("[data-all]");if(!s&&!r)return;let i=s?{features:{[s.dataset.feat]:s.checked}}:{allOpen:r.checked};t.target.disabled=!0,E("#admSt").textContent="Speichere \u2026";try{await d.store.put("meta","event",{...i,id:d.ev.id,at:Date.now(),by:d.me},{who:d.me,action:"event-feature",text:s?`${fo.find(a=>a.id===s.dataset.feat).t}: ${s.checked?"an":"aus"}`:`Alle Bereiche sichtbar: ${r.checked?"an":"aus"}`}),E("#admSt").textContent="Gespeichert."}catch{t.target.checked=!t.target.checked,E("#admSt").textContent="Speichern fehlgeschlagen."}t.target.disabled=!1}}d.pr={};d.cards={};d.bank={};d.pics={};d.mine={};d.prOrder={};d.prStart={};d.prTried={};var rt=Wv(Gr.cards),qC={grip:'<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></g></svg>',cu:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',cd:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'},qt=n=>new Date(n).toLocaleString("de-DE",{timeZone:"Europe/Berlin",weekday:"short",day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"})+" Uhr",$n=n=>new Date(n).toLocaleString("de-DE",{timeZone:"Europe/Berlin",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}),E_=n=>n==null?"\u2013":n.toLocaleString("de-DE",{minimumFractionDigits:1,maximumFractionDigits:1}),ra=()=>Array.from(crypto.getRandomValues(new Uint8Array(10)),n=>n.toString(16).padStart(2,"0")).join(""),jn={pr:{doc:"pr",pre:"prb",t:"Power Ranking",tpl:zv,route:"power-ranking"},cards:{doc:"cards",pre:"cr",t:"Spielerkarten",tpl:Qv,route:"spielerkarten"}},j2=n=>(n==="pr"?d.pr:d.cards)||{},ia=n=>DC(j2(n).rounds).filter(e=>e&&e.status),zn=n=>jv(n,Date.now()),w_=n=>ia(n).some(e=>["open","closed","published","archived"].includes(zn(e))),WB=n=>ia(n).find(e=>zn(e)==="open"),hn=n=>n.members&&n.members.length?n.members:fe.map(Oe),ko=(n,e)=>`${jn[n].pre}-${e}-${Oe(d.me)}`,FT=n=>Object.values(n.prog||{}).filter(Boolean).length,wB={};function vb(n,e){let t=ko(n,e);return wB[t]||(wB[t]="x",d.store.onDoc("meta",t,s=>{let r=s?JSON.stringify([s.final,vc(s.finalAt),!!s.skip,n==="cards"?s.r:0]):"-",i=!(t in d.mine);d.mine[t]=s||{},(i||r!==wB[t])&&!Pe().open&&!d.prDrag&&[jn[n].route].includes(Ze())&&ae(!0),wB[t]=r},()=>{d.mine[t]=d.mine[t]||{}})),d.mine[t]}function GB(n){if(!(d.guest||!d.me||!d.store||!d.store.tx))for(let e of ia(n)){let t=zn(e);(t==="open"||t==="closed")&&!(e.members&&e.members.length)&&!d.prTried["m"+n+e.id]&&(d.prTried["m"+n+e.id]=1,d.store.tx("meta",jn[n].doc,s=>{let r=s&&s.rounds&&s.rounds[e.id];return!r||r.members&&r.members.length?null:{rounds:{[e.id]:{members:fe.map(Oe)}}}}).catch(()=>{})),t==="closed"&&e.auto&&!e.result&&!d.prTried["p"+n+e.id]&&(d.prTried["p"+n+e.id]=1,LT(n,e.id,!0).catch(()=>{}))}}async function z2(n,e){let t={};return await Promise.all(hn(e).map(async s=>{t[s]=await d.store.get("meta",`${jn[n].pre}-${e.id}-${s}`)})),t}async function PT(n,e){let t={...e,members:hn(e)},s=await z2(n,t);if(n==="pr"){let i=qv(t,s);return{k:n,res:i,ok:i.ok,packed:Kv(i)}}let r=Xv(t,s,rt);return{k:n,res:r,ok:!0,packed:Zv(r),raters:Object.values(s).filter(i=>i&&i.r&&Object.keys(i.r).length).length}}async function LT(n,e,t){let s=ia(n).find(a=>a.id===e);if(!s||zn(s)!=="closed"||s.result)return{done:!1};let r=await PT(n,s);return r.ok?{done:await d.store.tx("meta",jn[n].doc,a=>{let o=a&&a.rounds&&a.rounds[e];return!o||o.result||o.status!=="planned"||Date.now()<o.close?null:{rounds:{[e]:{status:"published",result:r.packed,members:hn(s),publishedAt:Date.now(),publishedBy:t?"automatisch":d.me}}}},{who:t?"Auswertung":d.me,action:n+"-round",text:`hat ${n==="pr"?"das Power Ranking":"die Spielerkarten"} \u201E${s.name}\u201C ver\xF6ffentlicht`}),e:r}:{done:!1,e:r}}var KC={};function MT(n){try{let[e,t]=n.split(","),s=atob(t),r=new Uint8Array(s.length);for(let i=0;i<s.length;i++)r[i]=s.charCodeAt(i);return URL.createObjectURL(new Blob([r],{type:e.slice(5).split(";")[0]}))}catch{return n}}function Oo(n){if(d.guest||!d.store||!d.store.get)return;let e=n.filter(t=>!(t in d.pics)&&!KC[t]);e.length&&Promise.all(e.map(async t=>{KC[t]=1;try{let s=await d.store.get("meta","pic-"+t);d.pics[t]=s&&s.d?MT(s.d):null}catch{d.pics[t]=null}KC[t]=0})).then(()=>{!Pe().open&&!d.prDrag&&["power-ranking","spielerkarten","spieler","admin"].includes(Ze())&&ae(!0)})}var Hr=(n,e="ava")=>{let t=d.pics[Oe(n)];return t?`<span class="${e} pic" style="--c:${it(n)};background-image:url('${t}')"></span>`:Ce(n,e)};function VT(n){if(!xt())return"";let e=ia(n),t=(r,i,a="ghost")=>`<button type="button" class="btn ${a} sm" data-rd="${r}">${i}</button>`,s=r=>{let i=zn(r),a={draft:t("edit","Bearbeiten")+(n==="pr"?t("preview","Vorschau"):"")+t("plan","Planen","gold")+t("del","L\xF6schen","danger"),planned:t("edit","Bearbeiten")+t("opennow","Sofort \xF6ffnen")+t("todraft","Zur\xFCck zu Entwurf"),open:t("extend","Frist verl\xE4ngern")+t("cancel","Abbrechen","danger"),closed:t("check","Pr\xFCfen und ver\xF6ffentlichen","gold")+t("extend","Frist verl\xE4ngern")+t("cancel","Verwerfen","danger"),published:t("archive","Archivieren")}[i]||"";return`<li class="rd-row st-${i}" data-rid="${b(r.id)}"><div><span class="rd-st">${yC[i]}</span> <b>${b(r.name)}</b>
-      <small class="muted">${Number.isFinite(r.open)?$n(r.open)+" \u2013 "+$n(r.close):"ohne Zeitfenster"} \xB7 min. ${r.min||5} Bewertungen${r.auto?" \xB7 automatisch ver\xF6ffentlichen":""}${r.members?" \xB7 "+r.members.length+" Teilnehmer":""}${i==="open"||i==="closed"?" \xB7 "+FT(r)+" fertig":""}</small></div>
-      <div class="rd-acts">${a}</div></li>`};return`<section class="frame adm rd-adm" data-k="${n}"><h2>${n==="pr"?"Runden verwalten":"Bewertungsrunden verwalten"} <small class="muted">nur f\xFCr dich</small></h2>
-    <p class="muted small">Eine geplante Runde \xF6ffnet und schlie\xDFt sich zur eingestellten Zeit von selbst und schaltet den Bereich dann f\xFCr alle frei. Einzelne Stimmen siehst auch du nie.</p>
-    ${e.length?`<ul class="rd-list">${e.map(s).join("")}</ul>`:'<p class="muted small">Noch keine Runde angelegt.</p>'}
-    <div class="rd-new">${t("new","Neue Runde","gold")}</div><p class="small" data-rdst aria-live="polite"></p>
-    ${n==="cards"?q2():""}</section>`}function q2(){let n=d.cards.tol||{};return`<h3>Team of the LAN</h3><p class="muted small">Sonderedition nach der LAN. \xC4ndert keine Bewertungen, nur das Aussehen der Karte.</p>
-    <div class="chks tol-chks">${fe.map(e=>`<label class="chk"><input type="checkbox" data-tol="${Oe(e)}"${n[Oe(e)]?" checked":""}> ${b(e)}</label>`).join("")}</div>`}function GT(n){n.querySelectorAll(".rd-adm").forEach(e=>{let t=e.dataset.k,s=e.querySelector("[data-rdst]"),r=a=>{s.textContent=a},i=async(a,o,l)=>{try{await d.store.put("meta",jn[t].doc,{rounds:{[a]:o}},l?{who:d.me,action:t+"-round",text:l}:null),r("Gespeichert.")}catch{r("Speichern fehlgeschlagen.")}};e.onchange=async a=>{let o=a.target.closest("[data-tol]");if(o){o.disabled=!0;try{await d.store.put("meta","cards",{tol:{[o.dataset.tol]:o.checked}},{who:d.me,action:"cards-round",text:`hat ${Un(o.dataset.tol)} ${o.checked?"ins":"aus dem"} Team of the LAN ${o.checked?"gew\xE4hlt":"genommen"}`})}catch{o.checked=!o.checked,r("Speichern fehlgeschlagen.")}o.disabled=!1}},e.onclick=async a=>{let o=a.target.closest("[data-rd]");if(!o)return;let l=o.dataset.rd,c=o.closest("[data-rid]"),u=c?c.dataset.rid:null,B=ia(t).find(f=>f.id===u);if(l==="new")return y_(t,null);if(B){if(l==="edit")return y_(t,B);if(l==="preview")return d.prPreview=B.id,delete d.prOrder[B.id],location.hash="#power-ranking",ae();if(l==="plan"){let f=vC(B);return f.length?r(f.join(" ")):B.open<=Date.now()?r("Der Beginn liegt in der Vergangenheit. Stell ihn neu ein oder nimm \u201ESofort \xF6ffnen\u201C nach dem Planen."):i(u,{status:"planned"},`hat \u201E${B.name}\u201C geplant (${$n(B.open)} \u2013 ${$n(B.close)})`)}if(l==="todraft")return i(u,{status:"draft"},`hat \u201E${B.name}\u201C zur\xFCck in den Entwurf genommen`);if(l==="opennow")return B.close<=Date.now()+6e4?r("Die Frist ist zu nah. Bitte zuerst die Frist verschieben."):Dt(`\u201E${b(B.name)}\u201C jetzt \xF6ffnen?`,"Die Runde startet sofort und der Bereich wird f\xFCr alle sichtbar.","Jetzt \xF6ffnen",async()=>{oe(),await i(u,{status:"planned",open:Date.now(),members:fe.map(Oe)},`hat \u201E${B.name}\u201C sofort ge\xF6ffnet`)});if(l==="extend")return HT(t,B);if(l==="cancel")return Dt(`\u201E${b(B.name)}\u201C ${zn(B)==="open"?"abbrechen":"verwerfen"}?`,"Die Runde wird ohne Ergebnis beendet. Abgegebene Stimmen werden nicht ausgewertet. F\xFCr einen neuen Versuch legst du eine neue Runde an.",zn(B)==="open"?"Abbrechen":"Verwerfen",async()=>{oe(),await i(u,{status:"cancelled",cancelledAt:Date.now()},`hat \u201E${B.name}\u201C ${zn(B)==="open"?"abgebrochen":"verworfen"}`)});if(l==="archive")return i(u,{status:"archived"},`hat \u201E${B.name}\u201C archiviert`);if(l==="del")return Dt(`Entwurf \u201E${b(B.name)}\u201C l\xF6schen?`,"Der Entwurf verschwindet. Es gab noch keine Abstimmung.","L\xF6schen",async()=>{oe();try{await d.store.put("meta",jn[t].doc,{rounds:{[u]:null}}),r("Entwurf gel\xF6scht.")}catch{r("L\xF6schen fehlgeschlagen.")}});if(l==="check")return K2(t,B)}}})}function y_(n,e){let t=!e,s=e?zn(e):"draft",r=jn[n].tpl,i=a=>mo(pB(...a));$e(`<form class="dlg-form" id="rdForm"><button class="x" type="button" data-close aria-label="Schlie\xDFen">${re.x}</button>
-    <h2>${t?"Neue Runde":"Runde bearbeiten"} \xB7 ${b(jn[n].t)}</h2>
-    ${t?`<label for="rdTpl">Vorlage</label><select id="rdTpl"><option value="">\u2013 eigene Runde \u2013</option>${r.map((a,o)=>`<option value="${o}">${b(a.name)}</option>`).join("")}</select>`:""}
-    <label for="rdName">Name <span class="req">Pflicht</span></label><input id="rdName" maxlength="60" value="${b(e?e.name:"")}" autocomplete="off">
-    <div class="row2"><div><label for="rdOpen">Beginn (deutsche Zeit)</label><input type="datetime-local" id="rdOpen" value="${e?mo(e.open):""}"></div>
-      <div><label for="rdClose">Frist</label><input type="datetime-local" id="rdClose" value="${e?mo(e.close):""}"></div></div>
-    <div class="row2"><div><label for="rdMin">Mindestbewertungen je Spieler</label><input type="number" id="rdMin" min="1" max="20" value="${e&&e.min||5}"></div>
-      <div><label class="chk rd-auto"><input type="checkbox" id="rdAuto"${e&&e.auto?" checked":""}> Nach der Frist automatisch ver\xF6ffentlichen</label></div></div>
-    ${s==="planned"?'<p class="muted small">Die Runde ist geplant. \xC4nderungen werden im Verlauf festgehalten.</p>':""}
+    <section class="frame adm"><h2>Rechte</h2><p class="small">Wie bisher entscheidet die Seite selbst, wer was darf: Admin bist nur du (${esc(ADMIN)}), alle anderen bearbeiten nur ihre eigenen Einträge. Der Server prüft nur das Gruppenpasswort, nicht die einzelne Person. So hast du es entschieden („ich vertraue den anderen“).</p></section>
+    <section class="frame adm"><h2>Runden</h2><p class="small">Runden legst du direkt auf der jeweiligen Seite an, unten im Bereich „Runden verwalten“: <a href="#power-ranking">Power Rankings</a> · <a href="#spielerkarten">Spielerkarten und Team of the LAN</a>.</p></section>
+    ${picAdmin()}`;
+  v.onclick = (e) => { const b = e.target.closest('[data-pic]'); if (b) picDlg(b.dataset.pic); };
+  v.onchange = async (e) => {
+    const f = e.target.closest('[data-feat]'), all = e.target.closest('[data-all]'); if (!f && !all) return;
+    const patch = f ? { features: { [f.dataset.feat]: f.checked } } : { allOpen: all.checked };
+    e.target.disabled = true; $('#admSt').textContent = 'Speichere …';
+    try { await S.store.put('meta', 'event', { ...patch, id: S.ev.id, at: Date.now(), by: S.me }, { who: S.me, action: 'event-feature', text: f ? `${EV.FEATURES.find((x) => x.id === f.dataset.feat).t}: ${f.checked ? 'an' : 'aus'}` : `Alle Bereiche sichtbar: ${all.checked ? 'an' : 'aus'}` }); $('#admSt').textContent = 'Gespeichert.'; }
+    catch { e.target.checked = !e.target.checked; $('#admSt').textContent = 'Speichern fehlgeschlagen.'; }
+    e.target.disabled = false;
+  };
+}
+
+// ---------- Etappe 2: Power Rankings und Spielerkarten ----------
+// Rechte wie überall auf der Seite: die Seite selbst prüft (Option c). Jede Person schreibt ihren Stimmzettel bzw. ihre
+// Kartenbewertungen in ein eigenes Dokument (meta/prb-<runde>-<id>, meta/cr-<runde>-<id>). Die Seite lädt fremde
+// Dokumente nur beim Auswerten und zeigt nie einzelne Stimmen an, auch dem Admin nicht.
+S.pr = {}; S.cards = {}; S.bank = {}; S.pics = {}; S.mine = {}; S.prOrder = {}; S.prStart = {}; S.prTried = {};
+const CARD = CM.cardCfg(CFG.cards);
+const PI = {
+  grip: '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></g></svg>',
+  cu: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  cd: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+};
+const fmtDT = (t) => new Date(t).toLocaleString('de-DE', { timeZone: 'Europe/Berlin', weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' Uhr';
+const fmtD = (t) => new Date(t).toLocaleString('de-DE', { timeZone: 'Europe/Berlin', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+const dec1 = (x) => (x == null ? '–' : x.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
+const randTok = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), (b) => b.toString(16).padStart(2, '0')).join('');
+const RK = { pr: { doc: 'pr', pre: 'prb', t: 'Power Ranking', tpl: CM.PR_TEMPLATES, route: 'power-ranking' }, cards: { doc: 'cards', pre: 'cr', t: 'Spielerkarten', tpl: CM.CARD_TEMPLATES, route: 'spielerkarten' } };
+const rdata = (k) => (k === 'pr' ? S.pr : S.cards) || {};
+const rounds = (k) => CM.roundList(rdata(k).rounds).filter((r) => r && r.status);
+const rState = (r) => CM.roundState(r, Date.now());
+const liveRound = (k) => rounds(k).some((r) => ['open', 'closed', 'published', 'archived'].includes(rState(r)));
+const openRound = (k) => rounds(k).find((r) => rState(r) === 'open');
+const membersOf = (r) => (r.members && r.members.length ? r.members : NAMES.map(idOf));
+const myDocId = (k, rid) => `${RK[k].pre}-${rid}-${idOf(S.me)}`;
+const progN = (r) => Object.values(r.prog || {}).filter(Boolean).length;
+
+// nur das eigene Dokument einer Runde beobachten
+const mineSubs = {};
+function watchMine(k, rid) {
+  const id = myDocId(k, rid);
+  if (!mineSubs[id]) {
+    mineSubs[id] = 'x';
+    S.store.onDoc('meta', id, (x) => {
+      const sig = x ? JSON.stringify([x.final, CM.ms(x.finalAt), !!x.skip, k === 'cards' ? x.r : 0]) : '-';
+      const first = !(id in S.mine); S.mine[id] = x || {};
+      if ((first || sig !== mineSubs[id]) && !dlg().open && !S.prDrag && [RK[k].route].includes(route())) render(true);
+      mineSubs[id] = sig;
+    }, () => { S.mine[id] = S.mine[id] || {}; });
+  }
+  return S.mine[id];
+}
+
+// automatische Schritte (jeder angemeldete Browser darf sie anstoßen, Transaktion verhindert Doppelungen)
+function roundAuto(k) {
+  if (S.guest || !S.me || !S.store || !S.store.tx) return;
+  for (const r of rounds(k)) {
+    const st = rState(r);
+    if ((st === 'open' || st === 'closed') && !(r.members && r.members.length) && !S.prTried['m' + k + r.id]) {
+      S.prTried['m' + k + r.id] = 1;
+      S.store.tx('meta', RK[k].doc, (d) => { const x = d && d.rounds && d.rounds[r.id]; if (!x || (x.members && x.members.length)) return null; return { rounds: { [r.id]: { members: NAMES.map(idOf) } } }; }).catch(() => {});
+    }
+    if (st === 'closed' && r.auto && !r.result && !S.prTried['p' + k + r.id]) { S.prTried['p' + k + r.id] = 1; publishRound(k, r.id, true).catch(() => {}); }
+  }
+}
+async function collect(k, r) {
+  const docs = {};
+  await Promise.all(membersOf(r).map(async (id) => { docs[id] = await S.store.get('meta', `${RK[k].pre}-${r.id}-${id}`); }));
+  return docs;
+}
+async function evalRound(k, r) {
+  const R = { ...r, members: membersOf(r) }, docs = await collect(k, R);
+  if (k === 'pr') { const res = CM.prResult(R, docs); return { k, res, ok: res.ok, packed: CM.packPr(res) }; }
+  const res = CM.cardResult(R, docs, CARD);
+  return { k, res, ok: true, packed: CM.packCards(res), raters: Object.values(docs).filter((d) => d && d.r && Object.keys(d.r).length).length };
+}
+async function publishRound(k, rid, auto) {
+  const r = rounds(k).find((x) => x.id === rid);
+  if (!r || rState(r) !== 'closed' || r.result) return { done: false };
+  const e = await evalRound(k, r);
+  if (!e.ok) return { done: false, e };
+  const done = await S.store.tx('meta', RK[k].doc, (d) => {
+    const x = d && d.rounds && d.rounds[rid];
+    if (!x || x.result || x.status !== 'planned' || Date.now() < x.close) return null;
+    return { rounds: { [rid]: { status: 'published', result: e.packed, members: membersOf(r), publishedAt: Date.now(), publishedBy: auto ? 'automatisch' : S.me } } };
+  }, { who: auto ? 'Auswertung' : S.me, action: k + '-round', text: `hat ${k === 'pr' ? 'das Power Ranking' : 'die Spielerkarten'} „${r.name}“ veröffentlicht` });
+  return { done, e };
+}
+
+// ---------- Porträts (meta/pic-<id>, nur für Mitglieder) ----------
+const picLoad = {};
+function dataToUrl(d) {
+  try { const [h, b] = d.split(','); const bin = atob(b), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return URL.createObjectURL(new Blob([u], { type: h.slice(5).split(';')[0] })); } catch { return d; }
+}
+function loadPics(list) {
+  if (S.guest || !S.store || !S.store.get) return;
+  const need = list.filter((id) => !(id in S.pics) && !picLoad[id]);
+  if (!need.length) return;
+  Promise.all(need.map(async (id) => {
+    picLoad[id] = 1;
+    try { const x = await S.store.get('meta', 'pic-' + id); S.pics[id] = x && x.d ? dataToUrl(x.d) : null; } catch { S.pics[id] = null; }
+    picLoad[id] = 0;
+  })).then(() => { if (!dlg().open && !S.prDrag && ['power-ranking', 'spielerkarten', 'spieler', 'admin'].includes(route())) render(true); });
+}
+const picAva = (n, cls = 'ava') => { const u = S.pics[idOf(n)]; return u ? `<span class="${cls} pic" style="--c:${colorOf(n)};background-image:url('${u}')"></span>` : ava(n, cls); };
+
+// ---------- Rundenverwaltung (Admin), gemeinsam für beide Bereiche ----------
+function roundAdmin(k) {
+  if (!isAdmin()) return '';
+  const L = rounds(k);
+  const btn = (a, t, cls = 'ghost') => `<button type="button" class="btn ${cls} sm" data-rd="${a}">${t}</button>`;
+  const row = (r) => {
+    const st = rState(r);
+    const acts = {
+      draft: btn('edit', 'Bearbeiten') + (k === 'pr' ? btn('preview', 'Vorschau') : '') + btn('plan', 'Planen', 'gold') + btn('del', 'Löschen', 'danger'),
+      planned: btn('edit', 'Bearbeiten') + btn('opennow', 'Sofort öffnen') + btn('todraft', 'Zurück zu Entwurf'),
+      open: btn('extend', 'Frist verlängern') + btn('cancel', 'Abbrechen', 'danger'),
+      closed: btn('check', 'Prüfen und veröffentlichen', 'gold') + btn('extend', 'Frist verlängern') + btn('cancel', 'Verwerfen', 'danger'),
+      published: btn('archive', 'Archivieren'),
+    }[st] || '';
+    return `<li class="rd-row st-${st}" data-rid="${esc(r.id)}"><div><span class="rd-st">${CM.ROUND_LABEL[st]}</span> <b>${esc(r.name)}</b>
+      <small class="muted">${Number.isFinite(r.open) ? fmtD(r.open) + ' – ' + fmtD(r.close) : 'ohne Zeitfenster'} · min. ${r.min || 5} Bewertungen${r.auto ? ' · automatisch veröffentlichen' : ''}${r.members ? ' · ' + r.members.length + ' Teilnehmer' : ''}${st === 'open' || st === 'closed' ? ' · ' + progN(r) + ' fertig' : ''}</small></div>
+      <div class="rd-acts">${acts}</div></li>`;
+  };
+  return `<section class="frame adm rd-adm" data-k="${k}"><h2>${k === 'pr' ? 'Runden verwalten' : 'Bewertungsrunden verwalten'} <small class="muted">nur für dich</small></h2>
+    <p class="muted small">Eine geplante Runde öffnet und schließt sich zur eingestellten Zeit von selbst und schaltet den Bereich dann für alle frei. Einzelne Stimmen siehst auch du nie.</p>
+    ${L.length ? `<ul class="rd-list">${L.map(row).join('')}</ul>` : '<p class="muted small">Noch keine Runde angelegt.</p>'}
+    <div class="rd-new">${btn('new', 'Neue Runde', 'gold')}</div><p class="small" data-rdst aria-live="polite"></p>
+    ${k === 'cards' ? tolAdmin() : ''}</section>`;
+}
+function tolAdmin() {
+  const T = S.cards.tol || {};
+  return `<h3>Team of the LAN</h3><p class="muted small">Sonderedition nach der LAN. Ändert keine Bewertungen, nur das Aussehen der Karte.</p>
+    <div class="chks tol-chks">${NAMES.map((n) => `<label class="chk"><input type="checkbox" data-tol="${idOf(n)}"${T[idOf(n)] ? ' checked' : ''}> ${esc(n)}</label>`).join('')}</div>`;
+}
+function bindRoundAdmin(v) {
+  v.querySelectorAll('.rd-adm').forEach((box) => {
+    const k = box.dataset.k, st = box.querySelector('[data-rdst]');
+    const say = (t) => { st.textContent = t; };
+    const save = async (rid, patch, text) => {
+      try { await S.store.put('meta', RK[k].doc, { rounds: { [rid]: patch } }, text ? { who: S.me, action: k + '-round', text } : null); say('Gespeichert.'); }
+      catch { say('Speichern fehlgeschlagen.'); }
+    };
+    box.onchange = async (e) => {
+      const t = e.target.closest('[data-tol]'); if (!t) return;
+      t.disabled = true;
+      try { await S.store.put('meta', 'cards', { tol: { [t.dataset.tol]: t.checked } }, { who: S.me, action: 'cards-round', text: `hat ${nameOf(t.dataset.tol)} ${t.checked ? 'ins' : 'aus dem'} Team of the LAN ${t.checked ? 'gewählt' : 'genommen'}` }); }
+      catch { t.checked = !t.checked; say('Speichern fehlgeschlagen.'); }
+      t.disabled = false;
+    };
+    box.onclick = async (e) => {
+      const b = e.target.closest('[data-rd]'); if (!b) return;
+      const a = b.dataset.rd, rowEl = b.closest('[data-rid]'), rid = rowEl ? rowEl.dataset.rid : null;
+      const r = rounds(k).find((x) => x.id === rid);
+      if (a === 'new') return roundForm(k, null);
+      if (!r) return;
+      if (a === 'edit') return roundForm(k, r);
+      if (a === 'preview') { S.prPreview = r.id; delete S.prOrder[r.id]; location.hash = '#power-ranking'; return render(); }
+      if (a === 'plan') {
+        const err = CM.roundErrors(r); if (err.length) return say(err.join(' '));
+        if (r.open <= Date.now()) return say('Der Beginn liegt in der Vergangenheit. Stell ihn neu ein oder nimm „Sofort öffnen“ nach dem Planen.');
+        return save(rid, { status: 'planned' }, `hat „${r.name}“ geplant (${fmtD(r.open)} – ${fmtD(r.close)})`);
+      }
+      if (a === 'todraft') return save(rid, { status: 'draft' }, `hat „${r.name}“ zurück in den Entwurf genommen`);
+      if (a === 'opennow') {
+        if (r.close <= Date.now() + 60000) return say('Die Frist ist zu nah. Bitte zuerst die Frist verschieben.');
+        return confirmDlg(`„${esc(r.name)}“ jetzt öffnen?`, 'Die Runde startet sofort und der Bereich wird für alle sichtbar.', 'Jetzt öffnen', async () => { closeDlg(); await save(rid, { status: 'planned', open: Date.now(), members: NAMES.map(idOf) }, `hat „${r.name}“ sofort geöffnet`); });
+      }
+      if (a === 'extend') return extendDlg(k, r);
+      if (a === 'cancel') return confirmDlg(`„${esc(r.name)}“ ${rState(r) === 'open' ? 'abbrechen' : 'verwerfen'}?`, 'Die Runde wird ohne Ergebnis beendet. Abgegebene Stimmen werden nicht ausgewertet. Für einen neuen Versuch legst du eine neue Runde an.', rState(r) === 'open' ? 'Abbrechen' : 'Verwerfen', async () => { closeDlg(); await save(rid, { status: 'cancelled', cancelledAt: Date.now() }, `hat „${r.name}“ ${rState(r) === 'open' ? 'abgebrochen' : 'verworfen'}`); });
+      if (a === 'archive') return save(rid, { status: 'archived' }, `hat „${r.name}“ archiviert`);
+      if (a === 'del') return confirmDlg(`Entwurf „${esc(r.name)}“ löschen?`, 'Der Entwurf verschwindet. Es gab noch keine Abstimmung.', 'Löschen', async () => { closeDlg(); try { await S.store.put('meta', RK[k].doc, { rounds: { [rid]: null } }); say('Entwurf gelöscht.'); } catch { say('Löschen fehlgeschlagen.'); } });
+      if (a === 'check') return checkDlg(k, r);
+    };
+  });
+}
+function roundForm(k, r) {
+  const isNew = !r, st = r ? rState(r) : 'draft', tpl = RK[k].tpl;
+  const tt = (a) => CM.toLocal(CM.berlinTs(...a));
+  openDlg(`<form class="dlg-form" id="rdForm"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
+    <h2>${isNew ? 'Neue Runde' : 'Runde bearbeiten'} · ${esc(RK[k].t)}</h2>
+    ${isNew ? `<label for="rdTpl">Vorlage</label><select id="rdTpl"><option value="">– eigene Runde –</option>${tpl.map((t, i) => `<option value="${i}">${esc(t.name)}</option>`).join('')}</select>` : ''}
+    <label for="rdName">Name <span class="req">Pflicht</span></label><input id="rdName" maxlength="60" value="${esc(r ? r.name : '')}" autocomplete="off">
+    <div class="row2"><div><label for="rdOpen">Beginn (deutsche Zeit)</label><input type="datetime-local" id="rdOpen" value="${r ? CM.toLocal(r.open) : ''}"></div>
+      <div><label for="rdClose">Frist</label><input type="datetime-local" id="rdClose" value="${r ? CM.toLocal(r.close) : ''}"></div></div>
+    <div class="row2"><div><label for="rdMin">Mindestbewertungen je Spieler</label><input type="number" id="rdMin" min="1" max="20" value="${r ? r.min || 5 : 5}"></div>
+      <div><label class="chk rd-auto"><input type="checkbox" id="rdAuto"${r && r.auto ? ' checked' : ''}> Nach der Frist automatisch veröffentlichen</label></div></div>
+    ${st === 'planned' ? '<p class="muted small">Die Runde ist geplant. Änderungen werden im Verlauf festgehalten.</p>' : ''}
     <p class="err" id="rdErr"></p>
-    <div class="dlg-actions"><button type="button" class="btn ghost" data-close>Abbrechen</button><span class="sp"></span><button class="btn gold" type="submit">${t?"Als Entwurf anlegen":"Speichern"}</button></div></form>`),E("#dlgBody").querySelectorAll("[data-close]").forEach(a=>a.onclick=oe),E("#rdTpl")&&(E("#rdTpl").onchange=()=>{let a=r[+E("#rdTpl").value];a&&(E("#rdName").value=a.name,E("#rdOpen").value=i(a.open),E("#rdClose").value=i(a.close))}),E("#rdForm").onsubmit=async a=>{a.preventDefault();let o={name:E("#rdName").value.trim(),open:ji(E("#rdOpen").value),close:ji(E("#rdClose").value),min:+E("#rdMin").value,auto:E("#rdAuto").checked},l=vC(o);if(l.length){E("#rdErr").textContent=l.join(" ");return}if(s==="planned"&&o.open<=Date.now()){E("#rdErr").textContent="Der Beginn muss in der Zukunft liegen.";return}let c=e?e.id:"r"+Date.now().toString(36),u=a.submitter||E("#rdForm .btn.gold");u.disabled=!0;try{await d.store.put("meta",jn[n].doc,{rounds:{[c]:t?{...o,status:"draft",createdAt:Date.now(),by:d.me}:o}},t?null:s==="planned"?{who:d.me,action:n+"-round",text:`hat \u201E${o.name}\u201C ge\xE4ndert (${$n(o.open)} \u2013 ${$n(o.close)})`}:null),oe(),ee(t?"Entwurf angelegt.":"Gespeichert."),ae(!0)}catch{E("#rdErr").textContent="Speichern fehlgeschlagen.",u.disabled=!1}}}function HT(n,e){let t=Math.max(e.close,Date.now())+2592e5;$e(`<form class="dlg-form" id="exForm"><button class="x" type="button" data-close aria-label="Schlie\xDFen">${re.x}</button>
-    <h2>Frist verl\xE4ngern</h2><p class="muted small">\u201E${b(e.name)}\u201C \xB7 bisher ${qt(e.close)}</p>
-    <label for="exClose">Neue Frist (deutsche Zeit)</label><input type="datetime-local" id="exClose" value="${mo(t)}">
-    <p class="err" id="exErr"></p><div class="dlg-actions"><span class="sp"></span><button class="btn gold" type="submit">Verl\xE4ngern</button></div></form>`),E("#dlgBody [data-close]").onclick=oe,E("#exForm").onsubmit=async s=>{s.preventDefault();let r=ji(E("#exClose").value);if(!(r>Date.now()+6e4)||!(r>e.close)){E("#exErr").textContent="Die neue Frist muss nach der alten und in der Zukunft liegen.";return}try{await d.store.put("meta",jn[n].doc,{rounds:{[e.id]:{close:r}}},{who:d.me,action:n+"-round",text:`hat die Frist von \u201E${e.name}\u201C auf ${$n(r)} verl\xE4ngert`}),oe(),ee("Frist verl\xE4ngert."),ae(!0)}catch{E("#exErr").textContent="Speichern fehlgeschlagen."}}}async function K2(n,e){$e(`<div class="dlg-form"><button class="x" type="button" data-close aria-label="Schlie\xDFen">${re.x}</button><h2>\u201E${b(e.name)}\u201C pr\xFCfen</h2><p class="muted">Z\xE4hle die Abgaben \u2026</p></div>`),E("#dlgBody [data-close]").onclick=oe;let t;try{t=await PT(n,e)}catch{E("#dlgBody p").textContent="Konnte die Abgaben nicht laden.";return}let s=hn(e).length,r;if(n==="pr"){let i={};t.res.rejected.forEach(a=>{i[a.why]=(i[a.why]||0)+1}),r=`<ul class="chk-list"><li>G\xFCltige Rankings: <b>${t.res.valid}</b> von ${s}</li><li>Ausgesetzt: <b>${t.res.skipped}</b></li>
-      ${t.res.rejected.length?`<li>Nicht gez\xE4hlt: <b>${t.res.rejected.length}</b> (${Object.entries(i).map(([a,o])=>`${o}\xD7 ${b(_C[a]||a)}`).join(" ")})</li>`:""}
-      <li>Mindestens ${e.min||5} Bewertungen je Spieler: ${t.ok?'<b class="ok">erf\xFCllt</b>':`<b class="bad">bei ${t.res.short} ${t.res.short===1?"Spieler":"Spielern"} nicht erf\xFCllt</b>`}</li></ul>
-      ${t.ok?'<p class="small">Die Zahlen und Pl\xE4tze siehst du erst nach dem Ver\xF6ffentlichen, wie alle anderen.</p>':'<p class="small">Zu wenige Bewertungen. Du kannst die Frist verl\xE4ngern oder die Runde verwerfen. Zwischenst\xE4nde gibt es nicht.</p>'}`}else{let i=Object.values(t.res),a=i.filter(l=>l.ovr!=null).length,o=i.reduce((l,c)=>l+rt.attrs.filter(u=>c.a[u.id]==null).length,0);r=`<ul class="chk-list"><li>Haben bewertet: <b>${t.raters}</b> von ${s}</li><li>Karten mit vollst\xE4ndigem OVR: <b>${a}</b> von ${s}</li><li>Werte unter der Mindestzahl (${e.min||5}): <b>${o}</b> (erscheinen als \u201E\u2013\u201C)</li></ul>`}E("#dlgBody").innerHTML=`<div class="dlg-form"><button class="x" type="button" data-close aria-label="Schlie\xDFen">${re.x}</button><h2>\u201E${b(e.name)}\u201C pr\xFCfen</h2>${r}
-    <div class="dlg-actions"><button type="button" class="btn ghost" id="ckExt">Frist verl\xE4ngern</button><span class="sp"></span>${t.ok?'<button type="button" class="btn gold" id="ckPub">Ver\xF6ffentlichen</button>':""}</div><p class="err" id="ckErr"></p></div>`,E("#dlgBody [data-close]").onclick=oe,E("#ckExt").onclick=()=>HT(n,e),E("#ckPub")&&(E("#ckPub").onclick=async()=>{E("#ckPub").disabled=!0;try{(await LT(n,e.id,!1)).done?(oe(),ee("Ver\xF6ffentlicht."),ae(!0)):E("#ckErr").textContent="Nicht ver\xF6ffentlicht. Vielleicht war ein anderer Browser schneller. Seite neu laden."}catch{E("#ckErr").textContent="Ver\xF6ffentlichen fehlgeschlagen.",E("#ckPub").disabled=!1}})}var UT=n=>n.map((e,t)=>{let s=Un(e)||e,r=$o(s),i=t===n.length-1;return`<li class="pr-row" data-id="${b(e)}">
-    <button type="button" class="pr-h" data-h aria-label="${b(s)}, Platz ${t+1}. Ziehen oder Pfeiltasten zum Verschieben">${qC.grip}</button>
-    <b class="pr-n">${t+1}</b>${Hr(s,"ava sm")}<span class="pr-nm"><b>${b(s)}</b>${r.nick?`<small>\u201E${b(r.nick)}\u201C</small>`:""}</span>${r.main?Pc(r.main):'<span class="pr-rc"></span>'}
-    <span class="pr-mv"><button type="button" class="pr-b" data-mv="-1" aria-label="${b(s)} nach oben"${t?"":" disabled"}>${qC.cu}</button><button type="button" class="pr-b" data-mv="1" aria-label="${b(s)} nach unten"${i?" disabled":""}>${qC.cd}</button>
-    <select class="pr-pos" aria-label="${b(s)} auf Platz setzen">${n.map((a,o)=>`<option value="${o}"${o===t?" selected":""}>Platz ${o+1}</option>`).join("")}</select></span></li>`}).join("");function J2(n,e,t){let s=hn(n),r=Oe(d.me);if(!d.prOrder[n.id]){let i=e.draft||e.final||e.start;i||(i=Jv(s.filter(a=>a!==r)),d.prStart[n.id]=i,t||setTimeout(()=>d.store.put("meta",ko("pr",n.id),{start:i}).catch(()=>{}),0)),d.prOrder[n.id]=IC(i,s,r)}return d.prOrder[n.id]=IC(d.prOrder[n.id],s,r)}function jT(n,e,t,s){if(s)return["","Vorschau: Hier wird nichts gespeichert."];let r=hn(n),i=Oe(d.me);if(e.skip)return["ok","Du setzt diese Runde aus."];if(!(e.final&&!_c(e.final,r,i)))return["","Noch nicht abgegeben."];let o=JSON.stringify(e.final)!==JSON.stringify(t);return[o?"warn":"ok",`Abgegeben am ${qt(vc(e.finalAt)||Date.now())}.${o?" Deine \xC4nderungen sind noch nicht abgegeben, es z\xE4hlt weiter die letzte Abgabe.":""}`]}function Q2(n,e){let t=Oe(d.me),s=hn(n),r=`<div class="pr-hd"><div><span class="pk-lbl">${b(n.name)}${e?" \xB7 Vorschau":""}</span><h2>Wen w\xFCrdest du zuerst ins Team holen?</h2></div>
-    ${Number.isFinite(n.close)?`<div class="pr-meta"><span>Frist: <b>${qt(n.close)}</b></span>${!e&&n.close>Date.now()?`<span>noch ${Ro(n.close)}</span>`:""}</div>`:""}</div>`;if(!e&&!s.includes(t))return`<section class="frame pr-box">${r}<p>Diese Runde lief schon, als du dazugekommen bist. Ab der n\xE4chsten Runde bist du dabei.</p></section>`;let i=e?{}:vb("pr",n.id);if(!e&&i===void 0)return`<section class="frame pr-box">${r}<p class="muted">Lade deinen Stimmzettel \u2026</p></section>`;let a=J2(n,i,e),[o,l]=jT(n,i,a,e),c=!e&&i.final&&!_c(i.final,s,t),u=FT(n);return`<section class="frame pr-box" data-rid="${b(n.id)}">${r}
-    <p class="small">Sortiere alle anderen nach ihrem Einfluss auf ein 5v5. Denk an Spielverst\xE4ndnis, Teamplay und Mechanik. Dein eigener Name fehlt absichtlich.</p>
-    ${e?"":`<div class="pr-prog"><span>${u} von ${s.length} sind fertig</span><i style="--p:${Math.round(u/s.length*100)}%"></i></div>`}
-    <p class="pr-st ${o}" id="prSt">${b(l)}</p>
-    ${i.skip?"":`<ol class="pr-list" id="prList">${UT(a)}</ol>`}
+    <div class="dlg-actions"><button type="button" class="btn ghost" data-close>Abbrechen</button><span class="sp"></span><button class="btn gold" type="submit">${isNew ? 'Als Entwurf anlegen' : 'Speichern'}</button></div></form>`);
+  $('#dlgBody').querySelectorAll('[data-close]').forEach((x) => (x.onclick = closeDlg));
+  if ($('#rdTpl')) $('#rdTpl').onchange = () => { const t = tpl[+$('#rdTpl').value]; if (!t) return; $('#rdName').value = t.name; $('#rdOpen').value = tt(t.open); $('#rdClose').value = tt(t.close); };
+  $('#rdForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const x = { name: $('#rdName').value.trim(), open: CM.fromLocal($('#rdOpen').value), close: CM.fromLocal($('#rdClose').value), min: +$('#rdMin').value, auto: $('#rdAuto').checked };
+    const err = CM.roundErrors(x); if (err.length) { $('#rdErr').textContent = err.join(' '); return; }
+    if (st === 'planned' && x.open <= Date.now()) { $('#rdErr').textContent = 'Der Beginn muss in der Zukunft liegen.'; return; }
+    const rid = r ? r.id : 'r' + Date.now().toString(36);
+    const btn = e.submitter || $('#rdForm .btn.gold'); btn.disabled = true;
+    try {
+      await S.store.put('meta', RK[k].doc, { rounds: { [rid]: isNew ? { ...x, status: 'draft', createdAt: Date.now(), by: S.me } : x } },
+        isNew ? null : st === 'planned' ? { who: S.me, action: k + '-round', text: `hat „${x.name}“ geändert (${fmtD(x.open)} – ${fmtD(x.close)})` } : null);
+      closeDlg(); toast(isNew ? 'Entwurf angelegt.' : 'Gespeichert.'); render(true);
+    } catch { $('#rdErr').textContent = 'Speichern fehlgeschlagen.'; btn.disabled = false; }
+  };
+}
+function extendDlg(k, r) {
+  const def = Math.max(r.close, Date.now()) + 3 * 864e5;
+  openDlg(`<form class="dlg-form" id="exForm"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
+    <h2>Frist verlängern</h2><p class="muted small">„${esc(r.name)}“ · bisher ${fmtDT(r.close)}</p>
+    <label for="exClose">Neue Frist (deutsche Zeit)</label><input type="datetime-local" id="exClose" value="${CM.toLocal(def)}">
+    <p class="err" id="exErr"></p><div class="dlg-actions"><span class="sp"></span><button class="btn gold" type="submit">Verlängern</button></div></form>`);
+  $('#dlgBody [data-close]').onclick = closeDlg;
+  $('#exForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const c = CM.fromLocal($('#exClose').value);
+    if (!(c > Date.now() + 60000) || !(c > r.close)) { $('#exErr').textContent = 'Die neue Frist muss nach der alten und in der Zukunft liegen.'; return; }
+    try { await S.store.put('meta', RK[k].doc, { rounds: { [r.id]: { close: c } } }, { who: S.me, action: k + '-round', text: `hat die Frist von „${r.name}“ auf ${fmtD(c)} verlängert` }); closeDlg(); toast('Frist verlängert.'); render(true); }
+    catch { $('#exErr').textContent = 'Speichern fehlgeschlagen.'; }
+  };
+}
+async function checkDlg(k, r) {
+  openDlg(`<div class="dlg-form"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button><h2>„${esc(r.name)}“ prüfen</h2><p class="muted">Zähle die Abgaben …</p></div>`);
+  $('#dlgBody [data-close]').onclick = closeDlg;
+  let e;
+  try { e = await evalRound(k, r); } catch { $('#dlgBody p').textContent = 'Konnte die Abgaben nicht laden.'; return; }
+  const M = membersOf(r).length;
+  let body;
+  if (k === 'pr') {
+    const why = {}; e.res.rejected.forEach((x) => { why[x.why] = (why[x.why] || 0) + 1; });
+    body = `<ul class="chk-list"><li>Gültige Rankings: <b>${e.res.valid}</b> von ${M}</li><li>Ausgesetzt: <b>${e.res.skipped}</b></li>
+      ${e.res.rejected.length ? `<li>Nicht gezählt: <b>${e.res.rejected.length}</b> (${Object.entries(why).map(([w, n]) => `${n}× ${esc(CM.BALLOT_ERR[w] || w)}`).join(' ')})</li>` : ''}
+      <li>Mindestens ${r.min || 5} Bewertungen je Spieler: ${e.ok ? '<b class="ok">erfüllt</b>' : `<b class="bad">bei ${e.res.short} ${e.res.short === 1 ? 'Spieler' : 'Spielern'} nicht erfüllt</b>`}</li></ul>
+      ${e.ok ? '<p class="small">Die Zahlen und Plätze siehst du erst nach dem Veröffentlichen, wie alle anderen.</p>' : '<p class="small">Zu wenige Bewertungen. Du kannst die Frist verlängern oder die Runde verwerfen. Zwischenstände gibt es nicht.</p>'}`;
+  } else {
+    const rows = Object.values(e.res), full = rows.filter((x) => x.ovr != null).length;
+    const shortA = rows.reduce((s, x) => s + CARD.attrs.filter((a) => x.a[a.id] == null).length, 0);
+    body = `<ul class="chk-list"><li>Haben bewertet: <b>${e.raters}</b> von ${M}</li><li>Karten mit vollständigem OVR: <b>${full}</b> von ${M}</li><li>Werte unter der Mindestzahl (${r.min || 5}): <b>${shortA}</b> (erscheinen als „–“)</li></ul>`;
+  }
+  $('#dlgBody').innerHTML = `<div class="dlg-form"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button><h2>„${esc(r.name)}“ prüfen</h2>${body}
+    <div class="dlg-actions"><button type="button" class="btn ghost" id="ckExt">Frist verlängern</button><span class="sp"></span>${e.ok ? '<button type="button" class="btn gold" id="ckPub">Veröffentlichen</button>' : ''}</div><p class="err" id="ckErr"></p></div>`;
+  $('#dlgBody [data-close]').onclick = closeDlg;
+  $('#ckExt').onclick = () => extendDlg(k, r);
+  if ($('#ckPub')) $('#ckPub').onclick = async () => {
+    $('#ckPub').disabled = true;
+    try { const x = await publishRound(k, r.id, false); if (x.done) { closeDlg(); toast('Veröffentlicht.'); render(true); } else { $('#ckErr').textContent = 'Nicht veröffentlicht. Vielleicht war ein anderer Browser schneller. Seite neu laden.'; } }
+    catch { $('#ckErr').textContent = 'Veröffentlichen fehlgeschlagen.'; $('#ckPub').disabled = false; }
+  };
+}
+
+// ---------- Power Rankings ----------
+const prRows = (order) => order.map((id, i) => {
+  const n = nameOf(id) || id, p = profOf(n), last = i === order.length - 1;
+  return `<li class="pr-row" data-id="${esc(id)}">
+    <button type="button" class="pr-h" data-h aria-label="${esc(n)}, Platz ${i + 1}. Ziehen oder Pfeiltasten zum Verschieben">${PI.grip}</button>
+    <b class="pr-n">${i + 1}</b>${picAva(n, 'ava sm')}<span class="pr-nm"><b>${esc(n)}</b>${p.nick ? `<small>„${esc(p.nick)}“</small>` : ''}</span>${p.main ? roleChip(p.main) : '<span class="pr-rc"></span>'}
+    <span class="pr-mv"><button type="button" class="pr-b" data-mv="-1" aria-label="${esc(n)} nach oben"${i ? '' : ' disabled'}>${PI.cu}</button><button type="button" class="pr-b" data-mv="1" aria-label="${esc(n)} nach unten"${last ? ' disabled' : ''}>${PI.cd}</button>
+    <select class="pr-pos" aria-label="${esc(n)} auf Platz setzen">${order.map((_, j) => `<option value="${j}"${j === i ? ' selected' : ''}>Platz ${j + 1}</option>`).join('')}</select></span></li>`;
+}).join('');
+function prOrderOf(r, doc, preview) {
+  const M = membersOf(r), me = idOf(S.me);
+  if (!S.prOrder[r.id]) {
+    let base = doc.draft || doc.final || doc.start;
+    if (!base) {
+      base = CM.shuffle(M.filter((x) => x !== me)); S.prStart[r.id] = base;
+      if (!preview) setTimeout(() => S.store.put('meta', myDocId('pr', r.id), { start: base }).catch(() => {}), 0);
+    }
+    S.prOrder[r.id] = CM.alignOrder(base, M, me);
+  }
+  return (S.prOrder[r.id] = CM.alignOrder(S.prOrder[r.id], M, me));
+}
+function prStatus(r, doc, order, preview) {
+  if (preview) return ['', 'Vorschau: Hier wird nichts gespeichert.'];
+  const M = membersOf(r), me = idOf(S.me);
+  if (doc.skip) return ['ok', 'Du setzt diese Runde aus.'];
+  const fin = doc.final && !CM.ballotError(doc.final, M, me);
+  if (!fin) return ['', 'Noch nicht abgegeben.'];
+  const changed = JSON.stringify(doc.final) !== JSON.stringify(order);
+  return [changed ? 'warn' : 'ok', `Abgegeben am ${fmtDT(CM.ms(doc.finalAt) || Date.now())}.${changed ? ' Deine Änderungen sind noch nicht abgegeben, es zählt weiter die letzte Abgabe.' : ''}`];
+}
+function prBallot(r, preview) {
+  const me = idOf(S.me), M = membersOf(r);
+  const head = `<div class="pr-hd"><div><span class="pk-lbl">${esc(r.name)}${preview ? ' · Vorschau' : ''}</span><h2>Wen würdest du zuerst ins Team holen?</h2></div>
+    ${Number.isFinite(r.close) ? `<div class="pr-meta"><span>Frist: <b>${fmtDT(r.close)}</b></span>${!preview && r.close > Date.now() ? `<span>noch ${openCd(r.close)}</span>` : ''}</div>` : ''}</div>`;
+  if (!preview && !M.includes(me)) return `<section class="frame pr-box">${head}<p>Diese Runde lief schon, als du dazugekommen bist. Ab der nächsten Runde bist du dabei.</p></section>`;
+  const doc = preview ? {} : watchMine('pr', r.id);
+  if (!preview && doc === undefined) return `<section class="frame pr-box">${head}<p class="muted">Lade deinen Stimmzettel …</p></section>`;
+  const order = prOrderOf(r, doc, preview), [stc, stt] = prStatus(r, doc, order, preview);
+  const fin = !preview && doc.final && !CM.ballotError(doc.final, M, me), n = progN(r);
+  return `<section class="frame pr-box" data-rid="${esc(r.id)}">${head}
+    <p class="small">Sortiere alle anderen nach ihrem Einfluss auf ein 5v5. Denk an Spielverständnis, Teamplay und Mechanik. Dein eigener Name fehlt absichtlich.</p>
+    ${preview ? '' : `<div class="pr-prog"><span>${n} von ${M.length} sind fertig</span><i style="--p:${Math.round(n / M.length * 100)}%"></i></div>`}
+    <p class="pr-st ${stc}" id="prSt">${esc(stt)}</p>
+    ${doc.skip ? '' : `<ol class="pr-list" id="prList">${prRows(order)}</ol>`}
     <div class="pr-act">
-      ${i.skip?'<button type="button" class="btn gold" data-pa="unskip">Doch mitmachen</button>':`<button type="button" class="btn gold" data-pa="submit">${c?"Abgabe aktualisieren":"Ranking abgeben"}</button>${c?'<button type="button" class="btn ghost" data-pa="withdraw">Abgabe zur\xFCckziehen</button>':""}<button type="button" class="btn ghost" data-pa="skip">Diese Runde aussetzen</button>`}
-      ${e?'<button type="button" class="btn ghost" data-pa="endprev">Vorschau beenden</button>':""}
+      ${doc.skip ? '<button type="button" class="btn gold" data-pa="unskip">Doch mitmachen</button>' : `<button type="button" class="btn gold" data-pa="submit">${fin ? 'Abgabe aktualisieren' : 'Ranking abgeben'}</button>${fin ? '<button type="button" class="btn ghost" data-pa="withdraw">Abgabe zurückziehen</button>' : ''}<button type="button" class="btn ghost" data-pa="skip">Diese Runde aussetzen</button>`}
+      ${preview ? '<button type="button" class="btn ghost" data-pa="endprev">Vorschau beenden</button>' : ''}
       <span class="pr-save" id="prSave" aria-live="polite"></span>
-    </div></section>`}var D_=0;function W2(n){let e=()=>E("#prSave");clearTimeout(D_),e()&&(e().textContent="Speichere \u2026",e().className="pr-save"),D_=setTimeout(async()=>{let t=d.prOrder[n.id];try{await d.store.put("meta",ko("pr",n.id),{draft:t,draftAt:d.store.ts()}),e()&&(e().textContent="Entwurf gespeichert",e().className="pr-save ok")}catch{e()&&(e().textContent="Speichern fehlgeschlagen",e().className="pr-save bad")}},700)}function Y2(n,e,t,s){let r=n.target.closest(".pr-row"),i=[...e.children],a=i.indexOf(r);if(a<0)return;n.preventDefault();let o=i.map(S=>S.offsetTop),l=i.map(S=>S.offsetHeight),c=i.length>1?Math.abs(o[1]-o[0]):l[a],u=n.clientY,B=scrollY,f=a,m=n.clientY,g=0;r.classList.add("drag"),e.classList.add("dragging"),d.prDrag=!0;let w=()=>{let S=m-u+(scrollY-B);r.style.transform=`translateY(${S}px)`;let V=o[a]+l[a]/2+S;f=a;for(let X=0;X<i.length;X++){let H=o[X]+l[X]/2;if(X<a&&V<H){f=X;break}X>a&&V>H&&(f=X)}i.forEach((X,H)=>{if(X===r)return;let I=a<f&&H>a&&H<=f?-c:a>f&&H>=f&&H<a?c:0;X.style.transform=I?`translateY(${I}px)`:""})},y=()=>{let V=m<90?-12:m>innerHeight-90?12:0;V&&(scrollBy(0,V),w()),g=requestAnimationFrame(y)};g=requestAnimationFrame(y);let x=S=>{m=S.clientY,w()},F=()=>{cancelAnimationFrame(g),removeEventListener("pointermove",x),removeEventListener("pointerup",F),removeEventListener("pointercancel",F),i.forEach(S=>{S.style.transform=""}),r.classList.remove("drag"),e.classList.remove("dragging"),d.prDrag=!1,f!==a&&s(Tc(d.prOrder[t],a,f),r.dataset.id)};addEventListener("pointermove",x),addEventListener("pointerup",F),addEventListener("pointercancel",F)}function X2(n,e,t){let s=n.querySelector("#prList"),r=e.id,i=()=>t?{}:d.mine[ko("pr",e.id)]||{},a=(o,l,c)=>{d.prOrder[r]=o,s.innerHTML=UT(o);let u=s.querySelector(`[data-id="${CSS.escape(l)}"]`),B=u&&(u.querySelector(c)&&!u.querySelector(c).disabled?u.querySelector(c):u.querySelector("[data-h]"));B&&B.focus({preventScroll:!1});let[f,m]=jT(e,i(),o,t),g=E("#prSt");g&&(g.className="pr-st "+f,g.textContent=m),t||W2(e)};s&&(s.onclick=o=>{let l=o.target.closest("[data-mv]");if(!l)return;let c=l.closest(".pr-row").dataset.id,u=d.prOrder[r],B=u.indexOf(c);a(Tc(u,B,B+ +l.dataset.mv),c,`[data-mv="${l.dataset.mv}"]`)},s.onchange=o=>{let l=o.target.closest(".pr-pos");if(!l)return;let c=l.closest(".pr-row").dataset.id,u=d.prOrder[r];a(Tc(u,u.indexOf(c),+l.value),c,".pr-pos")},s.onkeydown=o=>{let l=o.target.closest("[data-h]");if(!l||!["ArrowUp","ArrowDown"].includes(o.key))return;o.preventDefault();let c=l.closest(".pr-row").dataset.id,u=d.prOrder[r],B=u.indexOf(c);a(Tc(u,B,B+(o.key==="ArrowUp"?-1:1)),c,"[data-h]")},s.onpointerdown=o=>{o.target.closest("[data-h]")&&(o.button===0||o.pointerType!=="mouse")&&Y2(o,s,r,(c,u)=>a(c,u,"[data-h]"))}),n.querySelector(".pr-act").onclick=async o=>{let l=o.target.closest("[data-pa]");if(!l)return;let c=l.dataset.pa;if(c==="endprev")return d.prPreview=null,delete d.prOrder[e.id],ae();if(t)return ee("Vorschau: Es wird nichts gespeichert.");if(Date.now()>=e.close)return ee("Die Frist ist abgelaufen.",!0);let u=i(),B=hn(e),f=Oe(d.me),m=d.prOrder[e.id],g=u.tok||ra(),w=async(y,x,F)=>{l.disabled=!0;try{await d.store.put("meta",ko("pr",e.id),{...y,tok:g}),await d.store.put("meta","pr",{rounds:{[e.id]:{prog:{[g]:x}}}}),ee(F)}catch{ee("Speichern fehlgeschlagen. Bitte noch einmal versuchen.",!0)}l.disabled=!1,ae(!0)};if(c==="submit"){let y=_c(m,B,f);if(y)return ee(_C[y],!0);let x=u.start||d.prStart[e.id],F=()=>w({final:m,finalAt:d.store.ts(),draft:m,draftAt:d.store.ts(),skip:!1},!0,"Ranking abgegeben. Bis zur Frist kannst du es noch \xE4ndern.");return x&&JSON.stringify(x)===JSON.stringify(m)?Dt("Zuf\xE4llige Startreihenfolge abgeben?","Du hast die Reihenfolge noch nicht ver\xE4ndert. Willst du sie wirklich genau so abgeben?","Trotzdem abgeben",()=>{oe(),F()}):F()}if(c==="withdraw")return Dt("Abgabe zur\xFCckziehen?","Dein Ranking z\xE4hlt dann nicht mehr. Bis zur Frist kannst du neu abgeben.","Zur\xFCckziehen",()=>{oe(),w({final:null,finalAt:null},!1,"Abgabe zur\xFCckgezogen.")});if(c==="skip")return Dt("Diese Runde aussetzen?","Du gibst kein Ranking ab und vergibst keine Punkte. Bis zur Frist kannst du es dir anders \xFCberlegen.","Aussetzen",()=>{oe(),w({skip:!0,final:null,finalAt:null},!0,"Du setzt diese Runde aus.")});if(c==="unskip")return w({skip:!1},!1,"Du bist wieder dabei.")}}function Z2(n,e){let t=n.findIndex(c=>c.id===e),s=n[t],r=t>0?n[t-1]:null,i=c=>Un(c)||s.result.names&&s.result.names[c]||c,a=TC(s.result.rows.map(c=>({...c,place:c.p})),r?r.result.rows:null).sort((c,u)=>c.p-u.p||i(c.id).localeCompare(i(u.id))),o=c=>c.delta==="new"?'<span class="dl new">Neu</span>':c.delta>0?`<span class="dl up" title="${c.delta} ${c.delta===1?"Platz":"Pl\xE4tze"} besser">\u25B2 ${c.delta}</span>`:c.delta<0?`<span class="dl dn" title="${-c.delta} ${c.delta===-1?"Platz":"Pl\xE4tze"} schlechter">\u25BC ${-c.delta}</span>`:'<span class="dl eq" title="unver\xE4ndert">=</span>',l=a.filter(c=>c.p<=3);return`<section class="pr-res">
-    <div class="pr-res-hd"><div><span class="pk-lbl">Ergebnis</span><h2>${b(s.name)}</h2><span class="muted small">ver\xF6ffentlicht ${qt(s.publishedAt)} \xB7 ${s.result.valid} Rankings</span></div>
-    ${n.length>1?`<div class="seg pr-seg">${n.map(c=>`<button type="button" data-prsel="${b(c.id)}" class="${c.id===s.id?"on":""}">${b(String(c.name).split(" \u2013 ")[0])}</button>`).join("")}</div>`:""}</div>
-    <div class="pr-pod">${l.map(c=>`<div class="pp p${c.p}">${Hr(i(c.id),"ava lg")}<b class="pp-pl">${c.p}</b><span class="pp-nm">${b(i(c.id))}</span><span class="pp-sc">${E_(c.s)}</span></div>`).join("")}</div>
-    <div class="pr-tbl${r?" has-dl":""}">
-      <div class="pr-tr th"><span>Platz</span>${r?"<span>\xB1</span>":""}<span>Spieler</span><span>Punkte</span><span title="Anzahl Bewertungen">Bew.</span></div>
-      ${a.map(c=>`<div class="pr-tr${i(c.id)===d.me?" pr-me":""}"><b class="pr-pl">${c.p}</b>${r?o(c):""}<span class="pr-who">${Hr(i(c.id),"ava sm")}<span>${b(i(c.id))}</span></span><b>${E_(c.s)}</b><span>${c.n}</span></div>`).join("")}
+    </div></section>`;
+}
+let prSaveT = 0;
+function prDraftSave(r) {
+  const el = () => $('#prSave');
+  clearTimeout(prSaveT);
+  if (el()) { el().textContent = 'Speichere …'; el().className = 'pr-save'; }
+  prSaveT = setTimeout(async () => {
+    const o = S.prOrder[r.id];
+    try { await S.store.put('meta', myDocId('pr', r.id), { draft: o, draftAt: S.store.ts() }); if (el()) { el().textContent = 'Entwurf gespeichert'; el().className = 'pr-save ok'; } }
+    catch { if (el()) { el().textContent = 'Speichern fehlgeschlagen'; el().className = 'pr-save bad'; } }
+  }, 700);
+}
+function prDrag(e, list, key, done) {
+  const li = e.target.closest('.pr-row'), rows = [...list.children], from = rows.indexOf(li);
+  if (from < 0) return;
+  e.preventDefault();
+  const tops = rows.map((x) => x.offsetTop), hs = rows.map((x) => x.offsetHeight);
+  const step = rows.length > 1 ? Math.abs(tops[1] - tops[0]) : hs[from];
+  const y0 = e.clientY, s0 = scrollY; let to = from, lastY = e.clientY, raf = 0;
+  li.classList.add('drag'); list.classList.add('dragging'); S.prDrag = true;
+  const place = () => {
+    const dy = lastY - y0 + (scrollY - s0);
+    li.style.transform = `translateY(${dy}px)`;
+    const c = tops[from] + hs[from] / 2 + dy;
+    to = from;
+    for (let i = 0; i < rows.length; i++) { const mid = tops[i] + hs[i] / 2; if (i < from && c < mid) { to = i; break; } if (i > from && c > mid) to = i; }
+    rows.forEach((x, i) => { if (x === li) return; const sh = from < to && i > from && i <= to ? -step : from > to && i >= to && i < from ? step : 0; x.style.transform = sh ? `translateY(${sh}px)` : ''; });
+  };
+  const tick = () => { const m = 90, sp = lastY < m ? -12 : lastY > innerHeight - m ? 12 : 0; if (sp) { scrollBy(0, sp); place(); } raf = requestAnimationFrame(tick); };
+  raf = requestAnimationFrame(tick);
+  const mv = (ev) => { lastY = ev.clientY; place(); };
+  const up = () => {
+    cancelAnimationFrame(raf); removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+    rows.forEach((x) => { x.style.transform = ''; }); li.classList.remove('drag'); list.classList.remove('dragging'); S.prDrag = false;
+    if (to !== from) done(CM.move(S.prOrder[key], from, to), li.dataset.id);
+  };
+  addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+}
+function bindBallot(box, r, preview) {
+  const list = box.querySelector('#prList'), key = r.id;
+  const doc = () => (preview ? {} : S.mine[myDocId('pr', r.id)] || {});
+  const setO = (o, id, sel) => {
+    S.prOrder[key] = o; list.innerHTML = prRows(o);
+    const row = list.querySelector(`[data-id="${CSS.escape(id)}"]`);
+    const el = row && (row.querySelector(sel) && !row.querySelector(sel).disabled ? row.querySelector(sel) : row.querySelector('[data-h]'));
+    if (el) el.focus({ preventScroll: false });
+    const [c, t] = prStatus(r, doc(), o, preview); const st = $('#prSt'); if (st) { st.className = 'pr-st ' + c; st.textContent = t; }
+    if (!preview) prDraftSave(r);
+  };
+  if (list) {
+    list.onclick = (e) => { const b = e.target.closest('[data-mv]'); if (!b) return; const id = b.closest('.pr-row').dataset.id, o = S.prOrder[key], i = o.indexOf(id); setO(CM.move(o, i, i + +b.dataset.mv), id, `[data-mv="${b.dataset.mv}"]`); };
+    list.onchange = (e) => { const s = e.target.closest('.pr-pos'); if (!s) return; const id = s.closest('.pr-row').dataset.id, o = S.prOrder[key]; setO(CM.move(o, o.indexOf(id), +s.value), id, '.pr-pos'); };
+    list.onkeydown = (e) => { const h = e.target.closest('[data-h]'); if (!h || !['ArrowUp', 'ArrowDown'].includes(e.key)) return; e.preventDefault(); const id = h.closest('.pr-row').dataset.id, o = S.prOrder[key], i = o.indexOf(id); setO(CM.move(o, i, i + (e.key === 'ArrowUp' ? -1 : 1)), id, '[data-h]'); };
+    list.onpointerdown = (e) => { const h = e.target.closest('[data-h]'); if (h && (e.button === 0 || e.pointerType !== 'mouse')) prDrag(e, list, key, (o, id) => setO(o, id, '[data-h]')); };
+  }
+  box.querySelector('.pr-act').onclick = async (e) => {
+    const b = e.target.closest('[data-pa]'); if (!b) return;
+    const a = b.dataset.pa;
+    if (a === 'endprev') { S.prPreview = null; delete S.prOrder[r.id]; return render(); }
+    if (preview) return toast('Vorschau: Es wird nichts gespeichert.');
+    if (Date.now() >= r.close) return toast('Die Frist ist abgelaufen.', true);
+    const d = doc(), M = membersOf(r), me = idOf(S.me), o = S.prOrder[r.id], tok = d.tok || randTok();
+    const go = async (patch, prog, msg) => {
+      b.disabled = true;
+      try {
+        await S.store.put('meta', myDocId('pr', r.id), { ...patch, tok });
+        await S.store.put('meta', 'pr', { rounds: { [r.id]: { prog: { [tok]: prog } } } });
+        toast(msg);
+      } catch { toast('Speichern fehlgeschlagen. Bitte noch einmal versuchen.', true); }
+      b.disabled = false; render(true);
+    };
+    if (a === 'submit') {
+      const err = CM.ballotError(o, M, me); if (err) return toast(CM.BALLOT_ERR[err], true);
+      const start = d.start || S.prStart[r.id];
+      const send = () => go({ final: o, finalAt: S.store.ts(), draft: o, draftAt: S.store.ts(), skip: false }, true, 'Ranking abgegeben. Bis zur Frist kannst du es noch ändern.');
+      if (start && JSON.stringify(start) === JSON.stringify(o)) return confirmDlg('Zufällige Startreihenfolge abgeben?', 'Du hast die Reihenfolge noch nicht verändert. Willst du sie wirklich genau so abgeben?', 'Trotzdem abgeben', () => { closeDlg(); send(); });
+      return send();
+    }
+    if (a === 'withdraw') return confirmDlg('Abgabe zurückziehen?', 'Dein Ranking zählt dann nicht mehr. Bis zur Frist kannst du neu abgeben.', 'Zurückziehen', () => { closeDlg(); go({ final: null, finalAt: null }, false, 'Abgabe zurückgezogen.'); });
+    if (a === 'skip') return confirmDlg('Diese Runde aussetzen?', 'Du gibst kein Ranking ab und vergibst keine Punkte. Bis zur Frist kannst du es dir anders überlegen.', 'Aussetzen', () => { closeDlg(); go({ skip: true, final: null, finalAt: null }, true, 'Du setzt diese Runde aus.'); });
+    if (a === 'unskip') return go({ skip: false }, false, 'Du bist wieder dabei.');
+  };
+}
+function prResultsHtml(pubs, selId) {
+  const i = pubs.findIndex((r) => r.id === selId), r = pubs[i], prev = i > 0 ? pubs[i - 1] : null;
+  const nm = (id) => nameOf(id) || (r.result.names && r.result.names[id]) || id;
+  const rows = CM.withDelta(r.result.rows.map((x) => ({ ...x, place: x.p })), prev ? prev.result.rows : null).sort((a, b) => a.p - b.p || nm(a.id).localeCompare(nm(b.id)));
+  const dl = (x) => (x.delta === 'new' ? '<span class="dl new">Neu</span>' : x.delta > 0 ? `<span class="dl up" title="${x.delta} ${x.delta === 1 ? 'Platz' : 'Plätze'} besser">▲ ${x.delta}</span>` : x.delta < 0 ? `<span class="dl dn" title="${-x.delta} ${x.delta === -1 ? 'Platz' : 'Plätze'} schlechter">▼ ${-x.delta}</span>` : '<span class="dl eq" title="unverändert">=</span>');
+  const pod = rows.filter((x) => x.p <= 3);
+  return `<section class="pr-res">
+    <div class="pr-res-hd"><div><span class="pk-lbl">Ergebnis</span><h2>${esc(r.name)}</h2><span class="muted small">veröffentlicht ${fmtDT(r.publishedAt)} · ${r.result.valid} Rankings</span></div>
+    ${pubs.length > 1 ? `<div class="seg pr-seg">${pubs.map((x) => `<button type="button" data-prsel="${esc(x.id)}" class="${x.id === r.id ? 'on' : ''}">${esc(String(x.name).split(' – ')[0])}</button>`).join('')}</div>` : ''}</div>
+    <div class="pr-pod">${pod.map((x) => `<div class="pp p${x.p}">${picAva(nm(x.id), 'ava lg')}<b class="pp-pl">${x.p}</b><span class="pp-nm">${esc(nm(x.id))}</span><span class="pp-sc">${dec1(x.s)}</span></div>`).join('')}</div>
+    <div class="pr-tbl${prev ? ' has-dl' : ''}">
+      <div class="pr-tr th"><span>Platz</span>${prev ? '<span>±</span>' : ''}<span>Spieler</span><span>Punkte</span><span title="Anzahl Bewertungen">Bew.</span></div>
+      ${rows.map((x) => `<div class="pr-tr${nm(x.id) === S.me ? ' pr-me' : ''}"><b class="pr-pl">${x.p}</b>${prev ? dl(x) : ''}<span class="pr-who">${picAva(nm(x.id), 'ava sm')}<span>${esc(nm(x.id))}</span></span><b>${dec1(x.s)}</b><span>${x.n}</span></div>`).join('')}
     </div>
-    <p class="muted small">Rangpunkte, keine Prozent: Platz 1 auf einem Ranking gibt 100, der letzte Platz 0. Pro Spieler z\xE4hlt der Durchschnitt aller erhaltenen Bewertungen.</p></section>`}var eR=()=>`<details class="frame pr-info"><summary>Wie wird gerechnet und wer sieht was?</summary>
-  <p>Jeder sortiert alle anderen. Platz 1 bekommt 100 Rangpunkte, der letzte Platz 0, dazwischen gleichm\xE4\xDFig verteilt: bei 13 Leuten gibt Platz 7 genau 50. Pro Spieler z\xE4hlt der Durchschnitt aus allen Bewertungen, die er bekommen hat. Wer nichts abgibt, z\xE4hlt weder als 0 noch als letzter Platz.</p>
-  <p>Das Ergebnis kommt erst nach der Frist und nur, wenn jeder genug Bewertungen hat (Standard: 5). Gleichstand hei\xDFt geteilter Platz. Vor der Abgabe siehst du keine Zwischenst\xE4nde und keine Liste, wer noch fehlt.</p>
-  <p><b>Vertraulichkeit:</b> Die Seite zeigt nie, wer wen wohin gesetzt hat, auch Nicolas nicht. Technisch liegen die Rankings aber wie alles andere in unserer gemeinsamen Datenbank, die nur das Gruppenpasswort sch\xFCtzt. Wer das Passwort kennt und mit Entwicklerwerkzeugen umgehen kann, k\xF6nnte sie auslesen. V\xF6llige Anonymit\xE4t k\xF6nnen wir deshalb nicht versprechen.</p></details>`;function tR(n){if(!Ws("power"))return sa(n,"power");GB("pr");let e=ia("pr"),t=go(d.pr.rounds),s=xt()&&d.prPreview?e.find(u=>u.id===d.prPreview):null,r=s||WB("pr"),i=e.filter(u=>zn(u)==="closed"),a=e.filter(u=>zn(u)==="planned").sort((u,B)=>u.open-B.open)[0],o=d.prSel&&t.some(u=>u.id===d.prSel)?d.prSel:t.length?t[t.length-1].id:null,l=new Set;r&&hn(r).forEach(u=>l.add(u)),t.forEach(u=>u.result.rows.forEach(B=>l.add(B.id))),Oo([...l]),n.innerHTML=`<section class="page-head"><h1>Power Rankings</h1><p class="muted small">Wen w\xFCrde die Gruppe als Erstes f\xFCr ein ernst gemeintes 5v5 picken? Subjektiv, unabh\xE4ngig von Rang, LP, Karten und Challenge.</p></section>
-    ${Gc("power")}
-    ${r?Q2(r,!!s):""}
-    ${i.map(u=>`<section class="frame pr-wait"><span class="pk-lbl">${b(u.name)}</span><p>Die Abgabe ist vorbei. ${u.auto?"Das Ergebnis erscheint automatisch, sobald alle genug Bewertungen haben.":"Das Ergebnis kommt, sobald Nicolas es freigibt."}</p></section>`).join("")}
-    ${!r&&a?`<section class="frame pr-next"><span class="pk-lbl">N\xE4chste Runde</span><h2>${b(a.name)}</h2><p>Startet ${qt(a.open)}${a.open>Date.now()?` \xB7 noch ${Ro(a.open)}`:""}</p></section>`:""}
-    ${o?Z2(t,o):r?"":'<section class="frame empty-note">Noch kein Ranking ausgewertet. Bis dahin h\xE4lt sich jeder f\xFCr Platz 1.</section>'}
-    ${eR()}
-    ${VT("pr")}`;let c=n.querySelector(".pr-box[data-rid]");c&&X2(c,r,!!s),n.querySelectorAll("[data-prsel]").forEach(u=>u.onclick=()=>{d.prSel=u.dataset.prsel,ae(!0)}),GT(n)}var zT={legendary:"#f2c14e",elite:"#0ac8b9",gold:"#c8aa6e",silver:"#c4ccd4",bronze:"#c08457",base:"#8a8577"};function Yi(n){let e=go(d.pr.rounds),t=e[e.length-1],s=t&&t.result.rows.find(r=>r.id===n);return s?{p:s.p,name:t.name}:null}function cb(n){let e=Wi();return e.released?Bb().filter(t=>{let s={};Object.values(e.votes||{}).forEach(i=>{let a=i&&i[t.id];a&&(s[a]=(s[a]||0)+1)});let r=Math.max(0,...Object.values(s));return r>0&&s[n]===r}).map(t=>t.t):[]}function YB(n){let e=Oe(n),t=$o(n),s=go(d.cards.rounds),r=s[s.length-1],i=s[s.length-2],a=r&&r.result&&r.result[e],o=a?a.o:null,l=i&&i.result&&i.result[e]?i.result[e].o:null;return{n,id:e,p:t,a:a&&a.a||{},an:a&&a.n||{},o,tier:Yv(o,rt),f:a&&a.f||{},fn:a&&a.fn||{},ed:r?r.name:"",dO:o!=null&&l!=null?o-l:null,tol:!!(d.cards.tol&&d.cards.tol[e]),rating:!!WB("cards")}}var _b=n=>d.stats&&d.stats.accounts&&d.stats.accounts[us(n)]||null;function qT(n,e){let t=n.tier?n.tier.id:"base",s=d.pics[n.id],r=Yi(n.id),i=_b(n.n),a=cb(n.n),o=!n.p.hideFun&&rt.fun.some(l=>n.f[l.id]!=null);return`<article class="pc t-${t}${n.tol?" tol":""}${e?" pc-lg":""}" data-pc="${b(n.id)}" tabindex="0" role="button" aria-pressed="false" aria-label="Spielerkarte ${b(n.n)}, antippen zum Umdrehen" style="--c:${it(n.n)};--tc:${zT[t]}">
+    <p class="muted small">Rangpunkte, keine Prozent: Platz 1 auf einem Ranking gibt 100, der letzte Platz 0. Pro Spieler zählt der Durchschnitt aller erhaltenen Bewertungen.</p></section>`;
+}
+const prInfo = () => `<details class="frame pr-info"><summary>Wie wird gerechnet und wer sieht was?</summary>
+  <p>Jeder sortiert alle anderen. Platz 1 bekommt 100 Rangpunkte, der letzte Platz 0, dazwischen gleichmäßig verteilt: bei 13 Leuten gibt Platz 7 genau 50. Pro Spieler zählt der Durchschnitt aus allen Bewertungen, die er bekommen hat. Wer nichts abgibt, zählt weder als 0 noch als letzter Platz.</p>
+  <p>Das Ergebnis kommt erst nach der Frist und nur, wenn jeder genug Bewertungen hat (Standard: 5). Gleichstand heißt geteilter Platz. Vor der Abgabe siehst du keine Zwischenstände und keine Liste, wer noch fehlt.</p>
+  <p><b>Vertraulichkeit:</b> Die Seite zeigt nie, wer wen wohin gesetzt hat, auch Nicolas nicht. Technisch liegen die Rankings aber wie alles andere in unserer gemeinsamen Datenbank, die nur das Gruppenpasswort schützt. Wer das Passwort kennt und mit Entwicklerwerkzeugen umgehen kann, könnte sie auslesen. Völlige Anonymität können wir deshalb nicht versprechen.</p></details>`;
+function viewPower(v) {
+  if (!featVisible('power')) return lockedView(v, 'power');
+  roundAuto('pr');
+  const L = rounds('pr'), pubs = CM.published(S.pr.rounds);
+  const prevR = isAdmin() && S.prPreview ? L.find((r) => r.id === S.prPreview) : null;
+  const cur = prevR || openRound('pr');
+  const closed = L.filter((r) => rState(r) === 'closed');
+  const next = L.filter((r) => rState(r) === 'planned').sort((a, b) => a.open - b.open)[0];
+  const selId = S.prSel && pubs.some((r) => r.id === S.prSel) ? S.prSel : pubs.length ? pubs[pubs.length - 1].id : null;
+  const ids4 = new Set(); if (cur) membersOf(cur).forEach((x) => ids4.add(x)); pubs.forEach((r) => r.result.rows.forEach((x) => ids4.add(x.id)));
+  loadPics([...ids4]);
+  v.innerHTML = `<section class="page-head"><h1>Power Rankings</h1><p class="muted small">Wen würde die Gruppe als Erstes für ein ernst gemeintes 5v5 picken? Subjektiv, unabhängig von Rang, LP, Karten und Challenge.</p></section>
+    ${previewBar('power')}
+    ${cur ? prBallot(cur, !!prevR) : ''}
+    ${closed.map((r) => `<section class="frame pr-wait"><span class="pk-lbl">${esc(r.name)}</span><p>Die Abgabe ist vorbei. ${r.auto ? 'Das Ergebnis erscheint automatisch, sobald alle genug Bewertungen haben.' : 'Das Ergebnis kommt, sobald Nicolas es freigibt.'}</p></section>`).join('')}
+    ${!cur && next ? `<section class="frame pr-next"><span class="pk-lbl">Nächste Runde</span><h2>${esc(next.name)}</h2><p>Startet ${fmtDT(next.open)}${next.open > Date.now() ? ` · noch ${openCd(next.open)}` : ''}</p></section>` : ''}
+    ${selId ? prResultsHtml(pubs, selId) : !cur ? '<section class="frame empty-note">Noch kein Ranking ausgewertet. Bis dahin hält sich jeder für Platz 1.</section>' : ''}
+    ${prInfo()}
+    ${roundAdmin('pr')}`;
+  const box = v.querySelector('.pr-box[data-rid]'); if (box) bindBallot(box, cur, !!prevR);
+  v.querySelectorAll('[data-prsel]').forEach((b) => (b.onclick = () => { S.prSel = b.dataset.prsel; render(true); }));
+  bindRoundAdmin(v);
+}
+
+// ---------- Spielerkarten ----------
+const TIER_COL = { legendary: '#f2c14e', elite: '#0ac8b9', gold: '#c8aa6e', silver: '#c4ccd4', bronze: '#c08457', base: '#8a8577' };
+function prPlace(id) {
+  const pubs = CM.published(S.pr.rounds), r = pubs[pubs.length - 1];
+  const x = r && r.result.rows.find((y) => y.id === id);
+  return x ? { p: x.p, name: r.name } : null;
+}
+function titlesOf(n) {
+  const p = poll(); if (!p.released) return [];
+  return awardCats().filter((c) => { const cnt = {}; Object.values(p.votes || {}).forEach((m) => { const x = m && m[c.id]; if (x) cnt[x] = (cnt[x] || 0) + 1; }); const max = Math.max(0, ...Object.values(cnt)); return max > 0 && cnt[n] === max; }).map((c) => c.t);
+}
+function cardData(n) {
+  const id = idOf(n), p = profOf(n), pubs = CM.published(S.cards.rounds), last = pubs[pubs.length - 1], prevE = pubs[pubs.length - 2];
+  const res = last && last.result && last.result[id];
+  const o = res ? res.o : null, prevO = prevE && prevE.result && prevE.result[id] ? prevE.result[id].o : null;
+  return { n, id, p, a: (res && res.a) || {}, an: (res && res.n) || {}, o, tier: CM.tierOf(o, CARD), f: (res && res.f) || {}, fn: (res && res.fn) || {}, ed: last ? last.name : '',
+    dO: o != null && prevO != null ? o - prevO : null, tol: !!(S.cards.tol && S.cards.tol[id]), rating: !!openRound('cards') };
+}
+const accOf = (n) => { const a = S.stats && S.stats.accounts && S.stats.accounts[riotOf(n)]; return a || null; };
+function cardHtml(c, big) {
+  const t = c.tier ? c.tier.id : 'base', pic = S.pics[c.id], pr = prPlace(c.id), acc = accOf(c.n), tl = titlesOf(c.n);
+  const fun = !c.p.hideFun && CARD.fun.some((x) => c.f[x.id] != null);
+  return `<article class="pc t-${t}${c.tol ? ' tol' : ''}${big ? ' pc-lg' : ''}" data-pc="${esc(c.id)}" tabindex="0" role="button" aria-pressed="false" aria-label="Spielerkarte ${esc(c.n)}, antippen zum Umdrehen" style="--c:${colorOf(c.n)};--tc:${TIER_COL[t]}">
    <div class="pc-in">
     <div class="pc-face pc-front">
-      <div class="pc-art${s?"":" none"}" ${s?`style="background-image:url('${s}')"`:""}>${s?"":`<span class="pc-ini">${b(n.n.slice(0,2).toUpperCase())}</span>`}</div>
-      <div class="pc-top"><b class="pc-ovr">${n.o??"\u2013"}</b><span class="pc-tier">${n.tier?b(n.tier.t):n.rating?"Bewertung l\xE4uft":"Basiskarte"}</span>${n.p.main?`<span class="pc-role">${b(n.p.main)}</span>`:""}${n.p.second?`<span class="pc-role s">${b(n.p.second)}</span>`:""}</div>
-      ${n.p.flag?`<span class="pc-flag">${n.p.flag}</span>`:""}${n.tol?'<span class="pc-tol">Team of the LAN</span>':""}
-      <div class="pc-name"><b>${b(n.n)}</b>${n.p.nick?`<i>\u201E${b(n.p.nick)}\u201C</i>`:""}</div>
-      <ul class="pc-at">${rt.attrs.map(l=>`<li><b>${n.a[l.id]==null?"\u2013":Co(n.a[l.id])}</b><span>${l.id}</span></li>`).join("")}</ul>
-      <span class="pc-brand">pYo \xB7 DK27${n.ed?" \xB7 "+b(String(n.ed).split(" \u2013 ")[0]):""}</span>
+      <div class="pc-art${pic ? '' : ' none'}" ${pic ? `style="background-image:url('${pic}')"` : ''}>${pic ? '' : `<span class="pc-ini">${esc(c.n.slice(0, 2).toUpperCase())}</span>`}</div>
+      <div class="pc-top"><b class="pc-ovr">${c.o ?? '–'}</b><span class="pc-tier">${c.tier ? esc(c.tier.t) : c.rating ? 'Bewertung läuft' : 'Basiskarte'}</span>${c.p.main ? `<span class="pc-role">${esc(c.p.main)}</span>` : ''}${c.p.second ? `<span class="pc-role s">${esc(c.p.second)}</span>` : ''}</div>
+      ${c.p.flag ? `<span class="pc-flag">${c.p.flag}</span>` : ''}${c.tol ? '<span class="pc-tol">Team of the LAN</span>' : ''}
+      <div class="pc-name"><b>${esc(c.n)}</b>${c.p.nick ? `<i>„${esc(c.p.nick)}“</i>` : ''}</div>
+      <ul class="pc-at">${CARD.attrs.map((x) => `<li><b>${c.a[x.id] == null ? '–' : CM.cardRound(c.a[x.id])}</b><span>${x.id}</span></li>`).join('')}</ul>
+      <span class="pc-brand">pYo · DK27${c.ed ? ' · ' + esc(String(c.ed).split(' – ')[0]) : ''}</span>
     </div>
     <div class="pc-face pc-back">
-      <b class="pc-bn">${b(n.n)}</b>
-      <dl class="pc-kv"><dt>OVR</dt><dd>${n.o??"noch offen"}${n.dO?` <small>(${n.dO>0?"+":"\u2212"}${Math.abs(n.dO)})</small>`:""}</dd>
-        <dt>Power Ranking</dt><dd>${r?`Platz ${r.p}`:"\u2013"}</dd>
-        <dt>Solo/Duo</dt><dd>${i?b(cs(i.solo)):"\u2013"}</dd><dt>Flex</dt><dd>${i?b(cs(i.flex)):"\u2013"}</dd>
-        ${a.length?`<dt>Titel</dt><dd>${a.map(b).join(", ")}</dd>`:""}</dl>
-      ${o?`<ul class="pc-fun">${rt.fun.map(l=>`<li><span>${b(l.t)}</span><b>${n.f[l.id]==null?"\u2013":Co(n.f[l.id])}</b></li>`).join("")}</ul>`:""}
-      <a class="btn ghost sm pc-det" href="#spieler/${encodeURIComponent(n.id)}">Details</a>
+      <b class="pc-bn">${esc(c.n)}</b>
+      <dl class="pc-kv"><dt>OVR</dt><dd>${c.o ?? 'noch offen'}${c.dO ? ` <small>(${c.dO > 0 ? '+' : '−'}${Math.abs(c.dO)})</small>` : ''}</dd>
+        <dt>Power Ranking</dt><dd>${pr ? `Platz ${pr.p}` : '–'}</dd>
+        <dt>Solo/Duo</dt><dd>${acc ? esc(rankTxt(acc.solo)) : '–'}</dd><dt>Flex</dt><dd>${acc ? esc(rankTxt(acc.flex)) : '–'}</dd>
+        ${tl.length ? `<dt>Titel</dt><dd>${tl.map(esc).join(', ')}</dd>` : ''}</dl>
+      ${fun ? `<ul class="pc-fun">${CARD.fun.map((x) => `<li><span>${esc(x.t)}</span><b>${c.f[x.id] == null ? '–' : CM.cardRound(c.f[x.id])}</b></li>`).join('')}</ul>` : ''}
+      <a class="btn ghost sm pc-det" href="#spieler/${encodeURIComponent(c.id)}">Details</a>
     </div>
-   </div></article>`}function KT(n){let e=t=>{let s=!t.classList.contains("flip");t.classList.toggle("flip",s),t.setAttribute("aria-pressed",s)};n.addEventListener("click",t=>{if(t.target.closest("a,button,input,select"))return;let s=t.target.closest(".pc");s&&e(s)}),n.addEventListener("keydown",t=>{(t.key==="Enter"||t.key===" ")&&t.target.classList&&t.target.classList.contains("pc")&&(t.preventDefault(),e(t.target))})}var v_=Object.fromEntries(fB.map((n,e)=>[n,e]));function nR(n){if(!Ws("cards"))return sa(n,"cards");GB("cards");let e=WB("cards"),t=Oe(d.me),s=e&&hn(e).includes(t)?vb("cards",e.id):null,r=e&&s?hn(e).filter(B=>B!==t&&Ic(s.r&&s.r[B],rt)==="done").length:0,i=d.cSort||"name",a=d.cRole||"",o=fe.map(YB);a&&(o=o.filter(B=>B.p.main===a||B.p.second===a));let l=B=>B??1e9;i==="ovr"?o.sort((B,f)=>(B.o==null)-(f.o==null)||(f.o||0)-(B.o||0)||B.n.localeCompare(f.n)):i==="role"?o.sort((B,f)=>l(v_[B.p.main])-l(v_[f.p.main])||B.n.localeCompare(f.n)):i==="pr"?o.sort((B,f)=>l((Yi(B.id)||{}).p)-l((Yi(f.id)||{}).p)||B.n.localeCompare(f.n)):o.sort((B,f)=>B.n.localeCompare(f.n)),Oo(fe.map(Oe));let c=go(d.cards.rounds),u=c[c.length-1];n.innerHTML=`<section class="page-head"><h1>Spielerkarten</h1><p class="muted small">${u?`Aktuelle Edition: <b>${b(u.name)}</b>. `:""}Die Werte geben wir uns gegenseitig, niemand bewertet sich selbst.</p></section>
-    ${Gc("cards")}
-    ${e?`<section class="frame pc-scout"><div><span class="pk-lbl">${b(e.name)}</span><h2>Scouting-Abteilung ge\xF6ffnet</h2><p class="small">Frist ${qt(e.close)}${e.close>Date.now()?` \xB7 noch ${Ro(e.close)}`:""}${s?` \xB7 du hast ${r} von ${hn(e).length-1} bewertet`:""}</p></div>${s?'<a class="btn gold" href="#spielerkarten/bewerten">Mitspieler bewerten</a>':'<span class="muted small">Du bist bei dieser Runde nicht dabei.</span>'}</section>`:""}
-    <div class="pc-tools"><div class="seg" role="group" aria-label="Sortieren">${[["name","Name"],["role","Rolle"],["ovr","OVR"],["pr","Ranking"]].map(([B,f])=>`<button type="button" data-cs="${B}" class="${i===B?"on":""}">${f}</button>`).join("")}</div>
-      <label class="pc-rf"><span class="vh">Rolle filtern</span><select id="cRole"><option value="">Alle Rollen</option>${po.map(B=>`<option value="${B.id}"${a===B.id?" selected":""}>${b(B.t)}</option>`).join("")}</select></label></div>
-    <div class="pc-grid">${o.length?o.map(B=>qT(B)).join(""):'<p class="muted">Niemand mit dieser Rolle.</p>'}</div>
+   </div></article>`;
+}
+function bindCards(root) {
+  const flip = (el) => { const on = !el.classList.contains('flip'); el.classList.toggle('flip', on); el.setAttribute('aria-pressed', on); };
+  root.addEventListener('click', (e) => { if (e.target.closest('a,button,input,select')) return; const el = e.target.closest('.pc'); if (el) flip(el); });
+  root.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('pc')) { e.preventDefault(); flip(e.target); } });
+}
+const ROLE_ORDER = Object.fromEntries(EV.ROLE_IDS.map((r, i) => [r, i]));
+function viewCards(v) {
+  if (!featVisible('cards')) return lockedView(v, 'cards');
+  roundAuto('cards');
+  const r = openRound('cards'), me = idOf(S.me);
+  const doc = r && membersOf(r).includes(me) ? watchMine('cards', r.id) : null;
+  const done = r && doc ? membersOf(r).filter((x) => x !== me && CM.rateState(doc.r && doc.r[x], CARD) === 'done').length : 0;
+  const sort = S.cSort || 'name', rf = S.cRole || '';
+  let list = NAMES.map(cardData);
+  if (rf) list = list.filter((c) => c.p.main === rf || c.p.second === rf);
+  const last = (x) => (x == null ? 1e9 : x);
+  if (sort === 'ovr') list.sort((a, b) => (a.o == null) - (b.o == null) || (b.o || 0) - (a.o || 0) || a.n.localeCompare(b.n));
+  else if (sort === 'role') list.sort((a, b) => last(ROLE_ORDER[a.p.main]) - last(ROLE_ORDER[b.p.main]) || a.n.localeCompare(b.n));
+  else if (sort === 'pr') list.sort((a, b) => last((prPlace(a.id) || {}).p) - last((prPlace(b.id) || {}).p) || a.n.localeCompare(b.n));
+  else list.sort((a, b) => a.n.localeCompare(b.n));
+  loadPics(NAMES.map(idOf));
+  const pubs = CM.published(S.cards.rounds), ed = pubs[pubs.length - 1];
+  v.innerHTML = `<section class="page-head"><h1>Spielerkarten</h1><p class="muted small">${ed ? `Aktuelle Edition: <b>${esc(ed.name)}</b>. ` : ''}Die Werte geben wir uns gegenseitig, niemand bewertet sich selbst.</p></section>
+    ${previewBar('cards')}
+    ${r ? `<section class="frame pc-scout"><div><span class="pk-lbl">${esc(r.name)}</span><h2>Scouting-Abteilung geöffnet</h2><p class="small">Frist ${fmtDT(r.close)}${r.close > Date.now() ? ` · noch ${openCd(r.close)}` : ''}${doc ? ` · du hast ${done} von ${membersOf(r).length - 1} bewertet` : ''}</p></div>${doc ? '<a class="btn gold" href="#spielerkarten/bewerten">Mitspieler bewerten</a>' : '<span class="muted small">Du bist bei dieser Runde nicht dabei.</span>'}</section>` : ''}
+    <div class="pc-tools"><div class="seg" role="group" aria-label="Sortieren">${[['name', 'Name'], ['role', 'Rolle'], ['ovr', 'OVR'], ['pr', 'Ranking']].map(([k, t]) => `<button type="button" data-cs="${k}" class="${sort === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+      <label class="pc-rf"><span class="vh">Rolle filtern</span><select id="cRole"><option value="">Alle Rollen</option>${EV.ROLES.map((x) => `<option value="${x.id}"${rf === x.id ? ' selected' : ''}>${esc(x.t)}</option>`).join('')}</select></label></div>
+    <div class="pc-grid">${list.length ? list.map((c) => cardHtml(c)).join('') : '<p class="muted">Niemand mit dieser Rolle.</p>'}</div>
     <details class="frame pr-info"><summary>Wie entstehen die Werte?</summary>
-      <p>In einer Bewertungsrunde gibt jeder den anderen 1 bis 10 Punkte in sechs Kategorien (1 = deutlicher Schwachpunkt, 5 = solide, 10 = herausragend in unserer Gruppe). \u201EKann ich nicht beurteilen\u201C z\xE4hlt nicht. Kartenwert = Durchschnitt \xD7 10, h\xF6chstens 99, sichtbar ab ${rt.min} Bewertungen.</p>
-      <p>OVR = ${rt.attrs.map(B=>`${B.w} % ${B.id}`).join(" + ")}, kaufm\xE4nnisch gerundet. Erst wenn alle sechs Werte feststehen. Stufen: ${rt.tiers.slice().reverse().map(B=>`${B.t} ab ${B.min}`).join(", ")}.</p>
-      <p>Fun-Werte (${rt.fun.map(B=>B.t).join(", ")}) sind freiwillig und z\xE4hlen nirgends mit. Im Spielerprofil kannst du sie auf deiner Karte ausblenden. Einzelne Bewertungen zeigt die Seite nie an, technisch liegen sie aber in der gemeinsamen Datenbank.</p></details>
-    ${VT("cards")}`,n.querySelectorAll("[data-cs]").forEach(B=>B.onclick=()=>{d.cSort=B.dataset.cs,ae(!0)}),E("#cRole").onchange=B=>{d.cRole=B.target.value,ae(!0)},KT(n.querySelector(".pc-grid")),GT(n)}function sR(n){let e=WB("cards"),t=Oe(d.me),s='<p class="crumbs"><a href="#spielerkarten">\u2039 Zu den Karten</a></p>';if(!Ws("cards"))return sa(n,"cards");if(!e){n.innerHTML=`<section class="page-head">${s}<h1>Mitspieler bewerten</h1></section><section class="frame empty-note">Gerade l\xE4uft keine Bewertungsrunde.</section>`;return}let r=hn(e);if(!r.includes(t)){n.innerHTML=`<section class="page-head">${s}<h1>Mitspieler bewerten</h1></section><section class="frame empty-note">Diese Runde lief schon, als du dazugekommen bist. Ab der n\xE4chsten bist du dabei.</section>`;return}let i=vb("cards",e.id);if(i===void 0){n.innerHTML=`<section class="page-head">${s}<h1>Mitspieler bewerten</h1></section><p class="muted">Lade deine Bewertungen \u2026</p>`;return}let a=i.r||{},o=r.filter(u=>u!==t),l={open:"Offen",part:"Teilweise",done:"Bewertet"},c=o.filter(u=>Ic(a[u],rt)==="done").length;Oo(o),n.innerHTML=`<section class="page-head">${s}<h1>Mitspieler bewerten</h1><p class="muted small">${b(e.name)} \xB7 Frist ${qt(e.close)}${e.close>Date.now()?` \xB7 noch ${Ro(e.close)}`:""}</p></section>
-    <section class="frame rt-intro"><p><b>1</b> = deutlicher Schwachpunkt \xB7 <b>5</b> = solide \xB7 <b>10</b> = herausragend in unserer Gruppe \xB7 <b>?</b> = kann ich nicht beurteilen (z\xE4hlt nicht).</p>
-      <p class="muted small">Du musst nicht alle auf einmal bewerten. Alles wird pro Person gespeichert und l\xE4sst sich bis zur Frist \xE4ndern. Mit dem Power Ranking hat das nichts zu tun.</p>
-      <div class="pr-prog"><span>${c} von ${o.length} bewertet</span><i style="--p:${Math.round(c/o.length*100)}%"></i></div></section>
-    <ul class="rt-list">${o.map(u=>{let B=Un(u)||u,f=Ic(a[u],rt);return`<li class="rt-p st-${f}"><button type="button" data-rt="${b(u)}">${Hr(B,"ava")}<span><b>${b(B)}</b><small>${l[f]}</small></span><span class="rt-go">${f==="open"?"Bewerten":"\xC4ndern"} \u203A</span></button></li>`}).join("")}</ul>`,n.querySelector(".rt-list").onclick=u=>{let B=u.target.closest("[data-rt]");B&&JT(e,B.dataset.rt)}}function JT(n,e){if(Date.now()>=n.close)return ee("Die Frist ist abgelaufen.",!0);let t=ko("cards",n.id),s=d.mine[t]||{},r=s.r&&s.r[e]||{},i=Un(e)||e,a=(l,c,u)=>`<div class="rt-scale" role="radiogroup" aria-label="${b(l)}">${[1,2,3,4,5,6,7,8,9,10].map(B=>`<label><input type="radio" name="${l}" value="${B}"${c===B?" checked":""}><span>${B}</span></label>`).join("")}${u?`<label class="q" title="Kann ich nicht beurteilen"><input type="radio" name="${l}" value="0"${c===0?" checked":""}><span>?</span></label>`:""}<button type="button" class="rt-clr" data-clr="${l}" aria-label="Auswahl l\xF6schen">\xD7</button></div>`,o=r.f||{};$e(`<form class="dlg-form rt-dlg" id="rtForm"><button class="x" type="button" data-close aria-label="Schlie\xDFen">${re.x}</button>
-    <h2>${Hr(i,"ava")} ${b(i)} bewerten</h2>
-    <p class="muted small">1 = deutlicher Schwachpunkt \xB7 5 = solide \xB7 10 = herausragend in unserer Gruppe \xB7 ? = kann ich nicht beurteilen</p>
-    ${rt.attrs.map(l=>`<fieldset class="rt-row"><legend><b>${b(l.t)}</b> <span class="muted">${l.id}</span><small>${b(l.d)}</small></legend>${a(l.id,r[l.id],!0)}</fieldset>`).join("")}
-    ${e===Oe(d.me)||$o(i).hideFun?"":`<details class="rt-fun"${rt.fun.some(l=>o[l.id]!=null)?" open":""}><summary>Fun-Werte (freiwillig, z\xE4hlen nirgends mit)</summary>
-      ${rt.fun.map(l=>`<fieldset class="rt-row"><legend><b>${b(l.t)}</b></legend>${a("f_"+l.id,o[l.id],!1)}</fieldset>`).join("")}</details>`}
+      <p>In einer Bewertungsrunde gibt jeder den anderen 1 bis 10 Punkte in sechs Kategorien (1 = deutlicher Schwachpunkt, 5 = solide, 10 = herausragend in unserer Gruppe). „Kann ich nicht beurteilen“ zählt nicht. Kartenwert = Durchschnitt × 10, höchstens 99, sichtbar ab ${CARD.min} Bewertungen.</p>
+      <p>OVR = ${CARD.attrs.map((x) => `${x.w} % ${x.id}`).join(' + ')}, kaufmännisch gerundet. Erst wenn alle sechs Werte feststehen. Stufen: ${CARD.tiers.slice().reverse().map((x) => `${x.t} ab ${x.min}`).join(', ')}.</p>
+      <p>Fun-Werte (${CARD.fun.map((x) => x.t).join(', ')}) sind freiwillig und zählen nirgends mit. Im Spielerprofil kannst du sie auf deiner Karte ausblenden. Einzelne Bewertungen zeigt die Seite nie an, technisch liegen sie aber in der gemeinsamen Datenbank.</p></details>
+    ${roundAdmin('cards')}`;
+  v.querySelectorAll('[data-cs]').forEach((b) => (b.onclick = () => { S.cSort = b.dataset.cs; render(true); }));
+  $('#cRole').onchange = (e) => { S.cRole = e.target.value; render(true); };
+  bindCards(v.querySelector('.pc-grid'));
+  bindRoundAdmin(v);
+}
+function viewRate(v) {
+  const r = openRound('cards'), me = idOf(S.me);
+  const back = '<p class="crumbs"><a href="#spielerkarten">‹ Zu den Karten</a></p>';
+  if (!featVisible('cards')) return lockedView(v, 'cards');
+  if (!r) { v.innerHTML = `<section class="page-head">${back}<h1>Mitspieler bewerten</h1></section><section class="frame empty-note">Gerade läuft keine Bewertungsrunde.</section>`; return; }
+  const M = membersOf(r);
+  if (!M.includes(me)) { v.innerHTML = `<section class="page-head">${back}<h1>Mitspieler bewerten</h1></section><section class="frame empty-note">Diese Runde lief schon, als du dazugekommen bist. Ab der nächsten bist du dabei.</section>`; return; }
+  const doc = watchMine('cards', r.id);
+  if (doc === undefined) { v.innerHTML = `<section class="page-head">${back}<h1>Mitspieler bewerten</h1></section><p class="muted">Lade deine Bewertungen …</p>`; return; }
+  const R = doc.r || {}, others = M.filter((x) => x !== me), lbl = { open: 'Offen', part: 'Teilweise', done: 'Bewertet' };
+  const done = others.filter((x) => CM.rateState(R[x], CARD) === 'done').length;
+  loadPics(others);
+  v.innerHTML = `<section class="page-head">${back}<h1>Mitspieler bewerten</h1><p class="muted small">${esc(r.name)} · Frist ${fmtDT(r.close)}${r.close > Date.now() ? ` · noch ${openCd(r.close)}` : ''}</p></section>
+    <section class="frame rt-intro"><p><b>1</b> = deutlicher Schwachpunkt · <b>5</b> = solide · <b>10</b> = herausragend in unserer Gruppe · <b>?</b> = kann ich nicht beurteilen (zählt nicht).</p>
+      <p class="muted small">Du musst nicht alle auf einmal bewerten. Alles wird pro Person gespeichert und lässt sich bis zur Frist ändern. Mit dem Power Ranking hat das nichts zu tun.</p>
+      <div class="pr-prog"><span>${done} von ${others.length} bewertet</span><i style="--p:${Math.round(done / others.length * 100)}%"></i></div></section>
+    <ul class="rt-list">${others.map((id) => { const n = nameOf(id) || id, st = CM.rateState(R[id], CARD); return `<li class="rt-p st-${st}"><button type="button" data-rt="${esc(id)}">${picAva(n, 'ava')}<span><b>${esc(n)}</b><small>${lbl[st]}</small></span><span class="rt-go">${st === 'open' ? 'Bewerten' : 'Ändern'} ›</span></button></li>`; }).join('')}</ul>`;
+  v.querySelector('.rt-list').onclick = (e) => { const b = e.target.closest('[data-rt]'); if (b) rateDlg(r, b.dataset.rt); };
+}
+function rateDlg(r, tid) {
+  if (Date.now() >= r.close) return toast('Die Frist ist abgelaufen.', true);
+  const did = myDocId('cards', r.id), doc = S.mine[did] || {}, cur = (doc.r && doc.r[tid]) || {}, n = nameOf(tid) || tid;
+  const scale = (name, val, q) => `<div class="rt-scale" role="radiogroup" aria-label="${esc(name)}">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((x) => `<label><input type="radio" name="${name}" value="${x}"${val === x ? ' checked' : ''}><span>${x}</span></label>`).join('')}${q ? `<label class="q" title="Kann ich nicht beurteilen"><input type="radio" name="${name}" value="0"${val === 0 ? ' checked' : ''}><span>?</span></label>` : ''}<button type="button" class="rt-clr" data-clr="${name}" aria-label="Auswahl löschen">×</button></div>`;
+  const f = cur.f || {};
+  openDlg(`<form class="dlg-form rt-dlg" id="rtForm"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
+    <h2>${picAva(n, 'ava')} ${esc(n)} bewerten</h2>
+    <p class="muted small">1 = deutlicher Schwachpunkt · 5 = solide · 10 = herausragend in unserer Gruppe · ? = kann ich nicht beurteilen</p>
+    ${CARD.attrs.map((a) => `<fieldset class="rt-row"><legend><b>${esc(a.t)}</b> <span class="muted">${a.id}</span><small>${esc(a.d)}</small></legend>${scale(a.id, cur[a.id], true)}</fieldset>`).join('')}
+    ${tid === idOf(S.me) || profOf(n).hideFun ? '' : `<details class="rt-fun"${CARD.fun.some((x) => f[x.id] != null) ? ' open' : ''}><summary>Fun-Werte (freiwillig, zählen nirgends mit)</summary>
+      ${CARD.fun.map((a) => `<fieldset class="rt-row"><legend><b>${esc(a.t)}</b></legend>${scale('f_' + a.id, f[a.id], false)}</fieldset>`).join('')}</details>`}
     <p class="err" id="rtErr"></p>
-    <div class="dlg-actions"><button type="button" class="btn ghost" data-close>Abbrechen</button><span class="sp"></span><button type="submit" class="btn ghost" data-next="0">Speichern</button><button type="submit" class="btn gold" data-next="1">Speichern &amp; weiter</button></div></form>`),E("#dlgBody").querySelectorAll("[data-close]").forEach(l=>l.onclick=oe),E("#rtForm").onclick=l=>{let c=l.target.closest("[data-clr]");c&&E("#rtForm").querySelectorAll(`input[name="${c.dataset.clr}"]`).forEach(u=>{u.checked=!1})},E("#rtForm").onsubmit=async l=>{if(l.preventDefault(),Date.now()>=n.close){E("#rtErr").textContent="Die Frist ist abgelaufen.";return}let c=w=>{let y=E("#rtForm").querySelector(`input[name="${w}"]:checked`);return y?+y.value:null},u={};rt.attrs.forEach(w=>{u[w.id]=c(w.id)});let B={};if(rt.fun.forEach(w=>{B[w.id]=c("f_"+w.id)}),e===Oe(d.me)){E("#rtErr").textContent="Selbstbewertung ist nicht vorgesehen.";return}let f=E("#rtForm").querySelectorAll("[type=submit]");f.forEach(w=>{w.disabled=!0});let m=s.tok||ra(),g=l.submitter&&l.submitter.dataset.next==="1";try{await d.store.put("meta",t,{r:{[e]:{...u,f:B,at:d.store.ts()}},tok:m}),s.tok||await d.store.put("meta","cards",{rounds:{[n.id]:{prog:{[m]:!0}}}}),d.mine[t]={...s,tok:m,r:{...s.r||{},[e]:{...u,f:B,at:Date.now()}}},ee(`${i} gespeichert.`);let w=hn(n).filter(S=>S!==Oe(d.me)),y=d.mine[t].r,x=w.indexOf(e),F=[...w.slice(x+1),...w.slice(0,x)].find(S=>Ic(y[S],rt)!=="done");g&&F?JT(n,F):(oe(),ae(!0))}catch{E("#rtErr").textContent="Speichern fehlgeschlagen. Bist du online?",f.forEach(w=>{w.disabled=!1})}}}function rR(n){if(!Ws("cards"))return sa(n,"cards");let e=hb(),t=Un(e);if(!t){n.innerHTML='<section class="page-head"><p class="crumbs"><a href="#spielerkarten">\u2039 Alle Karten</a></p><h1>Spieler nicht gefunden</h1></section>';return}Oo([e]);let s=YB(t),r=t===d.me,i=_b(t),a=go(d.cards.rounds).map(c=>({name:c.name,o:c.result[e]?c.result[e].o:null,at:c.publishedAt})),o=c=>{try{let u=QB(c),B=u.rows.find(f=>f.n===t);return B&&B.g?`pYo Score ${tn(B.score)}${B.q?` \xB7 Platz ${B.place}`:" \xB7 noch nicht qualifiziert"}`:""}catch{return""}},l=c=>`<i class="pd-bar"><i style="width:${c==null?0:Math.min(100,c)}%"></i></i>`;n.innerHTML=`<section class="page-head"><p class="crumbs"><a href="#spielerkarten">\u2039 Alle Karten</a></p><h1>${b(t)}</h1></section>${Gc("cards")}
+    <div class="dlg-actions"><button type="button" class="btn ghost" data-close>Abbrechen</button><span class="sp"></span><button type="submit" class="btn ghost" data-next="0">Speichern</button><button type="submit" class="btn gold" data-next="1">Speichern &amp; weiter</button></div></form>`);
+  $('#dlgBody').querySelectorAll('[data-close]').forEach((x) => (x.onclick = closeDlg));
+  $('#rtForm').onclick = (e) => { const c = e.target.closest('[data-clr]'); if (c) $('#rtForm').querySelectorAll(`input[name="${c.dataset.clr}"]`).forEach((i) => { i.checked = false; }); };
+  $('#rtForm').onsubmit = async (e) => {
+    e.preventDefault();
+    if (Date.now() >= r.close) { $('#rtErr').textContent = 'Die Frist ist abgelaufen.'; return; }
+    const val = (nm) => { const c = $('#rtForm').querySelector(`input[name="${nm}"]:checked`); return c ? +c.value : null; };
+    const x = {}; CARD.attrs.forEach((a) => { x[a.id] = val(a.id); });
+    const fx = {}; CARD.fun.forEach((a) => { fx[a.id] = val('f_' + a.id); });
+    if (tid === idOf(S.me)) { $('#rtErr').textContent = 'Selbstbewertung ist nicht vorgesehen.'; return; }
+    const btns = $('#rtForm').querySelectorAll('[type=submit]'); btns.forEach((b) => { b.disabled = true; });
+    const tok = doc.tok || randTok(), nx = e.submitter && e.submitter.dataset.next === '1';
+    try {
+      await S.store.put('meta', did, { r: { [tid]: { ...x, f: fx, at: S.store.ts() } }, tok });
+      if (!doc.tok) await S.store.put('meta', 'cards', { rounds: { [r.id]: { prog: { [tok]: true } } } });
+      S.mine[did] = { ...doc, tok, r: { ...(doc.r || {}), [tid]: { ...x, f: fx, at: Date.now() } } };
+      toast(`${n} gespeichert.`);
+      const others = membersOf(r).filter((y) => y !== idOf(S.me)), R = S.mine[did].r;
+      const i = others.indexOf(tid), nxt = [...others.slice(i + 1), ...others.slice(0, i)].find((y) => CM.rateState(R[y], CARD) !== 'done');
+      if (nx && nxt) rateDlg(r, nxt); else { closeDlg(); render(true); }
+    } catch { $('#rtErr').textContent = 'Speichern fehlgeschlagen. Bist du online?'; btns.forEach((b) => { b.disabled = false; }); }
+  };
+}
+function viewPlayer(v) {
+  if (!featVisible('cards')) return lockedView(v, 'cards');
+  const id = routeArg(), n = nameOf(id);
+  if (!n) { v.innerHTML = '<section class="page-head"><p class="crumbs"><a href="#spielerkarten">‹ Alle Karten</a></p><h1>Spieler nicht gefunden</h1></section>'; return; }
+  loadPics([id]);
+  const c = cardData(n), own = n === S.me, acc = accOf(n);
+  const eds = CM.published(S.cards.rounds).map((r) => ({ name: r.name, o: r.result[id] ? r.result[id].o : null, at: r.publishedAt }));
+  const ch = (q) => { try { const st = chStand(q), row = st.rows.find((x) => x.n === n); return row && row.g ? `pYo Score ${CH.fmtScore(row.score)}${row.q ? ` · Platz ${row.place}` : ' · noch nicht qualifiziert'}` : ''; } catch { return ''; } };
+  const bar = (val) => `<i class="pd-bar"><i style="width:${val == null ? 0 : Math.min(100, val)}%"></i></i>`;
+  v.innerHTML = `<section class="page-head"><p class="crumbs"><a href="#spielerkarten">‹ Alle Karten</a></p><h1>${esc(n)}</h1></section>${previewBar('cards')}
     <div class="pd">
-      <div class="pd-card">${qT(s,!0)}<p class="muted small">Antippen dreht die Karte um.</p>
+      <div class="pd-card">${cardHtml(c, true)}<p class="muted small">Antippen dreht die Karte um.</p>
         <div class="pd-act">
-          ${Ws("h2h")?`<a class="btn ghost" href="#duell/${encodeURIComponent(e)}">Vergleichen</a>`:'<button type="button" class="btn ghost" disabled title="Kommt mit Head-to-Head">Vergleichen</button>'}
+          ${featVisible('h2h') ? `<a class="btn ghost" href="#duell/${encodeURIComponent(id)}">Vergleichen</a>` : '<button type="button" class="btn ghost" disabled title="Kommt mit Head-to-Head">Vergleichen</button>'}
           <button type="button" class="btn gold" id="pdPng">Karte speichern</button>
-          ${r||xt()?'<button type="button" class="btn ghost" id="pdPic">Foto \xE4ndern</button><button type="button" class="btn ghost" id="pdProf">Profil bearbeiten</button>':""}
+          ${own || isAdmin() ? '<button type="button" class="btn ghost" id="pdPic">Foto ändern</button><button type="button" class="btn ghost" id="pdProf">Profil bearbeiten</button>' : ''}
         </div></div>
       <div class="pd-info">
-        <section class="frame"><h2>Werte ${s.ed?`<small class="muted">${b(s.ed)}</small>`:""}</h2>
-          ${rt.attrs.map(c=>`<div class="pd-at"><span><b>${c.id}</b> ${b(c.t)}</span>${l(s.a[c.id])}<b>${s.a[c.id]==null?"\u2013":Co(s.a[c.id])}</b><small>${s.an[c.id]||0} Bew.</small></div>`).join("")}
-          <p class="muted small">${s.o==null?s.rating?"Bewertung l\xE4uft. Der OVR erscheint, wenn alle sechs Werte genug Bewertungen haben.":"Noch keine ver\xF6ffentlichten Werte.":`OVR ${s.o} (${b(s.tier.t)})${s.dO?`, ${s.dO>0?"+":"\u2212"}${Math.abs(s.dO)} zur vorigen Edition`:""}.`}</p></section>
-        <section class="frame"><h2>Profil</h2>${OT(t)}${s.tol?'<p class="pc-tol-l">Team of the LAN</p>':""}</section>
-        <section class="frame"><h2>Ranked</h2><dl class="pd-kv"><dt>Solo/Duo</dt><dd>${i?b(cs(i.solo)):"\u2013"}${o("s")?`<small>${b(o("s"))}</small>`:""}</dd><dt>Flex</dt><dd>${i?b(cs(i.flex)):"\u2013"}${o("f")?`<small>${b(o("f"))}</small>`:""}</dd>
-          <dt>Power Ranking</dt><dd>${Yi(e)?`Platz ${Yi(e).p} <small>${b(Yi(e).name)}</small>`:"\u2013"}</dd>${cb(t).length?`<dt>Titel</dt><dd>${cb(t).map(b).join(", ")}</dd>`:""}</dl></section>
-        ${!s.p.hideFun&&rt.fun.some(c=>s.f[c.id]!=null)?`<section class="frame"><h2>Fun-Werte <small class="muted">z\xE4hlen nirgends mit</small></h2>${rt.fun.map(c=>`<div class="pd-at"><span>${b(c.t)}</span>${l(s.f[c.id])}<b>${s.f[c.id]==null?"\u2013":Co(s.f[c.id])}</b><small>${s.fn[c.id]||0} Bew.</small></div>`).join("")}</section>`:""}
-        ${a.length>1?`<section class="frame"><h2>Editionen</h2><ul class="pd-eds">${a.map(c=>`<li><span>${b(c.name)}</span><b>${c.o??"\u2013"}</b></li>`).join("")}</ul></section>`:""}
-      </div></div>`,KT(n.querySelector(".pd-card")),E("#pdPng").onclick=()=>iR(t),E("#pdPic")&&(E("#pdPic").onclick=()=>Tb(t)),E("#pdProf")&&(E("#pdProf").onclick=()=>Db(t))}function Tb(n){if(n!==d.me&&!xt())return;let e=Oe(n),t=d.pics[e];$e(`<div class="dlg-form pic-dlg"><button class="x" type="button" data-close aria-label="Schlie\xDFen">${re.x}</button><h2>Kartenfoto \xB7 ${b(n)}</h2>
-    <p class="muted small">Am besten ein Foto, auf dem nur ${n===d.me?"du":b(n)} zu sehen ${n===d.me?"bist":"ist"}. Es erscheint nur hier f\xFCr die Gruppe, nicht f\xFCr G\xE4ste.</p>
+        <section class="frame"><h2>Werte ${c.ed ? `<small class="muted">${esc(c.ed)}</small>` : ''}</h2>
+          ${CARD.attrs.map((a) => `<div class="pd-at"><span><b>${a.id}</b> ${esc(a.t)}</span>${bar(c.a[a.id])}<b>${c.a[a.id] == null ? '–' : CM.cardRound(c.a[a.id])}</b><small>${c.an[a.id] || 0} Bew.</small></div>`).join('')}
+          <p class="muted small">${c.o == null ? (c.rating ? 'Bewertung läuft. Der OVR erscheint, wenn alle sechs Werte genug Bewertungen haben.' : 'Noch keine veröffentlichten Werte.') : `OVR ${c.o} (${esc(c.tier.t)})${c.dO ? `, ${c.dO > 0 ? '+' : '−'}${Math.abs(c.dO)} zur vorigen Edition` : ''}.`}</p></section>
+        <section class="frame"><h2>Profil</h2>${profSummary(n)}${c.tol ? '<p class="pc-tol-l">Team of the LAN</p>' : ''}</section>
+        <section class="frame"><h2>Ranked</h2><dl class="pd-kv"><dt>Solo/Duo</dt><dd>${acc ? esc(rankTxt(acc.solo)) : '–'}${ch('s') ? `<small>${esc(ch('s'))}</small>` : ''}</dd><dt>Flex</dt><dd>${acc ? esc(rankTxt(acc.flex)) : '–'}${ch('f') ? `<small>${esc(ch('f'))}</small>` : ''}</dd>
+          <dt>Power Ranking</dt><dd>${prPlace(id) ? `Platz ${prPlace(id).p} <small>${esc(prPlace(id).name)}</small>` : '–'}</dd>${titlesOf(n).length ? `<dt>Titel</dt><dd>${titlesOf(n).map(esc).join(', ')}</dd>` : ''}</dl></section>
+        ${!c.p.hideFun && CARD.fun.some((x) => c.f[x.id] != null) ? `<section class="frame"><h2>Fun-Werte <small class="muted">zählen nirgends mit</small></h2>${CARD.fun.map((a) => `<div class="pd-at"><span>${esc(a.t)}</span>${bar(c.f[a.id])}<b>${c.f[a.id] == null ? '–' : CM.cardRound(c.f[a.id])}</b><small>${c.fn[a.id] || 0} Bew.</small></div>`).join('')}</section>` : ''}
+        ${eds.length > 1 ? `<section class="frame"><h2>Editionen</h2><ul class="pd-eds">${eds.map((x) => `<li><span>${esc(x.name)}</span><b>${x.o ?? '–'}</b></li>`).join('')}</ul></section>` : ''}
+      </div></div>`;
+  bindCards(v.querySelector('.pd-card'));
+  $('#pdPng').onclick = () => cardPng(n);
+  if ($('#pdPic')) $('#pdPic').onclick = () => picDlg(n);
+  if ($('#pdProf')) $('#pdProf').onclick = () => playerProfileDlg(n);
+}
+function picDlg(n) {
+  if (n !== S.me && !isAdmin()) return;
+  const id = idOf(n), cur = S.pics[id];
+  openDlg(`<div class="dlg-form pic-dlg"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button><h2>Kartenfoto · ${esc(n)}</h2>
+    <p class="muted small">Am besten ein Foto, auf dem nur ${n === S.me ? 'du' : esc(n)} zu sehen ${n === S.me ? 'bist' : 'ist'}. Es erscheint nur hier für die Gruppe, nicht für Gäste.</p>
     <div class="pic-crop"><canvas id="picCv" width="480" height="640" aria-label="Bildausschnitt, zum Verschieben ziehen"></canvas></div>
     <label for="picZoom">Zoom</label><input type="range" id="picZoom" min="1" max="4" step="0.01" value="1">
     <p class="err" id="picErr"></p>
-    <div class="dlg-actions"><label class="btn ghost" for="picFile">Bild w\xE4hlen</label><input type="file" id="picFile" accept="image/*" class="vh">${t?'<button type="button" class="btn danger" id="picDel">Foto entfernen</button>':""}<span class="sp"></span><button type="button" class="btn gold" id="picOk" disabled>Speichern</button></div></div>`),E("#dlgBody [data-close]").onclick=oe;let s=E("#picCv"),r=s.getContext("2d"),i=480,a=640,o=null,l=1,c=0,u=0,B=()=>{if(r.fillStyle="#0a1428",r.fillRect(0,0,i,a),!o)return;let m=Math.max(i/o.naturalWidth,a/o.naturalHeight)*l,g=o.naturalWidth*m,w=o.naturalHeight*m;c=Math.min(0,Math.max(i-g,c)),u=Math.min(0,Math.max(a-w,u)),r.drawImage(o,c,u,g,w)},f=(m,g)=>{let w=new Image;w.onload=()=>{o=w,l=1,E("#picZoom").value=1;let y=Math.max(i/w.naturalWidth,a/w.naturalHeight);c=(i-w.naturalWidth*y)/2,u=(a-w.naturalHeight*y)/2,B(),E("#picOk").disabled=!g},w.onerror=()=>{E("#picErr").textContent="Das Bild konnte nicht geladen werden."},w.src=m};B(),t&&f(t,!1),E("#picFile").onchange=m=>{let g=m.target.files[0];if(g){if(g.size>25e6){E("#picErr").textContent="Das Bild ist zu gro\xDF.";return}E("#picErr").textContent="",f(URL.createObjectURL(g),!0)}},E("#picZoom").oninput=m=>{if(!o)return;let g=+m.target.value,w=i/2,y=a/2;c=w-(w-c)*g/l,u=y-(y-u)*g/l,l=g,B(),E("#picOk").disabled=!1},s.onpointerdown=m=>{if(!o)return;m.preventDefault(),s.setPointerCapture(m.pointerId);let g=i/s.clientWidth,w=m.clientX,y=m.clientY;s.onpointermove=x=>{c+=(x.clientX-w)*g,u+=(x.clientY-y)*g,w=x.clientX,y=x.clientY,B(),E("#picOk").disabled=!1},s.onpointerup=s.onpointercancel=()=>{s.onpointermove=null}},E("#picOk").onclick=async()=>{let m=s.toDataURL("image/webp",.82);m.startsWith("data:image/webp")||(m=s.toDataURL("image/jpeg",.85)),m.length>9e5&&(m=s.toDataURL("image/jpeg",.7)),E("#picOk").disabled=!0;try{await d.store.put("meta","pic-"+e,{d:m,at:Date.now(),by:d.me},{who:d.me,action:"pic",text:`hat das Kartenfoto von ${n} ge\xE4ndert`},!1),d.pics[e]=MT(m),oe(),ee("Foto gespeichert."),ae(!0)}catch{E("#picErr").textContent="Speichern fehlgeschlagen.",E("#picOk").disabled=!1}},E("#picDel")&&(E("#picDel").onclick=()=>Dt("Foto entfernen?","Die Karte zeigt dann wieder Initialen. Du kannst jederzeit ein neues Foto hochladen.","Entfernen",async()=>{try{await d.store.put("meta","pic-"+e,{d:null,at:Date.now(),by:d.me},{who:d.me,action:"pic",text:`hat das Kartenfoto von ${n} entfernt`},!1),d.pics[e]=null,oe(),ee("Foto entfernt."),ae(!0)}catch{ee("Entfernen fehlgeschlagen.",!0)}},()=>Tb(n)))}async function iR(n){let e=YB(n),t=1080,s=1440,r=e.tier?e.tier.id:"base",i=zT[r],a=document.createElement("canvas");a.width=t,a.height=s;let o=a.getContext("2d");try{await Promise.all(["900 150px Cinzel","700 84px Cinzel","600 34px Inter","700 40px Inter"].map(g=>document.fonts.load(g)))}catch{}o.fillStyle="#030c17",o.fillRect(0,0,t,s);let l=36,c=930;o.save(),o.beginPath(),o.rect(l,l,t-2*l,c),o.clip();let u=d.pics[e.id];if(u){let g=await new Promise(w=>{let y=new Image;y.onload=()=>w(y),y.onerror=()=>w(null),y.src=u});if(g){let w=Math.max((t-2*l)/g.naturalWidth,c/g.naturalHeight),y=g.naturalWidth*w,x=g.naturalHeight*w;o.drawImage(g,l+(t-2*l-y)/2,l+Math.min(0,(c-x)*.3),y,x)}}else{let g=o.createRadialGradient(t/2,420,40,t/2,420,520);g.addColorStop(0,it(n)),g.addColorStop(1,"#010a13"),o.fillStyle=g,o.fillRect(l,l,t-2*l,c),o.fillStyle="rgba(240,230,210,.85)",o.font="900 260px Cinzel, serif",o.textAlign="center",o.fillText(n.slice(0,2).toUpperCase(),t/2,560)}let B=o.createLinearGradient(0,520,0,l+c);B.addColorStop(0,"rgba(3,12,23,0)"),B.addColorStop(1,"rgba(3,12,23,1)"),o.fillStyle=B,o.fillRect(l,520,t-2*l,c-484);let f=o.createLinearGradient(0,l,0,380);f.addColorStop(0,"rgba(1,10,19,.75)"),f.addColorStop(1,"rgba(1,10,19,0)"),o.fillStyle=f,o.fillRect(l,l,t-2*l,344),o.restore(),o.strokeStyle=i,o.lineWidth=6,o.strokeRect(l-12,l-12,t-2*l+24,s-2*l+24),o.strokeStyle="rgba(240,230,210,.25)",o.lineWidth=2,o.strokeRect(l+6,l+6,t-2*l-12,s-2*l-12),o.textAlign="left",o.fillStyle=i,o.font="900 150px Cinzel, serif",e.o!=null&&o.fillText(String(e.o),80,210),o.font="700 38px Inter, sans-serif",o.fillStyle="#f0e6d2",o.fillText((e.tier?e.tier.t:e.rating?"Bewertung l\xE4uft":"Basiskarte").toUpperCase(),84,262),o.font="700 34px Inter, sans-serif",o.fillStyle="#a09b8c",o.fillText([e.p.main,e.p.second].filter(Boolean).join(" \xB7 "),84,310),e.p.flag&&(o.font="72px sans-serif",o.textAlign="right",o.fillText(e.p.flag,t-80,150)),e.tol&&(o.textAlign="right",o.font="700 30px Inter, sans-serif",o.fillStyle="#f2c14e",o.fillText("TEAM OF THE LAN",t-80,210)),o.textAlign="center",o.fillStyle="#f0e6d2",o.font="700 96px Cinzel, serif",o.fillText(n,t/2,1010),e.p.nick&&(o.font="italic 500 38px Inter, sans-serif",o.fillStyle="#c8aa6e",o.fillText(`\u201E${e.p.nick}\u201C`,t/2,1062)),rt.attrs.forEach((g,w)=>{let y=w%3,x=Math.floor(w/3),F=230+y*310,S=1170+x*120;o.fillStyle="#f0e6d2",o.font="700 70px Cinzel, serif",o.textAlign="right",o.fillText(e.a[g.id]==null?"\u2013":String(Co(e.a[g.id])),F,S),o.fillStyle="#a09b8c",o.font="700 32px Inter, sans-serif",o.textAlign="left",o.fillText(g.id,F+18,S-4)}),o.fillStyle="rgba(200,170,110,.7)",o.font="600 26px Inter, sans-serif",o.textAlign="center",o.fillText(`pYo \xB7 D\xE4nemark 2027${e.ed?" \xB7 "+e.ed:""}`,t/2,s-58);let m;try{m=a.toDataURL("image/png")}catch{return ee("Die Karte konnte nicht als Bild erzeugt werden.",!0)}$e(`<div class="dlg-form png-dlg"><button class="x" type="button" data-close aria-label="Schlie\xDFen">${re.x}</button><h2>Karte speichern</h2>
-    <img src="${m}" alt="Spielerkarte von ${b(n)}" class="png-prev">
-    <p class="muted small">1080 \xD7 1440 Pixel. Die Karte entsteht nur auf deinem Ger\xE4t, nichts wird hochgeladen. Klappt der Download nicht, halte das Bild gedr\xFCckt (Handy) oder nutze Rechtsklick \u2192 \u201EBild speichern unter\u201C.</p>
-    <div class="dlg-actions">${navigator.share?'<button type="button" class="btn ghost" id="pngShare">Teilen</button>':""}<span class="sp"></span><a class="btn gold" download="pyo-karte-${b(e.id)}.png" href="${m}">Herunterladen</a></div></div>`),E("#dlgBody [data-close]").onclick=oe,E("#pngShare")&&(E("#pngShare").onclick=async()=>{try{let g=await(await fetch(m)).blob(),w=new File([g],`pyo-karte-${e.id}.png`,{type:"image/png"});if(navigator.canShare&&!navigator.canShare({files:[w]}))throw new Error("x");await navigator.share({files:[w],title:`pYo-Karte ${n}`})}catch(g){g&&g.name!=="AbortError"&&ee("Teilen geht hier nicht, nutz \u201EHerunterladen\u201C.",!0)}})}function aR(){return xt()?(Oo(fe.map(Oe)),`<section class="frame adm"><h2>Kartenfotos</h2><p class="muted small">Jeder kann sein eigenes Foto im Spielerprofil auf der Kartenseite \xE4ndern. Du kannst es f\xFCr alle.</p>
-    <ul class="pic-adm">${fe.map(n=>{let e=Oe(n),t=d.pics[e];return`<li>${t===void 0?'<span class="ava sm"></span>':Hr(n,"ava sm")}<span>${b(n)}</span><small class="muted">${t===void 0?"\u2026":t?"Foto":"Initialen"}</small><button type="button" class="btn ghost sm" data-pic="${b(n)}">\xC4ndern</button></li>`}).join("")}</ul></section>`):""}var oR=[["ch","Gesamte Challenge"],["30","Letzte 30 Tage"],["7","Letzte 7 Tage"],["lan","LAN-Woche"],["custom","Eigener Bereich"]],lR=[["","Alle Rollen"],["T","Top"],["J","Jungle"],["M","Mid"],["B","Bot"],["U","Support"]];function __(n,e){if(e==="lan"){let s=d.stats&&d.stats.matches&&d.stats.matches[us(n)]||{};return Object.entries(s).map(([r,i])=>e_(r,i)).filter(r=>r.q)}let t=Vc().find(s=>s.n===n);return t?t.list:[]}function cR(){let[n="",e=""]=hb().split("/"),t=Un(n)||"",s=Un(e)||"";return!n&&!e&&!d.h2hClr&&fe.includes(d.me)&&(t=d.me),s===t&&(s=""),[t,s]}var yB=(n,e)=>{let t="#duell"+(n||e?"/"+(n?Oe(n):"-")+(e?"/"+Oe(e):""):"");location.hash!==t?location.hash=t:ae(!0)},yo=n=>{let e=Bo(n);return`${e.y}-${ct(e.mo)}-${ct(e.d)}`},T_=(n,e=0)=>{let t=/^(\d{4})-(\d{2})-(\d{2})$/.exec(n||"");return t?pB(+t[1],+t[2],+t[3]+e,0,0):NaN};function uR(){let n=d.h2hP||"ch",e=d.h2hC||{},t=T_(e.from),s=T_(e.to,1);return{k:n,...n_(n,Date.now(),{start:de.start,end:de.end},{start:Js,end:OB},Number.isFinite(t)&&Number.isFinite(s)?{from:t,to:s}:null)}}var I_=n=>un(n,{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}),Us=(n,e=1)=>n==null?"\u2013":n.toLocaleString("de-DE",{minimumFractionDigits:e,maximumFractionDigits:e}),ub=n=>n==null?"\u2013":Us(n*100)+" %",A_=n=>n.length?`<span class="hh-dots" aria-label="Letzte ${n.length}: ${n.map(e=>e?"Sieg":"Niederlage").join(", ")}">${n.map(e=>`<i class="${e?"w":"l"}" aria-hidden="true">${e?"S":"N"}</i>`).join("")}</span>`:"\u2013",hR=n=>n?`${Math.floor(n/60)}:${ct(Math.round(n%60))}`:"\u2013";function BR(n){if(!Ws("h2h"))return sa(n,"h2h");let[e,t]=cR(),s=d.h2hQ==="f"?"f":"s",r=uR(),i=Date.now();Oo([e,t].filter(Boolean).map(Oe));let a=(m,g)=>`<option value="">Spieler w\xE4hlen</option>${fe.map(w=>`<option value="${b(w)}"${w===m?" selected":""}${w===g?" disabled":""}>${b(w)}</option>`).join("")}`,o=(m,g)=>{if(!m)return`<div class="hh-p ${g} empty"><span class="ava lg"></span><b>?</b></div>`;let w=$o(m);return`<div class="hh-p ${g}" style="--c:${it(m)}">${Hr(m,"ava lg")}<b>${b(m)}</b>${w.nick?`<i class="muted">\u201E${b(w.nick)}\u201C</i>`:""}
-      <span class="hh-roles">${w.main?Pc(w.main,"main"):""}${Pc(w.second)}${w.fill?'<span class="role-chip">Fill</span>':""}</span></div>`},l=r.from>=r.to?"":r.k==="custom"?`${un(r.from)} bis ${un(r.to-1)}`:`${I_(r.from)} bis ${r.to>=i?"jetzt":I_(r.to)}`,c=r.k==="custom"?`<div class="hh-cust"><label>Von <input type="date" id="hhFrom" min="${yo(de.start)}" max="${yo(de.end-1)}" value="${b((d.h2hC||{}).from||"")}"></label><label>Bis <input type="date" id="hhTo" min="${yo(de.start)}" max="${yo(de.end-1)}" value="${b((d.h2hC||{}).to||"")}"></label></div>`:"",u="";if(!e||!t)u=`<section class="frame hh-empty"><p>${!e&&!t?"W\xE4hle zwei Spieler aus.":"W\xE4hle noch einen zweiten Spieler."}</p></section>`;else{let m=r.from>=r.to||r.from>i?r.src==="lan"?`Die LAN-Woche beginnt am ${un(Js)} um ${Io(Js)} Uhr. Vorher gibt es hier keine LAN-Spiele.`:i<de.start?`Die Challenge startet am ${un(de.start)} um ${Io(de.start)} Uhr. Vorher gibt es hier noch keine Spiele.`:"In diesem Zeitraum gibt es keine Spiele.":"",g=__(e,r.src),w=__(t,r.src);u=dR(e,t,s,r)+(m?`<section class="frame hh-empty"><p>${b(m)}</p></section>`:fR(e,t,Ac(g,r,s),Ac(w,r,s),s,r)+pR(e,t,Ac(g,r),Ac(w,r)))}n.innerHTML=`<section class="page-head"><h1>Head-to-Head</h1><p class="muted small">Wer carried hier eigentlich wen?</p></section>${Gc("h2h")}
+    <div class="dlg-actions"><label class="btn ghost" for="picFile">Bild wählen</label><input type="file" id="picFile" accept="image/*" class="vh">${cur ? '<button type="button" class="btn danger" id="picDel">Foto entfernen</button>' : ''}<span class="sp"></span><button type="button" class="btn gold" id="picOk" disabled>Speichern</button></div></div>`);
+  $('#dlgBody [data-close]').onclick = closeDlg;
+  const cv = $('#picCv'), g = cv.getContext('2d'), W = 480, H = 640; let img = null, z = 1, ox = 0, oy = 0;
+  const draw = () => {
+    g.fillStyle = '#0a1428'; g.fillRect(0, 0, W, H); if (!img) return;
+    const s = Math.max(W / img.naturalWidth, H / img.naturalHeight) * z, dw = img.naturalWidth * s, dh = img.naturalHeight * s;
+    ox = Math.min(0, Math.max(W - dw, ox)); oy = Math.min(0, Math.max(H - dh, oy));
+    g.drawImage(img, ox, oy, dw, dh);
+  };
+  const setImg = (src, fresh) => { const im = new Image(); im.onload = () => { img = im; z = 1; $('#picZoom').value = 1; const s = Math.max(W / im.naturalWidth, H / im.naturalHeight); ox = (W - im.naturalWidth * s) / 2; oy = (H - im.naturalHeight * s) / 2; draw(); $('#picOk').disabled = !fresh; }; im.onerror = () => { $('#picErr').textContent = 'Das Bild konnte nicht geladen werden.'; }; im.src = src; };
+  draw(); if (cur) setImg(cur, false);
+  $('#picFile').onchange = (e) => { const f = e.target.files[0]; if (!f) return; if (f.size > 25e6) { $('#picErr').textContent = 'Das Bild ist zu groß.'; return; } $('#picErr').textContent = ''; setImg(URL.createObjectURL(f), true); };
+  $('#picZoom').oninput = (e) => { if (!img) return; const nz = +e.target.value, cx = W / 2, cy = H / 2; ox = cx - (cx - ox) * nz / z; oy = cy - (cy - oy) * nz / z; z = nz; draw(); $('#picOk').disabled = false; };
+  cv.onpointerdown = (e) => {
+    if (!img) return; e.preventDefault(); cv.setPointerCapture(e.pointerId);
+    const k = W / cv.clientWidth; let x0 = e.clientX, y0 = e.clientY;
+    cv.onpointermove = (m) => { ox += (m.clientX - x0) * k; oy += (m.clientY - y0) * k; x0 = m.clientX; y0 = m.clientY; draw(); $('#picOk').disabled = false; };
+    cv.onpointerup = cv.onpointercancel = () => { cv.onpointermove = null; };
+  };
+  $('#picOk').onclick = async () => {
+    let d = cv.toDataURL('image/webp', 0.82); if (!d.startsWith('data:image/webp')) d = cv.toDataURL('image/jpeg', 0.85);
+    if (d.length > 900000) d = cv.toDataURL('image/jpeg', 0.7);
+    $('#picOk').disabled = true;
+    try { await S.store.put('meta', 'pic-' + id, { d, at: Date.now(), by: S.me }, { who: S.me, action: 'pic', text: `hat das Kartenfoto von ${n} geändert` }, false); S.pics[id] = dataToUrl(d); closeDlg(); toast('Foto gespeichert.'); render(true); }
+    catch { $('#picErr').textContent = 'Speichern fehlgeschlagen.'; $('#picOk').disabled = false; }
+  };
+  if ($('#picDel')) $('#picDel').onclick = () => confirmDlg('Foto entfernen?', 'Die Karte zeigt dann wieder Initialen. Du kannst jederzeit ein neues Foto hochladen.', 'Entfernen', async () => {
+    try { await S.store.put('meta', 'pic-' + id, { d: null, at: Date.now(), by: S.me }, { who: S.me, action: 'pic', text: `hat das Kartenfoto von ${n} entfernt` }, false); S.pics[id] = null; closeDlg(); toast('Foto entfernt.'); render(true); }
+    catch { toast('Entfernen fehlgeschlagen.', true); }
+  }, () => picDlg(n));
+}
+async function cardPng(n) {
+  const c = cardData(n), W = 1080, H = 1440, t = c.tier ? c.tier.id : 'base', tc = TIER_COL[t];
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+  try { await Promise.all(['900 150px Cinzel', '700 84px Cinzel', '600 34px Inter', '700 40px Inter'].map((f) => document.fonts.load(f))); } catch {}
+  g.fillStyle = '#030c17'; g.fillRect(0, 0, W, H);
+  const M = 36, AH = 930;
+  g.save(); g.beginPath(); g.rect(M, M, W - 2 * M, AH); g.clip();
+  const pic = S.pics[c.id];
+  if (pic) {
+    const im = await new Promise((ok) => { const x = new Image(); x.onload = () => ok(x); x.onerror = () => ok(null); x.src = pic; });
+    if (im) { const s = Math.max((W - 2 * M) / im.naturalWidth, AH / im.naturalHeight), dw = im.naturalWidth * s, dh = im.naturalHeight * s; g.drawImage(im, M + (W - 2 * M - dw) / 2, M + Math.min(0, (AH - dh) * 0.3), dw, dh); }
+  } else {
+    const rg = g.createRadialGradient(W / 2, 420, 40, W / 2, 420, 520); rg.addColorStop(0, colorOf(n)); rg.addColorStop(1, '#010a13'); g.fillStyle = rg; g.fillRect(M, M, W - 2 * M, AH);
+    g.fillStyle = 'rgba(240,230,210,.85)'; g.font = '900 260px Cinzel, serif'; g.textAlign = 'center'; g.fillText(n.slice(0, 2).toUpperCase(), W / 2, 560);
+  }
+  const fade = g.createLinearGradient(0, 520, 0, M + AH); fade.addColorStop(0, 'rgba(3,12,23,0)'); fade.addColorStop(1, 'rgba(3,12,23,1)'); g.fillStyle = fade; g.fillRect(M, 520, W - 2 * M, AH - 484);
+  const top = g.createLinearGradient(0, M, 0, 380); top.addColorStop(0, 'rgba(1,10,19,.75)'); top.addColorStop(1, 'rgba(1,10,19,0)'); g.fillStyle = top; g.fillRect(M, M, W - 2 * M, 344);
+  g.restore();
+  g.strokeStyle = tc; g.lineWidth = 6; g.strokeRect(M - 12, M - 12, W - 2 * M + 24, H - 2 * M + 24);
+  g.strokeStyle = 'rgba(240,230,210,.25)'; g.lineWidth = 2; g.strokeRect(M + 6, M + 6, W - 2 * M - 12, H - 2 * M - 12);
+  g.textAlign = 'left'; g.fillStyle = tc; g.font = '900 150px Cinzel, serif'; if (c.o != null) g.fillText(String(c.o), 80, 210);
+  g.font = '700 38px Inter, sans-serif'; g.fillStyle = '#f0e6d2'; g.fillText((c.tier ? c.tier.t : c.rating ? 'Bewertung läuft' : 'Basiskarte').toUpperCase(), 84, 262);
+  g.font = '700 34px Inter, sans-serif'; g.fillStyle = '#a09b8c'; g.fillText([c.p.main, c.p.second].filter(Boolean).join(' · '), 84, 310);
+  if (c.p.flag) { g.font = '72px sans-serif'; g.textAlign = 'right'; g.fillText(c.p.flag, W - 80, 150); }
+  if (c.tol) { g.textAlign = 'right'; g.font = '700 30px Inter, sans-serif'; g.fillStyle = '#f2c14e'; g.fillText('TEAM OF THE LAN', W - 80, 210); }
+  g.textAlign = 'center'; g.fillStyle = '#f0e6d2'; g.font = '700 96px Cinzel, serif'; g.fillText(n, W / 2, 1010);
+  if (c.p.nick) { g.font = 'italic 500 38px Inter, sans-serif'; g.fillStyle = '#c8aa6e'; g.fillText(`„${c.p.nick}“`, W / 2, 1062); }
+  CARD.attrs.forEach((a, i) => {
+    const col = i % 3, row = Math.floor(i / 3), x = 230 + col * 310, y = 1170 + row * 120;
+    g.fillStyle = '#f0e6d2'; g.font = '700 70px Cinzel, serif'; g.textAlign = 'right'; g.fillText(c.a[a.id] == null ? '–' : String(CM.cardRound(c.a[a.id])), x, y);
+    g.fillStyle = '#a09b8c'; g.font = '700 32px Inter, sans-serif'; g.textAlign = 'left'; g.fillText(a.id, x + 18, y - 4);
+  });
+  g.fillStyle = 'rgba(200,170,110,.7)'; g.font = '600 26px Inter, sans-serif'; g.textAlign = 'center'; g.fillText(`pYo · Dänemark 2027${c.ed ? ' · ' + c.ed : ''}`, W / 2, H - 58);
+  let url; try { url = cv.toDataURL('image/png'); } catch { return toast('Die Karte konnte nicht als Bild erzeugt werden.', true); }
+  openDlg(`<div class="dlg-form png-dlg"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button><h2>Karte speichern</h2>
+    <img src="${url}" alt="Spielerkarte von ${esc(n)}" class="png-prev">
+    <p class="muted small">1080 × 1440 Pixel. Die Karte entsteht nur auf deinem Gerät, nichts wird hochgeladen. Klappt der Download nicht, halte das Bild gedrückt (Handy) oder nutze Rechtsklick → „Bild speichern unter“.</p>
+    <div class="dlg-actions">${navigator.share ? '<button type="button" class="btn ghost" id="pngShare">Teilen</button>' : ''}<span class="sp"></span><a class="btn gold" download="pyo-karte-${esc(c.id)}.png" href="${url}">Herunterladen</a></div></div>`);
+  $('#dlgBody [data-close]').onclick = closeDlg;
+  if ($('#pngShare')) $('#pngShare').onclick = async () => {
+    try { const b = await (await fetch(url)).blob(), f = new File([b], `pyo-karte-${c.id}.png`, { type: 'image/png' }); if (navigator.canShare && !navigator.canShare({ files: [f] })) throw new Error('x'); await navigator.share({ files: [f], title: `pYo-Karte ${n}` }); }
+    catch (e) { if (e && e.name !== 'AbortError') toast('Teilen geht hier nicht, nutz „Herunterladen“.', true); }
+  };
+}
+// Admin-Übersicht der Kartenfotos
+function picAdmin() {
+  if (!isAdmin()) return '';
+  loadPics(NAMES.map(idOf));
+  return `<section class="frame adm"><h2>Kartenfotos</h2><p class="muted small">Jeder kann sein eigenes Foto im Spielerprofil auf der Kartenseite ändern. Du kannst es für alle.</p>
+    <ul class="pic-adm">${NAMES.map((n) => { const id = idOf(n), u = S.pics[id]; return `<li>${u === undefined ? '<span class="ava sm"></span>' : picAva(n, 'ava sm')}<span>${esc(n)}</span><small class="muted">${u === undefined ? '…' : u ? 'Foto' : 'Initialen'}</small><button type="button" class="btn ghost sm" data-pic="${esc(n)}">Ändern</button></li>`; }).join('')}</ul></section>`;
+}
+
+// ---------- Head-to-Head ----------
+// Nur bereits synchronisierte Daten: Challenge-Zeiträume aus meta/challenge (Hauptaccounts), LAN-Woche aus stats.matches. Nie gemischt.
+const H2H_P = [['ch', 'Gesamte Challenge'], ['30', 'Letzte 30 Tage'], ['7', 'Letzte 7 Tage'], ['lan', 'LAN-Woche'], ['custom', 'Eigener Bereich']];
+const H2H_ROLE = [['', 'Alle Rollen'], ['T', 'Top'], ['J', 'Jungle'], ['M', 'Mid'], ['B', 'Bot'], ['U', 'Support']];
+function h2hGames(n, src) {
+  if (src === 'lan') {
+    const M = (S.stats && S.stats.matches && S.stats.matches[riotOf(n)]) || {};
+    return Object.entries(M).map(([id, m]) => H.fromStats(id, m)).filter((x) => x.q);
+  }
+  const p = chPlayers().find((x) => x.n === n); return p ? p.list : [];
+}
+function h2hSel() {
+  const [a = '', b = ''] = routeArg().split('/');
+  let A = nameOf(a) || '', B = nameOf(b) || '';
+  if (!a && !b && !S.h2hClr && NAMES.includes(S.me)) A = S.me;
+  if (B === A) B = '';
+  return [A, B];
+}
+const h2hGo = (A, B) => { const h = '#duell' + (A || B ? '/' + (A ? idOf(A) : '-') + (B ? '/' + idOf(B) : '') : ''); if (location.hash !== h) location.hash = h; else render(true); };
+const ymd = (t) => { const b = CH.berlin(t); return `${b.y}-${p2(b.mo)}-${p2(b.d)}`; };
+const ymdTs = (s, plus = 0) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? CM.berlinTs(+m[1], +m[2], +m[3] + plus, 0, 0) : NaN; };
+function h2hRange() {
+  const k = S.h2hP || 'ch', c = S.h2hC || {}, from = ymdTs(c.from), to = ymdTs(c.to, 1);
+  return { k, ...H.range(k, Date.now(), { start: CHS.start, end: CHS.end }, { start: T_ARRIVE, end: T_LEAVE }, Number.isFinite(from) && Number.isFinite(to) ? { from, to } : null) };
+}
+const hhDT = (t) => chDate(t, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+const hhN = (x, n = 1) => (x == null ? '–' : x.toLocaleString('de-DE', { minimumFractionDigits: n, maximumFractionDigits: n }));
+const hhPct = (x) => (x == null ? '–' : hhN(x * 100) + ' %');
+const hhDots = (l) => (l.length ? `<span class="hh-dots" aria-label="Letzte ${l.length}: ${l.map((w) => (w ? 'Sieg' : 'Niederlage')).join(', ')}">${l.map((w) => `<i class="${w ? 'w' : 'l'}" aria-hidden="true">${w ? 'S' : 'N'}</i>`).join('')}</span>` : '–');
+const hhDur = (s) => (s ? `${Math.floor(s / 60)}:${p2(Math.round(s % 60))}` : '–');
+function viewDuel(v) {
+  if (!featVisible('h2h')) return lockedView(v, 'h2h');
+  const [A, B] = h2hSel(), q = S.h2hQ === 'f' ? 'f' : 's', R = h2hRange(), now = Date.now();
+  loadPics([A, B].filter(Boolean).map(idOf));
+  const opt = (cur, other) => `<option value="">Spieler wählen</option>${NAMES.map((n) => `<option value="${esc(n)}"${n === cur ? ' selected' : ''}${n === other ? ' disabled' : ''}>${esc(n)}</option>`).join('')}`;
+  const prof = (n, side) => {
+    if (!n) return `<div class="hh-p ${side} empty"><span class="ava lg"></span><b>?</b></div>`;
+    const p = profOf(n);
+    return `<div class="hh-p ${side}" style="--c:${colorOf(n)}">${picAva(n, 'ava lg')}<b>${esc(n)}</b>${p.nick ? `<i class="muted">„${esc(p.nick)}“</i>` : ''}
+      <span class="hh-roles">${p.main ? roleChip(p.main, 'main') : ''}${roleChip(p.second)}${p.fill ? '<span class="role-chip">Fill</span>' : ''}</span></div>`;
+  };
+  const bounds = R.from >= R.to ? '' : R.k === 'custom' ? `${chDate(R.from)} bis ${chDate(R.to - 1)}` : `${hhDT(R.from)} bis ${R.to >= now ? 'jetzt' : hhDT(R.to)}`;
+  const custom = R.k === 'custom' ? `<div class="hh-cust"><label>Von <input type="date" id="hhFrom" min="${ymd(CHS.start)}" max="${ymd(CHS.end - 1)}" value="${esc((S.h2hC || {}).from || '')}"></label><label>Bis <input type="date" id="hhTo" min="${ymd(CHS.start)}" max="${ymd(CHS.end - 1)}" value="${esc((S.h2hC || {}).to || '')}"></label></div>` : '';
+  let body = '';
+  if (!A || !B) body = `<section class="frame hh-empty"><p>${!A && !B ? 'Wähle zwei Spieler aus.' : 'Wähle noch einen zweiten Spieler.'}</p></section>`;
+  else {
+    const empty = R.from >= R.to || R.from > now
+      ? (R.src === 'lan' ? `Die LAN-Woche beginnt am ${chDate(T_ARRIVE)} um ${chAt(T_ARRIVE)} Uhr. Vorher gibt es hier keine LAN-Spiele.` : now < CHS.start ? `Die Challenge startet am ${chDate(CHS.start)} um ${chAt(CHS.start)} Uhr. Vorher gibt es hier noch keine Spiele.` : 'In diesem Zeitraum gibt es keine Spiele.')
+      : '';
+    const gA = h2hGames(A, R.src), gB = h2hGames(B, R.src);
+    body = h2hContext(A, B, q, R) + (empty ? `<section class="frame hh-empty"><p>${esc(empty)}</p></section>` : h2hCompare(A, B, H.within(gA, R, q), H.within(gB, R, q), q, R) + h2hDuels(A, B, H.within(gA, R), H.within(gB, R)));
+  }
+  v.innerHTML = `<section class="page-head"><h1>Head-to-Head</h1><p class="muted small">Wer carried hier eigentlich wen?</p></section>${previewBar('h2h')}
     <section class="frame hh-pick">
-      <div class="hh-vs">${o(e,"a")}<span class="hh-vsx" aria-hidden="true">VS</span>${o(t,"b")}</div>
-      <div class="hh-sel"><label class="vh" for="hhA">Spieler A</label><select id="hhA">${a(e,t)}</select>
-        <button type="button" class="btn ghost sm" id="hhSwap" ${e||t?"":"disabled"} aria-label="Seiten tauschen">\u21C4 Tauschen</button>
-        <label class="vh" for="hhB">Spieler B</label><select id="hhB">${a(t,e)}</select></div>
-      <div class="hh-acts"><button type="button" class="btn ghost sm" id="hhClr" ${e||t?"":"disabled"}>Auswahl l\xF6schen</button><button type="button" class="btn ghost sm" id="hhShare" ${e&&t?"":"disabled"}>Link kopieren</button></div>
+      <div class="hh-vs">${prof(A, 'a')}<span class="hh-vsx" aria-hidden="true">VS</span>${prof(B, 'b')}</div>
+      <div class="hh-sel"><label class="vh" for="hhA">Spieler A</label><select id="hhA">${opt(A, B)}</select>
+        <button type="button" class="btn ghost sm" id="hhSwap" ${A || B ? '' : 'disabled'} aria-label="Seiten tauschen">⇄ Tauschen</button>
+        <label class="vh" for="hhB">Spieler B</label><select id="hhB">${opt(B, A)}</select></div>
+      <div class="hh-acts"><button type="button" class="btn ghost sm" id="hhClr" ${A || B ? '' : 'disabled'}>Auswahl löschen</button><button type="button" class="btn ghost sm" id="hhShare" ${A && B ? '' : 'disabled'}>Link kopieren</button></div>
     </section>
     <section class="hh-ctl">
-      <div class="seg" aria-label="Queue">${[["s","Solo/Duo"],["f","Flex"]].map(([m,g])=>`<button type="button" data-hq="${m}" class="${s===m?"on":""}" aria-pressed="${s===m}">${g}</button>`).join("")}</div>
-      <div class="hh-per"><label class="vh" for="hhP">Zeitraum</label><select id="hhP">${oR.map(([m,g])=>`<option value="${m}"${r.k===m?" selected":""}>${g}</option>`).join("")}</select>${c}</div>
-      ${l?`<p class="muted small hh-b">${b(l)}${r.src==="lan"?" \xB7 nur Ranked-Spiele der Hauptaccounts":" \xB7 gewertete Challenge-Spiele der Hauptaccounts"}</p>`:""}
+      <div class="seg" aria-label="Queue">${[['s', 'Solo/Duo'], ['f', 'Flex']].map(([k, t]) => `<button type="button" data-hq="${k}" class="${q === k ? 'on' : ''}" aria-pressed="${q === k}">${t}</button>`).join('')}</div>
+      <div class="hh-per"><label class="vh" for="hhP">Zeitraum</label><select id="hhP">${H2H_P.map(([k, t]) => `<option value="${k}"${R.k === k ? ' selected' : ''}>${t}</option>`).join('')}</select>${custom}</div>
+      ${bounds ? `<p class="muted small hh-b">${esc(bounds)}${R.src === 'lan' ? ' · nur Ranked-Spiele der Hauptaccounts' : ' · gewertete Challenge-Spiele der Hauptaccounts'}</p>` : ''}
     </section>
-    ${u}`;let B=m=>E("#hh"+m).value;E("#hhA").onchange=()=>{d.h2hClr=!1,yB(B("A"),B("B"))},E("#hhB").onchange=()=>{d.h2hClr=!1,yB(B("A"),B("B"))},E("#hhSwap").onclick=()=>yB(t,e),E("#hhClr").onclick=()=>{d.h2hClr=!0,yB("","")},E("#hhShare").onclick=async()=>{let m=location.href.split("#")[0]+"#duell/"+Oe(e)+"/"+Oe(t);try{await navigator.clipboard.writeText(m),ee("Link kopiert. \xD6ffnen k\xF6nnen ihn nur angemeldete Mitglieder.")}catch{prompt("Link zum Kopieren:",m)}},n.querySelectorAll("[data-hq]").forEach(m=>m.onclick=()=>{d.h2hQ=m.dataset.hq,ae(!0)}),E("#hhP").onchange=m=>{d.h2hP=m.target.value,d.h2hP==="custom"&&!d.h2hC&&(d.h2hC={from:yo(Math.max(de.start,Math.min(i,de.end-1)-7*864e5)),to:yo(Math.min(i,de.end-1))}),ae(!0)},["From","To"].forEach(m=>{let g=E("#hh"+m);g&&(g.onchange=()=>{d.h2hC={from:E("#hhFrom").value,to:E("#hhTo").value},ae(!0)})});let f=E("#hhRole");f&&(f.onchange=()=>{d.h2hRole=f.value,ae(!0)}),n.querySelectorAll("[data-hhmore]").forEach(m=>m.onclick=()=>{d.h2hMore={...d.h2hMore||{},[m.dataset.hhmore]:!0},ae(!0)})}function dR(n,e,t,s){let r=Vc(),i=r.find(f=>f.n===n),a=r.find(f=>f.n===e),o=(f,m)=>{let g=f?wb(f,t):(_b(m)||{})[t==="f"?"flex":"solo"],w=f&&f.cur&&f.cur.t||d.stats&&d.stats.updatedAt;return`${b(cs(g))}${w?`<small>Stand ${b($n(w))}</small>`:""}`},l=null;if(s.k==="ch"&&Date.now()>=de.start){let f=QB(t),m=g=>{let w=f.rows.find(y=>y.n===g);return w?w.q?`${tn(w.score)}<small>Platz ${w.place}</small>`:`${tn(w.score)}<small>noch nicht qualifiziert (${w.g} von ${de.min} Spielen)</small>`:"\u2013"};l=[m(n),m(e)]}let c=f=>{let m=YB(f);return m.o==null?"\u2013":`${m.o}<small>${b(m.ed)}</small>`},u=f=>{let m=Yi(Oe(f));return m?`Platz ${m.p}<small>${b(m.name)}</small>`:"\u2013"},B=(f,m,g)=>`<div class="hh-r ctx"><span class="hh-l">${f}</span><div class="hh-v a"><b>${m}</b></div><div class="hh-v b"><b>${g}</b></div></div>`;return`<section class="frame hh-sec"><h2>Kontext <small class="muted">aus Rangliste und Community</small></h2>
-    ${B(`Aktueller Rang ${is[t]}`,o(i,n),o(a,e))}
-    ${s.src==="ch"?l?B(`pYo Score ${is[t]} (offiziell)`,l[0],l[1]):`<p class="muted small hh-note">Der offizielle pYo Score steht nur bei \u201EGesamte Challenge\u201C${Date.now()<de.start?" und ab dem Start der Challenge":""}. Aus k\xFCrzeren Zeitr\xE4umen wird kein Score berechnet.</p>`:""}
-    <h3 class="hh-h3">Ver\xF6ffentlichte Community-Werte</h3>
-    ${B("OVR (Spielerkarte)",c(n),c(e))}${B("Power Ranking",u(n),u(e))}
-  </section>`}function fR(n,e,t,s,r,i){let a=d.h2hRole||"",o=a?t.filter(H=>H.pos===a):t,l=a?s.filter(H=>H.pos===a):s,c=AC(o),u=AC(l),B=(H,I)=>H.n<I.g&&I.g?`<small>aus ${H.n} von ${I.g} Spielen</small>`:"",f=H=>H.g<10?'<small class="hh-small">kleine Stichprobe</small>':"",m=(H,I,v)=>{let A=v??Math.max(H||0,I||0);return A>0?[H==null?null:H/A,I==null?null:I/A]:[null,null]},g=(H,I,v,A,$,N="",P="")=>`<div class="hh-r"><span class="hh-l">${H}</span>
-    <div class="hh-v a"><b>${I}</b>${N}${A!=null?`<i class="hh-bar"><i style="width:${Math.round(A*100)}%"></i></i>`:""}</div>
-    <div class="hh-v b"><b>${v}</b>${P}${$!=null?`<i class="hh-bar"><i style="width:${Math.round($*100)}%"></i></i>`:""}</div></div>`,w=(H,I,v,A,$,N=["",""])=>{let[P,k]=m(I,v,$);return g(H,A(I),A(v),P,k,N[0],N[1])},y=H=>H.kdaN?`${Us(H.k)} / ${Us(H.d)} / ${Us(H.a)}`:"\u2013",x=H=>H.ratio==null?"\u2013":H.ratio==="perfect"?"Ohne Tod":Us(H.ratio,2),F=H=>H.kdaN?`<small>(${H.K} + ${H.A}) / ${H.D}</small>`:"",S=H=>typeof H.ratio=="number"?H.ratio:null,V=H=>H.champs.length?`<ul class="hh-ch">${H.champs.map(I=>`<li>${cn(I.c,"ci sm")}<span>${b(wn(I.c))}</span><small>${I.g} Sp. \xB7 ${VB(I.w,I.g)}</small></li>`).join("")}</ul>`:"\u2013",X=c.g+u.g;return`<section class="frame hh-sec"><h2>Im Vergleich <small class="muted">${is[r]} \xB7 alle Spiele im Zeitraum, auch ohne einander</small></h2>
-    <div class="hh-tools"><label for="hhRole" class="small">Rolle</label><select id="hhRole">${lR.map(([H,I])=>`<option value="${H}"${a===H?" selected":""}>${I}</option>`).join("")}</select></div>
-    ${X?`
-    <div class="hh-r hh-head"><span class="hh-l"></span><div class="hh-v a"><b>${b(n)}</b>${f(c)}</div><div class="hh-v b"><b>${b(e)}</b>${f(u)}</div></div>
-    ${w("Spiele",c.g,u.g,String)}
-    ${w("Siege",c.w,u.w,String)}
-    ${w("Niederlagen",c.l,u.l,String)}
-    ${w("Winrate",c.wr,u.wr,ub,1)}
-    ${g("K / D / A pro Spiel",y(c),y(u),null,null)}
-    ${(()=>{let[H,I]=S(c)==null||S(u)==null?[null,null]:m(S(c),S(u));return g("KDA-Verh\xE4ltnis",x(c),x(u),H,I,F(c),F(u))})()}
-    ${w("CS pro Minute",c.csm.v,u.csm.v,H=>Us(H),null,[B(c.csm,c),B(u.csm,u)])}
-    ${w("Schaden an Champions pro Minute",c.dpm.v,u.dpm.v,H=>Us(H,0),null,[B(c.dpm,c),B(u.dpm,u)])}
-    ${w("Vision Score pro Minute",c.vpm.v,u.vpm.v,H=>Us(H,2),null,[B(c.vpm,c),B(u.vpm,u)])}
-    ${w("Kill-Beteiligung",c.kp.v,u.kp.v,ub,1,[B(c.kp,c),B(u.kp,u)])}
-    ${w("L\xE4ngste Siegesserie",c.streak,u.streak,String)}
-    ${g("Letzte 10 <small>(neueste rechts)</small>",A_(c.last10),A_(u.last10),null,null)}
-    ${g("Meistgespielt",V(c),V(u),null,null)}
-    <details class="hh-f"><summary>So wird gerechnet</summary><p class="small">KDA = (Kills + Assists) / Tode, \xFCber alle Spiele summiert; ohne Tod steht \u201EOhne Tod\u201C. Werte pro Minute = Summe der Kennzahl / Summe der Spielminuten. CS = Lane- und Jungle-Minions. Kill-Beteiligung = (Kills + Assists) / Kills des eigenen Teams, nur Spiele mit bekannten Team-Kills \xFCber 0. Fehlende Werte z\xE4hlen nicht als 0, dann steht \u201Eaus n von N Spielen\u201C dabei. Unter zehn Spielen sind die Zahlen wenig aussagekr\xE4ftig. Unterschiedliche Rollen haben naturgem\xE4\xDF andere Werte, zum Beispiel weniger CS auf Support.</p></details>`:`<p class="muted">Keiner von euch hat in diesem Zeitraum ${a?"auf dieser Rolle ":""}${is[r]} gespielt.</p>`}
-  </section>`}function pR(n,e,t,s){let r=t_(t,s),i=d.h2hMore||{},a=(f,m)=>{let g=m==="t"?f.a.w?"Sieg":"Niederlage":`${b(f.a.w?n:e)} gewinnt`;return`<li class="${m==="t"?f.a.w?"w":"l":f.a.w?"wa":"wb"}"><span class="hh-dt">${b($n(f.t))}</span><span class="hh-qn">${is[f.q]||""}</span>
-      <span class="hh-cc">${cn(f.a.c,"ci xs")}<span>${b(wn(f.a.c))}</span><i>${m==="t"?"+":"vs"}</i>${cn(f.b.c,"ci xs")}<span>${b(wn(f.b.c))}</span></span>
-      <span class="hh-du">${hR(f.dur)}</span><b class="hh-res">${g}</b></li>`},o=(f,m)=>{let g=i[m],w=g?f:f.slice(0,5);return`<ol class="hh-ml">${w.map(y=>a(y,m)).join("")}</ol>${f.length>w.length?`<button type="button" class="btn ghost sm" data-hhmore="${m}">Alle ${f.length} anzeigen</button>`:""}`},l=r.together,c=r.against,u=!l.g&&!c.g,B="";return l.g>=5&&l.wr<.4?B="Vielleicht solltet ihr doch \xF6fter getrennt queuen.":l.g>=5&&l.wr>=.65&&(B="Vielleicht solltet ihr doch \xF6fter zusammen queuen."),`<section class="frame hh-sec"><h2>Direkte Duelle <small class="muted">nur Spiele, in denen ihr beide wart \xB7 Solo/Duo und Flex</small></h2>
-    ${u?'<p class="hh-none">Ihr habt euch in diesem Zeitraum noch nicht auf der Kluft getroffen.</p>':`
-    <p class="hh-line">${b(s_(r,n,e))}${B?` <i class="muted">${b(B)}</i>`:""}</p>
+    ${body}`;
+  const sel = (k) => $('#hh' + k).value;
+  $('#hhA').onchange = () => { S.h2hClr = false; h2hGo(sel('A'), sel('B')); };
+  $('#hhB').onchange = () => { S.h2hClr = false; h2hGo(sel('A'), sel('B')); };
+  $('#hhSwap').onclick = () => h2hGo(B, A);
+  $('#hhClr').onclick = () => { S.h2hClr = true; h2hGo('', ''); };
+  $('#hhShare').onclick = async () => {
+    const url = location.href.split('#')[0] + '#duell/' + idOf(A) + '/' + idOf(B);
+    try { await navigator.clipboard.writeText(url); toast('Link kopiert. Öffnen können ihn nur angemeldete Mitglieder.'); } catch { prompt('Link zum Kopieren:', url); }
+  };
+  v.querySelectorAll('[data-hq]').forEach((b) => (b.onclick = () => { S.h2hQ = b.dataset.hq; render(true); }));
+  $('#hhP').onchange = (e) => { S.h2hP = e.target.value; if (S.h2hP === 'custom' && !S.h2hC) S.h2hC = { from: ymd(Math.max(CHS.start, Math.min(now, CHS.end - 1) - 7 * 864e5)), to: ymd(Math.min(now, CHS.end - 1)) }; render(true); };
+  ['From', 'To'].forEach((k) => { const el = $('#hh' + k); if (el) el.onchange = () => { S.h2hC = { from: $('#hhFrom').value, to: $('#hhTo').value }; render(true); }; });
+  const rf = $('#hhRole'); if (rf) rf.onchange = () => { S.h2hRole = rf.value; render(true); };
+  v.querySelectorAll('[data-hhmore]').forEach((b) => (b.onclick = () => { S.h2hMore = { ...(S.h2hMore || {}), [b.dataset.hhmore]: true }; render(true); }));
+}
+// Kontext: offizielle Werte aus Rangliste und Community, klar getrennt vom Vergleich
+function h2hContext(A, B, q, R) {
+  const P = chPlayers(), pa = P.find((x) => x.n === A), pb = P.find((x) => x.n === B);
+  const rank = (p, n) => { const r = p ? chRank(p, q) : (accOf(n) || {})[q === 'f' ? 'flex' : 'solo']; const t = (p && p.cur && p.cur.t) || (S.stats && S.stats.updatedAt); return `${esc(rankTxt(r))}${t ? `<small>Stand ${esc(fmtD(t))}</small>` : ''}`; };
+  let score = null;
+  if (R.k === 'ch' && Date.now() >= CHS.start) {
+    const st = chStand(q), one = (n) => { const r = st.rows.find((x) => x.n === n); if (!r) return '–'; return r.q ? `${CH.fmtScore(r.score)}<small>Platz ${r.place}</small>` : `${CH.fmtScore(r.score)}<small>noch nicht qualifiziert (${r.g} von ${CHS.min} Spielen)</small>`; };
+    score = [one(A), one(B)];
+  }
+  const ovr = (n) => { const c = cardData(n); return c.o == null ? '–' : `${c.o}<small>${esc(c.ed)}</small>`; };
+  const pr = (n) => { const x = prPlace(idOf(n)); return x ? `Platz ${x.p}<small>${esc(x.name)}</small>` : '–'; };
+  const row = (t, a, b) => `<div class="hh-r ctx"><span class="hh-l">${t}</span><div class="hh-v a"><b>${a}</b></div><div class="hh-v b"><b>${b}</b></div></div>`;
+  return `<section class="frame hh-sec"><h2>Kontext <small class="muted">aus Rangliste und Community</small></h2>
+    ${row(`Aktueller Rang ${CH.QUEUE_NAME[q]}`, rank(pa, A), rank(pb, B))}
+    ${R.src === 'ch' ? (score ? row(`pYo Score ${CH.QUEUE_NAME[q]} (offiziell)`, score[0], score[1]) : `<p class="muted small hh-note">Der offizielle pYo Score steht nur bei „Gesamte Challenge“${Date.now() < CHS.start ? ' und ab dem Start der Challenge' : ''}. Aus kürzeren Zeiträumen wird kein Score berechnet.</p>`) : ''}
+    <h3 class="hh-h3">Veröffentlichte Community-Werte</h3>
+    ${row('OVR (Spielerkarte)', ovr(A), ovr(B))}${row('Power Ranking', pr(A), pr(B))}
+  </section>`;
+}
+// E1: alle Spiele beider Spieler im Zeitraum, unabhängig voneinander
+function h2hCompare(A, B, gA0, gB0, q, R) {
+  const role = S.h2hRole || '';
+  const gA = role ? gA0.filter((x) => x.pos === role) : gA0, gB = role ? gB0.filter((x) => x.pos === role) : gB0;
+  const a = H.summary(gA), b = H.summary(gB);
+  const cov = (m, s) => (m.n < s.g && s.g ? `<small>aus ${m.n} von ${s.g} Spielen</small>` : '');
+  const small = (s) => (s.g < 10 ? `<small class="hh-small">kleine Stichprobe</small>` : '');
+  const bars = (x, y, max) => { const M = max ?? Math.max(x || 0, y || 0); return M > 0 ? [x == null ? null : x / M, y == null ? null : y / M] : [null, null]; };
+  const row = (t, va, vb, ba, bb, ea = '', eb = '') => `<div class="hh-r"><span class="hh-l">${t}</span>
+    <div class="hh-v a"><b>${va}</b>${ea}${ba != null ? `<i class="hh-bar"><i style="width:${Math.round(ba * 100)}%"></i></i>` : ''}</div>
+    <div class="hh-v b"><b>${vb}</b>${eb}${bb != null ? `<i class="hh-bar"><i style="width:${Math.round(bb * 100)}%"></i></i>` : ''}</div></div>`;
+  const num = (t, x, y, f, max, ex = ['', '']) => { const [p, r] = bars(x, y, max); return row(t, f(x), f(y), p, r, ex[0], ex[1]); };
+  const kd = (s) => (s.kdaN ? `${hhN(s.k)} / ${hhN(s.d)} / ${hhN(s.a)}` : '–');
+  const ratio = (s) => (s.ratio == null ? '–' : s.ratio === 'perfect' ? 'Ohne Tod' : hhN(s.ratio, 2));
+  const raw = (s) => (s.kdaN ? `<small>(${s.K} + ${s.A}) / ${s.D}</small>` : '');
+  const rv = (s) => (typeof s.ratio === 'number' ? s.ratio : null);
+  const champs = (s) => (s.champs.length ? `<ul class="hh-ch">${s.champs.map((c) => `<li>${champIcon(c.c, 'ci sm')}<span>${esc(champName(c.c))}</span><small>${c.g} Sp. · ${chPct(c.w, c.g)}</small></li>`).join('')}</ul>` : '–');
+  const both = a.g + b.g;
+  return `<section class="frame hh-sec"><h2>Im Vergleich <small class="muted">${CH.QUEUE_NAME[q]} · alle Spiele im Zeitraum, auch ohne einander</small></h2>
+    <div class="hh-tools"><label for="hhRole" class="small">Rolle</label><select id="hhRole">${H2H_ROLE.map(([k, t]) => `<option value="${k}"${role === k ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
+    ${!both ? `<p class="muted">Keiner von euch hat in diesem Zeitraum ${role ? 'auf dieser Rolle ' : ''}${CH.QUEUE_NAME[q]} gespielt.</p>` : `
+    <div class="hh-r hh-head"><span class="hh-l"></span><div class="hh-v a"><b>${esc(A)}</b>${small(a)}</div><div class="hh-v b"><b>${esc(B)}</b>${small(b)}</div></div>
+    ${num('Spiele', a.g, b.g, String)}
+    ${num('Siege', a.w, b.w, String)}
+    ${num('Niederlagen', a.l, b.l, String)}
+    ${num('Winrate', a.wr, b.wr, hhPct, 1)}
+    ${row('K / D / A pro Spiel', kd(a), kd(b), null, null)}
+    ${(() => { const [p, r] = rv(a) == null || rv(b) == null ? [null, null] : bars(rv(a), rv(b)); return row('KDA-Verhältnis', ratio(a), ratio(b), p, r, raw(a), raw(b)); })()}
+    ${num('CS pro Minute', a.csm.v, b.csm.v, (x) => hhN(x), null, [cov(a.csm, a), cov(b.csm, b)])}
+    ${num('Schaden an Champions pro Minute', a.dpm.v, b.dpm.v, (x) => hhN(x, 0), null, [cov(a.dpm, a), cov(b.dpm, b)])}
+    ${num('Vision Score pro Minute', a.vpm.v, b.vpm.v, (x) => hhN(x, 2), null, [cov(a.vpm, a), cov(b.vpm, b)])}
+    ${num('Kill-Beteiligung', a.kp.v, b.kp.v, hhPct, 1, [cov(a.kp, a), cov(b.kp, b)])}
+    ${num('Längste Siegesserie', a.streak, b.streak, String)}
+    ${row('Letzte 10 <small>(neueste rechts)</small>', hhDots(a.last10), hhDots(b.last10), null, null)}
+    ${row('Meistgespielt', champs(a), champs(b), null, null)}
+    <details class="hh-f"><summary>So wird gerechnet</summary><p class="small">KDA = (Kills + Assists) / Tode, über alle Spiele summiert; ohne Tod steht „Ohne Tod“. Werte pro Minute = Summe der Kennzahl / Summe der Spielminuten. CS = Lane- und Jungle-Minions. Kill-Beteiligung = (Kills + Assists) / Kills des eigenen Teams, nur Spiele mit bekannten Team-Kills über 0. Fehlende Werte zählen nicht als 0, dann steht „aus n von N Spielen“ dabei. Unter zehn Spielen sind die Zahlen wenig aussagekräftig. Unterschiedliche Rollen haben naturgemäß andere Werte, zum Beispiel weniger CS auf Support.</p></details>`}
+  </section>`;
+}
+// E2: nur identische Match-IDs (beide Queues)
+function h2hDuels(A, B, gA, gB) {
+  const d = H.duels(gA, gB), more = S.h2hMore || {};
+  const li = (x, kind) => {
+    const res = kind === 't' ? (x.a.w ? 'Sieg' : 'Niederlage') : `${esc(x.a.w ? A : B)} gewinnt`;
+    return `<li class="${kind === 't' ? (x.a.w ? 'w' : 'l') : x.a.w ? 'wa' : 'wb'}"><span class="hh-dt">${esc(fmtD(x.t))}</span><span class="hh-qn">${CH.QUEUE_NAME[x.q] || ''}</span>
+      <span class="hh-cc">${champIcon(x.a.c, 'ci xs')}<span>${esc(champName(x.a.c))}</span><i>${kind === 't' ? '+' : 'vs'}</i>${champIcon(x.b.c, 'ci xs')}<span>${esc(champName(x.b.c))}</span></span>
+      <span class="hh-du">${hhDur(x.dur)}</span><b class="hh-res">${res}</b></li>`;
+  };
+  const list = (L, kind) => { const all = more[kind], show = all ? L : L.slice(0, 5); return `<ol class="hh-ml">${show.map((x) => li(x, kind)).join('')}</ol>${L.length > show.length ? `<button type="button" class="btn ghost sm" data-hhmore="${kind}">Alle ${L.length} anzeigen</button>` : ''}`; };
+  const T = d.together, V = d.against, none = !T.g && !V.g;
+  let fun = '';
+  if (T.g >= 5 && T.wr < 0.4) fun = 'Vielleicht solltet ihr doch öfter getrennt queuen.';
+  else if (T.g >= 5 && T.wr >= 0.65) fun = 'Vielleicht solltet ihr doch öfter zusammen queuen.';
+  return `<section class="frame hh-sec"><h2>Direkte Duelle <small class="muted">nur Spiele, in denen ihr beide wart · Solo/Duo und Flex</small></h2>
+    ${none ? '<p class="hh-none">Ihr habt euch in diesem Zeitraum noch nicht auf der Kluft getroffen.</p>' : `
+    <p class="hh-line">${esc(H.line(d, A, B))}${fun ? ` <i class="muted">${esc(fun)}</i>` : ''}</p>
     <div class="hh-duo">
-      <div class="hh-box"><h3>Miteinander</h3>${l.g?`<p class="hh-big"><b>${l.w}</b> ${l.w===1?"Sieg":"Siege"} \xB7 <b>${l.l}</b> ${l.l===1?"Niederlage":"Niederlagen"}</p><p class="small">Gemeinsame Winrate ${ub(l.wr)} aus ${l.g} ${l.g===1?"Spiel":"Spielen"}${l.g<10?" \xB7 kleine Stichprobe":""}</p>${o(l.list,"t")}`:'<p class="muted small">Noch kein gemeinsames Spiel im selben Team.</p>'}</div>
-      <div class="hh-box"><h3>Gegeneinander</h3>${c.g?`<p class="hh-big">${b(n)} <b>${c.a}</b> : <b>${c.b}</b> ${b(e)}</p><p class="small">${c.g} ${c.g===1?"Spiel":"Spiele"} in verschiedenen Teams (nicht unbedingt auf derselben Lane)</p>${o(c.list,"v")}`:'<p class="muted small">Noch kein Spiel gegeneinander.</p>'}</div>
+      <div class="hh-box"><h3>Miteinander</h3>${T.g ? `<p class="hh-big"><b>${T.w}</b> ${T.w === 1 ? 'Sieg' : 'Siege'} · <b>${T.l}</b> ${T.l === 1 ? 'Niederlage' : 'Niederlagen'}</p><p class="small">Gemeinsame Winrate ${hhPct(T.wr)} aus ${T.g} ${T.g === 1 ? 'Spiel' : 'Spielen'}${T.g < 10 ? ' · kleine Stichprobe' : ''}</p>${list(T.list, 't')}` : '<p class="muted small">Noch kein gemeinsames Spiel im selben Team.</p>'}</div>
+      <div class="hh-box"><h3>Gegeneinander</h3>${V.g ? `<p class="hh-big">${esc(A)} <b>${V.a}</b> : <b>${V.b}</b> ${esc(B)}</p><p class="small">${V.g} ${V.g === 1 ? 'Spiel' : 'Spiele'} in verschiedenen Teams (nicht unbedingt auf derselben Lane)</p>${list(V.list, 'v')}` : '<p class="muted small">Noch kein Spiel gegeneinander.</p>'}</div>
     </div>`}
-    ${r.bad?`<p class="muted small">${r.bad} ${r.bad===1?"Partie":"Partien"} mit widerspr\xFCchlichen Daten ausgeschlossen (unvollst\xE4ndig).</p>`:""}
-  </section>`}var mR=["Challenge","LAN","League","Sonstiges"],Ee=n=>n==null?"\u2013":Math.round(n).toLocaleString("de-DE"),Xi=n=>n>0?"+"+Ee(n):n<0?"\u2212"+Ee(-n):"\xB10",Ib=()=>fe.map(Oe),QT=()=>Object.entries(d.bank&&d.bank.mk||{}).filter(([,n])=>n&&n.q).map(([n,e])=>({id:n,...e})),gR=()=>QT().some(n=>n.status!=="draft"),Ab=()=>kc(d.bank,Ib()),Ao=(n,e)=>((n.opts||[]).find(t=>t.id===e)||{}).t||"?";async function Zi(n,e){let t=null;return await d.store.tx("meta","bank",s=>(t=n(s||{}),t&&!t.err?t.patch:null),e||null),t||{err:"state"}}function CR(n){if(!Ws("market"))return sa(n,"market");let e=d.bank||{},t=Date.now(),s=Oe(d.me),r=Ab(),i=r[s]||{start:Fe.start,total:Fe.start,avail:Fe.start,bound:0,net:0},a=QT().map(y=>({...y,st:bo(y,t)})).filter(y=>y.st!=="draft"||xt()),o=y=>{let x=((e.bets||{})[y.id]||{})[s];return!!(x&&(x.a>0||Eo(x,y)))},l=d.mkF||"open",c={open:y=>y.st==="open"||y.st==="planned",mine:o,closed:y=>y.st==="closed",done:y=>y.st==="settled"||y.st==="cancelled",draft:y=>y.st==="draft"},u={open:0,planned:1,closed:2,settled:3,cancelled:4,draft:5},B=a.filter(c[l]||c.open).sort((y,x)=>u[y.st]-u[x.st]||(y.st==="settled"||y.st==="cancelled"?x.close-y.close:y.close-x.close)),f=y=>a.filter(c[y]).length,m=[["open","Offen"],["mine","Meine Tipps"],["closed","Geschlossen"],["done","Ergebnisse"],...xt()?[["draft","Entw\xFCrfe"]]:[]],g=a_(Object.fromEntries(Object.entries(r).filter(([y])=>Un(y)))),w=Object.entries(e.sugg||{}).filter(([,y])=>y&&y.q);n.innerHTML=`<section class="page-head"><h1>pYo B\xF6rse</h1><p class="muted small">Prediction Market \xB7 nur virtuelle pYo Coins, kein echtes Geld</p></section>${Gc("market")}
+    ${d.bad ? `<p class="muted small">${d.bad} ${d.bad === 1 ? 'Partie' : 'Partien'} mit widersprüchlichen Daten ausgeschlossen (unvollständig).</p>` : ''}
+  </section>`;
+}
+
+// ---------- pYo Börse (Prediction Market) ----------
+// Alles in meta/bank; jede Buchung läuft als Firestore-Transaktion mit Vorgangs-ID (siehe market.mjs).
+const BX_CAT = ['Challenge', 'LAN', 'League', 'Sonstiges'];
+const coins = (x) => (x == null ? '–' : Math.round(x).toLocaleString('de-DE'));
+const sgn = (x) => (x > 0 ? '+' + coins(x) : x < 0 ? '−' + coins(-x) : '±0');
+const bxUsers = () => NAMES.map(idOf);
+const bxMarkets = () => Object.entries((S.bank && S.bank.mk) || {}).filter(([, m]) => m && m.q).map(([id, m]) => ({ id, ...m }));
+const liveMarket = () => bxMarkets().some((m) => m.status !== 'draft');
+const bxBal = () => MKT.balances(S.bank, bxUsers());
+const bxOpt = (m, o) => ((m.opts || []).find((x) => x.id === o) || {}).t || '?';
+async function bxTx(fn, logEntry) {
+  let res = null;
+  await S.store.tx('meta', 'bank', (d) => { res = fn(d || {}); return res && !res.err ? res.patch : null; }, logEntry || null);
+  return res || { err: 'state' };
+}
+function viewMarket(v) {
+  if (!featVisible('market')) return lockedView(v, 'market');
+  const B = S.bank || {}, now = Date.now(), me = idOf(S.me), bal = bxBal(), my = bal[me] || { start: MKT.MK.start, total: MKT.MK.start, avail: MKT.MK.start, bound: 0, net: 0 };
+  const all = bxMarkets().map((m) => ({ ...m, st: MKT.mState(m, now) })).filter((m) => m.st !== 'draft' || isAdmin());
+  const mine = (m) => { const b = ((B.bets || {})[m.id] || {})[me]; return !!(b && (b.a > 0 || MKT.validBet(b, m))); };
+  const F = S.mkF || 'open';
+  const filt = { open: (m) => m.st === 'open' || m.st === 'planned', mine, closed: (m) => m.st === 'closed', done: (m) => m.st === 'settled' || m.st === 'cancelled', draft: (m) => m.st === 'draft' };
+  const order = { open: 0, planned: 1, closed: 2, settled: 3, cancelled: 4, draft: 5 };
+  const L = all.filter(filt[F] || filt.open).sort((a, b) => order[a.st] - order[b.st] || (a.st === 'settled' || a.st === 'cancelled' ? b.close - a.close : a.close - b.close));
+  const cnt = (k) => all.filter(filt[k]).length;
+  const tabs = [['open', 'Offen'], ['mine', 'Meine Tipps'], ['closed', 'Geschlossen'], ['done', 'Ergebnisse'], ...(isAdmin() ? [['draft', 'Entwürfe']] : [])];
+  const lb = MKT.leaderboard(Object.fromEntries(Object.entries(bal).filter(([u]) => nameOf(u))));
+  const sug = Object.entries(B.sugg || {}).filter(([, x]) => x && x.q);
+  v.innerHTML = `<section class="page-head"><h1>pYo Börse</h1><p class="muted small">Prediction Market · nur virtuelle pYo Coins, kein echtes Geld</p></section>${previewBar('market')}
     <section class="frame bx-acc" aria-label="Dein Konto">
-      <div class="bx-k"><span>Verf\xFCgbar</span><b>${Ee(i.avail)}</b></div>
-      <div class="bx-k"><span>Gebunden</span><b>${Ee(i.bound)}</b></div>
-      <div class="bx-k"><span>Gesamtstand</span><b>${Ee(i.total)}</b></div>
-      <div class="bx-k"><span>Gewinn/Verlust</span><b class="${i.net>0?"pos":i.net<0?"neg":""}">${Xi(i.net)}</b></div>
+      <div class="bx-k"><span>Verfügbar</span><b>${coins(my.avail)}</b></div>
+      <div class="bx-k"><span>Gebunden</span><b>${coins(my.bound)}</b></div>
+      <div class="bx-k"><span>Gesamtstand</span><b>${coins(my.total)}</b></div>
+      <div class="bx-k"><span>Gewinn/Verlust</span><b class="${my.net > 0 ? 'pos' : my.net < 0 ? 'neg' : ''}">${sgn(my.net)}</b></div>
       <div class="bx-acts"><button type="button" class="btn ghost sm" id="bxJr">Kontoauszug</button><button type="button" class="btn ghost sm" id="bxSug">Markt vorschlagen</button></div>
-      <p class="muted small bx-start">Startguthaben ${Ee(Fe.start)} pYo Coins, genau einmal${i.has?"":" (wird bei deinem ersten Tipp gutgeschrieben)"}. Nur Spielgeld: nichts kaufen, nichts auszahlen, nichts \xFCbertragen, keine Verbindung zur Kasse.</p>
+      <p class="muted small bx-start">Startguthaben ${coins(MKT.MK.start)} pYo Coins, genau einmal${my.has ? '' : ' (wird bei deinem ersten Tipp gutgeschrieben)'}. Nur Spielgeld: nichts kaufen, nichts auszahlen, nichts übertragen, keine Verbindung zur Kasse.</p>
     </section>
     <section class="frame bx-rules"><h2>So funktioniert's</h2>
-      <p>Alle Tipps landen in einem gemeinsamen Pool. Wer richtig liegt, teilt sich den Pool anteilig nach Einsatz mit den anderen richtigen Tipps. Die angezeigte R\xFCckzahlung kann sich bis zum Tippschluss \xE4ndern.</p>
+      <p>Alle Tipps landen in einem gemeinsamen Pool. Wer richtig liegt, teilt sich den Pool anteilig nach Einsatz mit den anderen richtigen Tipps. Die angezeigte Rückzahlung kann sich bis zum Tippschluss ändern.</p>
       <details><summary>Alle Regeln</summary><ul class="small">
-        <li>Pro Markt eine Antwort, ${Fe.min} bis ${Ee(Fe.max)} Coins, ganze Zahlen. Bis zum Tippschluss kannst du Betrag und Antwort \xE4ndern oder den Tipp zur\xFCckziehen.</li>
-        <li>Es z\xE4hlt, was vor dem Tippschluss beim Server angekommen ist, nicht die Uhr deines Handys. Ein zu sp\xE4t angekommener Tipp z\xE4hlt nicht, das Geld kommt zur\xFCck.</li>
-        <li>R\xFCckzahlung = Pool \xD7 dein Einsatz / Eins\xE4tze auf die richtige Antwort. Abgerundet, \xFCbrige Coins gehen an die gr\xF6\xDFten Reste. Keine Geb\xFChr.</li>
-        <li>Lag niemand richtig, lagen alle Coins auf einer Antwort, gab es keine Tipps oder f\xE4llt das Ereignis aus: Storno, alle bekommen ihren Einsatz zur\xFCck.</li>
+        <li>Pro Markt eine Antwort, ${MKT.MK.min} bis ${coins(MKT.MK.max)} Coins, ganze Zahlen. Bis zum Tippschluss kannst du Betrag und Antwort ändern oder den Tipp zurückziehen.</li>
+        <li>Es zählt, was vor dem Tippschluss beim Server angekommen ist, nicht die Uhr deines Handys. Ein zu spät angekommener Tipp zählt nicht, das Geld kommt zurück.</li>
+        <li>Rückzahlung = Pool × dein Einsatz / Einsätze auf die richtige Antwort. Abgerundet, übrige Coins gehen an die größten Reste. Keine Gebühr.</li>
+        <li>Lag niemand richtig, lagen alle Coins auf einer Antwort, gab es keine Tipps oder fällt das Ereignis aus: Storno, alle bekommen ihren Einsatz zurück.</li>
         <li>Die Seite zeigt nie, wer wie viel worauf gesetzt hat, nur Anteile am Pool. Die Daten liegen aber wie alles hier hinter dem Gruppenpasswort, eine echte Geheimhaltung gibt es nicht.</li>
-        <li>Die B\xF6rse hat keinen Einfluss auf Titel, Challenge-Preise, Pick'ems oder die Mitfahrerabstimmung.</li></ul></details>
+        <li>Die Börse hat keinen Einfluss auf Titel, Challenge-Preise, Pick'ems oder die Mitfahrerabstimmung.</li></ul></details>
     </section>
-    <div class="seg bx-f" role="tablist">${m.map(([y,x])=>`<button type="button" role="tab" data-mkf="${y}" class="${l===y?"on":""}" aria-selected="${l===y}">${x}<i>${f(y)||""}</i></button>`).join("")}</div>
-    <div class="bx-list">${B.length?B.map(y=>bR(y,t,s)).join(""):`<section class="frame bx-empty"><p class="muted">${{open:"Gerade ist kein Markt offen.",mine:"Du hast noch nichts getippt.",closed:"Kein Markt wartet auf sein Ergebnis.",done:"Noch keine Ergebnisse.",draft:"Keine Entw\xFCrfe."}[l]||""}</p></section>`}</div>
+    <div class="seg bx-f" role="tablist">${tabs.map(([k, t]) => `<button type="button" role="tab" data-mkf="${k}" class="${F === k ? 'on' : ''}" aria-selected="${F === k}">${t}<i>${cnt(k) || ''}</i></button>`).join('')}</div>
+    <div class="bx-list">${L.length ? L.map((m) => bxCard(m, now, me)).join('') : `<section class="frame bx-empty"><p class="muted">${{ open: 'Gerade ist kein Markt offen.', mine: 'Du hast noch nichts getippt.', closed: 'Kein Markt wartet auf sein Ergebnis.', done: 'Noch keine Ergebnisse.', draft: 'Keine Entwürfe.' }[F] || ''}</p></section>`}</div>
     <section class="frame bx-lb"><h2>Rangliste <small class="muted">nach Gesamtstand</small></h2>
-      <ol class="bx-lbl">${g.map(y=>`<li class="${y.u===s?"bx-me":""}"><b class="bx-pl">${y.place}</b>${Hr(Un(y.u),"ava sm")}<span>${b(Un(y.u))}</span><b class="bx-tot">${Ee(y.total)}</b><small class="${y.net>0?"pos":y.net<0?"neg":"muted"}">${Xi(y.net)}</small></li>`).join("")}</ol>
-      <p class="muted small">Gleicher Stand teilt den Platz. Offene Tipps z\xE4hlen mit ihrem Einsatz, m\xF6gliche Gewinne erst nach der Auswertung.</p></section>
-    ${w.some(([,y])=>y.by===d.me)?`<section class="frame"><h2>Deine Vorschl\xE4ge</h2><ul class="bx-sugl">${w.filter(([,y])=>y.by===d.me).map(([,y])=>`<li><span>${b(y.q)}</span><small class="muted">${{new:"wartet auf Nicolas",taken:"als Markt \xFCbernommen",rejected:"abgelehnt"}[y.state]||""}</small></li>`).join("")}</ul></section>`:""}
-    ${xt()?DR(w):""}`,n.querySelectorAll("[data-mkf]").forEach(y=>y.onclick=()=>{d.mkF=y.dataset.mkf,ae(!0)}),E("#bxJr").onclick=wR,E("#bxSug").onclick=yR,n.querySelectorAll("[data-bet]").forEach(y=>y.onclick=()=>ER(y.dataset.bet)),n.querySelectorAll("[data-bxa]").forEach(y=>y.onclick=()=>vR(y.dataset.bxa,y.closest("[data-mid]")?y.closest("[data-mid]").dataset.mid:y.dataset.id))}function bR(n,e,t){let s=d.bank||{},r=n.st,i=i_(Pr(s,n.id),n.opts||[]),a=((s.bets||{})[n.id]||{})[t],o=Eo(a,n),l=r==="settled"&&!(n.result&&n.result.void)?n.result.win:null,c=Sc(n),u=r==="planned"?`\xD6ffnet ${qt(n.open)}`:r==="open"?`Tippschluss ${qt(c)}`:r==="closed"?`Geschlossen seit ${qt(c)}${n.decide?` \xB7 Ergebnis erwartet ${$n(n.decide)}`:""}`:r==="draft"?`Entwurf \xB7 Tippschluss ${qt(n.close)}`:`Tippschluss war ${$n(c)}`,B=o?o.o:a&&a.a>0?a.o:null,f="";if(r==="open"&&a&&a.a>0){let y=kC(Pr(s,n.id),t,a.o,a.a);f=`Dein Tipp: <b>${Ee(a.a)}</b> auf \u201E${b(Ao(n,a.o))}\u201C \xB7 bei Treffer etwa <b>${Ee(y.gross)}</b> zur\xFCck (Gewinn ${Xi(y.net)})${y.counter?"":" \xB7 noch keine Gegenposition, bleibt das so, gibt es alles zur\xFCck"}`}else if(r==="closed"&&o)f=`Dein Tipp: <b>${Ee(o.a)}</b> auf \u201E${b(Ao(n,o.o))}\u201C \xB7 wartet auf das Ergebnis`;else if(r==="settled"&&o){let y=(n.result.pay||{})[t]||0;f=n.result.void?`Storniert nach Auswertung: dein Einsatz von ${Ee(o.a)} ist zur\xFCck.`:y?`Treffer: <b>${Ee(y)}</b> zur\xFCck (Einsatz ${Ee(o.a)}, Gewinn ${Xi(y-o.a)})`:`Daneben: Einsatz von ${Ee(o.a)} ist weg.`}else r==="cancelled"&&(o||a&&a.a>0)&&(f=`Storniert: dein Einsatz von ${Ee((o||a).a)} ist zur\xFCck.`);a&&a.a>0&&r!=="open"&&Vs(a.at)!=null&&Vs(a.at)>=c&&(f+='<br><span class="neg">Deine letzte \xC4nderung kam erst nach dem Tippschluss beim Server an und z\xE4hlt nicht.</span>');let m=r==="closed"||r==="settled"||r==="cancelled",g=(y,x,F="ghost")=>`<button type="button" class="btn ${F} sm" data-bxa="${y}">${x}</button>`,w=xt()&&{draft:g("edit","Bearbeiten")+g("plan","Planen","gold")+g("del","L\xF6schen","danger"),planned:(wo(s,n.id)?"":g("edit","Bearbeiten")+g("todraft","Zur\xFCck zu Entwurf"))+g("cancel","Stornieren","danger"),open:(wo(s,n.id)?"":g("edit","Bearbeiten"))+g("lock","Sofort sperren")+g("cancel","Stornieren","danger"),closed:g("settle","Abrechnen","gold")+g("cancel","Stornieren","danger"),settled:g("correct","Korrigieren")}[r]||"";return`<article class="frame bx-m st-${r}${m?" late":""}" data-mid="${b(n.id)}">
-    <div class="bx-top"><span class="rd-st">${r_[r]}</span>${n.cat?`<span class="bx-cat">${b(n.cat)}</span>`:""}<span class="bx-when">${u}</span></div>
-    <h3>${b(n.q)}</h3>
-    <p class="bx-pool">${i.pool?`Pool <b>${Ee(i.pool)}</b> Coins \xB7 ${i.n} ${i.n===1?"Person tippt":"Personen tippen"}`:"Noch keine Tipps"}</p>
-    <ul class="bx-opts">${i.opts.map(y=>`<li class="${y.id===B?"bx-me":""}${y.id===l?" win":""}"><span class="bx-ot">${b(y.t)}${y.id===l?" <em>\u2713 Ergebnis</em>":""}${y.id===B?' <em class="bx-mine">dein Tipp</em>':""}</span>
-      <span class="bx-ov">${y.pct==null?"\u2013":`${Us(y.pct*100)} % <small>Anteil am Pool \xB7 ${Ee(y.coins)}</small>`}</span><i class="bx-bar"><i style="width:${y.pct==null?0:Math.round(y.pct*1e3)/10}%"></i></i></li>`).join("")}</ul>
-    ${f?`<p class="bx-own">${f}</p>`:""}
-    ${r==="settled"?`<p class="small bx-res">Ergebnis${n.result.corrected?" (korrigiert)":""}: ${n.result.void?"storniert, alle Eins\xE4tze zur\xFCck":`\u201E${b(Ao(n,n.result.win))}\u201C`}${n.result.reason?` \xB7 ${b(n.result.reason)}`:""}${n.result.src?` \xB7 Quelle: ${b(n.result.src)}`:""}</p>`:""}
-    ${r==="cancelled"?`<p class="small bx-res">Storniert${n.cancel&&n.cancel.reason?": "+b(n.cancel.reason):""}. Alle Eins\xE4tze wurden vollst\xE4ndig erstattet.</p>`:""}
-    ${n.review&&xt()?`<p class="small neg">Zur manuellen Kl\xE4rung markiert: eine Korrektur h\xE4tte ${n.review.neg?n.review.neg.length:""} Konto ins Minus gebracht.</p>`:""}
+      <ol class="bx-lbl">${lb.map((x) => `<li class="${x.u === me ? 'bx-me' : ''}"><b class="bx-pl">${x.place}</b>${picAva(nameOf(x.u), 'ava sm')}<span>${esc(nameOf(x.u))}</span><b class="bx-tot">${coins(x.total)}</b><small class="${x.net > 0 ? 'pos' : x.net < 0 ? 'neg' : 'muted'}">${sgn(x.net)}</small></li>`).join('')}</ol>
+      <p class="muted small">Gleicher Stand teilt den Platz. Offene Tipps zählen mit ihrem Einsatz, mögliche Gewinne erst nach der Auswertung.</p></section>
+    ${sug.some(([, x]) => x.by === S.me) ? `<section class="frame"><h2>Deine Vorschläge</h2><ul class="bx-sugl">${sug.filter(([, x]) => x.by === S.me).map(([, x]) => `<li><span>${esc(x.q)}</span><small class="muted">${{ new: 'wartet auf Nicolas', taken: 'als Markt übernommen', rejected: 'abgelehnt' }[x.state] || ''}</small></li>`).join('')}</ul></section>` : ''}
+    ${isAdmin() ? bxAdmin(sug) : ''}`;
+  v.querySelectorAll('[data-mkf]').forEach((b) => (b.onclick = () => { S.mkF = b.dataset.mkf; render(true); }));
+  $('#bxJr').onclick = bxJournalDlg;
+  $('#bxSug').onclick = bxSuggestDlg;
+  v.querySelectorAll('[data-bet]').forEach((b) => (b.onclick = () => bxBetDlg(b.dataset.bet)));
+  v.querySelectorAll('[data-bxa]').forEach((b) => (b.onclick = () => bxAdminAct(b.dataset.bxa, b.closest('[data-mid]') ? b.closest('[data-mid]').dataset.mid : b.dataset.id)));
+}
+function bxCard(m, now, me) {
+  const B = S.bank || {}, st = m.st, sh = MKT.shares(MKT.stakes(B, m.id), m.opts || []), cur = ((B.bets || {})[m.id] || {})[me], val = MKT.validBet(cur, m);
+  const win = st === 'settled' && !(m.result && m.result.void) ? m.result.win : null, closeT = MKT.closeOf(m);
+  const when = st === 'planned' ? `Öffnet ${fmtDT(m.open)}` : st === 'open' ? `Tippschluss ${fmtDT(closeT)}` : st === 'closed' ? `Geschlossen seit ${fmtDT(closeT)}${m.decide ? ` · Ergebnis erwartet ${fmtD(m.decide)}` : ''}` : st === 'draft' ? `Entwurf · Tippschluss ${fmtDT(m.close)}` : `Tippschluss war ${fmtD(closeT)}`;
+  const mineO = val ? val.o : cur && cur.a > 0 ? cur.o : null;
+  let own = '';
+  if (st === 'open' && cur && cur.a > 0) { const e = MKT.estimate(MKT.stakes(B, m.id), me, cur.o, cur.a); own = `Dein Tipp: <b>${coins(cur.a)}</b> auf „${esc(bxOpt(m, cur.o))}“ · bei Treffer etwa <b>${coins(e.gross)}</b> zurück (Gewinn ${sgn(e.net)})${e.counter ? '' : ' · noch keine Gegenposition, bleibt das so, gibt es alles zurück'}`; }
+  else if (st === 'closed' && val) own = `Dein Tipp: <b>${coins(val.a)}</b> auf „${esc(bxOpt(m, val.o))}“ · wartet auf das Ergebnis`;
+  else if (st === 'settled' && val) { const pay = (m.result.pay || {})[me] || 0; own = m.result.void ? `Storniert nach Auswertung: dein Einsatz von ${coins(val.a)} ist zurück.` : pay ? `Treffer: <b>${coins(pay)}</b> zurück (Einsatz ${coins(val.a)}, Gewinn ${sgn(pay - val.a)})` : `Daneben: Einsatz von ${coins(val.a)} ist weg.`; }
+  else if (st === 'cancelled' && (val || (cur && cur.a > 0))) own = `Storniert: dein Einsatz von ${coins((val || cur).a)} ist zurück.`;
+  if (cur && cur.a > 0 && st !== 'open' && MKT.ms(cur.at) != null && MKT.ms(cur.at) >= closeT) own += `<br><span class="neg">Deine letzte Änderung kam erst nach dem Tippschluss beim Server an und zählt nicht.</span>`;
+  const late = st === 'closed' || st === 'settled' || st === 'cancelled';
+  const btn = (a, t, cls = 'ghost') => `<button type="button" class="btn ${cls} sm" data-bxa="${a}">${t}</button>`;
+  const adm = !isAdmin() ? '' : ({
+    draft: btn('edit', 'Bearbeiten') + btn('plan', 'Planen', 'gold') + btn('del', 'Löschen', 'danger'),
+    planned: (MKT.hasBets(B, m.id) ? '' : btn('edit', 'Bearbeiten') + btn('todraft', 'Zurück zu Entwurf')) + btn('cancel', 'Stornieren', 'danger'),
+    open: (MKT.hasBets(B, m.id) ? '' : btn('edit', 'Bearbeiten')) + btn('lock', 'Sofort sperren') + btn('cancel', 'Stornieren', 'danger'),
+    closed: btn('settle', 'Abrechnen', 'gold') + btn('cancel', 'Stornieren', 'danger'),
+    settled: btn('correct', 'Korrigieren'),
+  }[st] || '');
+  return `<article class="frame bx-m st-${st}${late ? ' late' : ''}" data-mid="${esc(m.id)}">
+    <div class="bx-top"><span class="rd-st">${MKT.STATE_LABEL[st]}</span>${m.cat ? `<span class="bx-cat">${esc(m.cat)}</span>` : ''}<span class="bx-when">${when}</span></div>
+    <h3>${esc(m.q)}</h3>
+    <p class="bx-pool">${sh.pool ? `Pool <b>${coins(sh.pool)}</b> Coins · ${sh.n} ${sh.n === 1 ? 'Person tippt' : 'Personen tippen'}` : 'Noch keine Tipps'}</p>
+    <ul class="bx-opts">${sh.opts.map((o) => `<li class="${o.id === mineO ? 'bx-me' : ''}${o.id === win ? ' win' : ''}"><span class="bx-ot">${esc(o.t)}${o.id === win ? ' <em>✓ Ergebnis</em>' : ''}${o.id === mineO ? ' <em class="bx-mine">dein Tipp</em>' : ''}</span>
+      <span class="bx-ov">${o.pct == null ? '–' : `${hhN(o.pct * 100)} % <small>Anteil am Pool · ${coins(o.coins)}</small>`}</span><i class="bx-bar"><i style="width:${o.pct == null ? 0 : Math.round(o.pct * 1000) / 10}%"></i></i></li>`).join('')}</ul>
+    ${own ? `<p class="bx-own">${own}</p>` : ''}
+    ${st === 'settled' ? `<p class="small bx-res">Ergebnis${m.result.corrected ? ' (korrigiert)' : ''}: ${m.result.void ? 'storniert, alle Einsätze zurück' : `„${esc(bxOpt(m, m.result.win))}“`}${m.result.reason ? ` · ${esc(m.result.reason)}` : ''}${m.result.src ? ` · Quelle: ${esc(m.result.src)}` : ''}</p>` : ''}
+    ${st === 'cancelled' ? `<p class="small bx-res">Storniert${m.cancel && m.cancel.reason ? ': ' + esc(m.cancel.reason) : ''}. Alle Einsätze wurden vollständig erstattet.</p>` : ''}
+    ${m.review && isAdmin() ? `<p class="small neg">Zur manuellen Klärung markiert: eine Korrektur hätte ${m.review.neg ? m.review.neg.length : ''} Konto ins Minus gebracht.</p>` : ''}
     <details class="bx-det"><summary>Regeln dieses Markts</summary><dl class="small">
-      ${n.rule?`<dt>Auswertung</dt><dd>${b(n.rule)}</dd>`:""}${n.src?`<dt>Datenquelle</dt><dd>${b(n.src)}</dd>`:""}${n.tie?`<dt>Gleichstand</dt><dd>${b(n.tie)}</dd>`:""}
-      <dt>Zeiten</dt><dd>Er\xF6ffnung ${qt(n.open)} \xB7 Tippschluss ${qt(n.close)}${n.decide?` \xB7 Entscheidung erwartet ${qt(n.decide)}`:""}</dd></dl></details>
-    <div class="bx-act">${r==="open"&&fe.includes(d.me)?`<button type="button" class="btn gold" data-bet="${b(n.id)}">${a&&a.a>0?"Tipp \xE4ndern":"Tippen"}</button>`:""}${w}</div>
-  </article>`}function ER(n){let e=(d.bank.mk||{})[n];if(!e)return;let t=Oe(d.me),s=ra(),r=null,i=null,a=((d.bank.bets||{})[n]||{})[t];a&&a.a>0&&(r=a.o,i=a.a),$e(`<form class="dlg-form bx-dlg" id="bxForm" novalidate><button class="x" type="button" data-close aria-label="Schlie\xDFen">${re.x}</button>
-    <h2>Tippen</h2><p class="bx-q">${b(e.q)}</p>
-    <fieldset class="bx-pick"><legend>Deine Antwort</legend>${e.opts.map(u=>`<label class="bx-o"><input type="radio" name="bxO" value="${b(u.id)}"${u.id===r?" checked":""}><span>${b(u.t)}</span></label>`).join("")}</fieldset>
+      ${m.rule ? `<dt>Auswertung</dt><dd>${esc(m.rule)}</dd>` : ''}${m.src ? `<dt>Datenquelle</dt><dd>${esc(m.src)}</dd>` : ''}${m.tie ? `<dt>Gleichstand</dt><dd>${esc(m.tie)}</dd>` : ''}
+      <dt>Zeiten</dt><dd>Eröffnung ${fmtDT(m.open)} · Tippschluss ${fmtDT(m.close)}${m.decide ? ` · Entscheidung erwartet ${fmtDT(m.decide)}` : ''}</dd></dl></details>
+    <div class="bx-act">${st === 'open' && NAMES.includes(S.me) ? `<button type="button" class="btn gold" data-bet="${esc(m.id)}">${cur && cur.a > 0 ? 'Tipp ändern' : 'Tippen'}</button>` : ''}${adm}</div>
+  </article>`;
+}
+function bxBetDlg(mid) {
+  const m0 = (S.bank.mk || {})[mid]; if (!m0) return;
+  const me = idOf(S.me), op = randTok();
+  let pick = null, amt = null;
+  const cur0 = ((S.bank.bets || {})[mid] || {})[me];
+  if (cur0 && cur0.a > 0) { pick = cur0.o; amt = cur0.a; }
+  openDlg(`<form class="dlg-form bx-dlg" id="bxForm" novalidate><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
+    <h2>Tippen</h2><p class="bx-q">${esc(m0.q)}</p>
+    <fieldset class="bx-pick"><legend>Deine Antwort</legend>${m0.opts.map((o) => `<label class="bx-o"><input type="radio" name="bxO" value="${esc(o.id)}"${o.id === pick ? ' checked' : ''}><span>${esc(o.t)}</span></label>`).join('')}</fieldset>
     <label for="bxA">Einsatz in Coins</label>
-    <div class="bx-quick">${Fe.quick.map(u=>`<button type="button" class="btn ghost sm" data-qa="${u}">${Ee(u)}</button>`).join("")}<button type="button" class="btn ghost sm" data-qa="max">Max</button></div>
-    <input type="number" id="bxA" inputmode="numeric" min="${Fe.min}" max="${Fe.max}" step="1" value="${i||""}" placeholder="${Fe.min} bis ${Ee(Fe.max)}">
+    <div class="bx-quick">${MKT.MK.quick.map((q) => `<button type="button" class="btn ghost sm" data-qa="${q}">${coins(q)}</button>`).join('')}<button type="button" class="btn ghost sm" data-qa="max">Max</button></div>
+    <input type="number" id="bxA" inputmode="numeric" min="${MKT.MK.min}" max="${MKT.MK.max}" step="1" value="${amt || ''}" placeholder="${MKT.MK.min} bis ${coins(MKT.MK.max)}">
     <div class="bx-prev" id="bxPrev" aria-live="polite"></div>
     <p class="err" id="bxErr" role="alert"></p>
-    <div class="dlg-actions">${a&&a.a>0?'<button type="button" class="btn danger" id="bxDel">Tipp zur\xFCckziehen</button>':""}<span class="sp"></span><button type="button" class="btn ghost" data-close>Abbrechen</button><button class="btn gold" type="submit" id="bxOk">Best\xE4tigen</button></div></form>`),Pe().dataset.mk=n;let o=()=>{let u=(d.bank.mk||{})[n],B=d.bank,f=((B.bets||{})[n]||{})[t],m=f&&f.a>0?f.a:0,g=Ab()[t]||{avail:Fe.start};return{m:u,cur:f,had:m,bal:g,max:Math.min(Fe.max,g.avail+m)}},l=()=>{let{m:u,cur:B,had:f,bal:m,max:g}=o(),w=(E("#bxForm input[name=bxO]:checked")||{}).value||null,y=E("#bxA").value.trim(),x=y===""?null:Number(y),F="";if(!u||bo(u,Date.now())!=="open")F='<p class="neg">Dieser Markt ist nicht mehr offen.</p>';else if(g<Fe.min&&!f)F=`<p class="neg">Du hast nur ${Ee(m.avail)} Coins frei, der Mindesteinsatz sind ${Fe.min}.</p>`;else if(w&&x!=null&&Number.isInteger(x)&&x>=Fe.min&&x<=g){let S=x-f,V=kC(Pr(d.bank,n),t,w,x);F=`<p>${S>0?`Zus\xE4tzlich reserviert: <b>${Ee(S)}</b>`:S<0?`Frei werden: <b>${Ee(-S)}</b>`:"Betrag unver\xE4ndert"} \xB7 danach verf\xFCgbar: <b>${Ee(m.avail-S)}</b></p>
-        <p>Bei Treffer etwa <b>${Ee(V.gross)}</b> zur\xFCck: Einsatz ${Ee(x)} + Gewinn <b>${Ee(V.net)}</b>. Kann sich bis zum Tippschluss \xE4ndern.</p>
-        ${V.counter?"":'<p class="muted">Auf die anderen Antworten hat noch niemand gesetzt. Bleibt das so, wird der Markt storniert und alle bekommen ihren Einsatz zur\xFCck.</p>'}`}else F=`<p class="muted">${f?`Dein Tipp: ${Ee(f)} auf \u201E${b(Ao(u,B.o))}\u201C. `:""}Frei: ${Ee(m.avail)} Coins \xB7 m\xF6glich bis ${Ee(Math.max(0,g))}.</p>`;E("#bxPrev").innerHTML=F};Pe()._bxUpd=l,E("#dlgBody").querySelectorAll("[data-close]").forEach(u=>u.onclick=oe),E("#bxForm").querySelectorAll("input[name=bxO]").forEach(u=>u.onchange=l),E("#bxA").oninput=l,E("#bxForm").querySelectorAll("[data-qa]").forEach(u=>u.onclick=()=>{let{max:B}=o();E("#bxA").value=u.dataset.qa==="max"?Math.max(0,B):u.dataset.qa,l()});let c=async(u,B,f)=>{f.disabled=!0,E("#bxErr").textContent="";let m=f.textContent;f.textContent="Wird gespeichert \u2026";try{let g=await Zi(w=>o_(w,{u:t,mid:n,o:u,a:B,op:s,now:Date.now(),stamp:d.store.ts(),users:Ib()}));if(g.err&&g.err!=="dup"){E("#bxErr").textContent=Gs[g.err]||"Nicht gespeichert.",f.disabled=!1,f.textContent=m;return}oe(),ee(u==null?"Tipp zur\xFCckgezogen.":"Tipp gespeichert."),ae(!0)}catch{E("#bxErr").textContent="Nicht gespeichert: keine Verbindung zum Server. Dein Tipp ist nicht angekommen.",f.disabled=!1,f.textContent=m}};E("#bxForm").onsubmit=u=>{u.preventDefault();let B=(E("#bxForm input[name=bxO]:checked")||{}).value,f=E("#bxA").value.trim(),m=Number(f);if(!B){E("#bxErr").textContent="Bitte eine Antwort w\xE4hlen.";return}if(f===""||!Number.isInteger(m)){E("#bxErr").textContent=Gs.int;return}if(m<Fe.min){E("#bxErr").textContent=Gs.min;return}if(m>Fe.max){E("#bxErr").textContent=Gs.max;return}if(m>o().max){E("#bxErr").textContent=Gs.funds;return}c(B,m,E("#bxOk"))},E("#bxDel")&&(E("#bxDel").onclick=()=>c(null,0,E("#bxDel"))),l()}var S_={start:"Startguthaben",bet:"Tipp abgegeben",change:"Tipp ge\xE4ndert",withdraw:"Tipp zur\xFCckgezogen",win:"Treffer",loss:"Daneben",refund:"Erstattet (Storno)",corr:"Korrektur"};function wR(){let n=Oe(d.me),e=d.bank&&d.bank.mk||{},t=Ab()[n]||{avail:Fe.start,bound:0,total:Fe.start,net:0},s=gB(d.bank).filter(i=>i.u===n&&S_[i.k]).reverse(),r=i=>i.k==="start"?`+${Ee(i.a)}`:i.k==="bet"?`${Ee(i.a)} gebunden`:i.k==="change"?`jetzt ${Ee(i.a)} (${i.d>0?Ee(i.d)+" mehr gebunden":i.d<0?Ee(-i.d)+" frei":"gleicher Betrag"})`:i.k==="withdraw"?`${Ee(-i.d)} frei`:i.k==="win"?`${Ee(i.a)} zur\xFCck (${Xi(i.a-i.s)})`:i.k==="loss"?`\u2212${Ee(i.s)}`:i.k==="refund"?`${Ee(i.a)} zur\xFCck`:Xi(i.a);$e(`<div class="dlg-form bx-jr"><button class="x" type="button" data-close aria-label="Schlie\xDFen">${re.x}</button><h2>Kontoauszug</h2>
-    <p class="small">Verf\xFCgbar ${Ee(t.avail)} \xB7 gebunden ${Ee(t.bound)} \xB7 Gesamt ${Ee(t.total)} \xB7 ${Xi(t.net)} seit Start</p>
-    ${s.length?`<ol class="bx-jl">${s.map(i=>{let a=e[i.m];return`<li><span class="muted">${b($n(i.t))}</span><span><b>${S_[i.k]}</b>${a?`<small>${b(a.q)}${i.o&&a.opts?` \xB7 \u201E${b(Ao(a,i.o))}\u201C`:""}</small>`:""}</span><b class="bx-ja">${r(i)}</b></li>`}).join("")}</ol>`:'<p class="muted">Noch keine Buchungen.</p>'}
-    <div class="dlg-actions"><span class="sp"></span><button type="button" class="btn ghost" data-close>Schlie\xDFen</button></div></div>`),E("#dlgBody").querySelectorAll("[data-close]").forEach(i=>i.onclick=oe)}function yR(){$e(`<form class="dlg-form" id="sgForm"><button class="x" type="button" data-close aria-label="Schlie\xDFen">${re.x}</button><h2>Markt vorschlagen</h2>
-    <p class="muted small">Nicolas pr\xFCft jeden Vorschlag, erst danach entsteht ein Markt. Bitte nichts \xFCber vertrauliche Abstimmungen, Privates oder Blo\xDFstellendes.</p>
+    <div class="dlg-actions">${cur0 && cur0.a > 0 ? '<button type="button" class="btn danger" id="bxDel">Tipp zurückziehen</button>' : ''}<span class="sp"></span><button type="button" class="btn ghost" data-close>Abbrechen</button><button class="btn gold" type="submit" id="bxOk">Bestätigen</button></div></form>`);
+  dlg().dataset.mk = mid;
+  const get = () => { const m = (S.bank.mk || {})[mid], B = S.bank, cur = ((B.bets || {})[mid] || {})[me], had = cur && cur.a > 0 ? cur.a : 0, bal = bxBal()[me] || { avail: MKT.MK.start }; return { m, cur, had, bal, max: Math.min(MKT.MK.max, bal.avail + had) }; };
+  const upd = () => {
+    const { m, cur, had, bal, max } = get(), o = ($('#bxForm input[name=bxO]:checked') || {}).value || null, raw = $('#bxA').value.trim(), a = raw === '' ? null : Number(raw);
+    let h = '';
+    if (!m || MKT.mState(m, Date.now()) !== 'open') h = '<p class="neg">Dieser Markt ist nicht mehr offen.</p>';
+    else if (max < MKT.MK.min && !had) h = `<p class="neg">Du hast nur ${coins(bal.avail)} Coins frei, der Mindesteinsatz sind ${MKT.MK.min}.</p>`;
+    else if (o && a != null && Number.isInteger(a) && a >= MKT.MK.min && a <= max) {
+      const d = a - had, e = MKT.estimate(MKT.stakes(S.bank, mid), me, o, a);
+      h = `<p>${d > 0 ? `Zusätzlich reserviert: <b>${coins(d)}</b>` : d < 0 ? `Frei werden: <b>${coins(-d)}</b>` : 'Betrag unverändert'} · danach verfügbar: <b>${coins(bal.avail - d)}</b></p>
+        <p>Bei Treffer etwa <b>${coins(e.gross)}</b> zurück: Einsatz ${coins(a)} + Gewinn <b>${coins(e.net)}</b>. Kann sich bis zum Tippschluss ändern.</p>
+        ${e.counter ? '' : '<p class="muted">Auf die anderen Antworten hat noch niemand gesetzt. Bleibt das so, wird der Markt storniert und alle bekommen ihren Einsatz zurück.</p>'}`;
+    } else h = `<p class="muted">${had ? `Dein Tipp: ${coins(had)} auf „${esc(bxOpt(m, cur.o))}“. ` : ''}Frei: ${coins(bal.avail)} Coins · möglich bis ${coins(Math.max(0, max))}.</p>`;
+    $('#bxPrev').innerHTML = h;
+  };
+  dlg()._bxUpd = upd;
+  $('#dlgBody').querySelectorAll('[data-close]').forEach((x) => (x.onclick = closeDlg));
+  $('#bxForm').querySelectorAll('input[name=bxO]').forEach((x) => (x.onchange = upd));
+  $('#bxA').oninput = upd;
+  $('#bxForm').querySelectorAll('[data-qa]').forEach((b) => (b.onclick = () => { const { max } = get(); $('#bxA').value = b.dataset.qa === 'max' ? Math.max(0, max) : b.dataset.qa; upd(); }));
+  const send = async (o, a, btn) => {
+    btn.disabled = true; $('#bxErr').textContent = ''; const old = btn.textContent; btn.textContent = 'Wird gespeichert …';
+    try {
+      const r = await bxTx((d) => MKT.placeBet(d, { u: me, mid, o, a, op, now: Date.now(), stamp: S.store.ts(), users: bxUsers() }));
+      if (r.err && r.err !== 'dup') { $('#bxErr').textContent = MKT.ERR[r.err] || 'Nicht gespeichert.'; btn.disabled = false; btn.textContent = old; return; }
+      closeDlg(); toast(o == null ? 'Tipp zurückgezogen.' : 'Tipp gespeichert.'); render(true);
+    } catch { $('#bxErr').textContent = 'Nicht gespeichert: keine Verbindung zum Server. Dein Tipp ist nicht angekommen.'; btn.disabled = false; btn.textContent = old; }
+  };
+  $('#bxForm').onsubmit = (e) => {
+    e.preventDefault();
+    const o = ($('#bxForm input[name=bxO]:checked') || {}).value, raw = $('#bxA').value.trim(), a = Number(raw);
+    if (!o) { $('#bxErr').textContent = 'Bitte eine Antwort wählen.'; return; }
+    if (raw === '' || !Number.isInteger(a)) { $('#bxErr').textContent = MKT.ERR.int; return; }
+    if (a < MKT.MK.min) { $('#bxErr').textContent = MKT.ERR.min; return; }
+    if (a > MKT.MK.max) { $('#bxErr').textContent = MKT.ERR.max; return; }
+    if (a > get().max) { $('#bxErr').textContent = MKT.ERR.funds; return; }
+    send(o, a, $('#bxOk'));
+  };
+  if ($('#bxDel')) $('#bxDel').onclick = () => send(null, 0, $('#bxDel'));
+  upd();
+}
+const BX_K = { start: 'Startguthaben', bet: 'Tipp abgegeben', change: 'Tipp geändert', withdraw: 'Tipp zurückgezogen', win: 'Treffer', loss: 'Daneben', refund: 'Erstattet (Storno)', corr: 'Korrektur' };
+function bxJournalDlg() {
+  const me = idOf(S.me), mk = (S.bank && S.bank.mk) || {}, b = bxBal()[me] || { avail: MKT.MK.start, bound: 0, total: MKT.MK.start, net: 0 };
+  const J = MKT.journal(S.bank).filter((e) => e.u === me && BX_K[e.k]).reverse();
+  const amt = (e) => e.k === 'start' ? `+${coins(e.a)}` : e.k === 'bet' ? `${coins(e.a)} gebunden` : e.k === 'change' ? `jetzt ${coins(e.a)} (${e.d > 0 ? coins(e.d) + ' mehr gebunden' : e.d < 0 ? coins(-e.d) + ' frei' : 'gleicher Betrag'})` : e.k === 'withdraw' ? `${coins(-e.d)} frei` : e.k === 'win' ? `${coins(e.a)} zurück (${sgn(e.a - e.s)})` : e.k === 'loss' ? `−${coins(e.s)}` : e.k === 'refund' ? `${coins(e.a)} zurück` : sgn(e.a);
+  openDlg(`<div class="dlg-form bx-jr"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button><h2>Kontoauszug</h2>
+    <p class="small">Verfügbar ${coins(b.avail)} · gebunden ${coins(b.bound)} · Gesamt ${coins(b.total)} · ${sgn(b.net)} seit Start</p>
+    ${J.length ? `<ol class="bx-jl">${J.map((e) => { const m = mk[e.m]; return `<li><span class="muted">${esc(fmtD(e.t))}</span><span><b>${BX_K[e.k]}</b>${m ? `<small>${esc(m.q)}${e.o && m.opts ? ` · „${esc(bxOpt(m, e.o))}“` : ''}</small>` : ''}</span><b class="bx-ja">${amt(e)}</b></li>`; }).join('')}</ol>` : '<p class="muted">Noch keine Buchungen.</p>'}
+    <div class="dlg-actions"><span class="sp"></span><button type="button" class="btn ghost" data-close>Schließen</button></div></div>`);
+  $('#dlgBody').querySelectorAll('[data-close]').forEach((x) => (x.onclick = closeDlg));
+}
+function bxSuggestDlg() {
+  openDlg(`<form class="dlg-form" id="sgForm"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button><h2>Markt vorschlagen</h2>
+    <p class="muted small">Nicolas prüft jeden Vorschlag, erst danach entsteht ein Markt. Bitte nichts über vertrauliche Abstimmungen, Privates oder Bloßstellendes.</p>
     <label for="sgQ">Frage <span class="req">Pflicht</span></label><input id="sgQ" maxlength="160" autocomplete="off">
     <label for="sgO">Antworten, eine pro Zeile</label><textarea id="sgO" rows="4" maxlength="600"></textarea>
     <label for="sgN">Woran erkennt man das Ergebnis? (optional)</label><input id="sgN" maxlength="200" autocomplete="off">
-    <p class="err" id="sgErr"></p><div class="dlg-actions"><button type="button" class="btn ghost" data-close>Abbrechen</button><span class="sp"></span><button class="btn gold" type="submit">Einreichen</button></div></form>`),E("#dlgBody").querySelectorAll("[data-close]").forEach(n=>n.onclick=oe),E("#sgForm").onsubmit=async n=>{n.preventDefault();let e=E("#sgQ").value.trim(),t=[...new Set(E("#sgO").value.split(`
-`).map(r=>r.trim()).filter(Boolean))].slice(0,Fe.maxOpts);if(!e){E("#sgErr").textContent="Bitte eine Frage eingeben.";return}let s=n.submitter||E("#sgForm .btn.gold");s.disabled=!0;try{await d.store.put("meta","bank",{sugg:{["s"+Date.now().toString(36)+ra().slice(0,4)]:{q:e,opts:t,note:E("#sgN").value.trim(),by:d.me,at:d.store.ts(),state:"new"}}}),oe(),ee("Vorschlag eingereicht."),ae(!0)}catch{E("#sgErr").textContent="Nicht gespeichert: keine Verbindung.",s.disabled=!1}}}function DR(n){let e=xC(d.bank),t=n.filter(([,s])=>s.state==="new");return`<section class="frame adm bx-adm"><h2>M\xE4rkte verwalten <small class="muted">nur f\xFCr dich</small></h2>
-    <p class="muted small">Neue M\xE4rkte starten als Entwurf. \u201EPlanen\u201C ver\xF6ffentlicht sie, ab der Er\xF6ffnung kann getippt werden. Ab dem ersten Tipp sind Frage, Antworten, Fristen und Regeln fest; bei einem Fehler stornieren und neu anlegen. Einzelne Eins\xE4tze siehst auch du nicht.</p>
+    <p class="err" id="sgErr"></p><div class="dlg-actions"><button type="button" class="btn ghost" data-close>Abbrechen</button><span class="sp"></span><button class="btn gold" type="submit">Einreichen</button></div></form>`);
+  $('#dlgBody').querySelectorAll('[data-close]').forEach((x) => (x.onclick = closeDlg));
+  $('#sgForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const q = $('#sgQ').value.trim(), opts = [...new Set($('#sgO').value.split('\n').map((x) => x.trim()).filter(Boolean))].slice(0, MKT.MK.maxOpts);
+    if (!q) { $('#sgErr').textContent = 'Bitte eine Frage eingeben.'; return; }
+    const btn = e.submitter || $('#sgForm .btn.gold'); btn.disabled = true;
+    try { await S.store.put('meta', 'bank', { sugg: { ['s' + Date.now().toString(36) + randTok().slice(0, 4)]: { q, opts, note: $('#sgN').value.trim(), by: S.me, at: S.store.ts(), state: 'new' } } }); closeDlg(); toast('Vorschlag eingereicht.'); render(true); }
+    catch { $('#sgErr').textContent = 'Nicht gespeichert: keine Verbindung.'; btn.disabled = false; }
+  };
+}
+// ---------- Börse: Admin ----------
+function bxAdmin(sug) {
+  const au = MKT.audit(S.bank), open = sug.filter(([, x]) => x.state === 'new');
+  return `<section class="frame adm bx-adm"><h2>Märkte verwalten <small class="muted">nur für dich</small></h2>
+    <p class="muted small">Neue Märkte starten als Entwurf. „Planen“ veröffentlicht sie, ab der Eröffnung kann getippt werden. Ab dem ersten Tipp sind Frage, Antworten, Fristen und Regeln fest; bei einem Fehler stornieren und neu anlegen. Einzelne Einsätze siehst auch du nicht.</p>
     <div class="rd-new"><button type="button" class="btn gold sm" data-bxa="new">Neuer Markt</button></div>
-    <h3>Vorschl\xE4ge</h3>${t.length?`<ul class="rd-list">${t.map(([s,r])=>`<li class="rd-row"><div><b>${b(r.q)}</b><small class="muted">${b(r.by||"")}${r.opts&&r.opts.length?" \xB7 "+r.opts.map(b).join(" / "):""}${r.note?" \xB7 "+b(r.note):""}</small></div>
-      <div class="rd-acts"><button type="button" class="btn ghost sm" data-bxa="take" data-id="${b(s)}">Als Entwurf \xFCbernehmen</button><button type="button" class="btn danger sm" data-bxa="reject" data-id="${b(s)}">Ablehnen</button></div></li>`).join("")}</ul>`:'<p class="muted small">Keine offenen Vorschl\xE4ge.</p>'}
-    <h3>Kontrolle</h3><p class="small ${e.ok?"":"neg"}">${e.ok?"\u2713":"\u2717"} Summe aller Konten inklusive gebundener Coins: ${Ee(e.totals)} \xB7 Startgutschriften: ${Ee(e.starts)}${e.markets.length?` \xB7 ${e.markets.filter(s=>s.ok).length} von ${e.markets.length} Abrechnungen zahlen genau den Pool aus`:""}${e.neg.length?` \xB7 ${e.neg.length} Konto im Minus`:""}</p>
-  </section>`}var ea=n=>({who:d.me,action:"market",text:n});function vR(n,e){if(!xt())return;let t=e?{id:e,...(d.bank.mk||{})[e]||{}}:null;if(n==="new")return JC(null);if(n==="edit")return JC(t);if(n==="take"){let s=(d.bank.sugg||{})[e];return JC(null,{q:s.q,opts:(s.opts||[]).map((r,i)=>({id:"o"+(i+1),t:r})),rule:s.note||"",sugg:e})}if(n==="reject")return Dt("Vorschlag ablehnen?",b((d.bank.sugg||{})[e].q),"Ablehnen",async()=>{await d.store.put("meta","bank",{sugg:{[e]:{state:"rejected"}}}),oe(),ae(!0)});if(n==="plan"){let s=EB(t,Date.now(),!0);return s.length?ee(s.join(" "),!0):Dt("Markt ver\xF6ffentlichen?",`\u201E${b(t.q)}\u201C wird f\xFCr alle sichtbar und \xF6ffnet ${t.open<=Date.now()?"sofort":"am "+b(qt(t.open))}. Tippschluss ${b(qt(t.close))}.`,"Planen",async()=>{let r=await Zi(i=>{let a=(i.mk||{})[e];if(!a||a.status!=="draft")return{err:"state"};let o=Date.now();return EB(a,o,!0).length?{err:"state"}:{patch:{mk:{[e]:{status:"planned",open:Math.max(a.open,o),plannedAt:d.store.ts()}}}}},ea(`hat den Markt \u201E${t.q}\u201C ver\xF6ffentlicht`));oe(),ee(r.err?"Ging nicht, Status hat sich ge\xE4ndert.":"Markt geplant.",!!r.err),ae(!0)})}if(n==="todraft")return k_(e,(s,r)=>wo(r,e)?null:{status:"draft"},`hat \u201E${t.q}\u201C zur\xFCck in die Entw\xFCrfe genommen`,"Wieder Entwurf.");if(n==="del")return Dt("Entwurf l\xF6schen?",`\u201E${b(t.q)}\u201C wird entfernt.`,"L\xF6schen",async()=>{await k_(e,(s,r)=>s.status==="draft"&&!wo(r,e)?{q:null,deleted:!0}:null,null,"Entwurf gel\xF6scht."),oe()});if(n==="lock")return Dt("Markt sofort sperren?","Ab jetzt kann niemand mehr tippen oder \xE4ndern. Wenn das Ergebnis vorzeitig bekannt war, danach stornieren, damit alle ihren Einsatz zur\xFCckbekommen.","Sperren",async()=>{let s=await Zi(r=>u_(r,{mid:e,now:Date.now(),stamp:d.store.ts()}),ea(`hat den Markt \u201E${t.q}\u201C vorzeitig gesperrt`));oe(),ee(s.err?"Ging nicht.":"Gesperrt.",!!s.err),ae(!0)});if(n==="cancel")return _R("Markt stornieren","Alle Eins\xE4tze gehen vollst\xE4ndig zur\xFCck. Das l\xE4sst sich nicht r\xFCckg\xE4ngig machen.","Stornieren",async s=>{let r=ra();return Zi(i=>RC(i,{mid:e,reason:s,by:d.me,op:r,now:Date.now(),stamp:d.store.ts()}),ea(`hat den Markt \u201E${t.q}\u201C storniert: ${s}`))});if(n==="settle")return x_(t);if(n==="correct")return x_(t,!0)}async function k_(n,e,t,s){let r=await Zi(i=>{let a=(i.mk||{})[n],o=a&&e(a,i);return o?{patch:{mk:{[n]:o}}}:{err:"state"}},t?ea(t):null);ee(r.err?"Ging nicht, Status hat sich ge\xE4ndert.":s,!!r.err),ae(!0)}function _R(n,e,t,s){$e(`<form class="dlg-form" id="rsForm"><button class="x" type="button" data-close aria-label="Schlie\xDFen">${re.x}</button><h2>${n}</h2><p class="muted small">${e}</p>
-    <label for="rsT">Begr\xFCndung <span class="req">Pflicht</span></label><input id="rsT" maxlength="200" autocomplete="off">
-    <p class="err" id="rsErr"></p><div class="dlg-actions"><button type="button" class="btn ghost" data-close>Abbrechen</button><span class="sp"></span><button class="btn danger" type="submit">${t}</button></div></form>`),E("#dlgBody").querySelectorAll("[data-close]").forEach(r=>r.onclick=oe),E("#rsForm").onsubmit=async r=>{r.preventDefault();let i=E("#rsT").value.trim();if(!i){E("#rsErr").textContent="Bitte kurz begr\xFCnden.";return}let a=r.submitter||E("#rsForm .btn.danger");a.disabled=!0;try{let o=await s(i);if(o&&o.err&&o.err!=="dup"){E("#rsErr").textContent=Gs[o.err]||"Ging nicht.",a.disabled=!1;return}oe(),ee("Erledigt."),ae(!0)}catch{E("#rsErr").textContent="Nicht gespeichert: keine Verbindung.",a.disabled=!1}}}function x_(n,e){let t=ra(),s=Pr(d.bank,n.id);$e(`<form class="dlg-form" id="stForm"><button class="x" type="button" data-close aria-label="Schlie\xDFen">${re.x}</button>
-    <h2>${e?"Ergebnis korrigieren":"Markt abrechnen"}</h2><p class="bx-q">${b(n.q)}</p>
-    ${n.rule?`<p class="small"><b>Auswertung:</b> ${b(n.rule)}</p>`:""}${n.tie?`<p class="small"><b>Gleichstand:</b> ${b(n.tie)}</p>`:""}
-    <fieldset class="bx-pick"><legend>${e?"Richtige Antwort":"Gewinnende Antwort"}</legend>${n.opts.map(i=>`<label class="bx-o"><input type="radio" name="stO" value="${b(i.id)}"${e&&n.result&&n.result.win===i.id?" disabled":""}><span>${b(i.t)}</span></label>`).join("")}${e?'<label class="bx-o"><input type="radio" name="stO" value=""><span>Storno: alle Eins\xE4tze zur\xFCck</span></label>':""}</fieldset>
-    <label for="stR">Begr\xFCndung <span class="req">Pflicht</span></label><input id="stR" maxlength="200" autocomplete="off">
-    ${e?"":`<label for="stS">Quelle</label><input id="stS" maxlength="200" value="${b(n.src||"")}" autocomplete="off">`}
+    <h3>Vorschläge</h3>${open.length ? `<ul class="rd-list">${open.map(([id, x]) => `<li class="rd-row"><div><b>${esc(x.q)}</b><small class="muted">${esc(x.by || '')}${x.opts && x.opts.length ? ' · ' + x.opts.map(esc).join(' / ') : ''}${x.note ? ' · ' + esc(x.note) : ''}</small></div>
+      <div class="rd-acts"><button type="button" class="btn ghost sm" data-bxa="take" data-id="${esc(id)}">Als Entwurf übernehmen</button><button type="button" class="btn danger sm" data-bxa="reject" data-id="${esc(id)}">Ablehnen</button></div></li>`).join('')}</ul>` : '<p class="muted small">Keine offenen Vorschläge.</p>'}
+    <h3>Kontrolle</h3><p class="small ${au.ok ? '' : 'neg'}">${au.ok ? '✓' : '✗'} Summe aller Konten inklusive gebundener Coins: ${coins(au.totals)} · Startgutschriften: ${coins(au.starts)}${au.markets.length ? ` · ${au.markets.filter((x) => x.ok).length} von ${au.markets.length} Abrechnungen zahlen genau den Pool aus` : ''}${au.neg.length ? ` · ${au.neg.length} Konto im Minus` : ''}</p>
+  </section>`;
+}
+const bxLog = (text) => ({ who: S.me, action: 'market', text });
+function bxAdminAct(a, mid) {
+  if (!isAdmin()) return;
+  const m = mid ? { id: mid, ...((S.bank.mk || {})[mid] || {}) } : null;
+  if (a === 'new') return bxForm(null);
+  if (a === 'edit') return bxForm(m);
+  if (a === 'take') { const x = (S.bank.sugg || {})[mid]; return bxForm(null, { q: x.q, opts: (x.opts || []).map((t, i) => ({ id: 'o' + (i + 1), t })), rule: x.note || '', sugg: mid }); }
+  if (a === 'reject') return confirmDlg('Vorschlag ablehnen?', esc((S.bank.sugg || {})[mid].q), 'Ablehnen', async () => { await S.store.put('meta', 'bank', { sugg: { [mid]: { state: 'rejected' } } }); closeDlg(); render(true); });
+  if (a === 'plan') {
+    const err = MKT.marketErrors(m, Date.now(), true);
+    if (err.length) return toast(err.join(' '), true);
+    return confirmDlg('Markt veröffentlichen?', `„${esc(m.q)}“ wird für alle sichtbar und öffnet ${m.open <= Date.now() ? 'sofort' : 'am ' + esc(fmtDT(m.open))}. Tippschluss ${esc(fmtDT(m.close))}.`, 'Planen', async () => {
+      const r = await bxTx((d) => { const x = (d.mk || {})[mid]; if (!x || x.status !== 'draft') return { err: 'state' }; const now = Date.now(), e = MKT.marketErrors(x, now, true); if (e.length) return { err: 'state' }; return { patch: { mk: { [mid]: { status: 'planned', open: Math.max(x.open, now), plannedAt: S.store.ts() } } } }; }, bxLog(`hat den Markt „${m.q}“ veröffentlicht`));
+      closeDlg(); toast(r.err ? 'Ging nicht, Status hat sich geändert.' : 'Markt geplant.', !!r.err); render(true);
+    });
+  }
+  if (a === 'todraft') return bxTxSimple(mid, (x, d) => (MKT.hasBets(d, mid) ? null : { status: 'draft' }), `hat „${m.q}“ zurück in die Entwürfe genommen`, 'Wieder Entwurf.');
+  if (a === 'del') return confirmDlg('Entwurf löschen?', `„${esc(m.q)}“ wird entfernt.`, 'Löschen', async () => { await bxTxSimple(mid, (x, d) => (x.status === 'draft' && !MKT.hasBets(d, mid) ? { q: null, deleted: true } : null), null, 'Entwurf gelöscht.'); closeDlg(); });
+  if (a === 'lock') return confirmDlg('Markt sofort sperren?', 'Ab jetzt kann niemand mehr tippen oder ändern. Wenn das Ergebnis vorzeitig bekannt war, danach stornieren, damit alle ihren Einsatz zurückbekommen.', 'Sperren', async () => {
+    const r = await bxTx((d) => MKT.lock(d, { mid, now: Date.now(), stamp: S.store.ts() }), bxLog(`hat den Markt „${m.q}“ vorzeitig gesperrt`)); closeDlg(); toast(r.err ? 'Ging nicht.' : 'Gesperrt.', !!r.err); render(true);
+  });
+  if (a === 'cancel') return bxReasonDlg('Markt stornieren', 'Alle Einsätze gehen vollständig zurück. Das lässt sich nicht rückgängig machen.', 'Stornieren', async (reason) => {
+    const op = randTok();
+    return bxTx((d) => MKT.cancel(d, { mid, reason, by: S.me, op, now: Date.now(), stamp: S.store.ts() }), bxLog(`hat den Markt „${m.q}“ storniert: ${reason}`));
+  });
+  if (a === 'settle') return bxSettleDlg(m);
+  if (a === 'correct') return bxSettleDlg(m, true);
+}
+async function bxTxSimple(mid, fn, logText, okMsg) {
+  const r = await bxTx((d) => { const x = (d.mk || {})[mid]; const p = x && fn(x, d); return p ? { patch: { mk: { [mid]: p } } } : { err: 'state' }; }, logText ? bxLog(logText) : null);
+  toast(r.err ? 'Ging nicht, Status hat sich geändert.' : okMsg, !!r.err); render(true);
+}
+function bxReasonDlg(title, text, okLabel, run) {
+  openDlg(`<form class="dlg-form" id="rsForm"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button><h2>${title}</h2><p class="muted small">${text}</p>
+    <label for="rsT">Begründung <span class="req">Pflicht</span></label><input id="rsT" maxlength="200" autocomplete="off">
+    <p class="err" id="rsErr"></p><div class="dlg-actions"><button type="button" class="btn ghost" data-close>Abbrechen</button><span class="sp"></span><button class="btn danger" type="submit">${okLabel}</button></div></form>`);
+  $('#dlgBody').querySelectorAll('[data-close]').forEach((x) => (x.onclick = closeDlg));
+  $('#rsForm').onsubmit = async (e) => {
+    e.preventDefault(); const t = $('#rsT').value.trim(); if (!t) { $('#rsErr').textContent = 'Bitte kurz begründen.'; return; }
+    const btn = e.submitter || $('#rsForm .btn.danger'); btn.disabled = true;
+    try { const r = await run(t); if (r && r.err && r.err !== 'dup') { $('#rsErr').textContent = MKT.ERR[r.err] || 'Ging nicht.'; btn.disabled = false; return; } closeDlg(); toast('Erledigt.'); render(true); }
+    catch { $('#rsErr').textContent = 'Nicht gespeichert: keine Verbindung.'; btn.disabled = false; }
+  };
+}
+// Abrechnen bzw. korrigieren: nur Summen, keine Einsätze einzelner Personen
+function bxSettleDlg(m, corr) {
+  const op = randTok(), st = MKT.stakes(S.bank, m.id);
+  openDlg(`<form class="dlg-form" id="stForm"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
+    <h2>${corr ? 'Ergebnis korrigieren' : 'Markt abrechnen'}</h2><p class="bx-q">${esc(m.q)}</p>
+    ${m.rule ? `<p class="small"><b>Auswertung:</b> ${esc(m.rule)}</p>` : ''}${m.tie ? `<p class="small"><b>Gleichstand:</b> ${esc(m.tie)}</p>` : ''}
+    <fieldset class="bx-pick"><legend>${corr ? 'Richtige Antwort' : 'Gewinnende Antwort'}</legend>${m.opts.map((o) => `<label class="bx-o"><input type="radio" name="stO" value="${esc(o.id)}"${corr && m.result && m.result.win === o.id ? ' disabled' : ''}><span>${esc(o.t)}</span></label>`).join('')}${corr ? '<label class="bx-o"><input type="radio" name="stO" value=""><span>Storno: alle Einsätze zurück</span></label>' : ''}</fieldset>
+    <label for="stR">Begründung <span class="req">Pflicht</span></label><input id="stR" maxlength="200" autocomplete="off">
+    ${corr ? '' : `<label for="stS">Quelle</label><input id="stS" maxlength="200" value="${esc(m.src || '')}" autocomplete="off">`}
     <div class="bx-prev" id="stPrev" aria-live="polite"></div>
-    <label class="chk"><input type="checkbox" id="stChk"> Ich habe Antwort, Begr\xFCndung und Pr\xFCfsumme kontrolliert.</label>
+    <label class="chk"><input type="checkbox" id="stChk"> Ich habe Antwort, Begründung und Prüfsumme kontrolliert.</label>
     <p class="err" id="stErr"></p>
-    <div class="dlg-actions"><button type="button" class="btn ghost" data-close>Abbrechen</button><span class="sp"></span><button class="btn gold" type="submit">Endg\xFCltig buchen</button></div></form>`),E("#dlgBody").querySelectorAll("[data-close]").forEach(i=>i.onclick=oe);let r=()=>{let i=(E("#stForm input[name=stO]:checked")||{}).value;if(i==null){E("#stPrev").innerHTML=`<p class="muted">Pool ${Ee(s.reduce((o,l)=>o+l.a,0))} Coins aus ${s.length} Tipps.</p>`;return}if(i===""){E("#stPrev").innerHTML=`<p>Alle ${s.length} Eins\xE4tze (${Ee(s.reduce((o,l)=>o+l.a,0))} Coins) gehen zur\xFCck.</p>`;return}let a=mB(s,i);E("#stPrev").innerHTML=a.cancel?`<p class="neg">Wird storniert: ${SC[a.cancel]} Alle Eins\xE4tze gehen zur\xFCck.</p>`:`<p>Pool <b>${Ee(a.pool)}</b> \xB7 auf \u201E${b(Ao(n,i))}\u201C <b>${Ee(a.wpool)}</b> (${a.winners} ${a.winners===1?"Tipp":"Tipps"}) \xB7 Auszahlung gesamt <b>${Ee(Object.values(a.pay).reduce((o,l)=>o+l,0))}</b> ${a.check?"\u2713 Pr\xFCfsumme = Pool":"\u2717 Pr\xFCfsumme stimmt nicht"}</p>`};E("#stForm").querySelectorAll("input[name=stO]").forEach(i=>i.onchange=r),r(),E("#stForm").onsubmit=async i=>{i.preventDefault();let a=(E("#stForm input[name=stO]:checked")||{}).value,o=E("#stR").value.trim();if(a==null){E("#stErr").textContent="Bitte eine Antwort w\xE4hlen.";return}if(!o){E("#stErr").textContent="Bitte begr\xFCnden.";return}if(!E("#stChk").checked){E("#stErr").textContent="Bitte die Kontrolle best\xE4tigen.";return}let l=i.submitter||E("#stForm .btn.gold");l.disabled=!0;try{let c=await Zi(B=>e?c_(B,{mid:n.id,win:a||null,reason:o,by:d.me,op:t,now:Date.now(),stamp:d.store.ts(),users:Ib()}):l_(B,{mid:n.id,win:a,reason:o,src:E("#stS").value.trim(),by:d.me,op:t,now:Date.now(),stamp:d.store.ts()}),ea(e?`hat das Ergebnis von \u201E${n.q}\u201C korrigiert: ${o}`:`hat \u201E${n.q}\u201C abgerechnet: ${o}`));if(c.err==="negative"){await d.store.put("meta","bank",c.patch,ea(`Korrektur von \u201E${n.q}\u201C blockiert (Konto im Minus), zur Kl\xE4rung markiert`)),E("#stErr").textContent=`Blockiert: ${Gs.negative} Der Markt ist zur manuellen Kl\xE4rung markiert.`,l.disabled=!1,ae(!0);return}if(c.err&&c.err!=="dup"){E("#stErr").textContent=Gs[c.err]||"Ging nicht.",l.disabled=!1;return}oe();let u=xC(d.bank);ee(c.cancelled?"Storniert, alle Eins\xE4tze zur\xFCck.":u.ok?"Gebucht. Kontrolle: alle Coins da.":"Gebucht, aber die Kontrolle meldet eine Abweichung!",!u.ok),ae(!0)}catch{E("#stErr").textContent="Nicht gebucht: keine Verbindung.",l.disabled=!1}}}function JC(n,e){let t=!n,s=n||e||{},r=i=>Number.isFinite(i)?mo(i):"";$e(`<form class="dlg-form" id="mkForm"><button class="x" type="button" data-close aria-label="Schlie\xDFen">${re.x}</button>
-    <h2>${t?"Neuer Markt":"Markt bearbeiten"}</h2>
-    <label for="mkQ">Frage <span class="req">Pflicht</span></label><input id="mkQ" maxlength="160" value="${b(s.q||"")}" autocomplete="off">
-    <label for="mkO">Antworten, eine pro Zeile (2 bis ${Fe.maxOpts}, eindeutig; an \u201EUnentschieden\u201C, \u201ENiemand\u201C oder \u201ESonstige\u201C denken)</label><textarea id="mkO" rows="5">${b((s.opts||[]).map(i=>i.t).join(`
-`))}</textarea>
-    <label for="mkC">Kategorie</label><select id="mkC">${mR.map(i=>`<option${s.cat===i?" selected":""}>${i}</option>`).join("")}</select>
-    <div class="row2"><div><label for="mkOp">Er\xF6ffnung</label><input type="datetime-local" id="mkOp" value="${r(s.open)}"></div><div><label for="mkCl">Tippschluss</label><input type="datetime-local" id="mkCl" value="${r(s.close)}"></div></div>
-    <label for="mkD">Entscheidung erwartet (nach dem Tippschluss)</label><input type="datetime-local" id="mkD" value="${r(s.decide)}">
-    <label for="mkR">Auswertungsregel</label><textarea id="mkR" rows="2" maxlength="400">${b(s.rule||"")}</textarea>
-    <label for="mkS">Datenquelle</label><input id="mkS" maxlength="200" value="${b(s.src||"")}" autocomplete="off">
-    <label for="mkT">Regel bei Gleichstand</label><input id="mkT" maxlength="200" value="${b(s.tie||"")}" autocomplete="off">
+    <div class="dlg-actions"><button type="button" class="btn ghost" data-close>Abbrechen</button><span class="sp"></span><button class="btn gold" type="submit">Endgültig buchen</button></div></form>`);
+  $('#dlgBody').querySelectorAll('[data-close]').forEach((x) => (x.onclick = closeDlg));
+  const upd = () => {
+    const o = ($('#stForm input[name=stO]:checked') || {}).value;
+    if (o == null) { $('#stPrev').innerHTML = `<p class="muted">Pool ${coins(st.reduce((s, x) => s + x.a, 0))} Coins aus ${st.length} Tipps.</p>`; return; }
+    if (o === '') { $('#stPrev').innerHTML = `<p>Alle ${st.length} Einsätze (${coins(st.reduce((s, x) => s + x.a, 0))} Coins) gehen zurück.</p>`; return; }
+    const r = MKT.payout(st, o);
+    $('#stPrev').innerHTML = r.cancel ? `<p class="neg">Wird storniert: ${MKT.CANCEL_TXT[r.cancel]} Alle Einsätze gehen zurück.</p>`
+      : `<p>Pool <b>${coins(r.pool)}</b> · auf „${esc(bxOpt(m, o))}“ <b>${coins(r.wpool)}</b> (${r.winners} ${r.winners === 1 ? 'Tipp' : 'Tipps'}) · Auszahlung gesamt <b>${coins(Object.values(r.pay).reduce((s, x) => s + x, 0))}</b> ${r.check ? '✓ Prüfsumme = Pool' : '✗ Prüfsumme stimmt nicht'}</p>`;
+  };
+  $('#stForm').querySelectorAll('input[name=stO]').forEach((x) => (x.onchange = upd)); upd();
+  $('#stForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const o = ($('#stForm input[name=stO]:checked') || {}).value, reason = $('#stR').value.trim();
+    if (o == null) { $('#stErr').textContent = 'Bitte eine Antwort wählen.'; return; }
+    if (!reason) { $('#stErr').textContent = 'Bitte begründen.'; return; }
+    if (!$('#stChk').checked) { $('#stErr').textContent = 'Bitte die Kontrolle bestätigen.'; return; }
+    const btn = e.submitter || $('#stForm .btn.gold'); btn.disabled = true;
+    try {
+      const r = await bxTx((d) => corr ? MKT.correct(d, { mid: m.id, win: o || null, reason, by: S.me, op, now: Date.now(), stamp: S.store.ts(), users: bxUsers() })
+        : MKT.settle(d, { mid: m.id, win: o, reason, src: $('#stS').value.trim(), by: S.me, op, now: Date.now(), stamp: S.store.ts() }),
+        bxLog(corr ? `hat das Ergebnis von „${m.q}“ korrigiert: ${reason}` : `hat „${m.q}“ abgerechnet: ${reason}`));
+      if (r.err === 'negative') { await S.store.put('meta', 'bank', r.patch, bxLog(`Korrektur von „${m.q}“ blockiert (Konto im Minus), zur Klärung markiert`)); $('#stErr').textContent = `Blockiert: ${MKT.ERR.negative} Der Markt ist zur manuellen Klärung markiert.`; btn.disabled = false; render(true); return; }
+      if (r.err && r.err !== 'dup') { $('#stErr').textContent = MKT.ERR[r.err] || 'Ging nicht.'; btn.disabled = false; return; }
+      closeDlg(); const au = MKT.audit(S.bank); toast(r.cancelled ? 'Storniert, alle Einsätze zurück.' : au.ok ? 'Gebucht. Kontrolle: alle Coins da.' : 'Gebucht, aber die Kontrolle meldet eine Abweichung!', !au.ok); render(true);
+    } catch { $('#stErr').textContent = 'Nicht gebucht: keine Verbindung.'; btn.disabled = false; }
+  };
+}
+function bxForm(m, pre) {
+  const isNew = !m, x = m || pre || {}, dt = (t) => (Number.isFinite(t) ? CM.toLocal(t) : '');
+  openDlg(`<form class="dlg-form" id="mkForm"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
+    <h2>${isNew ? 'Neuer Markt' : 'Markt bearbeiten'}</h2>
+    <label for="mkQ">Frage <span class="req">Pflicht</span></label><input id="mkQ" maxlength="160" value="${esc(x.q || '')}" autocomplete="off">
+    <label for="mkO">Antworten, eine pro Zeile (2 bis ${MKT.MK.maxOpts}, eindeutig; an „Unentschieden“, „Niemand“ oder „Sonstige“ denken)</label><textarea id="mkO" rows="5">${esc((x.opts || []).map((o) => o.t).join('\n'))}</textarea>
+    <label for="mkC">Kategorie</label><select id="mkC">${BX_CAT.map((c) => `<option${x.cat === c ? ' selected' : ''}>${c}</option>`).join('')}</select>
+    <div class="row2"><div><label for="mkOp">Eröffnung</label><input type="datetime-local" id="mkOp" value="${dt(x.open)}"></div><div><label for="mkCl">Tippschluss</label><input type="datetime-local" id="mkCl" value="${dt(x.close)}"></div></div>
+    <label for="mkD">Entscheidung erwartet (nach dem Tippschluss)</label><input type="datetime-local" id="mkD" value="${dt(x.decide)}">
+    <label for="mkR">Auswertungsregel</label><textarea id="mkR" rows="2" maxlength="400">${esc(x.rule || '')}</textarea>
+    <label for="mkS">Datenquelle</label><input id="mkS" maxlength="200" value="${esc(x.src || '')}" autocomplete="off">
+    <label for="mkT">Regel bei Gleichstand</label><input id="mkT" maxlength="200" value="${esc(x.tie || '')}" autocomplete="off">
     <p class="err" id="mkErr"></p>
-    <div class="dlg-actions"><button type="button" class="btn ghost" data-close>Abbrechen</button><span class="sp"></span><button class="btn gold" type="submit">${t?"Als Entwurf anlegen":"Speichern"}</button></div></form>`),E("#dlgBody").querySelectorAll("[data-close]").forEach(i=>i.onclick=oe),E("#mkForm").onsubmit=async i=>{i.preventDefault();let a=E("#mkO").value.split(`
-`).map(m=>m.trim()).filter(Boolean),o=n&&n.opts||[],l=a.map((m,g)=>({id:(o.find(w=>w.t===m)||{}).id||"o"+(g+1)+ra().slice(0,3),t:m})),c={q:E("#mkQ").value.trim(),opts:l,cat:E("#mkC").value,open:ji(E("#mkOp").value),close:ji(E("#mkCl").value),decide:ji(E("#mkD").value),rule:E("#mkR").value.trim(),src:E("#mkS").value.trim(),tie:E("#mkT").value.trim()},u=EB(c,Date.now(),n&&n.status==="planned");if(u.length){E("#mkErr").textContent=u.join(" ");return}let B=n?n.id:"m"+Date.now().toString(36),f=i.submitter||E("#mkForm .btn.gold");f.disabled=!0;try{if((await Zi(g=>{let w=(g.mk||{})[B];if(!t&&(!w||wo(g,B)||["settled","cancelled"].includes(w.status)))return{err:"state"};let y={mk:{[B]:t?{...c,status:"draft",createdAt:Date.now(),by:d.me}:c}};return e&&e.sugg&&(y.sugg={[e.sugg]:{state:"taken",mid:B}}),{patch:y}},!t&&n.status==="planned"?ea(`hat den Markt \u201E${c.q}\u201C ge\xE4ndert`):null)).err){E("#mkErr").textContent="Nicht mehr \xE4nderbar: inzwischen wurde getippt oder der Markt ist abgeschlossen.",f.disabled=!1;return}oe(),ee(t?"Entwurf angelegt.":"Gespeichert."),t&&(d.mkF="draft"),ae(!0)}catch{E("#mkErr").textContent="Speichern fehlgeschlagen.",f.disabled=!1}}}var Sb=()=>!!Pt("dk27-alts"),WT=()=>`<label class="alt-tg"><input type="checkbox" id="altTg" ${Sb()?"checked":""}><span class="sw"></span>Zweitaccounts mitz\xE4hlen</label>`;function YT(){let n=E("#altTg");n&&(n.onchange=()=>{Kt("dk27-alts",n.checked),ae(!0)})}var kb=n=>[us(n),...Sb()?Qi(n):[]].filter(Boolean);function TR(n){let e=DT(n);if(!Sb()||!Qi(n).length||!e||e.error)return e;let t={},s=0,r=0;for(let i of kb(n)){let a=d.stats&&d.stats.accounts&&d.stats.accounts[i];if(!(!a||a.error)){s+=a.gainSolo||0,r+=a.gainFlex||0;for(let[o,l]of Object.entries(a.champs||{})){let c=t[o]||(t[o]={g:0,w:0,k:0,d:0,a:0});for(let u of["g","w","k","d","a"])c[u]+=l[u]||0}}}return bb({...e,champs:t,gainSolo:s,gainFlex:r})}function XT(){let n={};for(let[e,t]of Object.entries(xo())){let s=t.game||"x"+e,r=n[s]||(n[s]={g:t,teams:{}});(r.teams[t.team||0]||(r.teams[t.team||0]=[])).push(e)}return Object.values(n).map(e=>({...e,n:Object.values(e.teams).flat().length})).sort((e,t)=>t.n-e.n||(e.g.start||0)-(t.g.start||0))}function ZT(){let n=XT();if(!n.length)return"";let e=xo();return`<div class="lv">${n.map(({g:t,teams:s})=>`<div class="lv-g">
-    <div class="lv-h"><i></i>${b(eI[t.queue]||"Spiel")}${t.start?" \xB7 "+Math.max(0,Math.round((Date.now()-t.start)/6e4))+" Min.":""}</div>
-    <div class="lv-ts">${Object.values(s).map(r=>`<div class="lv-t">${r.map(i=>`<span class="lv-p" title="${b(e[i].acct||"")}">${e[i].champ?cn(e[i].champ,"ci sm"):Ce(i,"ava sm")}<b>${b(i)}</b></span>`).join("")}</div>`).join('<span class="lv-vs">gegen</span>')}</div>
-  </div>`).join('<span class="lv-sep" aria-hidden="true"></span>')}</div>`}var IR={TOP:"Top",JUNGLE:"Jungle",MIDDLE:"Mid",BOTTOM:"Bot",UTILITY:"Support"};function AR(){let n=d.stats&&d.stats.matches||{},e={};for(let r of fe)for(let i of kb(r))e[i]=r;let t=d.stQ||"all",s={};for(let[r,i]of Object.entries(n)){let a=e[r];if(a)for(let[o,l]of Object.entries(i||{})){if(t!=="all"&&l[5]!==(t==="solo"?420:440))continue;let c=s[o]||(s[o]={id:o,q:l[5],t:l[6]||0,dur:l[7]||0,ps:[]});c.ps.some(u=>u.n===a)||c.ps.push({n:a,rid:r,c:l[0],w:l[1],k:l[2]||0,d:l[3]||0,a:l[4]||0,pos:l[9]||"",dmg:l[10],cs:l[11],vis:l[12],multi:l[13]||0})}}return Object.values(s).sort((r,i)=>r.t-i.t).map(r=>({...r,teams:[r.ps.filter(i=>i.w),r.ps.filter(i=>!i.w)].filter(i=>i.length)}))}var kB=(n,e)=>n<e?n+"|"+e:e+"|"+n,Hs=(n,e,t)=>{let s=n[e]||(n[e]={g:0,w:0});return s.g++,s.w+=t?1:0,s};function SR(n){let e={},t={},s={},r={},i={},a={},o={},l={};for(let c of n){for(let u of c.ps){let B=e[u.n]||(e[u.n]={n:u.n,g:0,w:0,k:0,d:0,a:0,dur:0,champs:{},pos:{},seq:[],mates:{},solo:{g:0,w:0},grp:{g:0,w:0}});B.g++,B.w+=u.w,B.k+=u.k,B.d+=u.d,B.a+=u.a,B.dur+=c.dur,B.seq.push(u.w),Hs(B.champs,u.c,u.w),u.pos&&(B.pos[u.pos]=(B.pos[u.pos]||0)+1);let f=a[u.c]||(a[u.c]={c:u.c,g:0,w:0,who:{}});f.g++,f.w+=u.w,f.who[u.n]=(f.who[u.n]||0)+1;let m=new Date(c.t).getHours();Hs(l,m>=10&&m<14?0:m>=14&&m<18?1:m>=18&&m<22?2:m>=22||m<2?3:4,u.w)}for(let u of c.teams){let B=u[0].w;Hs(r,Math.min(5,u.length),B);for(let f of u)Hs(u.length>1?e[f.n].grp:e[f.n].solo,"x",B);for(let f=0;f<u.length;f++)for(let m=f+1;m<u.length;m++){let g=u[f],w=u[m];Hs(t,kB(g.n,w.n),B),Hs(e[g.n].mates,w.n,B),Hs(e[w.n].mates,g.n,B);let y=g.n+":"+g.c,x=w.n+":"+w.c;Hs(i,y<x?y+"|"+x:x+"|"+y,B);for(let F=m+1;F<u.length;F++)Hs(o,[g.n,w.n,u[F].n].sort().join("|"),B)}}if(c.teams.length===2)for(let u of c.teams[0])for(let B of c.teams[1]){let f=s[kB(u.n,B.n)]||(s[kB(u.n,B.n)]={g:0,wins:{}});f.g++,f.wins[u.n]=(f.wins[u.n]||0)+1}}for(let c of Object.values(e)){let u=0,B=0;c.ws=0,c.ls=0;for(let f of c.seq)f?(u++,B=0):(B++,u=0),c.ws=Math.max(c.ws,u),c.ls=Math.max(c.ls,B);c.solo=c.solo.x||{g:0,w:0},c.grp=c.grp.x||{g:0,w:0}}return{P:e,pairs:t,vs:s,stack:r,combos:i,champs:a,trios:o,tod:l}}var zi=n=>`<span class="wr" style="--w:${st(n.w,n.g)}%">${st(n.w,n.g)} %</span>`,kR=n=>{let e=Object.values(n);return e.filter(t=>t.g>=3).length>=3?3:e.filter(t=>t.g>=2).length>=3?2:1};function QC(n,e,t=5){let s=kR(n);return Object.entries(n).filter(([,r])=>r.g>=s).sort((r,i)=>e*(st(i[1].w,i[1].g)-st(r[1].w,r[1].g))||i[1].g-r[1].g).slice(0,t)}var R_=n=>n.split("|").map(e=>`<span class="st-n">${Ce(e,"ava xs")}${b(e)}</span>`).join('<i class="plus">+</i>');function xR(n){let e=d.stats,t=e&&e.phase==="lan",s=d.stQ||"all",r=AR(),i=SR(r),a=r.filter(G=>G.teams.some(ue=>ue.length>1)),o=a.reduce((G,ue)=>{for(let ye of ue.teams)ye.length>1&&(G.g++,G.w+=ye[0].w);return G},{g:0,w:0}),l=r.flatMap(G=>G.ps),c=l.reduce((G,ue)=>({k:G.k+ue.k,d:G.d+ue.d,w:G.w+ue.w}),{k:0,d:0,w:0}),u=Math.round(r.reduce((G,ue)=>G+ue.dur,0)/3600),B=l.filter(G=>G.multi>=5).length,f=l.filter(G=>G.multi===4).length,m=Object.values(i.P).sort((G,ue)=>ue.g-G.g),g=fe.filter(G=>i.P[G]),w=`<section class="page-head"><h1>Statistik</h1>
-    <p class="muted small">${t?"Ranked-Spiele seit LAN-Start":"Letzte Ranked-Spiele je Account"}${e&&e.updatedAt?" \xB7 aktualisiert "+Ft(e.updatedAt):""}</p>
-    <div class="st-tools"><div class="seg">${[["all","Alle"],["solo","Solo/Duo"],["flex","Flex"]].map(([G,ue])=>`<button type="button" data-q="${G}" class="${s===G?"on":""}">${ue}</button>`).join("")}</div>${WT()}</div></section>`;if(!r.length){n.innerHTML=w+'<section class="frame st-empty"><p class="muted">Noch keine Ranked-Spiele erfasst.</p></section>',N_(n);return}let y=[[r.length,"Spiele"],[a.length,"Zusammen gespielt"],[o.g?st(o.w,o.g)+" %":"\u2013","Winrate zusammen"],[u+" h","Spielzeit"],[c.k,"Kills"],[B||f?`${B} / ${f}`:"0","Penta / Quadra"]],x=(G,ue)=>{if(G===ue)return'<td class="self"></td>';let ye=i.pairs[kB(G,ue)];if(!ye)return'<td class="nil"></td>';let nt=ye.w/ye.g;return`<td style="--h:${Math.round(nt*120)}" title="${b(G)} + ${b(ue)}: ${ye.w} Siege aus ${ye.g} Spielen"><b>${st(ye.w,ye.g)}</b><small>${ye.g}</small></td>`},F=g.length>1?`<div class="mx-wrap"><table class="mx"><thead><tr><th></th>${g.map(G=>`<th><span>${b(G)}</span></th>`).join("")}</tr></thead>
-    <tbody>${g.map(G=>`<tr><th>${Ce(G,"ava xs")}${b(G)}</th>${g.map(ue=>x(G,ue)).join("")}</tr>`).join("")}</tbody></table></div>`:"",S=G=>{let ue=QC(i.pairs,G);return ue.length?`<ol class="st-list">${ue.map(([ye,nt])=>`<li><span class="st-who">${R_(ye)}</span>${zi(nt)}<small>${nt.g} Sp.</small></li>`).join("")}</ol>`:'<p class="muted small">Noch keine gemeinsamen Spiele.</p>'},V=QC(i.trios,1,5),X=QC(i.combos,1,8),H=G=>G.split("|").map(ue=>{let[ye,nt]=ue.split(":");return`<span class="st-n">${cn(nt,"ci xs")}<span>${b(ye)} <small>${b(wn(nt))}</small></span></span>`}).join('<i class="plus">+</i>'),I=["","Allein","Duo","3er","4er","5er"],v=[1,2,3,4,5].filter(G=>i.stack[G]).map(G=>`<div class="bar-r"><span>${I[G]}</span><div class="bar"><i style="width:${st(i.stack[G].w,i.stack[G].g)}%"></i></div><b>${st(i.stack[G].w,i.stack[G].g)} %</b><small>${i.stack[G].g} Sp.</small></div>`).join(""),$=["10\u201314 Uhr","14\u201318 Uhr","18\u201322 Uhr","22\u20132 Uhr","2\u201310 Uhr"].map((G,ue)=>i.tod[ue]?`<div class="bar-r"><span>${G}</span><div class="bar"><i style="width:${st(i.tod[ue].w,i.tod[ue].g)}%"></i></div><b>${st(i.tod[ue].w,i.tod[ue].g)} %</b><small>${i.tod[ue].g} Sp.</small></div>`:"").join(""),N=G=>Object.entries(G).sort((ue,ye)=>ye[1]-ue[1])[0],P=m.map(G=>{let ue=Object.entries(G.mates),ye=ue.sort((Mt,Vt)=>Vt[1].g-Mt[1].g)[0],nt=ue.filter(([,Mt])=>Mt.g>=2).sort((Mt,Vt)=>st(Vt[1].w,Vt[1].g)-st(Mt[1].w,Mt[1].g)||Vt[1].g-Mt[1].g)[0],Lt=Object.entries(G.champs).sort((Mt,Vt)=>Vt[1].g-Mt[1].g)[0],yn=N(G.pos);return`<tr data-p="${b(G.n)}"><td>${Ce(G.n,"ava xs")} <b>${b(G.n)}</b></td><td>${G.g}</td><td>${zi(G)}</td><td>${No(G.k,G.d,G.a)}</td>
-      <td>${G.solo.g?st(G.solo.w,G.solo.g)+" %":"\u2013"} <small class="muted">/</small> ${G.grp.g?st(G.grp.w,G.grp.g)+" %":"\u2013"}</td>
-      <td>${ye?`${b(ye[0])} <small class="muted">${ye[1].g}\xD7</small>`:"\u2013"}</td><td>${nt?`${b(nt[0])} <small class="muted">${st(nt[1].w,nt[1].g)} %</small>`:"\u2013"}</td>
-      <td>${Lt?`${cn(Lt[0],"ci xs")} <small class="muted">${Lt[1].g}\xD7 \xB7 ${st(Lt[1].w,Lt[1].g)} %</small>`:""}</td><td>${yn?IR[yn[0]]||yn[0]:"\u2013"}</td><td>${G.ws} / ${G.ls}</td></tr>`}).join(""),k=Object.values(i.champs).sort((G,ue)=>ue.g-G.g||ue.w-G.w).slice(0,12),We=(G,ue,ye,nt=!0)=>{let Lt=null;for(let yn of r)for(let Mt of yn.ps){let Vt=ue(Mt,yn);Vt!=null&&(!Lt||(nt?Vt>Lt.v:Vt<Lt.v))&&(Lt={v:Vt,p:Mt,G:yn})}return Lt?{lbl:G,...Lt,txt:ye(Lt.v)}:null},W=[We("Meiste Kills",G=>G.k,G=>G+" Kills"),We("Meiste Tode",G=>G.d,G=>G+" Tode"),We("Beste KDA",G=>(G.k+G.a)/Math.max(1,G.d),G=>G.toFixed(1)+" KDA"),We("Meiste Assists",G=>G.a,G=>G+" Assists"),We("Meister Schaden",G=>G.dmg||null,G=>Math.round(G/1e3)+"k Schaden"),We("Meiste CS/Min",(G,ue)=>G.cs!=null&&ue.dur?G.cs/(ue.dur/60):null,G=>G.toFixed(1)+" CS/Min"),We("L\xE4ngstes Spiel",(G,ue)=>ue.dur,G=>Math.round(G/60)+" Min."),We("Schnellster Sieg",(G,ue)=>G.w?ue.dur:null,G=>Math.round(G/60)+" Min.",!1)].filter(Boolean),ve=m.slice().sort((G,ue)=>ue.ws-G.ws)[0],tt=m.slice().sort((G,ue)=>ue.ls-G.ls)[0],nn=Object.entries(i.vs).sort((G,ue)=>ue[1].g-G[1].g).slice(0,6);n.innerHTML=w+`
-  <div class="st-kpi">${y.map(([G,ue])=>`<div class="frame"><b>${G}</b><small>${ue}</small></div>`).join("")}</div>
+    <div class="dlg-actions"><button type="button" class="btn ghost" data-close>Abbrechen</button><span class="sp"></span><button class="btn gold" type="submit">${isNew ? 'Als Entwurf anlegen' : 'Speichern'}</button></div></form>`);
+  $('#dlgBody').querySelectorAll('[data-close]').forEach((y) => (y.onclick = closeDlg));
+  $('#mkForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const lines = $('#mkO').value.split('\n').map((t) => t.trim()).filter(Boolean);
+    const old = (m && m.opts) || [];
+    const opts = lines.map((t, i) => ({ id: (old.find((o) => o.t === t) || {}).id || 'o' + (i + 1) + randTok().slice(0, 3), t }));
+    const y = { q: $('#mkQ').value.trim(), opts, cat: $('#mkC').value, open: CM.fromLocal($('#mkOp').value), close: CM.fromLocal($('#mkCl').value), decide: CM.fromLocal($('#mkD').value), rule: $('#mkR').value.trim(), src: $('#mkS').value.trim(), tie: $('#mkT').value.trim() };
+    const err = MKT.marketErrors(y, Date.now(), m && m.status === 'planned'); if (err.length) { $('#mkErr').textContent = err.join(' '); return; }
+    const mid = m ? m.id : 'm' + Date.now().toString(36);
+    const btn = e.submitter || $('#mkForm .btn.gold'); btn.disabled = true;
+    try {
+      const r = await bxTx((d) => {
+        const cur = (d.mk || {})[mid];
+        if (!isNew && (!cur || MKT.hasBets(d, mid) || ['settled', 'cancelled'].includes(cur.status))) return { err: 'state' };
+        const patch = { mk: { [mid]: isNew ? { ...y, status: 'draft', createdAt: Date.now(), by: S.me } : y } };
+        if (pre && pre.sugg) patch.sugg = { [pre.sugg]: { state: 'taken', mid } };
+        return { patch };
+      }, !isNew && m.status === 'planned' ? bxLog(`hat den Markt „${y.q}“ geändert`) : null);
+      if (r.err) { $('#mkErr').textContent = 'Nicht mehr änderbar: inzwischen wurde getippt oder der Markt ist abgeschlossen.'; btn.disabled = false; return; }
+      closeDlg(); toast(isNew ? 'Entwurf angelegt.' : 'Gespeichert.'); if (isNew) S.mkF = 'draft'; render(true);
+    } catch { $('#mkErr').textContent = 'Speichern fehlgeschlagen.'; btn.disabled = false; }
+  };
+}
+
+// ---------- Zweitaccounts ein/aus (gilt für Rangliste, LP-Verlauf und Statistik, pro Gerät) ----------
+const withAlts = () => !!lsGet('dk27-alts');
+const altToggle = () => `<label class="alt-tg"><input type="checkbox" id="altTg" ${withAlts() ? 'checked' : ''}><span class="sw"></span>Zweitaccounts mitzählen</label>`;
+function bindAltToggle() { const t = $('#altTg'); if (t) t.onchange = () => { lsSet('dk27-alts', t.checked); render(true); }; }
+const acctsOf = (n) => [riotOf(n), ...(withAlts() ? altsOf(n) : [])].filter(Boolean);
+function playerAgg(n) {
+  const base = playerStats(n);
+  if (!withAlts() || !altsOf(n).length || !base || base.error) return base;
+  const champs = {}; let gs = 0, gf = 0;
+  for (const id of acctsOf(n)) {
+    const a = S.stats && S.stats.accounts && S.stats.accounts[id]; if (!a || a.error) continue;
+    gs += a.gainSolo || 0; gf += a.gainFlex || 0;
+    for (const [c, x] of Object.entries(a.champs || {})) { const y = champs[c] || (champs[c] = { g: 0, w: 0, k: 0, d: 0, a: 0 }); for (const k of ['g', 'w', 'k', 'd', 'a']) y[k] += x[k] || 0; }
+  }
+  return statsFrom({ ...base, champs, gainSolo: gs, gainFlex: gf });
+}
+
+// ---------- Gerade im Spiel: gruppiert nach Spiel, innerhalb eines Spiels nach Team ----------
+function liveGroups() {
+  const by = {};
+  for (const [n, g] of Object.entries(liveGames())) {
+    const k = g.game || 'x' + n; const G = by[k] || (by[k] = { g, teams: {} });
+    (G.teams[g.team || 0] || (G.teams[g.team || 0] = [])).push(n);
+  }
+  return Object.values(by).map((G) => ({ ...G, n: Object.values(G.teams).flat().length })).sort((a, b) => b.n - a.n || (a.g.start || 0) - (b.g.start || 0));
+}
+function liveBlock() {
+  const gs = liveGroups(); if (!gs.length) return '';
+  const L = liveGames();
+  return `<div class="lv">${gs.map(({ g, teams }) => `<div class="lv-g">
+    <div class="lv-h"><i></i>${esc(QUEUES[g.queue] || 'Spiel')}${g.start ? ' · ' + Math.max(0, Math.round((Date.now() - g.start) / 60000)) + ' Min.' : ''}</div>
+    <div class="lv-ts">${Object.values(teams).map((t) => `<div class="lv-t">${t.map((n) => `<span class="lv-p" title="${esc(L[n].acct || '')}">${L[n].champ ? champIcon(L[n].champ, 'ci sm') : ava(n, 'ava sm')}<b>${esc(n)}</b></span>`).join('')}</div>`).join('<span class="lv-vs">gegen</span>')}</div>
+  </div>`).join('<span class="lv-sep" aria-hidden="true"></span>')}</div>`;
+}
+
+// ---------- Statistik ----------
+const POS_DE = { TOP: 'Top', JUNGLE: 'Jungle', MIDDLE: 'Mid', BOTTOM: 'Bot', UTILITY: 'Support' };
+function statGames() {
+  const M = (S.stats && S.stats.matches) || {}, owner = {};
+  for (const n of NAMES) for (const id of acctsOf(n)) owner[id] = n;
+  const q = S.stQ || 'all', games = {};
+  for (const [rid, ms] of Object.entries(M)) {
+    const n = owner[rid]; if (!n) continue;
+    for (const [mid, m] of Object.entries(ms || {})) {
+      if (q !== 'all' && m[5] !== (q === 'solo' ? 420 : 440)) continue;
+      const G = games[mid] || (games[mid] = { id: mid, q: m[5], t: m[6] || 0, dur: m[7] || 0, ps: [] });
+      if (G.ps.some((p) => p.n === n)) continue;
+      G.ps.push({ n, rid, c: m[0], w: m[1], k: m[2] || 0, d: m[3] || 0, a: m[4] || 0, pos: m[9] || '', dmg: m[10], cs: m[11], vis: m[12], multi: m[13] || 0 });
+    }
+  }
+  // wer zusammen gewinnt oder verliert, war im selben Team
+  return Object.values(games).sort((a, b) => a.t - b.t).map((G) => ({ ...G, teams: [G.ps.filter((p) => p.w), G.ps.filter((p) => !p.w)].filter((t) => t.length) }));
+}
+const pairKey = (a, b) => (a < b ? a + '|' + b : b + '|' + a);
+const bump = (o, k, w) => { const x = o[k] || (o[k] = { g: 0, w: 0 }); x.g++; x.w += w ? 1 : 0; return x; };
+function statCalc(games) {
+  const P = {}, pairs = {}, vs = {}, stack = {}, combos = {}, champs = {}, trios = {}, tod = {};
+  for (const G of games) {
+    for (const p of G.ps) {
+      const x = P[p.n] || (P[p.n] = { n: p.n, g: 0, w: 0, k: 0, d: 0, a: 0, dur: 0, champs: {}, pos: {}, seq: [], mates: {}, solo: { g: 0, w: 0 }, grp: { g: 0, w: 0 } });
+      x.g++; x.w += p.w; x.k += p.k; x.d += p.d; x.a += p.a; x.dur += G.dur; x.seq.push(p.w);
+      bump(x.champs, p.c, p.w); if (p.pos) x.pos[p.pos] = (x.pos[p.pos] || 0) + 1;
+      const c = champs[p.c] || (champs[p.c] = { c: p.c, g: 0, w: 0, who: {} }); c.g++; c.w += p.w; c.who[p.n] = (c.who[p.n] || 0) + 1;
+      const h = new Date(G.t).getHours(); bump(tod, h >= 10 && h < 14 ? 0 : h >= 14 && h < 18 ? 1 : h >= 18 && h < 22 ? 2 : h >= 22 || h < 2 ? 3 : 4, p.w);
+    }
+    for (const t of G.teams) {
+      const w = t[0].w; bump(stack, Math.min(5, t.length), w);
+      for (const p of t) bump(t.length > 1 ? P[p.n].grp : P[p.n].solo, 'x', w);
+      for (let i = 0; i < t.length; i++) for (let j = i + 1; j < t.length; j++) {
+        const a = t[i], b = t[j]; bump(pairs, pairKey(a.n, b.n), w);
+        bump(P[a.n].mates, b.n, w); bump(P[b.n].mates, a.n, w);
+        const ca = a.n + ':' + a.c, cb = b.n + ':' + b.c; bump(combos, ca < cb ? ca + '|' + cb : cb + '|' + ca, w);
+        for (let k = j + 1; k < t.length; k++) bump(trios, [a.n, b.n, t[k].n].sort().join('|'), w);
+      }
+    }
+    if (G.teams.length === 2) for (const a of G.teams[0]) for (const b of G.teams[1]) { const x = vs[pairKey(a.n, b.n)] || (vs[pairKey(a.n, b.n)] = { g: 0, wins: {} }); x.g++; x.wins[a.n] = (x.wins[a.n] || 0) + 1; }
+  }
+  for (const x of Object.values(P)) {
+    let cw = 0, cl = 0; x.ws = 0; x.ls = 0;
+    for (const w of x.seq) { if (w) { cw++; cl = 0; } else { cl++; cw = 0; } x.ws = Math.max(x.ws, cw); x.ls = Math.max(x.ls, cl); }
+    x.solo = x.solo.x || { g: 0, w: 0 }; x.grp = x.grp.x || { g: 0, w: 0 };
+  }
+  return { P, pairs, vs, stack, combos, champs, trios, tod };
+}
+const wrCell = (x) => `<span class="wr" style="--w:${pct(x.w, x.g)}%">${pct(x.w, x.g)} %</span>`;
+const minG = (o) => { const v = Object.values(o); return v.filter((x) => x.g >= 3).length >= 3 ? 3 : v.filter((x) => x.g >= 2).length >= 3 ? 2 : 1; };
+function bestOf(o, dir, n = 5) {
+  const m = minG(o);
+  return Object.entries(o).filter(([, x]) => x.g >= m).sort((a, b) => dir * (pct(b[1].w, b[1].g) - pct(a[1].w, a[1].g)) || b[1].g - a[1].g).slice(0, n);
+}
+const names2 = (k) => k.split('|').map((n) => `<span class="st-n">${ava(n, 'ava xs')}${esc(n)}</span>`).join('<i class="plus">+</i>');
+function viewStats(v) {
+  const st = S.stats, lan = st && st.phase === 'lan', q = S.stQ || 'all';
+  const games = statGames(), C = statCalc(games);
+  const together = games.filter((G) => G.teams.some((t) => t.length > 1));
+  const grpW = together.reduce((s, G) => { for (const t of G.teams) if (t.length > 1) { s.g++; s.w += t[0].w; } return s; }, { g: 0, w: 0 });
+  const allP = games.flatMap((G) => G.ps);
+  const tot = allP.reduce((s, p) => ({ k: s.k + p.k, d: s.d + p.d, w: s.w + p.w }), { k: 0, d: 0, w: 0 });
+  const hours = Math.round(games.reduce((s, G) => s + G.dur, 0) / 3600);
+  const pentas = allP.filter((p) => p.multi >= 5).length, quadras = allP.filter((p) => p.multi === 4).length;
+  const ppl = Object.values(C.P).sort((a, b) => b.g - a.g);
+  const players = NAMES.filter((n) => C.P[n]);
+  const head = `<section class="page-head"><h1>Statistik</h1>
+    <p class="muted small">${lan ? 'Ranked-Spiele seit LAN-Start' : 'Letzte Ranked-Spiele je Account'}${st && st.updatedAt ? ' · aktualisiert ' + ago(st.updatedAt) : ''}</p>
+    <div class="st-tools"><div class="seg">${[['all', 'Alle'], ['solo', 'Solo/Duo'], ['flex', 'Flex']].map(([k, t]) => `<button type="button" data-q="${k}" class="${q === k ? 'on' : ''}">${t}</button>`).join('')}</div>${altToggle()}</div></section>`;
+  if (!games.length) { v.innerHTML = head + `<section class="frame st-empty"><p class="muted">Noch keine Ranked-Spiele erfasst.</p></section>`; bindStats(v); return; }
+
+  // Kennzahlen
+  const kpi = [[games.length, 'Spiele'], [together.length, 'Zusammen gespielt'], [grpW.g ? pct(grpW.w, grpW.g) + ' %' : '–', 'Winrate zusammen'], [hours + ' h', 'Spielzeit'], [tot.k, 'Kills'], [pentas || quadras ? `${pentas} / ${quadras}` : '0', 'Penta / Quadra']];
+  // Duo-Matrix
+  const cell = (a, b) => { if (a === b) return '<td class="self"></td>'; const x = C.pairs[pairKey(a, b)]; if (!x) return '<td class="nil"></td>'; const r = x.w / x.g; return `<td style="--h:${Math.round(r * 120)}" title="${esc(a)} + ${esc(b)}: ${x.w} Siege aus ${x.g} Spielen"><b>${pct(x.w, x.g)}</b><small>${x.g}</small></td>`; };
+  const mx = players.length > 1 ? `<div class="mx-wrap"><table class="mx"><thead><tr><th></th>${players.map((n) => `<th><span>${esc(n)}</span></th>`).join('')}</tr></thead>
+    <tbody>${players.map((a) => `<tr><th>${ava(a, 'ava xs')}${esc(a)}</th>${players.map((b) => cell(a, b)).join('')}</tr>`).join('')}</tbody></table></div>` : '';
+  const duoList = (dir) => { const l = bestOf(C.pairs, dir); return l.length ? `<ol class="st-list">${l.map(([k, x]) => `<li><span class="st-who">${names2(k)}</span>${wrCell(x)}<small>${x.g} Sp.</small></li>`).join('')}</ol>` : '<p class="muted small">Noch keine gemeinsamen Spiele.</p>'; };
+  const trioL = bestOf(C.trios, 1, 5);
+  const comboL = bestOf(C.combos, 1, 8);
+  const combo = (k) => k.split('|').map((s) => { const [n, c] = s.split(':'); return `<span class="st-n">${champIcon(c, 'ci xs')}<span>${esc(n)} <small>${esc(champName(c))}</small></span></span>`; }).join('<i class="plus">+</i>');
+  const SL = ['', 'Allein', 'Duo', '3er', '4er', '5er'];
+  const stackRows = [1, 2, 3, 4, 5].filter((s) => C.stack[s]).map((s) => `<div class="bar-r"><span>${SL[s]}</span><div class="bar"><i style="width:${pct(C.stack[s].w, C.stack[s].g)}%"></i></div><b>${pct(C.stack[s].w, C.stack[s].g)} %</b><small>${C.stack[s].g} Sp.</small></div>`).join('');
+  const TOD = ['10–14 Uhr', '14–18 Uhr', '18–22 Uhr', '22–2 Uhr', '2–10 Uhr'];
+  const todRows = TOD.map((t, i) => (C.tod[i] ? `<div class="bar-r"><span>${t}</span><div class="bar"><i style="width:${pct(C.tod[i].w, C.tod[i].g)}%"></i></div><b>${pct(C.tod[i].w, C.tod[i].g)} %</b><small>${C.tod[i].g} Sp.</small></div>` : '')).join('');
+  // Spieler-Tabelle
+  const fav = (o) => Object.entries(o).sort((a, b) => b[1] - a[1])[0];
+  const pRows = ppl.map((x) => {
+    const mates = Object.entries(x.mates); const most = mates.sort((a, b) => b[1].g - a[1].g)[0];
+    const best = mates.filter(([, y]) => y.g >= 2).sort((a, b) => pct(b[1].w, b[1].g) - pct(a[1].w, a[1].g) || b[1].g - a[1].g)[0];
+    const ch = Object.entries(x.champs).sort((a, b) => b[1].g - a[1].g)[0]; const pos = fav(x.pos);
+    return `<tr data-p="${esc(x.n)}"><td>${ava(x.n, 'ava xs')} <b>${esc(x.n)}</b></td><td>${x.g}</td><td>${wrCell(x)}</td><td>${kdaOf(x.k, x.d, x.a)}</td>
+      <td>${x.solo.g ? pct(x.solo.w, x.solo.g) + ' %' : '–'} <small class="muted">/</small> ${x.grp.g ? pct(x.grp.w, x.grp.g) + ' %' : '–'}</td>
+      <td>${most ? `${esc(most[0])} <small class="muted">${most[1].g}×</small>` : '–'}</td><td>${best ? `${esc(best[0])} <small class="muted">${pct(best[1].w, best[1].g)} %</small>` : '–'}</td>
+      <td>${ch ? `${champIcon(ch[0], 'ci xs')} <small class="muted">${ch[1].g}× · ${pct(ch[1].w, ch[1].g)} %</small>` : ''}</td><td>${pos ? POS_DE[pos[0]] || pos[0] : '–'}</td><td>${x.ws} / ${x.ls}</td></tr>`;
+  }).join('');
+  // Champions der Gruppe
+  const chL = Object.values(C.champs).sort((a, b) => b.g - a.g || b.w - a.w).slice(0, 12);
+  // Rekorde (einzelne Spiele)
+  const rec = (lbl, f, fmt, min = true) => { let best = null; for (const G of games) for (const p of G.ps) { const v2 = f(p, G); if (v2 == null) continue; if (!best || (min ? v2 > best.v : v2 < best.v)) best = { v: v2, p, G }; } return best ? { lbl, ...best, txt: fmt(best.v) } : null; };
+  const recs = [
+    rec('Meiste Kills', (p) => p.k, (x) => x + ' Kills'),
+    rec('Meiste Tode', (p) => p.d, (x) => x + ' Tode'),
+    rec('Beste KDA', (p) => (p.k + p.a) / Math.max(1, p.d), (x) => x.toFixed(1) + ' KDA'),
+    rec('Meiste Assists', (p) => p.a, (x) => x + ' Assists'),
+    rec('Meister Schaden', (p) => p.dmg || null, (x) => Math.round(x / 1000) + 'k Schaden'),
+    rec('Meiste CS/Min', (p, G) => (p.cs != null && G.dur ? p.cs / (G.dur / 60) : null), (x) => x.toFixed(1) + ' CS/Min'),
+    rec('Längstes Spiel', (p, G) => G.dur, (x) => Math.round(x / 60) + ' Min.'),
+    rec('Schnellster Sieg', (p, G) => (p.w ? G.dur : null), (x) => Math.round(x / 60) + ' Min.', false),
+  ].filter(Boolean);
+  const streakW = ppl.slice().sort((a, b) => b.ws - a.ws)[0], streakL = ppl.slice().sort((a, b) => b.ls - a.ls)[0];
+  const vsL = Object.entries(C.vs).sort((a, b) => b[1].g - a[1].g).slice(0, 6);
+
+  v.innerHTML = head + `
+  <div class="st-kpi">${kpi.map(([n, l]) => `<div class="frame"><b>${n}</b><small>${l}</small></div>`).join('')}</div>
   <div class="st-grid">
-    <section class="frame"><h2>Beste Duos</h2>${S(1)}</section>
-    <section class="frame"><h2>Schlechteste Duos</h2>${S(-1)}</section>
-    ${V.length?`<section class="frame"><h2>Beste Trios</h2><ol class="st-list">${V.map(([G,ue])=>`<li><span class="st-who">${R_(G)}</span>${zi(ue)}<small>${ue.g} Sp.</small></li>`).join("")}</ol></section>`:""}
-    <section class="frame"><h2>Winrate nach Gruppengr\xF6\xDFe</h2>${v}</section>
+    <section class="frame"><h2>Beste Duos</h2>${duoList(1)}</section>
+    <section class="frame"><h2>Schlechteste Duos</h2>${duoList(-1)}</section>
+    ${trioL.length ? `<section class="frame"><h2>Beste Trios</h2><ol class="st-list">${trioL.map(([k, x]) => `<li><span class="st-who">${names2(k)}</span>${wrCell(x)}<small>${x.g} Sp.</small></li>`).join('')}</ol></section>` : ''}
+    <section class="frame"><h2>Winrate nach Gruppengröße</h2>${stackRows}</section>
   </div>
-  ${F?`<section class="frame st-mx"><h2>Wer mit wem <small>Winrate zusammen \xB7 Spiele</small></h2>${F}</section>`:""}
-  <section class="frame st-pl"><h2>Spieler <small>Antippen f\xFCr Details</small></h2><div class="mx-wrap"><table class="ct"><thead><tr><th>Spieler</th><th>Spiele</th><th>Winrate</th><th>KDA</th><th>WR allein / zusammen</th><th>Meist mit</th><th>Bester Partner</th><th>Main</th><th>Rolle</th><th>Serie S / N</th></tr></thead><tbody>${P}</tbody></table></div></section>
+  ${mx ? `<section class="frame st-mx"><h2>Wer mit wem <small>Winrate zusammen · Spiele</small></h2>${mx}</section>` : ''}
+  <section class="frame st-pl"><h2>Spieler <small>Antippen für Details</small></h2><div class="mx-wrap"><table class="ct"><thead><tr><th>Spieler</th><th>Spiele</th><th>Winrate</th><th>KDA</th><th>WR allein / zusammen</th><th>Meist mit</th><th>Bester Partner</th><th>Main</th><th>Rolle</th><th>Serie S / N</th></tr></thead><tbody>${pRows}</tbody></table></div></section>
   <div class="st-grid">
-    ${X.length?`<section class="frame"><h2>Beste Champion-Kombis</h2><ol class="st-list">${X.map(([G,ue])=>`<li><span class="st-who">${H(G)}</span>${zi(ue)}<small>${ue.g} Sp.</small></li>`).join("")}</ol></section>`:""}
-    <section class="frame"><h2>Champions der Gruppe</h2><ol class="st-list">${k.map(G=>`<li><span class="st-who">${cn(G.c,"ci xs")}<span>${b(wn(G.c))}<small class="muted"> \xB7 ${Object.entries(G.who).sort((ue,ye)=>ye[1]-ue[1]).slice(0,3).map(([ue,ye])=>b(ue)+(ye>1?" "+ye+"\xD7":"")).join(", ")}</small></span></span>${zi(G)}<small>${G.g} Sp.</small></li>`).join("")}</ol></section>
-    <section class="frame"><h2>Winrate nach Uhrzeit</h2>${$}</section>
-    <section class="frame"><h2>Rekorde</h2><ul class="st-rec">${W.map(G=>`<li><small>${G.lbl}</small><span>${cn(G.p.c,"ci xs")}<b>${b(G.p.n)}</b> ${G.txt}</span></li>`).join("")}
-      ${ve&&ve.ws>1?`<li><small>L\xE4ngste Siegesserie</small><span>${Ce(ve.n,"ava xs")}<b>${b(ve.n)}</b> ${ve.ws} Siege</span></li>`:""}
-      ${tt&&tt.ls>1?`<li><small>L\xE4ngste Pechstr\xE4hne</small><span>${Ce(tt.n,"ava xs")}<b>${b(tt.n)}</b> ${tt.ls} Niederlagen</span></li>`:""}</ul></section>
-    ${nn.length?`<section class="frame"><h2>Gegeneinander</h2><ol class="st-list">${nn.map(([G,ue])=>{let[ye,nt]=G.split("|");return`<li><span class="st-who"><span class="st-n">${Ce(ye,"ava xs")}${b(ye)}</span><b class="h2h">${ue.wins[ye]||0} : ${ue.wins[nt]||0}</b><span class="st-n">${Ce(nt,"ava xs")}${b(nt)}</span></span><small>${ue.g} Sp.</small></li>`}).join("")}</ol></section>`:""}
-  </div>`,N_(n,i)}function N_(n,e){YT(),n.onclick=t=>{let s=t.target.closest("[data-q]");if(s)return d.stQ=s.dataset.q,ae(!0);let r=t.target.closest("[data-p]");r&&e&&RR(e,r.dataset.p)}}function RR(n,e){let t=n.P[e];if(!t)return;let s=Object.entries(t.mates).sort((a,o)=>o[1].g-a[1].g),r=Object.entries(t.champs).sort((a,o)=>o[1].g-a[1].g),i=Object.entries(n.vs).filter(([a])=>a.split("|").includes(e)).map(([a,o])=>[a.split("|").find(c=>c!==e),o.wins[e]||0,o.g-(o.wins[e]||0)]);$e(`<div class="dlg-form st-dlg"><button class="x" type="button" data-close aria-label="Schlie\xDFen">${re.x}</button>
-    <h2>${Ce(e,"ava sm")} ${b(e)}</h2>
-    <p class="muted small">${t.g} Spiele \xB7 ${st(t.w,t.g)} % Winrate \xB7 KDA ${No(t.k,t.d,t.a)} \xB7 \xD8 ${Math.round(t.dur/t.g/60)} Min.</p>
-    <h3>Mit wem</h3>${s.length?`<table class="ct"><thead><tr><th>Partner</th><th>Spiele</th><th>Winrate</th></tr></thead><tbody>${s.map(([a,o])=>`<tr><td>${Ce(a,"ava xs")} ${b(a)}</td><td>${o.g}</td><td>${zi(o)}</td></tr>`).join("")}</tbody></table>`:'<p class="muted small">Noch keine gemeinsamen Spiele.</p>'}
-    ${i.length?`<h3>Gegeneinander</h3><table class="ct"><tbody>${i.map(([a,o,l])=>`<tr><td>${Ce(a,"ava xs")} ${b(a)}</td><td>${o} : ${l}</td></tr>`).join("")}</tbody></table>`:""}
-    <h3>Champions</h3><table class="ct"><thead><tr><th>Champion</th><th>Spiele</th><th>Winrate</th></tr></thead><tbody>${r.map(([a,o])=>`<tr><td>${cn(a,"ci sm")} ${b(wn(a))}</td><td>${o.g}</td><td>${zi(o)}</td></tr>`).join("")}</tbody></table></div>`),E("#dlgBody [data-close]").onclick=oe}var eI={420:"Solo/Duo",440:"Flex",450:"ARAM",400:"Normal",430:"Normal",490:"Quickplay",480:"Swiftplay",700:"Clash",1700:"Arena",1900:"URF",900:"ARURF",0:"Custom"};function xo(){let n=d.live;return!n||!n.at||Date.now()-n.at>12*6e4?{}:n.games||{}}var NR=n=>`<span class="live" title="${b(n.acct||"")}"><i></i>LIVE ${n.champ?cn(n.champ,"ci xs"):""}<span>${b(eI[n.queue]||"Spiel")}${n.start?" \xB7 "+Math.max(0,Math.round((Date.now()-n.start)/6e4))+" Min.":""}</span></span>`;function $_(){let n=Object.keys(xo()).length>0;['#nav a[href="#rangliste"]','#nav [data-r~="rangliste"] .ngb'].forEach(e=>{let t=E(e);t&&t.classList.toggle("has-live",n)})}function Lc(){document.querySelectorAll("#nav .ng.open").forEach(n=>{n.classList.remove("open"),n.querySelector(".ngb").setAttribute("aria-expanded","false")})}document.addEventListener("click",n=>{let e=n.target.closest("#nav .ngb");if(e){let t=e.parentElement,s=t.classList.contains("open");if(Lc(),!s){let r=e.getBoundingClientRect(),i=t.querySelector(".ngm");t.classList.add("open"),e.setAttribute("aria-expanded","true"),d.navY=scrollY,i.style.top=r.bottom+6+"px",i.style.left=Math.max(8,Math.min(r.left,innerWidth-i.offsetWidth-8))+"px"}return}n.target.closest("#nav .ngm")||Lc()});document.addEventListener("keydown",n=>{n.key==="Escape"&&Lc()});window.addEventListener("scroll",()=>{Math.abs(scrollY-(d.navY||0))>40&&Lc()},{passive:!0});Dx();
-/*! Bundled license information:
+    ${comboL.length ? `<section class="frame"><h2>Beste Champion-Kombis</h2><ol class="st-list">${comboL.map(([k, x]) => `<li><span class="st-who">${combo(k)}</span>${wrCell(x)}<small>${x.g} Sp.</small></li>`).join('')}</ol></section>` : ''}
+    <section class="frame"><h2>Champions der Gruppe</h2><ol class="st-list">${chL.map((c) => `<li><span class="st-who">${champIcon(c.c, 'ci xs')}<span>${esc(champName(c.c))}<small class="muted"> · ${Object.entries(c.who).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([n, k]) => esc(n) + (k > 1 ? ' ' + k + '×' : '')).join(', ')}</small></span></span>${wrCell(c)}<small>${c.g} Sp.</small></li>`).join('')}</ol></section>
+    <section class="frame"><h2>Winrate nach Uhrzeit</h2>${todRows}</section>
+    <section class="frame"><h2>Rekorde</h2><ul class="st-rec">${recs.map((r) => `<li><small>${r.lbl}</small><span>${champIcon(r.p.c, 'ci xs')}<b>${esc(r.p.n)}</b> ${r.txt}</span></li>`).join('')}
+      ${streakW && streakW.ws > 1 ? `<li><small>Längste Siegesserie</small><span>${ava(streakW.n, 'ava xs')}<b>${esc(streakW.n)}</b> ${streakW.ws} Siege</span></li>` : ''}
+      ${streakL && streakL.ls > 1 ? `<li><small>Längste Pechsträhne</small><span>${ava(streakL.n, 'ava xs')}<b>${esc(streakL.n)}</b> ${streakL.ls} Niederlagen</span></li>` : ''}</ul></section>
+    ${vsL.length ? `<section class="frame"><h2>Gegeneinander</h2><ol class="st-list">${vsL.map(([k, x]) => { const [a, b] = k.split('|'); return `<li><span class="st-who"><span class="st-n">${ava(a, 'ava xs')}${esc(a)}</span><b class="h2h">${x.wins[a] || 0} : ${x.wins[b] || 0}</b><span class="st-n">${ava(b, 'ava xs')}${esc(b)}</span></span><small>${x.g} Sp.</small></li>`; }).join('')}</ol></section>` : ''}
+  </div>`;
+  bindStats(v, C);
+}
+function bindStats(v, C) {
+  bindAltToggle();
+  v.onclick = (e) => {
+    const qb = e.target.closest('[data-q]'); if (qb) { S.stQ = qb.dataset.q; return render(true); }
+    const r = e.target.closest('[data-p]'); if (r && C) statPlayerDlg(C, r.dataset.p);
+  };
+}
+function statPlayerDlg(C, n) {
+  const x = C.P[n]; if (!x) return;
+  const mates = Object.entries(x.mates).sort((a, b) => b[1].g - a[1].g);
+  const ch = Object.entries(x.champs).sort((a, b) => b[1].g - a[1].g);
+  const vs = Object.entries(C.vs).filter(([k]) => k.split('|').includes(n)).map(([k, y]) => { const o = k.split('|').find((m) => m !== n); return [o, y.wins[n] || 0, y.g - (y.wins[n] || 0)]; });
+  openDlg(`<div class="dlg-form st-dlg"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
+    <h2>${ava(n, 'ava sm')} ${esc(n)}</h2>
+    <p class="muted small">${x.g} Spiele · ${pct(x.w, x.g)} % Winrate · KDA ${kdaOf(x.k, x.d, x.a)} · Ø ${Math.round(x.dur / x.g / 60)} Min.</p>
+    <h3>Mit wem</h3>${mates.length ? `<table class="ct"><thead><tr><th>Partner</th><th>Spiele</th><th>Winrate</th></tr></thead><tbody>${mates.map(([m, y]) => `<tr><td>${ava(m, 'ava xs')} ${esc(m)}</td><td>${y.g}</td><td>${wrCell(y)}</td></tr>`).join('')}</tbody></table>` : '<p class="muted small">Noch keine gemeinsamen Spiele.</p>'}
+    ${vs.length ? `<h3>Gegeneinander</h3><table class="ct"><tbody>${vs.map(([o, w, l]) => `<tr><td>${ava(o, 'ava xs')} ${esc(o)}</td><td>${w} : ${l}</td></tr>`).join('')}</tbody></table>` : ''}
+    <h3>Champions</h3><table class="ct"><thead><tr><th>Champion</th><th>Spiele</th><th>Winrate</th></tr></thead><tbody>${ch.map(([c, y]) => `<tr><td>${champIcon(c, 'ci sm')} ${esc(champName(c))}</td><td>${y.g}</td><td>${wrCell(y)}</td></tr>`).join('')}</tbody></table></div>`);
+  $('#dlgBody [data-close]').onclick = closeDlg;
+}
 
-@firebase/util/dist/index.esm.js:
-@firebase/util/dist/index.esm.js:
-@firebase/util/dist/index.esm.js:
-@firebase/util/dist/index.esm.js:
-@firebase/util/dist/index.esm.js:
-@firebase/util/dist/index.esm.js:
-@firebase/util/dist/index.esm.js:
-@firebase/util/dist/index.esm.js:
-@firebase/util/dist/index.esm.js:
-@firebase/util/dist/index.esm.js:
-@firebase/util/dist/index.esm.js:
-@firebase/logger/dist/esm/index.esm.js:
-@firebase/firestore/dist/common-DULEIZTY.esm.js:
-@firebase/firestore/dist/common-DULEIZTY.esm.js:
-@firebase/firestore/dist/common-DULEIZTY.esm.js:
-@firebase/firestore/dist/index.esm.js:
-  (**
-   * @license
-   * Copyright 2017 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
+// ---------- Gerade im Spiel ----------
+const QUEUES = { 420: 'Solo/Duo', 440: 'Flex', 450: 'ARAM', 400: 'Normal', 430: 'Normal', 490: 'Quickplay', 480: 'Swiftplay', 700: 'Clash', 1700: 'Arena', 1900: 'URF', 900: 'ARURF', 0: 'Custom' };
+function liveGames() {
+  const L = S.live; if (!L || !L.at || Date.now() - L.at > 12 * 60000) return {};
+  return L.games || {};
+}
+const liveBadge = (g) => `<span class="live" title="${esc(g.acct || '')}"><i></i>LIVE ${g.champ ? champIcon(g.champ, 'ci xs') : ''}<span>${esc(QUEUES[g.queue] || 'Spiel')}${g.start ? ' · ' + Math.max(0, Math.round((Date.now() - g.start) / 60000)) + ' Min.' : ''}</span></span>`;
 
-@firebase/util/dist/index.esm.js:
-@firebase/util/dist/index.esm.js:
-@firebase/firestore/dist/index.esm.js:
-  (**
-   * @license
-   * Copyright 2022 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-
-@firebase/util/dist/index.esm.js:
-  (**
-   * @license
-   * Copyright 2017 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-  (**
-   * @license
-   * Copyright 2021 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-
-@firebase/util/dist/index.esm.js:
-@firebase/component/dist/esm/index.esm.js:
-@firebase/app/dist/esm/index.esm.js:
-@firebase/app/dist/esm/index.esm.js:
-@firebase/app/dist/esm/index.esm.js:
-@firebase/firestore/dist/common-DULEIZTY.esm.js:
-  (**
-   * @license
-   * Copyright 2019 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-
-@firebase/util/dist/index.esm.js:
-firebase/app/dist/esm/index.esm.js:
-@firebase/firestore/dist/common-DULEIZTY.esm.js:
-@firebase/firestore/dist/common-DULEIZTY.esm.js:
-@firebase/firestore/dist/common-DULEIZTY.esm.js:
-@firebase/firestore/dist/common-DULEIZTY.esm.js:
-@firebase/firestore/dist/common-DULEIZTY.esm.js:
-@firebase/firestore/dist/index.esm.js:
-  (**
-   * @license
-   * Copyright 2020 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-
-@firebase/util/dist/index.esm.js:
-  (**
-   * @license
-   * Copyright 2021 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-  (**
-   * @license
-   * Copyright 2025 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-
-@firebase/app/dist/esm/index.esm.js:
-  (**
-   * @license
-   * Copyright 2019 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-  (**
-   * @license
-   * Copyright 2023 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-
-@firebase/app/dist/esm/index.esm.js:
-  (**
-   * @license
-   * Copyright 2021 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-  (**
-   * @license
-   * Copyright 2019 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-  (**
-   * @license
-   * Copyright 2026 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-
-@firebase/webchannel-wrapper/dist/bloom-blob/esm/bloom_blob_es2018.js:
-@firebase/webchannel-wrapper/dist/webchannel-blob/esm/webchannel_blob_es2018.js:
-  (** @license
-  Copyright The Closure Library Authors.
-  SPDX-License-Identifier: Apache-2.0
-  *)
-  (** @license
-  
-   Copyright The Closure Library Authors.
-   SPDX-License-Identifier: Apache-2.0
-  *)
-
-re2js/build/index.js:
-  (*!
-  * re2js
-  * RE2JS is the JavaScript port of RE2, a regular expression engine that provides linear time matching
-  *
-  * @version v2.11.0
-  * @author Oleksii Vasyliev
-  * @homepage https://github.com/le0pard/re2js#readme
-  * @repository [object Object]
-  * @license MIT
-  *)
-
-@firebase/firestore/dist/common-DULEIZTY.esm.js:
-@firebase/firestore/dist/common-DULEIZTY.esm.js:
-@firebase/firestore/dist/index.esm.js:
-@firebase/firestore/dist/index.esm.js:
-  (**
-   * @license
-   * Copyright 2023 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-
-@firebase/firestore/dist/common-DULEIZTY.esm.js:
-  (**
-   * @license
-   * Copyright 2017 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-  (**
-   * @license
-   * Copyright 2020 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-
-@firebase/firestore/dist/common-DULEIZTY.esm.js:
-@firebase/firestore/dist/common-DULEIZTY.esm.js:
-@firebase/firestore/dist/common-DULEIZTY.esm.js:
-  (**
-   * @license
-   * Copyright 2020 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-  (**
-   * @license
-   * Copyright 2017 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-
-@firebase/firestore/dist/common-DULEIZTY.esm.js:
-  (**
-   * @license
-   * Copyright 2017 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-  (**
-   * @license
-   * Copyright 2020 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-  (**
-   * @license
-   * Copyright 2025 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-  (**
-   * @license
-   * Copyright 2023 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-
-@firebase/firestore/dist/common-DULEIZTY.esm.js:
-  (**
-   * @license
-   * Copyright 2020 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-  (**
-   * @license
-   * Copyright 2017 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-  (**
-   * Copyright 2021 M.Vokhmentsev
-   *
-   * @license
-   * Copyright 2025 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-  (**
-   * @license
-   * Copyright 2025 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-
-@firebase/firestore/dist/common-DULEIZTY.esm.js:
-  (**
-   * @license
-   * Copyright 2020 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-  (**
-   * @license
-   * Copyright 2017 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-  (**
-   * @license
-   * Copyright 2018 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-  (**
-   * @license
-   * Copyright 2022 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-  (**
-   * @license
-   * Copyright 2021 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-
-@firebase/firestore/dist/common-DULEIZTY.esm.js:
-  (**
-   * @license
-   * Copyright 2019 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-  (**
-   * @license
-   * Copyright 2017 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-
-@firebase/firestore/dist/common-DULEIZTY.esm.js:
-  (**
-   * @license
-   * Copyright 2017 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-  (**
-   * @license
-   * Copyright 2023 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-
-@firebase/firestore/dist/common-DULEIZTY.esm.js:
-  (**
-   * @license
-   * Copyright 2022 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-  (**
-   * @license
-   * Copyright 2017 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-
-@firebase/firestore/dist/common-DULEIZTY.esm.js:
-  (**
-   * @license
-   * Copyright 2020 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-  (**
-   * @license
-   * Copyright 2025 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-  (**
-   * @license
-   * Copyright 2017 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-
-@firebase/firestore/dist/common-DULEIZTY.esm.js:
-  (**
-   * @license
-   * Copyright 2019 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-  (**
-   * @license
-   * Copyright 2023 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-  (**
-   * @license
-   * Copyright 2020 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-  (**
-   * @license
-   * Copyright 2017 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-  (**
-   * @license
-   * Copyright 2018 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-
-@firebase/firestore/dist/common-DULEIZTY.esm.js:
-  (**
-   * @license
-   * Copyright 2025 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-  (**
-   * @license
-   * Copyright 2017 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-  (**
-   * @license
-   * Copyright 2024 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-
-@firebase/firestore/dist/common-DULEIZTY.esm.js:
-  (**
-   * @license
-   * Copyright 2025 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-  (**
-   * @license
-   * Copyright 2024 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-
-@firebase/firestore/dist/common-DULEIZTY.esm.js:
-  (**
-   * @license
-   * Copyright 2024 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-
-@firebase/firestore/dist/common-DULEIZTY.esm.js:
-@firebase/firestore/dist/common-DULEIZTY.esm.js:
-  (**
-   * @license
-   * Copyright 2025 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-
-@firebase/firestore/dist/common-DULEIZTY.esm.js:
-  (**
-   * @license
-   * Copyright 2026 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-
-@firebase/firestore/dist/common-DULEIZTY.esm.js:
-  (* Copyright 2024 Google LLC* @license *)
-  (**
-   * @license
-   * Copyright 2024 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-
-@firebase/firestore/dist/common-DULEIZTY.esm.js:
-  (**
-   * @license
-   * Copyright 2017 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-  (**
-   * @license
-   * Copyright 2022 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-  (**
-   * @license
-   * Copyright 2020 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-  (**
-   * @license
-   * Copyright 2024 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-  (**
-   * @license
-   * Copyright 2021 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-  (**
-   * @license
-   * Copyright 2021 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law | agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES | CONDITIONS OF ANY KIND, either express | implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-  (**
-   * @license
-   * Copyright 2019 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-  (* Copyright 2024 Google LLC* @license *)
-  (**
-   * @license
-   * Copyright 2023 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-
-@firebase/firestore/dist/common-DULEIZTY.esm.js:
-  (**
-   * @license
-   * Copyright 2018 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-
-@firebase/firestore/dist/common-DULEIZTY.esm.js:
-  (**
-   * @license
-   * Copyright 2017 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-  (**
-   * @license
-   * Copyright 2019 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-
-@firebase/firestore/dist/common-DULEIZTY.esm.js:
-  (**
-   * @license
-   * Copyright 2024 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-  (**
-   * @license
-   * Copyright 2025 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-  (**
-   * @license
-   * Copyright 2020 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-
-@firebase/firestore/dist/index.esm.js:
-  (**
-   * @license
-   * Copyright 2022 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-  (**
-   * @license
-   * Copyright 2020 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-
-@firebase/firestore/dist/index.esm.js:
-  (**
-   * @license
-   * Copyright 2021 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-*/
+function liveDot() { const on = Object.keys(liveGames()).length > 0; ['#nav a[href="#rangliste"]', '#nav [data-r~="rangliste"] .ngb'].forEach((q) => { const a = $(q); if (a) a.classList.toggle('has-live', on); }); }
+// Menü-Gruppen: Klick öffnet, Klick daneben schließt; Menü liegt fixed unter dem Knopf, damit es auf dem Handy nicht abgeschnitten wird
+function navClose() { document.querySelectorAll('#nav .ng.open').forEach((g) => { g.classList.remove('open'); g.querySelector('.ngb').setAttribute('aria-expanded', 'false'); }); }
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('#nav .ngb');
+  if (b) {
+    const g = b.parentElement, was = g.classList.contains('open'); navClose();
+    if (!was) { const r = b.getBoundingClientRect(), m = g.querySelector('.ngm'); g.classList.add('open'); b.setAttribute('aria-expanded', 'true'); S.navY = scrollY; m.style.top = r.bottom + 6 + 'px'; m.style.left = Math.max(8, Math.min(r.left, innerWidth - m.offsetWidth - 8)) + 'px'; }
+    return;
+  }
+  if (!e.target.closest('#nav .ngm')) navClose();
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') navClose(); });
+window.addEventListener('scroll', () => { if (Math.abs(scrollY - (S.navY || 0)) > 40) navClose(); }, { passive: true });
+boot();

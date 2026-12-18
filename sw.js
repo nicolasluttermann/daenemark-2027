@@ -1,0 +1,13 @@
+const cache='pyo-dk27-shell-63'
+const assets=['./','index.html','manifest.webmanifest','style.css?v=48','app.bundle.js?v=63','lan/install.js','lan/app.css','lan/icon180.png','lan/icon192.png','lan/icon512.png']
+const url=x=>new URL(x,self.registration.scope).href
+const allowed=new Set(assets.map(url))
+self.addEventListener('install',e=>e.waitUntil(caches.open(cache).then(c=>c.addAll(assets.map(url))).then(()=>self.skipWaiting())))
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('pyo-dk27-shell-')&&k!==cache).map(k=>caches.delete(k))))))
+self.addEventListener('fetch',e=>{
+ if(e.request.method!=='GET'||!allowed.has(e.request.url))return
+ e.respondWith(fetch(e.request).catch(async()=>{
+  if(e.request.mode==='navigate')return new Response('<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>pYo offline</title><body style="background:#061927;color:#ecd299;font:20px system-ui;padding:8vw"><h1>pYo · Houstrup</h1><p>Du bist offline. Für persönliche Daten, Tipps und Buchungen brauchst du eine Verbindung.</p><a style="color:white" href="./">Erneut versuchen</a></body></html>',{headers:{'Content-Type':'text/html;charset=utf-8'}})
+  return (await caches.match(e.request))||Response.error()
+ }))
+})
