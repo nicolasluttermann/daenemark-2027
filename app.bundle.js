@@ -2084,7 +2084,7 @@ function showIntro(welcomeName = null) {
   };
   if (window.dkIntro) return go();
   const sc = document.createElement('script');
-  sc.src = 'intro.bundle.js?v=13';
+  sc.src = 'intro.bundle.js?v=14';
   sc.onload = go;
   sc.onerror = failed;
   document.head.appendChild(sc);

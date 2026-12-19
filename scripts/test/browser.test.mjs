@@ -50,6 +50,12 @@ test('Browser · Musikeinsatz, To-dos, Begrüßung, Hausflug, Mitfahrer, Navigat
       window.requestAnimationFrame=fn=>setTimeout(()=>fn(performance.now()),90)
       window.cancelAnimationFrame=clearTimeout
       const sync=innerWidth>1000, preview=innerWidth<750, block=innerWidth<600
+      let roomFrames=0
+      const drawImage=CanvasRenderingContext2D.prototype.drawImage
+      CanvasRenderingContext2D.prototype.drawImage=function(image,...rest){
+        if(image.src?.endsWith('/img/haus-raum.jpg'))roomFrames++
+        return drawImage.call(this,image,...rest)
+      }
       let songStart, revealAt, previewOnZoom=false, plays=0
       if(sync || preview){
         window.SpotifyIframeApi={createController(box,opts,cb){
@@ -86,6 +92,7 @@ test('Browser · Musikeinsatz, To-dos, Begrüßung, Hausflug, Mitfahrer, Navigat
         if(canvas?.dataset.revealed && !revealAt)revealAt=performance.now()-songStart
         if(canvas && canvas.style.opacity==='1' && canvas.getContext('2d').getImageData(5,5,1,1).data[3]) drawn=true
         if(document.querySelector('#intro.final.crew')){
+          if(roomFrames<4){document.body.dataset.result='failed-room-'+roomFrames;return}
           if(preview && (!previewOnZoom || plays!==(retried?2:1))){document.body.dataset.result='failed-preview-'+plays;return}
           if(preview && !(revealAt>=12150 && revealAt<=12650)){document.body.dataset.result='failed-preview-cue-'+revealAt;return}
           if(sync && ((!arrived && performance.now()-songStart>31400) || plays!==1)){document.body.dataset.result='failed-full-size';return}
@@ -205,6 +212,7 @@ test('Browser · Musikeinsatz, To-dos, Begrüßung, Hausflug, Mitfahrer, Navigat
      if(!document.title.startsWith('error'))document.body.dataset.result='admin-ok'
     }catch(e){document.body.dataset.result='failed-'+location.hash}
    })`)
+  if(path==='img/haus-raum.jpg')return res.writeHead(200,{'Content-Type':'image/jpeg'}).end(await readFile(path))
   if(path==='leaflet.css')return res.writeHead(200,{'Content-Type':'text/css'}).end('')
   if(path==='img/pyo-dk2027-v4.webp')return res.writeHead(200,{'Content-Type':'image/webp'}).end(await readFile(path))
   if(!files.includes(path))return res.writeHead(404).end()

@@ -122,9 +122,9 @@ function css() {
   });
 }
 // Perspective flight in metres. The doorway sits in the z=0 plane.
-function houseFrame(canvas, ctx, t) {
+function houseFrame(canvas, ctx, t, room) {
   const W=canvas.width, H=canvas.height, u=1-t;
-  const f=Math.min(H*.94,W*.99), x=-3*u*u*u, y=1.55+46*u**3.8+25*u**10, z=3.55-6*u-21*u*u;
+  const f=Math.min(H*.94,W*.99), x=-8*u**3+1.6*u*u, y=1.55+41*u**4.25+24*u**8, z=3.55-6*u-21*u*u;
   const pitch=Math.atan2(y-1.55,Math.max(3,3-z));
   const co=Math.cos(pitch), si=Math.sin(pitch);
   const camera=([a,b,c])=>[a-x,(b-y)*co+(c-z)*si,(c-z)*co-(b-y)*si];
@@ -167,7 +167,8 @@ function houseFrame(canvas, ctx, t) {
   let seed=127;
   const rand=()=>((seed=seed*16807%2147483647)/2147483647);
   function pine(a,c,h){
-    const p=camera([a,0,c]);if(p[2]<1)return;
+    const p=camera([a,0,c]);
+    if(p[2]<1 || (Math.abs(p[0])-h*.35)*f>W*.58*(p[2]+h*.3))return;
     floor(a-h*.21,c-h*.24,h*.5,h*.58,.01,'#081b2470');
     for(let i=0;i<3;i++){
       const b=h*(.04+i*.23), r=h*(.27-i*.052);
@@ -176,15 +177,24 @@ function houseFrame(canvas, ctx, t) {
     }
   }
   if(z<0){
-    floor(-260,-130,520,440,0,grad(0,H,['#24474c','#294f46','#102c33']));
+    floor(-260,-130,520,440,0,grad(0,H,['#40666a','#34594a','#102c33']));
+    // A coastal strip of fields and the access lane behind the property.
+    for(let i=0;i<6;i++)floor(-140,23+i*13,280,12.5,.01,i%2?'#546c52':'#486746');
+    floor(-160,-35,320,7,.01,'#53636a');
+    for(let j=-20;j<=20;j++)floor(j*6,-31.6,3,.14,.02,'#a9b5b4');
+    floor(-5,-28,10,6,.02,'#a79986');
+    for(const sign of [-1,1]) {
+      for(let j=0;j<4;j++)floor(sign<0?-90:24,-22+j*10,66,9.7,.01,j%2?'#304d40':'#3e5b42');
+      floor(sign<0?-19:13,-24,6,36,.01,'#274334');
+    }
     for(let i=0;i<96;i++)pine(rand()*132-66,65-i*.47,5+rand()*12);
     for(let i=0;i<28;i++)pine((i%2?1:-1)*(13+rand()*10),18-i*.8,4+rand()*6);
     // Pale gravel court and the stone terrace along the house.
     floor(-13,-23,26,24,.01,grad(0,H,['#c7c0ad','#b4a590','#877360']));
-    for(let i=0;i<550;i++){
+    for(let i=0;i<300;i++){
       const a=rand()*25-12.5,c=-rand()*21;
       if(c<=z+.4)continue;
-      const [l,h]=point(a,.02,c),r=Math.min(3,f*.04/(c-z));
+      const [l,h]=point(a,.02,c),r=Math.min(2,f*.023/(c-z));
       ctx.fillStyle=i%2?'#ffebc760':'#58483142';ctx.fillRect(l,h,r*1.6,r);
     }
     floor(-11,-3.9,22,4,.06,'#99897d');
@@ -195,18 +205,55 @@ function houseFrame(canvas, ctx, t) {
     floor(-12.4,-13.4,6,5,2.4,'#503930');
     for(let i=0;i<19;i++)floor(-12.4+i*.31,-13.4,.035,5,2.42,'#745440');
   }
-  // Oak floor, timber reveals and the photograph beyond the entrance.
-  floor(-11,-.04,22,9,.08,grad(H*.48,H,['#9d6343','#f6ba72','#775140']));
+  // Render the hall through the entrance, then pass between the timber posts.
+  if(t>.29){
+  floor(-11,-.04,22,9,.08,grad(H*.48,H,['#442e29','#986748','#342321']));
   for(let i=-12;i<=12;i++)floor(i*.38,0,.012,8,.09,'#60351c80');
-  floor(-11,0,22,9,3.1,'#5e3b2b');
-  front(-11,0,5.6,22,3.2,'#432c23');
-  for(const s of [-1,1]){
-    face('#825136',[1.24*s,0,0],[1.24*s,3.1,0],[3.25*s,3.1,5.6],[3.25*s,0,5.6]);
-    for(let i=0;i<6;i++)front(s*(1.24+i*.33)-.045,0,i*.92,.09,3.1,'#dfa86c');
+  floor(-11,0,22,9,3.1,'#1c2430');
+  front(-11,0,5.6,22,3.2,'#0e2032');
+  const [left,top]=point(-2.87,3.11,5.5),[right,bottom]=point(2.87,.04,5.5);
+  const w=right-left,h=bottom-top;
+  if(room && w>0 && h>0){
+    // Fill the rear opening without stretching the room or its furniture.
+    const ratio=Math.max(w/room.width,h/room.height);
+    ctx.drawImage(room,(room.width-w/ratio)*.5,(room.height-h/ratio)*.42,w/ratio,h/ratio,left,top,w,h);
+    ctx.fillStyle=grad(top,bottom,['#07192f77','#08293b21','#05172c61']);
+    ctx.fillRect(left,top,w,h);
+  }else{
+    // A lit LAN room also works when the photo has not loaded.
+    front(-2.87,0,5.5,5.74,3.1,'#12273b');
+    for(let j=-2;j<=2;j++){
+      const m=j*1.1;
+      front(m-.5,.8,5.48,1,.62,'#030915');
+      front(m-.46,.84,5.46,.92,.54,grad(top,bottom,['#127d8e','#3586b3','#554098']));
+      front(m-.04,.55,5.47,.08,.28,'#060915');
+      light(m,1.12,5.44,.78,'#54eef53a');
+      front(m-.012,2.38,5.45,.024,.72,'#090f16');
+      front(m-.08,2.3,5.43,.16,.1,'#ffd397');
+      light(m,2.3,5.43,.5,'#ffb65285');
+    }
+    front(-3,.5,5.4,6,.12,'#473731');
   }
-  front(-2.87,0,5.52,5.74,3.12,'#ffc586');
-    front(-2.78,0,5.5,5.56,3.12,grad(0,H,['#a8673b','#ffe6ab','#a36745']));
-    light(0,1.52,5.3,3.5,'#fff7ddf0');
+  for(const s of [-1,1]){
+    face('#423331',[1.24*s,0,0],[1.24*s,3.1,0],[3.25*s,3.1,5.6],[3.25*s,0,5.6]);
+    for(let i=5;i>=0;i--){
+      const a=s*(1.24+i*.33),c=i*.92;
+      front(a-.065,0,c,.13,3.1,'#191d23');
+      front(a-.03,.15,c,.06,2.72,'#865039');
+      front(a-.012,.16,c,.024,2.67,'#c5814b');
+      if(i%2===0){
+        front(a-.055,1.77,c-.02,.11,.34,'#ffe7bb');
+        light(a,1.94,c-.04,.6,'#ffaf53ac');
+      }
+    }
+    face('#efac68',[1.1*s,.1,0],[1.13*s,.1,0],[2.82*s,.1,5.5],[2.78*s,.1,5.5]);
+  }
+  for(let i=5;i>=0;i--){
+    const r=1.24+i*.33;
+    front(-r,2.96,i*.92,2*r,.15,'#161f2b');
+    if(i%2===1)front(-r,2.94,i*.92,2*r,.024,'#b3e8ec');
+  }
+  }
   if(z<0){
     const wall=grad(point(0,3.3,0)[1],point(0,0,0)[1],['#b98d73','#f3d9bb','#e7c2a8']);
     front(-11,0,0,9.78,3.4,wall);front(1.22,0,0,9.78,3.4,wall);
@@ -233,7 +280,7 @@ function houseFrame(canvas, ctx, t) {
     };
     if(y>6.1)face('#72382c',[-11.4,6.1,4.7],[11.4,6.1,4.7],[11.4,3.25,10],[-11.4,3.25,10]);
     roof(-11.4,22.8,grad(point(0,6.1,4.7)[1],point(0,3.25,-.42)[1],['#a34e38','#ce6c49','#943b30']));
-    for(let j=0;j<114;j++){
+    if(z<-.42 && point(0,3.25,-.42)[1]>-H*.1)for(let j=0;j<114;j++){
       roof(-11.4+j*.20,.042,'#6726218c');
       roof(-11.36+j*.20,.029,'#ffc39982');
     }
@@ -245,6 +292,14 @@ function houseFrame(canvas, ctx, t) {
       roof(a-.45,.9,'#7a97a8',.52,.60);
     }
     front(-11.4,3.16,-.42,22.8,.14,'#efe5d3');
+    // Pendants follow the sagging wire along the eaves.
+    for(let i=-16;i<=16;i++){
+      const a=i*.68,b=2.92+.19*Math.cos(i*Math.PI/4);
+      const next=2.92+.19*Math.cos((i+1)*Math.PI/4);
+      if(i!==16)face('#323034',[a,b,-.44],[a+.68,next,-.44],[a+.68,next+.02,-.44],[a,b+.02,-.44]);
+      front(a-.042,b-.095,-.45,.084,.093,'#fff4cf');
+      light(a,b-.04,-.46,.26,'#ffbc5ac0');
+    }
     // Low grey slatted fences with white uprights, leaving the gate clear.
     for(const sign of [-1,1]){
       const a=sign<0?-10.9:1.9;
@@ -253,6 +308,12 @@ function houseFrame(canvas, ctx, t) {
       for(let j=0;j<=5;j++)front(a+j*1.8-.06,0,-3.82,.12,1.17,'#fff2dc');
       front(a,1.03,-3.84,9,.06,'#dcd6cb');
       for(let i=0;i<5;i++)pine(sign*(10+i*1.5),-6-i*3,4+rand()*3);
+      for(let i=0;i<6;i++){
+        const a=sign*(1.8+i*.36),c=-3.9-i*2.7;
+        front(a-.09,0,c,.18,.7,'#162330');
+        front(a-.08,.5,c-.025,.16,.12,'#ffe4b2');
+        light(a,.56,c-.04,.68,'#ffad5fbb');
+      }
     }
   }
   const shade=ctx.createRadialGradient(W/2,H/2,0,W/2,H/2,Math.hypot(W,H)*.54);
@@ -320,6 +381,11 @@ async function dkIntro({ img, crew, countdown, onClose, member=false }) {
   // Gruppenfoto sofort vorladen und dekodieren, damit die Überblendung ohne Ruckeln startet
   let crewOk = null; const crewEl = crew ? new Image() : null;
   if (crewEl) { crewEl.alt = 'Die pYo-Crew im LAN-Raum'; crewEl.decoding = 'async'; crewEl.src = crew; (crewEl.decode ? crewEl.decode() : new Promise((r, j) => { crewEl.onload = r; crewEl.onerror = j; })).then(() => { crewOk = true; }, () => { crewOk = false; }); }
+  const interior=new Image();
+  let room=null;
+  interior.decoding='async';
+  interior.onload=()=>{room=interior;};
+  interior.src='img/haus-raum.jpg';
   await css();
   if (document.getElementById("intro")) return;
   const el = document.createElement('div'); el.id = 'intro';
@@ -376,7 +442,8 @@ async function dkIntro({ img, crew, countdown, onClose, member=false }) {
     canvas.setAttribute('aria-hidden','true');
     el.insertBefore(canvas,final);
     let start, target, width, height, last=0;
-    let anchorTime, anchorProgress, cueLeft;
+    let anchorTime, anchorProgress, cueLeft, deadline, lastFrame;
+    let hall;
     const draw=now=>{
       if(done)return;
       try{
@@ -399,22 +466,44 @@ async function dkIntro({ img, crew, countdown, onClose, member=false }) {
           anchorTime=now;anchorProgress=last;cueLeft=remaining;
         }
         const aligned=anchorTime!==undefined;
-        const msLeft=aligned ? (remaining??(cueLeft-(now-anchorTime))) : 5300-elapsed;
+        // Smooth small timestamp jumps from the player without accumulating drift.
+        const dt=Math.max(0,now-(lastFrame??now));lastFrame=now;
+        if(!aligned)deadline=start+5300;
+        else if(now===anchorTime)deadline=now+cueLeft;
+        else if(remaining!==null){
+          const error=remaining-(deadline-now);
+          deadline+=Math.abs(error)>450 || remaining<200 ? error : error*(1-Math.exp(-dt/180));
+        }
+        const msLeft=deadline-now;
         const fraction=aligned ? 1-(1-anchorProgress)*msLeft/cueLeft : elapsed/5300;
         const t=elapsed>18000 ? 1 : Math.max(last,Math.min(1,fraction));
         last=t;
-        // Approach a lit doorway, then dissolve directly to the group on the beat.
-        const fade=t===1 ? 1 : Math.max(0,1-msLeft/320);
-        houseFrame(canvas,ctx,t*.89);
+        const smooth=v=>v*v*(3-2*v);
+        // Gentle bank on approach, level out before the door.
+        const path=.89*(t+.065*Math.sin(t*Math.PI));
+        ctx.save();
+        ctx.translate(canvas.width/2,canvas.height/2);
+        ctx.rotate(-.05*Math.sin(t*2*Math.PI)*(1-t)**2);
+        const overscan=1+.1*(1-t)**2;
+        ctx.scale(overscan,overscan);
+        ctx.translate(-canvas.width/2,-canvas.height/2);
+        if(hall===undefined && path>.29) hall=room;
+        houseFrame(canvas,ctx,path,hall);
+        ctx.restore();
+        // Keep the room in view until the musical cue.
+        const fade=t===1 ? 1 : smooth(Math.max(0,Math.min(1,1-msLeft/490)));
         if(fade>0){
           ctx.save();
-          ctx.globalAlpha=fade*fade;
-          ctx.fillStyle='#061320';ctx.fillRect(0,0,canvas.width,canvas.height);
-          ctx.drawImage(crewEl,target.x,target.y,target.w,target.h);
+          ctx.globalAlpha=fade;
+          if(target.h<canvas.height || target.w<canvas.width){
+            ctx.fillStyle='#061320';ctx.fillRect(0,0,canvas.width,canvas.height);
+          }
+          const push=1+.022*(1-fade);
+          ctx.drawImage(crewEl,target.x-.5*target.w*(push-1),target.y-.5*target.h*(push-1),target.w*push,target.h*push);
           ctx.restore();
         }
         if(t===1)canvas.dataset.revealed='yes';
-        canvas.style.opacity=String(Math.min(1,t*6));
+        canvas.style.opacity=String(smooth(Math.min(1,elapsed/930)));
         if(t===1 || calm()) finish();
         else frameId=requestAnimationFrame(draw);
       }catch{finish();}
@@ -437,7 +526,7 @@ async function dkIntro({ img, crew, countdown, onClose, member=false }) {
   (async () => {
     const me = await locate(); if (done) return;
     const start = me || KIEL;
-    L.marker(start, { icon: L.divIcon({ className: 'in-me', html: `<i></i><span>${me ? 'Du' : 'Kiel'}</span>`, iconSize: [18, 18], iconAnchor: [9, 9] }) }).addTo(map);
+    const origin=L.marker(start, { icon: L.divIcon({ className: 'in-me', html: `<i></i><span>${me ? 'Du' : 'Kiel'}</span>`, iconSize: [18, 18], iconAnchor: [9, 9] }) }).addTo(map);
     map.flyToBounds(L.latLngBounds([start, HOUSE]), { padding: [60, 85], maxZoom:7.5, duration: 1.6 });
     const [r] = await Promise.all([route(start),wait(1650)]); if (done) return;
     document.getElementById('inInfo').textContent = r.km ? `${Math.round(r.km)} km · ${fmtMin(r.min)} Fahrt` : (me ? 'Luftlinie zu unserem Haus' : 'Auf nach Westjütland');
@@ -456,16 +545,19 @@ async function dkIntro({ img, crew, countdown, onClose, member=false }) {
       const pt=r.pts[j].map((v,i)=>v+(r.pts[Math.min(n-1,j+1)][i]-v)*(idx-j));
       const seg=r.pts.slice(0,j+1);seg.push(pt);
       traveler.setLatLng(pt);line.setLatLngs(seg);glow.setLatLngs(seg);
-      if(progress<1)await wait(32);
+      if(progress<1)await new Promise(resolve=>requestAnimationFrame(resolve));
     }
     traveler.remove();
+    // Never magnify the route stroke or the house marker during the long zoom.
+    el.classList.add('inbound');
+    line.setStyle({opacity:0}); glow.setStyle({opacity:0});
     await wait(350); if(done)return;
     card.classList.add('arrive');
-    house.getElement()?.classList.add('boom');
+    line.remove(); glow.remove(); house.remove(); origin.remove();
     startPreview();
     const left=clock.left();
     const zoom=synced && left!==null ? Math.max(1300,Math.min(8500,left-APPROACH_MS)) : 3950;
-    map.flyTo(HOUSE,19,{duration:(zoom+650)/1000});
+    map.flyTo(HOUSE,18,{duration:(zoom+850)/1000});
     await wait(zoom); if(done)return;
     await approach();
   })().catch(finish);
