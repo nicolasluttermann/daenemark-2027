@@ -7,7 +7,7 @@ import {promisify} from 'node:util'
 import {createHash} from 'node:crypto'
 import {existsSync} from 'node:fs'
 const chrome=['/usr/bin/google-chrome','/usr/lib/chromium/chromium'].find(p=>existsSync(p))
-test('Browser · isolierte Demo mit Kochplan, Spiele, Rollen, Vorschau und Gast',{skip:!chrome,timeout:60000},async()=>{
+test('Browser · Mitfahrer, Navigation, Kochplan, Spiele, Rollen, Vorschau und Gast',{skip:!chrome,timeout:60000},async()=>{
  const root='/daenemark-2027/'
  const files=['app.bundle.js','style.css','index.html','lan/app.css','lan/install.js','manifest.webmanifest','sw.js']
  const hash=createHash('sha256').update('check|demo').digest('hex')
@@ -17,6 +17,10 @@ test('Browser · isolierte Demo mit Kochplan, Spiele, Rollen, Vorschau und Gast'
   if(path==='config.js')return res.writeHead(200,{'Content-Type':type}).end(`
    window.LAN_CONFIG={passCheck:'${hash}'}
    localStorage.setItem('dk27-auth',JSON.stringify(location.search==='?guest'?{guest:true}:{key:'demo',name:'Nicolas'}))
+   const oldKey='a'.repeat(24), otherKey='b'.repeat(24)
+   const sample={name:'Testperson',by:'Paul',at:Date.now(),state:'open',voted:{Nicolas:true,Paul:true},ballots:{[oldKey]:'y',[otherKey]:'n'}}
+   localStorage.setItem('dk27-pv',JSON.stringify({old:oldKey,extra:'keep'}))
+   localStorage.setItem('dk27-demo',JSON.stringify({meta:{votes:{props:{old:sample,missing:{...sample,name:'Andere Person'}}}}}))
    window.addEventListener('error',e=>document.title='error '+e.message)
    window.addEventListener('load',async()=>{
     const wait=()=>new Promise(r=>setTimeout(r,300))
@@ -28,7 +32,7 @@ test('Browser · isolierte Demo mit Kochplan, Spiele, Rollen, Vorschau und Gast'
     const check=cond=>{if(!cond)throw Error(location.hash)}
     try{
      check(document.querySelector('[data-extra]'))
-     for(const route of ['duell','meilensteine','pickem','awards','kalender','haus','hilfe','community','teams','statistik','power-ranking','spielerkarten','essen','einkauf','spiele','wrapped']){
+     for(const route of ['duell','meilensteine','pickem','awards','kalender','haus','hilfe','community','teams','statistik','power-ranking','spielerkarten','essen','einkauf','mitfahrer','spiele','wrapped']){
       location.hash=route;await wait();check(document.querySelector('#view').innerText.length>10)
       if(route==='teams'){
        const rows=document.querySelectorAll('.lan-person')
@@ -57,6 +61,28 @@ test('Browser · isolierte Demo mit Kochplan, Spiele, Rollen, Vorschau und Gast'
         find('#mForm').requestSubmit();await wait()
       }
       if(route==='einkauf')check(find('.grocery')?.innerText.includes('Nudeln'))
+      if(route==='mitfahrer'){
+        const read=()=>JSON.parse(localStorage.getItem('dk27-demo')).meta.votes.props
+        const undo=()=>find('[data-id=old][data-pv=undo]')
+        check(find('#nav > #gamesLink + #wrapLink:last-child'))
+        check(!find('[data-id=missing]'))
+        check(find('.props').scrollWidth<=find('.props').clientWidth+1)
+        undo().click();find('#cNo').click()
+        check(read().old.ballots[oldKey]==='y')
+        undo().click();find('#cOk').click();await wait()
+        check(!read().old.voted.Nicolas && read().old.ballots[oldKey]===null)
+        check(read().old.voted.Paul && read().old.ballots[otherKey]==='n')
+        check(read().missing.ballots[oldKey]==='y' && JSON.parse(localStorage.getItem('dk27-pv')).extra==='keep')
+        find('[data-id=old][data-pv=y]').click();await wait()
+        check(find('[data-id=old][data-pv=y].on'))
+        find('[data-id=old][data-pv=y]').click();find('#cOk').click();await wait()
+        check(!read().old.voted.Nicolas && read().old.ballots[otherKey]==='n')
+        find('#pNew').click();find('#prName').value='Neu';find('#prForm').requestSubmit();await wait()
+        const fresh=Object.keys(read()).find(id=>read()[id].name==='Neu')
+        check(find('[data-id='+fresh+'][data-pv=y].on'))
+        find('[data-id='+fresh+'][data-pv=undo]').click();find('#cOk').click();await wait()
+        check(!read()[fresh].voted.Nicolas)
+      }
       if(route==='spiele'){
         find('#gameAdd').click()
         find('#gameForm [name=title]').value='LAN-Test'
@@ -74,8 +100,8 @@ test('Browser · isolierte Demo mit Kochplan, Spiele, Rollen, Vorschau und Gast'
  })
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
  try{
-  for(const user of ['admin','guest']){
-   const {stdout}=await promisify(execFile)(chrome,['--headless','--disable-gpu','--disable-background-networking','--no-first-run','--window-size=390,844','--virtual-time-budget=16000','--dump-dom','http://127.0.0.1:'+server.address().port+root+'?'+user+'#admin'],{timeout:25000,maxBuffer:4000000})
+  for(const [user,size] of [['admin','390,844'],['admin','1440,960'],['guest','390,844']]){
+   const {stdout}=await promisify(execFile)(chrome,['--headless','--disable-gpu','--disable-background-networking','--no-first-run','--window-size='+size,'--virtual-time-budget=16000','--dump-dom','http://127.0.0.1:'+server.address().port+root+'?'+user+'#admin'],{timeout:25000,maxBuffer:4000000})
    assert.equal(stdout.match(/data-result="([^"]+)"/)?.[1],user+'-ok',stdout.match(/<title>(.*?)<\/title>/)?.[1])
   }
  }finally{server.close()}

@@ -396,6 +396,7 @@ function render(soft) {
   $('#crewBan').hidden = r !== 'kalender' && r !== 'heute';
   if (soft && (r === 'haus')) return;
   const v = $('#view');
+  v.onclick = null;
   const keepScroll = v.querySelector('.cal-scroll');
   const sc = keepScroll ? [keepScroll.scrollLeft, keepScroll.scrollTop] : null;
   ({ heute: viewToday, kalender: viewCal, programm: viewList, essen: viewMeals, einkauf: viewShop, technik: viewGear, kasse: viewCash, rangliste: viewRank, challenge: viewChallenge, statistik: viewStats, teams: viewTeams, verlauf: viewLog, awards: viewAwards, pickem: viewPicks, haus: viewHouse, mitfahrer: viewProps, hilfe: viewHelp, community: viewCommunity, admin: viewAdmin, 'power-ranking': viewPower, spielerkarten: (x) => (routeArg() === 'bewerten' ? viewRate(x) : viewCards(x)), spieler: viewPlayer, duell: viewDuel, spiele: viewGames, wrapped: viewWrapped, prognosen: viewCommunity, meilensteine: (x) => lockedView(x, 'milestones') }[r] || viewCal)(v);
@@ -767,7 +768,7 @@ function viewHelp(v) {
     ['Profil:', 'Klick oben rechts auf dein Bild: Main-Champion wählen, Passwort ändern, abmelden.'],
     ['Verlauf:', 'Der Knopf „Verlauf“ oben auf einer Seite zeigt, wer dort was geändert hat.'],
     ['Logo:', 'Ein Klick auf das DK-27-Logo spielt das Intro mit Karte und Musik noch mal ab.'],
-    ['Gäste:', 'Können alles ansehen, aber nichts ändern. Kasse, Titel, Mitfahrer und Verlauf sehen sie nicht.'],
+    ['Gäste:', 'Können alles ansehen, aber nichts ändern. Kasse, Titel, Mitfahrer, Spiele und Verlauf sehen sie nicht.'],
   ])}
   ${sec('Seitenkopf', [
     ['Twitch:', 'Öffnet den Stream von nillepilletv direkt auf der Seite.'],
@@ -781,7 +782,7 @@ function viewHelp(v) {
     ['Einkauf:', 'Einkaufsliste mit Kategorien, „Wer kauft?“ und abhaken.'],
     ['Technik:', 'Wer bringt welche Geräte und Kabel mit.'],
     ['Kasse:', 'Ausgaben eintragen, Leute ausklammern; die Seite rechnet aus, wer wem was schuldet.'],
-    ['Mitfahrer:', 'Neue Leute vorschlagen und anonym abstimmen. Bei einstimmigem Ja bekommt die Person automatisch ein Profil.'],
+    ['Mitfahrer:', 'Neue Leute vorschlagen und anonym abstimmen. Bis zur Entscheidung kannst du deine Stimme im selben Browser ändern oder zurücknehmen. Enthaltungen sind erlaubt.'],
   ])}
   ${sec('League', [
     ['Rangliste:', 'Ränge und LP aller, automatisch von Riot abgeglichen, mit LP-Graph (X-Achse: Spiele oder Datum). Der Schalter blendet Zweitaccounts ein.'],
@@ -1278,14 +1279,41 @@ function addPersonDlg(done) {
 
 
 // ---------- Mitfahrer-Vorschläge ----------
-// meta/votes = { props: { id: { name, note, by, at, votes: { Name: 'y'|'n'|'a' }, state: 'open'|'gone', added } } }
-// Angenommen, wenn alle aktuellen Mitglieder abgestimmt haben, niemand Nein und mindestens einer Ja; dann bekommt die Person ein Profil.
-// anonym: voted{Name:true} zeigt nur, wer schon abgestimmt hat; die Stimmen liegen unter ballots{Zufallsschlüssel: y|n|a},
-// der Schlüssel bleibt nur im Browser der Person (localStorage dk27-pv)
+// Teilnahme und anonyme Stimmzettel bleiben getrennt. Nur lokale Schlüssel lesen.
 const props = () => Object.entries((S.votes && S.votes.props) || {}).map(([id, p]) => ({ id, ...p })).filter((p) => p && p.name && p.state !== 'gone');
 const ballotKey=()=> 'dk27-pv2-'+idOf(S.me)
 const myBallot = id => (lsGet(ballotKey())||{})[id];
-function tally(p) { const c = { y: 0, n: 0, a: 0 }; for (const v of Object.values(p.ballots || {})) if (c[v] != null) c[v]++; return c; }
+const voteLabels = {y:'Ja', n:'Nein', a:'Enthaltung'};
+const isVote = value => ['y','n','a'].includes(value);
+function tally(p) {
+  const c = { y: 0, n: 0, a: 0 };
+  for (const v of Object.values(p.ballots || {})) if (isVote(v)) c[v]++;
+  return c;
+}
+function ballotAccess(p, me, scoped, legacy) {
+  if (!p.voted?.[me]) return {kind:'new'};
+  const active = token => typeof token === 'string' && /^[a-f0-9]{24}$/.test(token) && isVote(p.ballots?.[token]);
+  if (active(scoped)) return {kind:'own', token:scoped};
+  const votes = Object.keys(p.ballots || {}).filter(k => isVote(p.ballots[k]));
+  const participants = Object.values(p.voted).filter(Boolean).length;
+  // Shared browsers in older versions could have reused one key for two people.
+  if (votes.length !== participants) return {kind:'missing'};
+  if (active(legacy)) return {kind:'legacy', token:legacy};
+  if (participants === 1 && active(votes[0])) return {kind:'sole', token:votes[0]};
+  return {kind:'missing'};
+}
+const accessFor = p => ballotAccess(p, S.me, myBallot(p.id), lsGet('dk27-pv')?.[p.id]);
+function ballotPatch(x, id, me, access, token, previous, action) {
+  if (!x || x.state === 'gone' || propState(x) !== 'open' || x.name === me) return null;
+  const undo = action === 'undo';
+  if (!/^[a-f0-9]{24}$/.test(token) || (!undo && !isVote(action))) return null;
+  const current = ballotAccess(x, me, myBallot(id), lsGet('dk27-pv')?.[id]);
+  if (access.kind !== current.kind || current.kind === 'missing') return null;
+  if (current.kind === 'new') {
+    if (undo || myBallot(id) !== token || x.ballots?.[token] != null) return null;
+  } else if (current.token !== token || x.ballots[token] !== previous || (!undo && current.kind !== 'own')) return null;
+  return {props:{[id]:{voted:{[me]:!undo},ballots:{[token]:undo?null:action}}}};
+}
 function propState(p) {
   const voted = p.voted || {}, missing = NAMES.filter((n) => !voted[n] && n !== p.name);
   if (p.added || NAMES.includes(p.name)) return 'yes';
@@ -1311,15 +1339,20 @@ function propDot() {
 function viewProps(v) {
   const list = props().sort((a, b) => b.at - a.at), open = list.filter((p) => propState(p) === 'open'), done = list.filter((p) => propState(p) !== 'open');
   const card = (p) => {
-    const st = propState(p), v2 = p.voted || {}, mb = myBallot(p.id), mine = mb ? (p.ballots || {})[mb] : null, cnt = tally(p);
-    const missing = NAMES.filter((n) => !v2[n] && n !== p.name), elsewhere = v2[S.me] && !mine;
+    const st = propState(p), access = accessFor(p), cnt = tally(p);
+    const mine = access.kind === 'own' ? p.ballots[access.token] : null;
+    const total = NAMES.filter(n => n !== p.name).length;
+    const count = NAMES.filter(n => n !== p.name && p.voted?.[n]).length;
+    const canVote = ['new','own'].includes(access.kind);
     return `<article class="frame prop ${st}">
       <div class="prop-h">${ava(p.name, 'ava')}<div><h2>${esc(p.name)}</h2><p class="muted small">vorgeschlagen von ${esc(p.by)} · ${ago(p.at)}</p></div>
-        <span class="prop-st">${st === 'yes' ? 'Dabei' : st === 'no' ? 'Abgelehnt' : `${NAMES.length - missing.length - (NAMES.includes(p.name) ? 1 : 0)} von ${NAMES.filter((n) => n !== p.name).length} abgestimmt`}</span></div>
+        <span class="prop-st">${st === 'yes' ? 'Dabei' : st === 'no' ? 'Abgelehnt' : `${count} von ${total} abgestimmt`}</span></div>
       ${p.note ? `<p class="prop-note">${esc(p.note)}</p>` : ''}
-      ${st === 'open' && elsewhere ? '<p class="muted small">Deine Stimme zählt. Kein sicherer Profilschlüssel auf diesem Gerät.</p>' : ''}
-      ${st === 'open' && !elsewhere ? `<div class="prop-vote" role="group" aria-label="Deine Stimme (anonym)">${['y', 'n', 'a'].map((k) => `<button type="button" class="pv pv-${k} ${mine === k ? 'on' : ''}" data-pv="${k}" data-id="${esc(p.id)}" aria-pressed="${mine === k}">${k === 'y' ? 'Ja, soll mit' : k === 'n' ? 'Nein' : 'Enthaltung'}</button>`).join('')}</div>` : ''}
-      ${st==='open'&&mine&&v2[S.me]?`<button type="button" class="link sm" data-pv="undo" data-id="${esc(p.id)}">Meine Stimme zurücknehmen</button>`:''}
+      ${st === 'open' ? `<progress class="vote-progress" aria-label="Beteiligung" max="${total}" value="${count}"></progress>
+      ${canVote ? `<div class="prop-vote" role="group" aria-label="Deine anonyme Stimme">${Object.entries(voteLabels).map(([k,label]) => `<button type="button" class="pv pv-${k} ${mine === k ? 'on' : ''}" data-pv="${k}" data-id="${esc(p.id)}" aria-pressed="${mine === k}">${mine===k?'✓ ':''}${label}</button>`).join('')}</div>` : ''}
+      ${access.kind==='missing' ? '<p class="vote-info">Deine Stimme zählt. Öffne diesen Vorschlag im Browser und Profil, mit denen du abgestimmt hast. Ohne den gespeicherten Schlüssel lässt sich deine Stimme nicht sicher zuordnen.</p>' :
+        access.kind!=='new' ? `<div class="vote-info"><span>${mine?'Du hast mit <strong>'+voteLabels[mine]+'</strong> abgestimmt.':'Deine Stimme zählt.'}</span>
+        <button type="button" class="vote-undo" data-pv="undo" data-id="${esc(p.id)}">Stimme zurücknehmen</button></div>` : ''}` : ''}
       <div class="prop-tally"><span class="t-y">${cnt.y} Ja</span><span class="t-n">${cnt.n} Nein</span><span class="t-a">${cnt.a} Enthaltung</span></div>
 
       ${st === 'open' && p.by === S.me ? `<button type="button" class="link sm" data-pdel="${esc(p.id)}">Vorschlag zurückziehen</button>` : ''}
@@ -1327,7 +1360,7 @@ function viewProps(v) {
   };
   v.innerHTML = `<section class="page-head"><h1>Mitfahrer</h1>
     <div class="st-tools"><button type="button" class="btn gold" id="pNew">${ICON.plus} Person vorschlagen</button></div></section>
-    <p class="muted small prop-rule">Die Abstimmung ist anonym: Man sieht nur, wie viele schon abgestimmt haben. Jemand kommt mit, wenn alle abgestimmt haben, niemand Nein sagt und mindestens einer Ja. Dann wird das Profil automatisch angelegt.</p>
+    <p class="muted small prop-rule">Ihr stimmt anonym ab. Bis alle abgestimmt haben, kannst du deine Stimme hier ändern oder zurücknehmen. Mindestens ein Ja und kein Nein reichen für die Aufnahme. Enthaltungen sind erlaubt.</p>
     ${open.length ? `<div class="props">${open.map(card).join('')}</div>` : '<section class="frame st-empty"><p class="muted">Gerade keine offenen Vorschläge.</p></section>'}
     ${done.length ? `<h2 class="sec-h">Entschieden</h2><div class="props">${done.map(card).join('')}</div>` : ''}`;
   $('#pNew').onclick = propDlg;
@@ -1335,25 +1368,41 @@ function viewProps(v) {
     const b = e.target.closest('[data-pv]');
     if (b) {
       const p = props().find((x) => x.id === b.dataset.id); if (!p || propState(p) !== 'open') return;
-      if ((p.voted || {})[S.me] && !myBallot(p.id)) return;
-      const action=b.dataset.pv, undo=action==='undo', me=S.me
-      let tok=myBallot(p.id)
-      if(undo&&(!tok||!confirm('Eigene Stimme zurücknehmen? Du kannst erneut abstimmen.')))return
-      if(!tok){
-        tok=hex(crypto.getRandomValues(new Uint8Array(12)))
-        lsSet(ballotKey(),{...(lsGet(ballotKey())||{}),[p.id]:tok})
-        if(myBallot(p.id)!==tok)return toast('Browser-Speicher nicht verfügbar.',true)
-      }
-      try{
-        const ok=await S.store.tx('meta','votes',doc=>{
-          const x=doc?.props?.[p.id]
-          if(!x||x.state==='gone'||propState(x)!=='open')return null
-          const own=!!x.voted?.[me], has=['y','n','a'].includes(x.ballots?.[tok])
-          if(own!==has||undo&&!own)return null
-          return {props:{[p.id]:{voted:{[me]:!undo},ballots:{[tok]:undo?null:action}}}}
-        })
-        toast(ok?(undo?'Stimme zurückgenommen.':'Stimme gespeichert.'):'Abstimmung geändert. Bitte neu laden.',!ok)
-      }catch{toast('Nicht gespeichert.',true)}
+      const me = S.me, access = accessFor(p);
+      if (S.guest || !NAMES.includes(me) || access.kind === 'missing') return;
+      const previous = p.ballots?.[access.token];
+      const action = b.dataset.pv === previous && access.kind === 'own' ? 'undo' : b.dataset.pv;
+      const undo = action === 'undo';
+      const save = async () => {
+        if (S.me !== me || S.guest || b.disabled) return;
+        if (undo) closeDlg();
+        let token = access.token;
+        if (access.kind === 'new') {
+          token = myBallot(p.id);
+          if (!token || p.ballots?.[token] != null) {
+            token = hex(crypto.getRandomValues(new Uint8Array(12)));
+            lsSet(ballotKey(), {...lsGet(ballotKey()), [p.id]:token});
+            if (myBallot(p.id) !== token) return toast('Browser-Speicher nicht verfügbar.',true);
+          }
+        }
+        b.disabled = true;
+        try {
+          const ok = await S.store.tx('meta','votes',doc =>
+            S.me === me && !S.guest ? ballotPatch(doc?.props?.[p.id],p.id,me,access,token,previous,action) : null);
+          if (ok && access.kind === 'legacy') {
+            const old = lsGet('dk27-pv');
+            if (old?.[p.id] === token) { delete old[p.id]; lsSet('dk27-pv',old); }
+          }
+          toast(ok ? (undo?'Stimme zurückgenommen.':'Stimme gespeichert.') : 'Abstimmung geändert. Bitte erneut prüfen.', !ok);
+        } catch { toast('Nicht gespeichert. Bitte erneut versuchen.',true); }
+        finally { b.disabled = false; if (route()==='mitfahrer' && !dlg().open) render(true); }
+      };
+      if (undo) {
+        const hint = access.kind === 'legacy'
+          ? 'Auf diesem Gerät ist eine frühere Stimme gespeichert. Bestätige nur, wenn du hier selbst als <strong>'+esc(me)+'</strong> abgestimmt hast.'
+          : 'Du kannst erneut abstimmen, solange die Abstimmung offen ist.';
+        confirmDlg('Stimme zurücknehmen?', `Vorschlag für <strong>${esc(p.name)}</strong> · ${hint}`, 'Zurücknehmen', save, () => { closeDlg(); render(true); });
+      } else await save();
       return;
     }
     const d = e.target.closest('[data-pdel]');
@@ -1371,7 +1420,7 @@ function propDlg() {
     <p class="err" id="prErr" role="alert"></p>
     <div class="dlg-actions"><span class="sp"></span><button class="btn gold" type="submit">${ICON.plus} Vorschlagen</button></div></form>`);
   $('#dlgBody [data-close]').onclick = closeDlg;
-  setTimeout(() => $('#prName').focus(), 30);
+  setTimeout(() => $('#prName')?.focus(), 30);
   $('#prForm').onsubmit = async (e) => {
     e.preventDefault();
     const n = $('#prName').value.trim().replace(/\s+/g, ' '); if (!n) return;
@@ -1381,7 +1430,10 @@ function propDlg() {
     const id = 'p' + Date.now().toString(36);
     const yes = $('#prYes').checked, tok = hex(crypto.getRandomValues(new Uint8Array(12)));
     const data = { name: n, note: $('#prNote').value.trim(), by: S.me, at: Date.now(), state: 'open', voted: yes ? { [S.me]: true } : {}, ballots: yes ? { [tok]: 'y' } : {} };
-    if (yes) lsSet('dk27-pv', { ...(lsGet('dk27-pv') || {}), [id]: tok });
+    if (yes) {
+      lsSet(ballotKey(), { ...lsGet(ballotKey()), [id]: tok });
+      if (myBallot(id) !== tok) { $('#prErr').textContent = 'Browser-Speicher nicht verfügbar. Du kannst die Person ohne Ja-Stimme vorschlagen.'; return; }
+    }
     try { await S.store.put('meta', 'votes', { props: { [id]: data } }, null, true); closeDlg(); render(true); toast(n + ' ist vorgeschlagen.'); } catch { $('#prErr').textContent = 'Konnte nicht speichern.'; }
   };
 }
