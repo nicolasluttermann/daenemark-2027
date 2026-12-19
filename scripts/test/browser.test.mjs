@@ -49,16 +49,21 @@ test('Browser · Musikeinsatz, To-dos, Begrüßung, Hausflug, Mitfahrer, Navigat
       Object.defineProperty(navigator,'geolocation',{value:null,configurable:true})
       window.requestAnimationFrame=fn=>setTimeout(()=>fn(performance.now()),90)
       window.cancelAnimationFrame=clearTimeout
-      const sync=innerWidth>1000, preview=innerWidth<600
-      let songStart, revealAt, previewOnPhoto=false, plays=0
+      const sync=innerWidth>1000, preview=innerWidth<750, block=innerWidth<600
+      let songStart, revealAt, previewOnZoom=false, plays=0
       if(sync || preview){
         window.SpotifyIframeApi={createController(box,opts,cb){
           const handlers={}
           cb({addListener:(key,fn)=>handlers[key]=fn,pause(){},play(){
             plays++
             if(preview){
-              if(plays===1)previewOnPhoto=!!document.querySelector('#intro.final.crew .in-flight[data-revealed=yes]')
-              if(plays>1)handlers.playback_update({data:{isPaused:false,position:1,duration:30000}})
+              if(plays===1)previewOnZoom=!!document.querySelector('#inCard.arrive') && !document.querySelector('.in-flight')
+              if(!block || plays>1){
+                setTimeout(()=>{
+                  songStart=performance.now()
+                  setInterval(()=>handlers.playback_update({data:{isPaused:false,position:performance.now()-songStart,duration:30000}}),200)
+                },450)
+              }
               return
             }
             setTimeout(()=>{
@@ -74,22 +79,21 @@ test('Browser · Musikeinsatz, To-dos, Begrüßung, Hausflug, Mitfahrer, Navigat
       let drawn=false, arrived=0, retried=false, hit=false
       for(let n=0;n<155;n++){
         await wait()
+        if(block && !retried && document.querySelector('#inPlay')?.offsetWidth){
+          document.querySelector('#inPlay').click();retried=true
+        }
         const canvas=document.querySelector('.in-flight')
         if(canvas?.dataset.revealed && !revealAt)revealAt=performance.now()-songStart
         if(canvas && canvas.style.opacity==='1' && canvas.getContext('2d').getImageData(5,5,1,1).data[3]) drawn=true
         if(document.querySelector('#intro.final.crew')){
-          if(preview && (!previewOnPhoto || plays!==(retried?2:1))){document.body.dataset.result='failed-preview-'+plays;return}
+          if(preview && (!previewOnZoom || plays!==(retried?2:1))){document.body.dataset.result='failed-preview-'+plays;return}
+          if(preview && !(revealAt>=12150 && revealAt<=12650)){document.body.dataset.result='failed-preview-cue-'+revealAt;return}
           if(sync && ((!arrived && performance.now()-songStart>31400) || plays!==1)){document.body.dataset.result='failed-full-size';return}
           if(sync && !(revealAt>=30850 && revealAt<=31400)){document.body.dataset.result='failed-cue-'+revealAt;return}
           if(!arrived)arrived=performance.now()
           const elapsed=performance.now()-arrived
           const controls=document.querySelector('.in-controls')
           if(!controls.offsetHeight || !controls.querySelector('a[href*="open.spotify.com/track"]')){document.body.dataset.result='failed-player';return}
-          if(preview && !retried && elapsed>1500){
-            const button=document.querySelector('#inPlay')
-            if(!button.offsetWidth){document.body.dataset.result='failed-retry';return}
-            button.click();retried=true
-          }
           if(!preview && !sync && !document.querySelector('.in-embed iframe')){document.body.dataset.result='failed-fallback';return}
           const prop=document.querySelector('.crew-prop')
           if(!prop || !prop.style.width){if(elapsed>10800){document.body.dataset.result='missed-contact';return}continue}
@@ -109,7 +113,7 @@ test('Browser · Musikeinsatz, To-dos, Begrüßung, Hausflug, Mitfahrer, Navigat
             document.body.dataset.result='failed-still';return
           }
           if(!hit && elapsed<10000)continue
-          if(!hit || (preview && !retried)){document.body.dataset.result='failed-contact';return}
+          if(!hit || (block && !retried)){document.body.dataset.result='failed-contact';return}
           document.querySelector('#intro .in-skip').click()
           await wait();await wait()
           if(drawn && !document.querySelector('.arrival') && !document.querySelector('#intro') && !document.title.startsWith('error'))document.body.dataset.result='flight-ok'
@@ -208,7 +212,7 @@ test('Browser · Musikeinsatz, To-dos, Begrüßung, Hausflug, Mitfahrer, Navigat
  })
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
  try{
-  for(const [user,size] of [['admin','390,844'],['admin','1440,960'],['guest','390,844'],['welcome','390,844'],['flight','390,844'],['flight','800,800'],['flight','1440,960']]){
+  for(const [user,size] of [['admin','390,844'],['admin','1440,960'],['guest','390,844'],['welcome','390,844'],['flight','390,844'],['flight','680,840'],['flight','800,800'],['flight','1440,960']]){
    const {stdout}=await promisify(execFile)(chrome,['--headless','--disable-gpu','--disable-background-networking','--no-first-run','--window-size='+size,'--virtual-time-budget=50000','--dump-dom','http://127.0.0.1:'+server.address().port+root+'?'+user+'#admin'],{timeout:25000,maxBuffer:4000000})
    assert.equal(stdout.match(/data-result="([^"]+)"/)?.[1],user+'-ok',stdout.match(/<title>(.*?)<\/title>/)?.[1])
   }
