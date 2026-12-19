@@ -136,3 +136,11 @@ body.guest #gamesLink,#viewSwitch[hidden]{display:none}
 @media(max-width:1240px){html{scroll-padding-top:120px}.jambar{position:relative;top:auto}}
 @media(max-width:740px){html{scroll-padding-top:168px}}
 @media(max-height:550px){.top{position:relative}html{scroll-padding-top:12px}}
+/* Vom Zielpunkt durch den Eingang bis zum Gruppenfoto */
+#intro .in-flight{position:absolute;inset:0;width:100%;height:100%;z-index:420;pointer-events:none;opacity:0}
+#intro .in-card{transition:opacity .55s,transform .7s}
+#intro.approach .in-card{opacity:0;transform:translateY(-10px)}
+#intro.approach .in-final{transition:opacity .7s ease}
+#intro .in-map .leaflet-control-attribution,#intro .in-map .leaflet-control-attribution a{color:#ebf4ff;background:#031524de}
+#intro.crew .in-img,#intro.crew .in-shade{display:none}
+@media(prefers-reduced-motion:reduce){#intro .in-img{animation:none;transform:none}}

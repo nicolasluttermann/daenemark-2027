@@ -7,14 +7,15 @@ import {promisify} from 'node:util'
 import {createHash} from 'node:crypto'
 import {existsSync} from 'node:fs'
 const chrome=['/usr/bin/google-chrome','/usr/lib/chromium/chromium'].find(p=>existsSync(p))
-test('Browser · Mitfahrer, Navigation, Kochplan, Spiele, Rollen, Vorschau und Gast',{skip:!chrome,timeout:60000},async()=>{
+test('Browser · Hausflug, Mitfahrer, Navigation, Kochplan, Spiele, Rollen, Vorschau und Gast',{skip:!chrome,timeout:60000},async()=>{
  const root='/daenemark-2027/'
- const files=['app.bundle.js','style.css','index.html','lan/app.css','lan/install.js','manifest.webmanifest','sw.js']
+ const files=['intro.bundle.js','app.bundle.js','style.css','index.html','lan/app.css','lan/install.js','manifest.webmanifest','sw.js']
  const hash=createHash('sha256').update('check|demo').digest('hex')
  const server=createServer(async(req,res)=>{
   const path=new URL(req.url,'http://localhost').pathname.slice(root.length)||'index.html'
   const type=path.endsWith('.js')?'text/javascript':path.endsWith('.css')?'text/css':'text/html'
   if(path==='config.js')return res.writeHead(200,{'Content-Type':type}).end(`
+   localStorage.setItem('dk27-intro','1')
    window.LAN_CONFIG={passCheck:'${hash}'}
    localStorage.setItem('dk27-auth',JSON.stringify(location.search==='?guest'?{guest:true}:{key:'demo',name:'Nicolas'}))
    const oldKey='a'.repeat(24), otherKey='b'.repeat(24)
@@ -25,6 +26,27 @@ test('Browser · Mitfahrer, Navigation, Kochplan, Spiele, Rollen, Vorschau und G
    window.addEventListener('load',async()=>{
     const wait=()=>new Promise(r=>setTimeout(r,300))
     await wait()
+    if(location.search==='?flight'){
+      Object.defineProperty(navigator,'geolocation',{value:null,configurable:true})
+      window.requestAnimationFrame=fn=>setTimeout(()=>fn(performance.now()),90)
+      window.cancelAnimationFrame=clearTimeout
+      document.querySelector('.logo').click()
+      let drawn=false
+      for(let n=0;n<56;n++){
+        await wait()
+        const canvas=document.querySelector('.in-flight')
+        if(canvas && canvas.style.opacity==='1' && canvas.getContext('2d').getImageData(5,5,1,1).data[3]) drawn=true
+        if(document.querySelector('#intro.final.crew')){
+          document.querySelector('#intro .in-skip').click()
+          await wait();await wait()
+          if(drawn && !document.querySelector('#intro') && !document.title.startsWith('error'))document.body.dataset.result='flight-ok'
+          else document.body.dataset.result=drawn?'failed-close':'failed-frame'
+          return
+        }
+      }
+      document.body.dataset.result='failed-arrival'
+      return
+    }
     if(location.search==='?guest'){
       if(!document.querySelector('.lan-wrap')&&location.hash==='#heute')document.body.dataset.result='guest-ok'
       return
@@ -95,13 +117,15 @@ test('Browser · Mitfahrer, Navigation, Kochplan, Spiele, Rollen, Vorschau und G
      if(!document.title.startsWith('error'))document.body.dataset.result='admin-ok'
     }catch(e){document.body.dataset.result='failed-'+location.hash}
    })`)
+  if(path==='leaflet.css')return res.writeHead(200,{'Content-Type':'text/css'}).end('')
+  if(path==='img/pyo-dk2027-v4.webp')return res.writeHead(200,{'Content-Type':'image/png'}).end(await readFile('lan/icon192.png'))
   if(!files.includes(path))return res.writeHead(404).end()
   res.writeHead(200,{'Content-Type':type,'Content-Security-Policy':"default-src 'self' data: 'unsafe-inline'"}).end(await readFile(path))
  })
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
  try{
-  for(const [user,size] of [['admin','390,844'],['admin','1440,960'],['guest','390,844']]){
-   const {stdout}=await promisify(execFile)(chrome,['--headless','--disable-gpu','--disable-background-networking','--no-first-run','--window-size='+size,'--virtual-time-budget=16000','--dump-dom','http://127.0.0.1:'+server.address().port+root+'?'+user+'#admin'],{timeout:25000,maxBuffer:4000000})
+  for(const [user,size] of [['admin','390,844'],['admin','1440,960'],['guest','390,844'],['flight','390,844'],['flight','1440,960']]){
+   const {stdout}=await promisify(execFile)(chrome,['--headless','--disable-gpu','--disable-background-networking','--no-first-run','--window-size='+size,'--virtual-time-budget=20000','--dump-dom','http://127.0.0.1:'+server.address().port+root+'?'+user+'#admin'],{timeout:25000,maxBuffer:4000000})
    assert.equal(stdout.match(/data-result="([^"]+)"/)?.[1],user+'-ok',stdout.match(/<title>(.*?)<\/title>/)?.[1])
   }
  }finally{server.close()}
