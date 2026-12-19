@@ -14,6 +14,7 @@ test('Browser · Begrüßung, Hausflug, Mitfahrer, Navigation, Kochplan, Spiele,
  const server=createServer(async(req,res)=>{
   const path=new URL(req.url,'http://localhost').pathname.slice(root.length)||'index.html'
   const type=path.endsWith('.js')?'text/javascript':path.endsWith('.css')?'text/css':'text/html'
+  if(path==='sync-test')return setTimeout(()=>res.writeHead(200,{'Cache-Control':'no-store'}).end('ok'),125)
   if(path==='config.js')return res.writeHead(200,{'Content-Type':type}).end(`
    localStorage.setItem('dk27-intro','1')
    window.LAN_CONFIG={passCheck:'${hash}'}
@@ -34,8 +35,9 @@ test('Browser · Begrüßung, Hausflug, Mitfahrer, Navigation, Kochplan, Spiele,
       find('[data-n=Paul]').click()
       find('#plPw').value='demo-pass'
       find('#plForm').requestSubmit()
-      for(let i=0;i<42 && !find('.in-skip');i++) await wait()
-      if(!find('.in-skip') || find('.arrival')){document.body.dataset.result='failed-order';return}
+      // Virtual time runs faster than the separate Web Crypto worker.
+      for(let i=0;i<16 && !find('.in-skip');i++){await fetch('./sync-test');await wait()}
+      if(!find('.in-skip') || find('.arrival')){document.body.dataset.result=find('.arrival')?'failed-early':find('#plErr')?.textContent?'failed-login':find('dialog[open]')?'failed-pending':'failed-no-intro';return}
       find('.in-skip').click()
       await wait();await wait()
       if(find('.arrival p')?.textContent!=='Heute schon getiltet?' || find('#intro')){document.body.dataset.result='failed-popup';return}
