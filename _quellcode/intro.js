@@ -37,7 +37,9 @@ function spApi() {
 const VOCAL_MS=30900;
 // Preview starts on the first chorus. Its repeat is 43.16 - 30.97 seconds later.
 const PREVIEW_CUE_MS=12190;
-const ZOOM_MS=7200, APPROACH_MS=8050;
+const OVERVIEW_MS=2400, ROUTE_MS=3500, ARRIVAL_MS=550;
+const ZOOM_MS=5850, FULL_ZOOM_MS=8550, APPROACH_MS=9850;
+const smoothStep=t=>t*t*(3-2*t);
 function vocalClock(){
   let sample=null, preview=true;
   return {
@@ -120,7 +122,7 @@ function css() {
   });
 }
 // Perspective flight in metres. The doorway sits in the z=0 plane.
-function houseFrame(canvas, ctx, t, room) {
+function houseFrame(canvas, ctx, t) {
   const W=canvas.width, H=canvas.height, u=1-t;
   const f=Math.min(H*.94,W*.99), x=-8*u**3+1.6*u*u, y=1.55+41*u**4.25+24*u**8, z=3.55-6*u-21*u*u;
   const pitch=Math.atan2(y-1.55,Math.max(3,3-z));
@@ -203,54 +205,30 @@ function houseFrame(canvas, ctx, t, room) {
     floor(-12.4,-13.4,6,5,2.4,'#503930');
     for(let i=0;i<19;i++)floor(-12.4+i*.31,-13.4,.035,5,2.42,'#745440');
   }
-  // Render the hall through the entrance, then pass between the timber posts.
-  if(t>.29){
-  floor(-11,-.04,22,9,.08,grad(H*.48,H,['#442e29','#986748','#342321']));
-  for(let i=-12;i<=12;i++)floor(i*.38,0,.012,8,.09,'#60351c80');
-  floor(-11,0,22,9,3.1,'#1c2430');
-  front(-11,0,5.6,22,3.2,'#0e2032');
-  const [left,top]=point(-2.87,3.11,5.5),[right,bottom]=point(2.87,.04,5.5);
-  const w=right-left,h=bottom-top;
-  if(room && w>0 && h>0){
-    // Fill the rear opening without stretching the room or its furniture.
-    const ratio=Math.max(w/room.width,h/room.height);
-    ctx.drawImage(room,(room.width-w/ratio)*.5,(room.height-h/ratio)*.42,w/ratio,h/ratio,left,top,w,h);
-    ctx.fillStyle=grad(top,bottom,['#07192f77','#08293b21','#05172c61']);
-    ctx.fillRect(left,top,w,h);
-  }else{
-    // A lit LAN room also works when the photo has not loaded.
-    front(-2.87,0,5.5,5.74,3.1,'#12273b');
-    for(let j=-2;j<=2;j++){
-      const m=j*1.1;
-      front(m-.5,.8,5.48,1,.62,'#030915');
-      front(m-.46,.84,5.46,.92,.54,grad(top,bottom,['#127d8e','#3586b3','#554098']));
-      front(m-.04,.55,5.47,.08,.28,'#060915');
-      light(m,1.12,5.44,.78,'#54eef53a');
-      front(m-.012,2.38,5.45,.024,.72,'#090f16');
-      front(m-.08,2.3,5.43,.16,.1,'#ffd397');
-      light(m,2.3,5.43,.5,'#ffb65285');
-    }
-    front(-3,.5,5.4,6,.12,'#473731');
-  }
-  for(const s of [-1,1]){
-    face('#423331',[1.24*s,0,0],[1.24*s,3.1,0],[3.25*s,3.1,5.6],[3.25*s,0,5.6]);
-    for(let i=5;i>=0;i--){
-      const a=s*(1.24+i*.33),c=i*.92;
-      front(a-.065,0,c,.13,3.1,'#191d23');
-      front(a-.03,.15,c,.06,2.72,'#865039');
-      front(a-.012,.16,c,.024,2.67,'#c5814b');
-      if(i%2===0){
-        front(a-.055,1.77,c-.02,.11,.34,'#ffe7bb');
-        light(a,1.94,c-.04,.6,'#ffaf53ac');
+  // The door frames the transition to the crew. No intermediate photograph.
+  if(t>.28){
+    floor(-11,-.04,22,9,.08,grad(H*.48,H,['#101d29','#604438','#302622']));
+    for(let i=-12;i<=12;i++)floor(i*.38,0,.012,8,.09,'#24191c99');
+    floor(-11,0,22,9,3.1,'#0c1826');
+    front(-11,0,5.6,22,3.2,grad(0,H,['#081222','#123044','#05121c']));
+    for(const s of [-1,1]){
+      face('#192331',[1.24*s,0,0],[1.24*s,3.1,0],[3.25*s,3.1,5.6],[3.25*s,0,5.6]);
+      for(let i=5;i>=0;i--){
+        const a=s*(1.24+i*.33),c=i*.92;
+        front(a-.065,0,c,.13,3.1,'#12171f');
+        front(a-.025,.15,c,.05,2.72,'#704832');
+        if(i%2===0){
+          front(a-.05,1.77,c-.02,.1,.34,'#ffe7bb');
+          light(a,1.94,c-.04,.6,'#ffaf53ac');
+        }
       }
+      face('#edaf6c',[1.1*s,.1,0],[1.13*s,.1,0],[2.82*s,.1,5.5],[2.78*s,.1,5.5]);
     }
-    face('#efac68',[1.1*s,.1,0],[1.13*s,.1,0],[2.82*s,.1,5.5],[2.78*s,.1,5.5]);
-  }
-  for(let i=5;i>=0;i--){
-    const r=1.24+i*.33;
-    front(-r,2.96,i*.92,2*r,.15,'#161f2b');
-    if(i%2===1)front(-r,2.94,i*.92,2*r,.024,'#b3e8ec');
-  }
+    for(let i=5;i>=0;i--){
+      const r=1.24+i*.33;
+      front(-r,2.96,i*.92,2*r,.15,'#151c25');
+      if(i%2===1)front(-r,2.94,i*.92,2*r,.014,'#9cc3c2');
+    }
   }
   if(z<0){
     const wall=grad(point(0,3.3,0)[1],point(0,0,0)[1],['#b98d73','#f3d9bb','#e7c2a8']);
@@ -345,7 +323,7 @@ function crewGag(photo, root) {
   function draw(now) {
     if(!root.isConnected || calm()){prop.remove();return;}
     if(start===undefined)start=now;
-    const age=now-start;
+    const age=(now-start)/1.15;
     if(age>=4900){prop.remove();return;}
     const box=photo.getBoundingClientRect();
     const fit=getComputedStyle(photo).objectFit==='contain'?Math.min:Math.max;
@@ -379,11 +357,6 @@ export async function dkIntro({ img, crew, countdown, onClose, member=false }) {
   // Gruppenfoto sofort vorladen und dekodieren, damit die Überblendung ohne Ruckeln startet
   let crewOk = null; const crewEl = crew ? new Image() : null;
   if (crewEl) { crewEl.alt = 'Die pYo-Crew im LAN-Raum'; crewEl.decoding = 'async'; crewEl.src = crew; (crewEl.decode ? crewEl.decode() : new Promise((r, j) => { crewEl.onload = r; crewEl.onerror = j; })).then(() => { crewOk = true; }, () => { crewOk = false; }); }
-  const interior=new Image();
-  let room=null;
-  interior.decoding='async';
-  interior.onload=()=>{room=interior;};
-  interior.src='img/haus-raum.jpg';
   await css();
   if (document.getElementById("intro")) return;
   const el = document.createElement('div'); el.id = 'intro';
@@ -441,7 +414,6 @@ export async function dkIntro({ img, crew, countdown, onClose, member=false }) {
     el.insertBefore(canvas,final);
     let start, target, width, height, last=0;
     let anchorTime, anchorProgress, cueLeft, deadline, lastFrame;
-    let hall;
     const draw=now=>{
       if(done)return;
       try{
@@ -466,42 +438,41 @@ export async function dkIntro({ img, crew, countdown, onClose, member=false }) {
         const aligned=anchorTime!==undefined;
         // Smooth small timestamp jumps from the player without accumulating drift.
         const dt=Math.max(0,now-(lastFrame??now));lastFrame=now;
-        if(!aligned)deadline=start+5300;
+        if(!aligned)deadline=start+APPROACH_MS;
         else if(now===anchorTime)deadline=now+cueLeft;
         else if(remaining!==null){
           const error=remaining-(deadline-now);
           deadline+=Math.abs(error)>450 || remaining<200 ? error : error*(1-Math.exp(-dt/180));
         }
         const msLeft=deadline-now;
-        const fraction=aligned ? 1-(1-anchorProgress)*msLeft/cueLeft : elapsed/5300;
+        const fraction=aligned ? 1-(1-anchorProgress)*msLeft/cueLeft : elapsed/APPROACH_MS;
         const t=elapsed>18000 ? 1 : Math.max(last,Math.min(1,fraction));
         last=t;
-        const smooth=v=>v*v*(3-2*v);
         // Gentle bank on approach, level out before the door.
-        const path=.89*(t+.065*Math.sin(t*Math.PI));
+        // Spend the extra time outside and settle just past the threshold.
+        const path=.735*(.78*t+.22*smoothStep(t));
         ctx.save();
         ctx.translate(canvas.width/2,canvas.height/2);
-        ctx.rotate(-.05*Math.sin(t*2*Math.PI)*(1-t)**2);
+        ctx.rotate(-.022*Math.sin(t*2*Math.PI)*(1-t)**2);
         const overscan=1+.1*(1-t)**2;
         ctx.scale(overscan,overscan);
         ctx.translate(-canvas.width/2,-canvas.height/2);
-        if(hall===undefined && path>.29) hall=room;
-        houseFrame(canvas,ctx,path,hall);
+        houseFrame(canvas,ctx,path);
         ctx.restore();
-        // Keep the room in view until the musical cue.
-        const fade=t===1 ? 1 : smooth(Math.max(0,Math.min(1,1-msLeft/490)));
+        // Dissolve through the entrance in time for the chorus.
+        const fade=t===1 ? 1 : smoothStep(Math.max(0,Math.min(1,1-msLeft/1450)));
         if(fade>0){
           ctx.save();
           ctx.globalAlpha=fade;
           if(target.h<canvas.height || target.w<canvas.width){
             ctx.fillStyle='#061320';ctx.fillRect(0,0,canvas.width,canvas.height);
           }
-          const push=1+.022*(1-fade);
+          const push=1+.012*(1-fade);
           ctx.drawImage(crewEl,target.x-.5*target.w*(push-1),target.y-.5*target.h*(push-1),target.w*push,target.h*push);
           ctx.restore();
         }
         if(t===1)canvas.dataset.revealed='yes';
-        canvas.style.opacity=String(smooth(Math.min(1,elapsed/930)));
+        canvas.style.opacity=String(smoothStep(Math.min(1,elapsed/1350)));
         if(t===1 || calm()) finish();
         else frameId=requestAnimationFrame(draw);
       }catch{finish();}
@@ -525,22 +496,28 @@ export async function dkIntro({ img, crew, countdown, onClose, member=false }) {
     const me = await locate(); if (done) return;
     const start = me || KIEL;
     const origin=L.marker(start, { icon: L.divIcon({ className: 'in-me', html: `<i></i><span>${me ? 'Du' : 'Kiel'}</span>`, iconSize: [18, 18], iconAnchor: [9, 9] }) }).addTo(map);
-    map.flyToBounds(L.latLngBounds([start, HOUSE]), { padding: [60, 85], maxZoom:7.5, duration: 1.6 });
-    const [r] = await Promise.all([route(start),wait(1650)]); if (done) return;
+    map.flyToBounds(L.latLngBounds([start, HOUSE]), { padding: [60, 85], maxZoom:7.5, duration: OVERVIEW_MS/1000 });
+    const [r] = await Promise.all([route(start),wait(OVERVIEW_MS+50)]); if (done) return;
     document.getElementById('inInfo').textContent = r.km ? `${Math.round(r.km)} km · ${fmtMin(r.min)} Fahrt` : (me ? 'Luftlinie zu unserem Haus' : 'Auf nach Westjütland');
 
-    const n=r.pts.length, began=performance.now();
+    // Use distance rather than vertex count, including on winding stretches.
+    const n=r.pts.length, distance=[0];
+    for(let i=1;i<n;i++)distance.push(distance[i-1]+L.latLng(r.pts[i-1]).distanceTo(r.pts[i]));
+    const began=performance.now();
+    let j=0;
     const traveler=L.circleMarker(start,{radius:6,color:'#fff6da',weight:2,fillColor:'#14c4ae',fillOpacity:1}).addTo(map);
     let progress=0, last=began;
     while(progress<1){
       if(done)return;
       const now=performance.now(), left=clock.left();
-      if(left!==null && left>ZOOM_MS+APPROACH_MS+700 && progress<.98)synced=true;
-      const routeLeft=synced && left!==null ? left-ZOOM_MS-APPROACH_MS-350 : (1-progress)*2100;
+      if(left!==null && left>FULL_ZOOM_MS+APPROACH_MS+900 && progress<.98)synced=true;
+      const routeLeft=synced && left!==null ? left-FULL_ZOOM_MS-APPROACH_MS-ARRIVAL_MS : (1-progress)*ROUTE_MS;
       const dt=now-last;last=now;
       progress=routeLeft<=dt || now-began>24000 ? 1 : Math.min(1,progress+(1-progress)*dt/routeLeft);
-      const idx=(n-1)*progress, j=Math.floor(idx);
-      const pt=r.pts[j].map((v,i)=>v+(r.pts[Math.min(n-1,j+1)][i]-v)*(idx-j));
+      const traveled=distance[n-1]*(.55*progress+.45*smoothStep(progress));
+      while(j<n-1 && distance[j+1]<=traveled)j++;
+      const part=j===n-1 ? 0 : (traveled-distance[j])/(distance[j+1]-distance[j]);
+      const pt=r.pts[j].map((v,i)=>v+(r.pts[Math.min(n-1,j+1)][i]-v)*part);
       const seg=r.pts.slice(0,j+1);seg.push(pt);
       traveler.setLatLng(pt);line.setLatLngs(seg);glow.setLatLngs(seg);
       if(progress<1)await new Promise(resolve=>requestAnimationFrame(resolve));
@@ -549,12 +526,14 @@ export async function dkIntro({ img, crew, countdown, onClose, member=false }) {
     // Never magnify the route stroke or the house marker during the long zoom.
     el.classList.add('inbound');
     line.setStyle({opacity:0}); glow.setStyle({opacity:0});
-    await wait(350); if(done)return;
+    await wait(ARRIVAL_MS); if(done)return;
     card.classList.add('arrive');
     line.remove(); glow.remove(); house.remove(); origin.remove();
-    startPreview();
     const left=clock.left();
-    const zoom=synced && left!==null ? Math.max(1300,Math.min(8500,left-APPROACH_MS)) : 3950;
+    const zoom=synced && left!==null ? Math.max(ZOOM_MS,Math.min(FULL_ZOOM_MS,left-APPROACH_MS)) : ZOOM_MS;
+    // The preview has a fixed duration. Start it partway into the slower zoom.
+    const lead=Math.max(0,zoom+APPROACH_MS-PREVIEW_CUE_MS);
+    timers.push(setTimeout(startPreview,lead));
     map.flyTo(HOUSE,18,{duration:(zoom+850)/1000});
     await wait(zoom); if(done)return;
     await approach();

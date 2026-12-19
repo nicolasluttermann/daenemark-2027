@@ -50,10 +50,11 @@ test('Browser · Musikeinsatz, To-dos, Begrüßung, Hausflug, Mitfahrer, Navigat
       window.requestAnimationFrame=fn=>setTimeout(()=>fn(performance.now()),90)
       window.cancelAnimationFrame=clearTimeout
       const sync=innerWidth>1000, preview=innerWidth<750, block=innerWidth<600
-      let roomFrames=0
+      let roomFrames=0, crewFirst=0, flightStart=0, mapStart=performance.now()
       const drawImage=CanvasRenderingContext2D.prototype.drawImage
       CanvasRenderingContext2D.prototype.drawImage=function(image,...rest){
         if(image.src?.endsWith('/img/haus-raum.jpg'))roomFrames++
+        if(image.src?.endsWith('/img/pyo-dk2027-v4.webp') && !crewFirst)crewFirst=performance.now()
         return drawImage.call(this,image,...rest)
       }
       let songStart, revealAt, previewOnZoom=false, plays=0
@@ -89,10 +90,15 @@ test('Browser · Musikeinsatz, To-dos, Begrüßung, Hausflug, Mitfahrer, Navigat
           document.querySelector('#inPlay').click();retried=true
         }
         const canvas=document.querySelector('.in-flight')
+        if(canvas && !flightStart)flightStart=performance.now()
         if(canvas?.dataset.revealed && !revealAt)revealAt=performance.now()-songStart
         if(canvas && canvas.style.opacity==='1' && canvas.getContext('2d').getImageData(5,5,1,1).data[3]) drawn=true
         if(document.querySelector('#intro.final.crew')){
-          if(roomFrames<4){document.body.dataset.result='failed-room-'+roomFrames;return}
+          if(roomFrames || !crewFirst){document.body.dataset.result='failed-room-'+roomFrames;return}
+          if(!arrived && (flightStart-mapStart<11800 || performance.now()-flightStart<9400 || performance.now()-crewFirst<1200)){
+            document.body.dataset.result='failed-pace-'+[flightStart-mapStart,performance.now()-flightStart,performance.now()-crewFirst].join('-')
+            return
+          }
           if(preview && (!previewOnZoom || plays!==(retried?2:1))){document.body.dataset.result='failed-preview-'+plays;return}
           if(preview && !(revealAt>=12150 && revealAt<=12650)){document.body.dataset.result='failed-preview-cue-'+revealAt;return}
           if(sync && ((!arrived && performance.now()-songStart>31400) || plays!==1)){document.body.dataset.result='failed-full-size';return}
