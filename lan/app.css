@@ -181,3 +181,21 @@ dialog:has(.arrival){width:min(440px,calc(100% - 28px));border-radius:20px;overf
 #intro.inbound .in-map :is(.in-house,.in-me){opacity:0!important}
 #intro .in-map.leaflet-container{background:#102434}
 #intro .in-flight{will-change:opacity}
+
+/* The map is stationary and centred on the house throughout this single pulse. */
+#intro.focus-house .in-card{opacity:0;transform:translateY(-10px)}
+#intro .in-destination{position:absolute;z-index:410;width:94px;height:94px;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;transition:opacity .55s}
+#intro .destination-reticle{position:absolute;inset:0;border-radius:50%;border:2px solid #ffe3a2;
+ background:radial-gradient(circle,#0ac8b90d 42%,#fecb6945 96%);
+ box-shadow:0 0 0 2px #122537b8,0 0 22px #ffc660a8,0 0 0 140vmax #010c1c65;
+ animation:house-focus .55s cubic-bezier(.15,.83,.3,1) both}
+#intro .destination-reticle::after{content:"";position:absolute;inset:-1px;border-radius:50%;border:2px solid #5affed;animation:house-ring 1.28s .12s ease-out both}
+#intro .destination-tag{position:absolute;left:50%;bottom:calc(100% + 13px);padding:8px 13px;
+ background:#041522f7;border:1px solid #edc678;border-radius:5px;color:#ffe7b0;
+ box-shadow:0 5px 16px #01101c99;white-space:nowrap;display:flex;align-items:center;gap:8px;
+ font:700 14px/1.2 Inter,sans-serif;animation:house-tag .42s .1s ease-out both}
+#intro .destination-tag::after{content:"";position:absolute;top:100%;left:50%;transform:translateX(-50%);border:7px solid transparent;border-top-color:#edc678}
+#intro.approach .in-destination{opacity:0}
+@keyframes house-focus{from{opacity:0;transform:scale(1.7)}to{opacity:1;transform:scale(1)}}
+@keyframes house-ring{0%{opacity:0;transform:scale(.62)}25%{opacity:1}100%{opacity:0;transform:scale(2.45)}}
+@keyframes house-tag{from{opacity:0;transform:translate(-50%,7px)}to{opacity:1;transform:translate(-50%,0)}}

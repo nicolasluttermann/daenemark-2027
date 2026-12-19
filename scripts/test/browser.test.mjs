@@ -72,14 +72,25 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
       }
       media.pause=()=>{paused=true}
       document.querySelector('.logo').click()
-      let drawn=false, arrived=0, retried=false, hit=false
+      let targetAt=0, targetPin, drawn=false, arrived=0, retried=false, hit=false
       for(let n=0;n<155;n++){
         await wait()
         if(block && !retried && document.querySelector('#inPlay')?.offsetWidth){
           document.querySelector('#inPlay').click();retried=true
         }
         const canvas=document.querySelector('.in-flight')
-        if(canvas && !flightStart)flightStart=performance.now()
+        const pin=document.querySelector('.in-destination')
+        if(pin && !canvas){
+          if(!targetAt){targetAt=performance.now();targetPin=pin}
+          const rect=pin.getBoundingClientRect(), map=document.querySelector('#intro').getBoundingClientRect()
+          if(pin!==targetPin || document.querySelectorAll('.in-destination').length!==1 ||
+             Math.abs(rect.x+rect.width/2-map.x-map.width/2)>2 || Math.abs(rect.y+rect.height/2-map.y-map.height/2)>2 ||
+             !pin.textContent.includes('Unser Haus')){document.body.dataset.result='failed-highlight';return}
+        }
+        if(canvas && !flightStart){
+          flightStart=performance.now()
+          if(!targetAt || flightStart-targetAt<900){document.body.dataset.result='failed-target-duration';return}
+        }
         if(canvas?.dataset.revealed && !revealAt)revealAt=performance.now()-songStart
         if(canvas && canvas.style.opacity==='1' && canvas.getContext('2d').getImageData(5,5,1,1).data[3]) drawn=true
         if(document.querySelector('#intro.final.crew')){
