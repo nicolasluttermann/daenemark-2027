@@ -113,11 +113,21 @@ function houseFrame(canvas, ctx, photo, t, target) {
     floor(-260,-130,520,440,0,grad(0,H,['#24474c','#294f46','#102c33']));
     for(let i=0;i<96;i++)pine(rand()*132-66,65-i*.47,5+rand()*12);
     for(let i=0;i<28;i++)pine((i%2?1:-1)*(13+rand()*10),18-i*.8,4+rand()*6);
-    floor(-2,-66,4,66,.01,'#897f6c');
-    for(let i=0;i<24;i++)floor(-1.97,-i*1.25,3.94,1.22,.02,i%2?'#736e64':'#777569');
-    floor(-12,-2.5,24,14,.04,'#0a1f2c65');
-    floor(-11,-1.7,22,12,.06,'#605450');
-    for(let i=0;i<10;i++)floor(-11,-1.7+i*.17,22,.013,.07,'#382f31');
+    // Pale gravel court and the stone terrace along the house.
+    floor(-13,-23,26,24,.01,grad(0,H,['#c7c0ad','#b4a590','#877360']));
+    for(let i=0;i<550;i++){
+      const a=rand()*25-12.5,c=-rand()*21;
+      if(c<=z+.4)continue;
+      const [l,h]=point(a,.02,c),r=Math.min(3,f*.04/(c-z));
+      ctx.fillStyle=i%2?'#ffebc760':'#58483142';ctx.fillRect(l,h,r*1.6,r);
+    }
+    floor(-11,-3.9,22,4,.06,'#99897d');
+    for(let i=0;i<8;i++)floor(-11,-3.9+i*.5,22,.012,.07,'#675958');
+    for(let i=-21;i<=21;i++)floor(i*.5,-3.9,.012,4,.07,'#675958');
+    // Timber shelter across the yard.
+    for(const a of [-12,-7])for(const c of [-13,-9])front(a,0,c,.24,2.4,'#64452c');
+    floor(-12.4,-13.4,6,5,2.4,'#503930');
+    for(let i=0;i<19;i++)floor(-12.4+i*.31,-13.4,.035,5,2.42,'#745440');
   }
   // Oak floor, timber reveals and the photograph beyond the entrance.
   floor(-11,-.04,22,9,.08,grad(H*.48,H,['#9d6343','#f6ba72','#775140']));
@@ -139,43 +149,51 @@ function houseFrame(canvas, ctx, photo, t, target) {
     } else ctx.drawImage(photo,a,b,c-a,d-b);
   }
   if(z<0){
-    const wall=grad(point(0,3.3,0)[1],point(0,0,0)[1],['#555051','#c6bda8','#b7ab96']);
+    const wall=grad(point(0,3.3,0)[1],point(0,0,0)[1],['#b98d73','#f3d9bb','#e7c2a8']);
     front(-11,0,0,9.78,3.4,wall);front(1.22,0,0,9.78,3.4,wall);
     front(-1.23,2.88,0,2.46,.55,'#847365');
     for(const sign of [-1,1]){
       for(let j=0;j<4;j++){
         const a=sign*(2.88+j*2.17);
-        front(a-.78,.54,-.02,1.56,1.94,'#263039');
-        front(a-.68,.64,-.03,1.36,1.74,grad(point(a,2.4,0)[1],point(a,.6,0)[1],['#d98d49','#ffe7a4','#f4ac5a']));
-        front(a-.04,.6,-.04,.08,1.8,'#614941');
-        for(const b of [1.18,1.78])front(a-.7,b,-.04,1.4,.065,'#614941');
+        front(a-.78,.54,-.02,1.56,1.94,'#fff4dc');
+        front(a-.68,.64,-.03,1.36,1.74,grad(point(a,2.4,0)[1],point(a,.6,0)[1],['#354352','#7a6155','#f1b265']));
+        front(a-.04,.6,-.04,.08,1.8,'#fff6de');
+        for(const b of [1.18,1.78])front(a-.7,b,-.04,1.4,.065,'#fff6de');
         front(a-.85,.48,-.05,1.7,.1,'#ece0ca');
-        light(a,1.4,-.08,1.75,'#ffb65c45');
+        light(a,1.4,-.08,1.75,'#ffb65c25');
       }
-      front(sign*1.27-.08,0,-.05,.16,2.92,'#412f28');
+      front(sign*1.27-.08,0,-.05,.16,2.92,'#fff4de');
       front(sign*1.51-.09,1.96,-.08,.18,.36,'#fff4c2');
       light(sign*1.51,2.13,-.1,1.25,'#ffb43ebb');
     }
-    front(-1.36,2.87,-.06,2.72,.14,'#48382e');
+    front(-1.36,2.87,-.06,2.72,.14,'#fff1d2');
     front(-1.36,2.85,-.07,2.72,.024,'#ffdf97');
-    const roof=(a,w,col)=>face(col,[a,3.25,-.42],[a+w,3.25,-.42],[a+w,6.1,4.7],[a,6.1,4.7]);
-    if(y>6.1)face('#142331',[-11.4,6.1,4.7],[11.4,6.1,4.7],[11.4,3.25,10],[-11.4,3.25,10]);
-    roof(-11.4,22.8,'#243646');
-    for(let j=0;j<76;j++)roof(-11.4+j*.30,.024,'#516372');
-    front(-11.4,3.16,-.42,22.8,.14,'#182633');
-    for(const a of [-7,6]){
-      front(a,5.36,3.4,.76,1.62,'#926757');
-      floor(a-.08,3.28,.92,.99,7,'#38434a');
-      front(a-.08,6.84,3.28,.92,.16,'#192330');
+    const roof=(a,w,col,lo=0,hi=1)=>{
+      const p=(l,h)=>[l,3.25+2.85*h,-.42+5.12*h];
+      face(col,p(a,lo),p(a+w,lo),p(a+w,hi),p(a,hi));
+    };
+    if(y>6.1)face('#72382c',[-11.4,6.1,4.7],[11.4,6.1,4.7],[11.4,3.25,10],[-11.4,3.25,10]);
+    roof(-11.4,22.8,grad(point(0,6.1,4.7)[1],point(0,3.25,-.42)[1],['#a34e38','#ce6c49','#943b30']));
+    for(let j=0;j<114;j++){
+      roof(-11.4+j*.20,.042,'#6726218c');
+      roof(-11.36+j*.20,.029,'#ffc39982');
     }
-    for(let i=0;i<8;i++){
-      const c=-2.3-i*2.6;
-      for(const sign of [-1,1]){
-        const a=2.22*sign;
-        front(a-.075,0,c,.15,.6,'#172534');
-        front(a-.085,.51,c,.17,.12,'#ffeeb9'); light(a,.57,c,1,'#ffb650aa');
-        if(i>0)pine(sign*(6+i*.54),c,3+rand()*3);
-      }
+    for(let j=0;j<19;j++)roof(-11.4,22.8,'#63241970',j/19,j/19+.009);
+    for(const a of [-8.7,1.9,5.9]){
+      roof(a-.58,1.16,'#423633',.26,.64);
+      roof(a-.52,1.04,'#e1d6c6',.27,.63);
+      roof(a-.45,.9,'#354554',.29,.61);
+      roof(a-.45,.9,'#7a97a8',.52,.60);
+    }
+    front(-11.4,3.16,-.42,22.8,.14,'#efe5d3');
+    // Low grey slatted fences with white uprights, leaving the gate clear.
+    for(const sign of [-1,1]){
+      const a=sign<0?-10.9:1.9;
+      front(a,0,-3.8,9,1.05,'#666971');
+      for(let j=0;j<9;j++)front(a,.09+j*.11,-3.81,9,.022,'#898b90');
+      for(let j=0;j<=5;j++)front(a+j*1.8-.06,0,-3.82,.12,1.17,'#fff2dc');
+      front(a,1.03,-3.84,9,.06,'#dcd6cb');
+      for(let i=0;i<5;i++)pine(sign*(10+i*1.5),-6-i*3,4+rand()*3);
     }
   }
   const shade=ctx.createRadialGradient(W/2,H/2,0,W/2,H/2,Math.hypot(W,H)*.54);
@@ -184,10 +202,56 @@ function houseFrame(canvas, ctx, photo, t, target) {
 }
 
 
+// The pivot is the rounded end of the prop, in the coordinates of the original photo.
+function crewGag(photo, root) {
+  const prop=document.createElement('div');
+  prop.className='crew-prop';
+  prop.setAttribute('aria-hidden','true');
+  prop.innerHTML=`<svg viewBox="0 0 220 86" width="100%" height="100%">
+    <defs>
+      <linearGradient id="toyPink" x2="0" y2="1">
+        <stop stop-color="#ff74c7"/><stop offset=".24" stop-color="#ffb5e3"/>
+        <stop offset=".47" stop-color="#ff49ac"/><stop offset="1" stop-color="#bc096a"/>
+      </linearGradient>
+    </defs>
+    <g fill="url(#toyPink)" stroke="#94115b" stroke-width="3">
+      <path d="M25 21 Q108 6 188 23 L194 61 Q123 52 28 65Z"/>
+      <path d="M45 15 Q55 42 45 67 C27 75 2 65 2 43 C2 24 20 12 45 15Z"/>
+      <path d="M185 23 Q199 21 199 7 Q207 -1 216 9 L216 77 Q208 86 199 79 Q198 65 185 61Z"/>
+    </g>
+    <path d="M13 35 Q21 23 32 25 M61 27 Q121 20 169 30" stroke="#fff" opacity=".7" stroke-width="5" stroke-linecap="round" fill="none"/>
+  </svg>`;
+  root.appendChild(prop);
+  let frame, start;
+  function draw(now) {
+    if(!root.isConnected || calm()){prop.remove();return;}
+    if(start===undefined)start=now;
+    const age=now-start;
+    if(age>=4450){prop.remove();return;}
+    const box=photo.getBoundingClientRect();
+    const fit=getComputedStyle(photo).objectFit==='contain'?Math.min:Math.max;
+    const scale=fit(box.width/1672,box.height/941);
+    const tx=box.left+(box.width-1672*scale)*.5+875*scale;
+    const ty=box.top+(box.height-941*scale)*.46+256*scale;
+    const size=Math.max(58,Math.min(230,216*scale));
+    const t=Math.min(1,age/3200), q=Math.max(0,(age-3200)/1250);
+    const arc=Math.min(ty*.55,160*scale);
+    const x=tx+(root.clientWidth+size-tx)*(1-t)+size*q*1.35;
+    const y=ty+(1-t)*size*.38-4*arc*t*(1-t)+size*(3.25*q*q-1.42*q);
+    const turn=-405+360*t+q*310;
+    prop.style.width=size+'px';
+    prop.style.transform=`translate3d(${x}px,${y}px,0) translateY(-50%) rotate(${turn}deg)`;
+    prop.style.opacity=String(Math.min(1,4*(1-q)));
+    frame=requestAnimationFrame(draw);
+  }
+  frame=requestAnimationFrame(draw);
+  return ()=>{cancelAnimationFrame(frame);prop.remove();};
+}
+
 // Schluss: nach der Ankunft das Gruppenfoto (crew) mit langsamem Zoom.
 // Lädt es nicht, bleibt es beim bisherigen Abschlussbild (img) mit Text.
 const calm = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-export async function dkIntro({ img, crew, countdown, onClose }) {
+export async function dkIntro({ img, crew, countdown, onClose, member=false }) {
   // Gruppenfoto sofort vorladen und dekodieren, damit die Überblendung ohne Ruckeln startet
   let crewOk = null; const crewEl = crew ? new Image() : null;
   if (crewEl) { crewEl.alt = 'Die pYo-Crew im LAN-Raum'; crewEl.decoding = 'async'; crewEl.src = crew; (crewEl.decode ? crewEl.decode() : new Promise((r, j) => { crewEl.onload = r; crewEl.onerror = j; })).then(() => { crewOk = true; }, () => { crewOk = false; }); }
@@ -203,14 +267,14 @@ export async function dkIntro({ img, crew, countdown, onClose }) {
         <div class="in-txt2"><small>29.03. – 05.04.2027 · Houstrup · Westjütland</small>${countdown || ''}<button type="button" class="btn gold" data-x>Zur Seite</button></div></div></div>` : ''}</div>
     <div class="in-music"><div id="inSp"></div><button type="button" class="in-play" id="inPlay" hidden>▶ Warriors abspielen</button></div>`;
   document.body.appendChild(el);
-  let done = false, map, frameId;
+  let done = false, map, frameId, stopGag;
   const timers = [];
   const card = el.querySelector('#inCard');
   const final = el.querySelector('#inFinal');
   final.inert = true;
   const release = () => { if (map) { map.stop(); map.remove(); map=null; } };
   if (crewEl) el.querySelector('#inCrewPic').appendChild(crewEl);
-  const close = () => { if (done) return; done = true; cancelAnimationFrame(frameId); timers.forEach(clearTimeout); release(); el.classList.add('out'); try { el._sp && el._sp.pause(); } catch {} setTimeout(() => { el.remove(); onClose && onClose(); }, 450); document.removeEventListener('keydown', key); };
+  const close = () => { if (done) return; done = true; stopGag?.(); cancelAnimationFrame(frameId); timers.forEach(clearTimeout); release(); el.classList.add('out'); try { el._sp && el._sp.pause(); } catch {} setTimeout(() => { el.remove(); onClose && onClose(); }, 450); document.removeEventListener('keydown', key); };
   const key = (e) => { if (e.key === 'Escape') close(); };
   document.addEventListener('keydown', key);
   el.addEventListener('click', (e) => { if (e.target.closest('[data-x]')) close(); });
@@ -222,6 +286,12 @@ export async function dkIntro({ img, crew, countdown, onClose }) {
     if(crewOk) el.classList.add('crew','crew-now');
     final.inert=false;
     el.classList.add('final');
+    if(member && crewOk && !calm()){
+      // Let the final dissolve finish, then leave the photo still for five seconds.
+      timers.push(setTimeout(()=>{
+        if(!done && !calm()) stopGag=crewGag(crewEl,el);
+      },el.classList.contains('approach')?5700:6600));
+    }
     timers.push(setTimeout(() => {
       release();
       el.querySelector('.in-flight')?.remove();

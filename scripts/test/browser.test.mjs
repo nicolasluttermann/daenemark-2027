@@ -7,7 +7,7 @@ import {promisify} from 'node:util'
 import {createHash,pbkdf2Sync} from 'node:crypto'
 import {existsSync} from 'node:fs'
 const chrome=['/usr/bin/google-chrome','/usr/lib/chromium/chromium'].find(p=>existsSync(p))
-test('Browser · Begrüßung, Hausflug, Mitfahrer, Navigation, Kochplan, Spiele, Rollen, Vorschau und Gast',{skip:!chrome,timeout:60000},async()=>{
+test('Browser · To-dos, Begrüßung, Hausflug, Mitfahrer, Navigation, Kochplan, Spiele, Rollen, Vorschau und Gast',{skip:!chrome,timeout:60000},async()=>{
  const root='/daenemark-2027/'
  const files=['intro.bundle.js','app.bundle.js','style.css','index.html','lan/app.css','lan/install.js','manifest.webmanifest','sw.js']
  const hash=createHash('sha256').update('check|demo').digest('hex')
@@ -50,12 +50,18 @@ test('Browser · Begrüßung, Hausflug, Mitfahrer, Navigation, Kochplan, Spiele,
       window.requestAnimationFrame=fn=>setTimeout(()=>fn(performance.now()),90)
       window.cancelAnimationFrame=clearTimeout
       document.querySelector('.logo').click()
-      let drawn=false
-      for(let n=0;n<56;n++){
+      let drawn=false, arrived=0
+      for(let n=0;n<90;n++){
         await wait()
         const canvas=document.querySelector('.in-flight')
         if(canvas && canvas.style.opacity==='1' && canvas.getContext('2d').getImageData(5,5,1,1).data[3]) drawn=true
         if(document.querySelector('#intro.final.crew')){
+          if(!arrived)arrived=performance.now()
+          const elapsed=performance.now()-arrived
+          if(!document.querySelector('.crew-prop'))continue
+          if(elapsed<5000 || getComputedStyle(document.querySelector('#inCrewPic')).animationName!=='none'){
+            document.body.dataset.result='failed-still';return
+          }
           document.querySelector('#intro .in-skip').click()
           await wait();await wait()
           if(drawn && !document.querySelector('.arrival') && !document.querySelector('#intro') && !document.title.startsWith('error'))document.body.dataset.result='flight-ok'
@@ -67,13 +73,13 @@ test('Browser · Begrüßung, Hausflug, Mitfahrer, Navigation, Kochplan, Spiele,
       return
     }
     if(location.search==='?guest'){
-      if(!document.querySelector('.lan-wrap')&&location.hash==='#heute')document.body.dataset.result='guest-ok'
+      if(!document.querySelector('.arrival-tasks') && !document.querySelector('.lan-wrap')&&location.hash==='#heute')document.body.dataset.result='guest-ok'
       return
     }
     const check=cond=>{if(!cond)throw Error(location.hash)}
     try{
      check(document.querySelector('[data-extra]'))
-     for(const route of ['duell','meilensteine','pickem','awards','kalender','haus','hilfe','community','teams','statistik','power-ranking','spielerkarten','essen','einkauf','mitfahrer','spiele','wrapped']){
+     for(const route of ['heute','duell','meilensteine','pickem','awards','kalender','haus','hilfe','community','teams','statistik','power-ranking','spielerkarten','essen','einkauf','mitfahrer','spiele','wrapped']){
       location.hash=route;await wait();check(document.querySelector('#view').innerText.length>10)
       if(route==='teams'){
        const rows=document.querySelectorAll('.lan-person')
@@ -87,6 +93,17 @@ test('Browser · Begrüßung, Hausflug, Mitfahrer, Navigation, Kochplan, Spiele,
         check(!find('.lan-person'))
         find('#viewSwitch').click()
         check(find('.lan-person'))
+      }
+      if(route==='heute'){
+        const task=find('[data-home-task=calendar]')
+        check(task && !task.checked)
+        task.click()
+        find('[data-open-jam]').click()
+        check(find('#jForm'))
+        find('#jForm [data-close]').click()
+        location.hash='kalender';await wait()
+        location.hash='heute';await wait()
+        check(find('[data-home-task=calendar]').checked)
       }
       if(route==='statistik')check(find('#vsStart'))
       if(route==='power-ranking'||route==='spielerkarten'){
@@ -144,7 +161,7 @@ test('Browser · Begrüßung, Hausflug, Mitfahrer, Navigation, Kochplan, Spiele,
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
  try{
   for(const [user,size] of [['admin','390,844'],['admin','1440,960'],['guest','390,844'],['welcome','390,844'],['flight','390,844'],['flight','1440,960']]){
-   const {stdout}=await promisify(execFile)(chrome,['--headless','--disable-gpu','--disable-background-networking','--no-first-run','--window-size='+size,'--virtual-time-budget=20000','--dump-dom','http://127.0.0.1:'+server.address().port+root+'?'+user+'#admin'],{timeout:25000,maxBuffer:4000000})
+   const {stdout}=await promisify(execFile)(chrome,['--headless','--disable-gpu','--disable-background-networking','--no-first-run','--window-size='+size,'--virtual-time-budget=30000','--dump-dom','http://127.0.0.1:'+server.address().port+root+'?'+user+'#admin'],{timeout:25000,maxBuffer:4000000})
    assert.equal(stdout.match(/data-result="([^"]+)"/)?.[1],user+'-ok',stdout.match(/<title>(.*?)<\/title>/)?.[1])
   }
  }finally{server.close()}

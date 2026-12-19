@@ -376,7 +376,7 @@ function jamDlg() {
   };
 }
 
-const routeFull = () => (location.hash || (dayOf(nowM()) >= 0 && dayOf(nowM()) < NDAYS ? '#heute' : '#kalender')).slice(1);
+const routeFull = () => (location.hash || '#heute').slice(1);
 const route = () => routeFull().split('/')[0];
 const routeArg = () => { try { return decodeURIComponent(routeFull().split('/').slice(1).join('/')); } catch { return ''; } };
 
@@ -866,17 +866,17 @@ function showIntro(welcomeName = null) {
   const onClose = () => {
     if (!introPending) return;
     introPending = false;
-    if (!location.hash) location.hash = '#kalender';
+    if (!location.hash) location.hash = '#heute';
     welcomePlayer(welcomeName);
   };
   const failed = () => { toast('Intro konnte nicht geladen werden.', true); onClose(); };
   const go = async () => {
-    try { await window.dkIntro({ img:'img/zukunft-2027.jpg', crew:CREW_IMG, countdown:countdown(), onClose }); }
+    try { await window.dkIntro({ img:'img/zukunft-2027.jpg', crew:CREW_IMG, countdown:countdown(), member:!S.guest, onClose }); }
     catch { $('#intro')?.remove(); failed(); }
   };
   if (window.dkIntro) return go();
   const sc = document.createElement('script');
-  sc.src = 'intro.bundle.js?v=7';
+  sc.src = 'intro.bundle.js?v=8';
   sc.onload = go;
   sc.onerror = failed;
   document.head.appendChild(sc);
@@ -1585,6 +1585,54 @@ function shopForm(it) {
 }
 
 // ---------- Heute ----------
+// Midnight in Berlin after Sunday, 20 December. Only the reminder expires.
+const VOTE_REMINDER_END = Date.parse('2026-12-21T00:00:00+01:00');
+const todoKey = () => 'dk27-welcome-tasks-' + idOf(S.me);
+function homeTasks(now=Date.now()) {
+  if (S.guest) return '';
+  const saved = lsGet(todoKey()) || {};
+  const items = [
+    ...(now<VOTE_REMINDER_END ? [['vote','Über Mitfahrer abstimmen','<a href="#mitfahrer">Bis So., 20.12.</a>']] : []),
+    ['site','Seite erkunden und Nicolas Feedback geben, wenn dir etwas auffällt.',''],
+    ['calendar','Lust, etwas zu planen?','<a href="#kalender">Kalender ansehen</a>'],
+    ['spotify','Spotify-Verknüpfung testen','<button type="button" data-open-jam>Spotify öffnen</button>']
+  ];
+  const checked = items.filter(([id])=>saved[id]).length;
+  return `<details class="frame arrival-tasks" ${saved.folded?'':'open'}>
+    <summary>Deine To-dos <span aria-live="polite">${checked} von ${items.length} erledigt</span></summary>
+    <div>${items.map(([id,text,link])=>`<div class="task-row"><label><input type="checkbox" data-home-task="${id}" ${saved[id]?'checked':''}><span>${text}</span></label>${link}</div>`).join('')}</div>
+  </details>`;
+}
+let taskTimer;
+function bindTasks(v) {
+  clearTimeout(taskTimer);
+  const panel=v.querySelector('.arrival-tasks');
+  if(S.guest || !panel || !panel.querySelectorAll('[data-home-task]').length)return;
+  const key=todoKey();
+  function save(field,value){
+    lsSet(key,{...lsGet(key),[field]:value});
+    if(lsGet(key)?.[field]!==value)toast('Fortschritt konnte auf diesem Gerät nicht gespeichert werden.',true);
+  }
+  panel.ontoggle=()=>{
+    if(panel.isConnected && !panel.open!==!!lsGet(key)?.folded)save('folded',!panel.open);
+  };
+  panel.onchange=e=>{
+    const input=e.target.closest('[data-home-task]');
+    if(!input)return;
+    save(input.dataset.homeTask,input.checked);
+    const all=panel.querySelectorAll('[data-home-task]');
+    panel.querySelector('summary span').textContent=`${[...all].filter(i=>i.checked).length} von ${all.length} erledigt`;
+  };
+  panel.querySelector('[data-open-jam]').onclick=jamDlg;
+  if(panel.querySelector('[data-home-task="vote"]')){
+    taskTimer=setTimeout(()=>{if(panel.isConnected)render(true);},Math.max(1,Math.min(2147483647,VOTE_REMINDER_END-Date.now())));
+  }
+}
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden && Date.now()>=VOTE_REMINDER_END && $('#view [data-home-task="vote"]')) render(true);
+});
+
+
 function viewToday(v) {
   const n = nowM(), d0 = dayOf(n), pre = d0 < 0, d = Math.max(0, Math.min(NDAYS - 1, d0));
   const evs = S.events.filter((e) => dayOf(e.s) === d).sort((a, b) => a.s - b.s);
@@ -1592,6 +1640,7 @@ function viewToday(v) {
   const live = liveGames(), mineShop = S.shop.filter((i) => i.resp === S.me && !i.done);
   const ev = (e) => { const st = e.e <= n ? 'past' : e.s <= n ? 'now' : ''; return `<button type="button" class="td-ev ${st}" data-ev="${esc(e.id)}" style="--c:${colorOf(e.creator)}"><span class="td-t">${hm(e.s)}<small>${hm(e.e)}</small></span><span class="td-b"><b>${e.stern ? `<i class="st">${ICON.star || '★'}</i>` : ''}${esc(e.title)}</b><small>${st === 'now' ? '<span class="td-now">Läuft gerade</span> · ' : ''}von ${esc(e.creator)}</small></span></button>`; };
   v.innerHTML = `<section class="page-head"><h1>${pre ? 'Tag 1' : d0 >= NDAYS ? 'Letzter Tag' : 'Heute'}</h1><p class="muted">${dayLabel(d, true)}${pre ? ' · so sieht der erste Tag aus' : ''}</p>${pre ? countdown() : ''}</section>
+  ${homeTasks()}
   <div class="td-grid">
     <section class="td-meal frame ${meal ? '' : 'empty'}">
       <h2>${ICON.food} Essen</h2>
@@ -1605,6 +1654,7 @@ function viewToday(v) {
     ${Object.keys(live).length ? `<section class="td-live frame"><h2><i class="dot"></i> Gerade im Spiel</h2>${liveBlock()}</section>` : ''}
     ${mineShop.length ? `<section class="td-shop frame"><h2>${ICON.cart} Du kaufst</h2><ul>${mineShop.map((i) => `<li><b>${esc(i.name)}</b>${qtyLabel(i) ? ` <span class="qty">${esc(qtyLabel(i))}</span>` : ''}</li>`).join('')}</ul><a class="btn ghost sm" href="#einkauf">Einkaufsliste</a></section>` : ''}
   </div>`;
+  bindTasks(v);
   v.onclick = (e) => { const b = e.target.closest('[data-ev]'); if (b) eventDlg(b.dataset.ev); };
 }
 
