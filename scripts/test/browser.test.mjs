@@ -79,7 +79,7 @@ test('Browser · Musikeinsatz, To-dos, Begrüßung, Hausflug, Mitfahrer, Navigat
         if(canvas && canvas.style.opacity==='1' && canvas.getContext('2d').getImageData(5,5,1,1).data[3]) drawn=true
         if(document.querySelector('#intro.final.crew')){
           if(preview && (!previewOnPhoto || plays!==1)){document.body.dataset.result='failed-preview-'+plays;return}
-          if(sync && (performance.now()-songStart>31400 || plays!==1)){document.body.dataset.result='failed-full-size';return}
+          if(sync && ((!arrived && performance.now()-songStart>31400) || plays!==1)){document.body.dataset.result='failed-full-size';return}
           if(sync && !(revealAt>=30850 && revealAt<=31400)){document.body.dataset.result='failed-cue-'+revealAt;return}
           if(!arrived)arrived=performance.now()
           const elapsed=performance.now()-arrived
