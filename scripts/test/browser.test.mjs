@@ -49,18 +49,25 @@ test('Browser · Musikeinsatz, To-dos, Begrüßung, Hausflug, Mitfahrer, Navigat
       Object.defineProperty(navigator,'geolocation',{value:null,configurable:true})
       window.requestAnimationFrame=fn=>setTimeout(()=>fn(performance.now()),90)
       window.cancelAnimationFrame=clearTimeout
-      const sync=innerWidth>1000
-      let songStart, revealAt
-      if(sync){
+      const sync=innerWidth>1000, preview=innerWidth<600
+      let songStart, revealAt, previewOnPhoto=false, plays=0
+      if(sync || preview){
         window.SpotifyIframeApi={createController(box,opts,cb){
           const handlers={}
           cb({addListener:(key,fn)=>handlers[key]=fn,pause(){},play(){
+            plays++
+            if(preview){
+              previewOnPhoto=!!document.querySelector('#intro.final.crew .in-flight[data-revealed=yes]')
+              handlers.playback_update({data:{isPaused:false,position:1,duration:30000}})
+              return
+            }
             setTimeout(()=>{
               songStart=performance.now()
               setInterval(()=>handlers.playback_update({data:{isPaused:false,position:performance.now()-songStart,duration:170000}}),250)
             },900)
           }})
           handlers.ready()
+          handlers.playback_update({data:{isPaused:true,position:0,duration:preview?30000:170000}})
         }}
       }
       document.querySelector('.logo').click()
@@ -71,10 +78,16 @@ test('Browser · Musikeinsatz, To-dos, Begrüßung, Hausflug, Mitfahrer, Navigat
         if(canvas?.dataset.revealed && !revealAt)revealAt=performance.now()-songStart
         if(canvas && canvas.style.opacity==='1' && canvas.getContext('2d').getImageData(5,5,1,1).data[3]) drawn=true
         if(document.querySelector('#intro.final.crew')){
+          if(preview && (!previewOnPhoto || plays!==1)){document.body.dataset.result='failed-preview-'+plays;return}
+          if(sync && (performance.now()-songStart>31400 || plays!==1)){document.body.dataset.result='failed-full-size';return}
           if(sync && !(revealAt>=30850 && revealAt<=31400)){document.body.dataset.result='failed-cue-'+revealAt;return}
           if(!arrived)arrived=performance.now()
           const elapsed=performance.now()-arrived
-          if(!document.querySelector('.crew-prop'))continue
+          const prop=document.querySelector('.crew-prop')
+          if(!prop || !prop.style.width)continue
+          const photo=document.querySelector('#inCrewPic img')
+          const scale=(getComputedStyle(photo).objectFit==='contain'?Math.min:Math.max)(photo.clientWidth/1672,photo.clientHeight/941)
+          if(parseFloat(prop.style.width)+2<6*Math.max(58,Math.min(230,216*scale))){document.body.dataset.result='failed-scale';return}
           if(elapsed<5000 || getComputedStyle(document.querySelector('#inCrewPic')).animationName!=='none'){
             document.body.dataset.result='failed-still';return
           }
@@ -176,7 +189,7 @@ test('Browser · Musikeinsatz, To-dos, Begrüßung, Hausflug, Mitfahrer, Navigat
  })
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
  try{
-  for(const [user,size] of [['admin','390,844'],['admin','1440,960'],['guest','390,844'],['welcome','390,844'],['flight','390,844'],['flight','1440,960']]){
+  for(const [user,size] of [['admin','390,844'],['admin','1440,960'],['guest','390,844'],['welcome','390,844'],['flight','390,844'],['flight','800,800'],['flight','1440,960']]){
    const {stdout}=await promisify(execFile)(chrome,['--headless','--disable-gpu','--disable-background-networking','--no-first-run','--window-size='+size,'--virtual-time-budget=50000','--dump-dom','http://127.0.0.1:'+server.address().port+root+'?'+user+'#admin'],{timeout:25000,maxBuffer:4000000})
    assert.equal(stdout.match(/data-result="([^"]+)"/)?.[1],user+'-ok',stdout.match(/<title>(.*?)<\/title>/)?.[1])
   }

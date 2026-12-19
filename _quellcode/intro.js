@@ -36,7 +36,7 @@ function spApi() {
 }
 const VOCAL_MS=30900;
 const REVEAL=.635;
-const ZOOM_MS=7200, APPROACH_MS=5400;
+const ZOOM_MS=7200, APPROACH_MS=8050;
 function vocalClock(){
   let sample=null;
   return {
@@ -54,17 +54,37 @@ function vocalClock(){
     }
   };
 }
-async function music(el, isDone, clock) {
-  const api = await spApi(); if (isDone()) return;
-  const box = el.querySelector('#inSp'), btn = el.querySelector('#inPlay');
-  api.createController(box, { uri: 'spotify:track:' + TRACK, width: '100%', height: 80, theme: 'dark' }, (c) => {
-    if(isDone()){ c.destroy?.(); return; }
-    let playing = false;
-    el._sp = c;
-    c.addListener('playback_update', (e) => { clock.update(e.data); if (e.data && !e.data.isPaused && e.data.position > 0) { playing = true; btn.hidden = true; } });
-    c.addListener('ready', () => { if(isDone()) return; c.play(); setTimeout(() => { if (!playing && !isDone()) btn.hidden = false; }, 2500); });
-    btn.onclick = () => { c.play(); btn.hidden = true; };
-  });
+// The preview opens on the chorus. Wait for the full-size image unless
+// Spotify positively identifies a full recording before the flight.
+function music(el, isDone, clock, reduced) {
+  const box=el.querySelector('#inSp'), btn=el.querySelector('#inPlay');
+  const player=el.querySelector('.in-music');player.hidden=true;
+  let ready=false, full=false, arrived=false, requested=false, playing=false;
+  function playWhenDue(){
+    if(!ready || requested || isDone() || (!arrived && (!full || reduced)))return;
+    player.hidden=false;requested=true;
+    try{el._sp.play();}catch{btn.hidden=false;}
+    setTimeout(()=>{if(!playing && !isDone())btn.hidden=false;},1600);
+  }
+  spApi().then(api=>{
+    if(isDone())return;
+    api.createController(box,{uri:'spotify:track:'+TRACK,width:'100%',height:80,theme:'dark'},c=>{
+      if(isDone()){c.destroy?.();return;}
+      el._sp=c;
+      c.addListener('playback_update',({data})=>{
+        if(!data || isDone())return;
+        if(data.duration>0)full=data.duration>VOCAL_MS+2000;
+        if(!data.isPaused && !data.isBuffering && data.position>0){
+          requested=true;playing=true;btn.hidden=true;
+        }
+        clock.update(full?data:{isPaused:true});
+        playWhenDue();
+      });
+      c.addListener('ready',()=>{ready=true;playWhenDue();});
+      btn.onclick=()=>{if(!isDone()){c.play();btn.hidden=true;}};
+    });
+  }).catch(()=>{});
+  return ()=>{arrived=true;playWhenDue();};
 }
 const fmtMin = (m) => { const h = Math.floor(m / 60), r = Math.round(m % 60); return h ? `${h} Std ${r} Min` : `${r} Min`; };
 
@@ -245,6 +265,7 @@ function crewGag(photo, root) {
     </g>
     <path d="M13 35 Q21 23 32 25 M61 27 Q121 20 169 30" stroke="#fff" opacity=".7" stroke-width="5" stroke-linecap="round" fill="none"/>
   </svg>`;
+  prop.style.opacity='0';
   root.appendChild(prop);
   let frame, start;
   function draw(now) {
@@ -257,12 +278,13 @@ function crewGag(photo, root) {
     const scale=fit(box.width/1672,box.height/941);
     const tx=box.left+(box.width-1672*scale)*.5+875*scale;
     const ty=box.top+(box.height-941*scale)*.46+256*scale;
-    const size=Math.max(58,Math.min(230,216*scale));
+    const size=6*Math.max(58,Math.min(230,216*scale));
+    const travel=Math.min(size,root.clientWidth*.55);
     const t=Math.min(1,age/3200), q=Math.max(0,(age-3200)/1250);
     const arc=Math.min(ty*.55,160*scale);
-    const x=tx+(root.clientWidth+size-tx)*(1-t)+size*q*1.35;
-    const y=ty+(1-t)*size*.38-4*arc*t*(1-t)+size*(3.25*q*q-1.42*q);
-    const turn=-405+360*t+q*310;
+    const x=tx+(root.clientWidth+size*.24-tx)*(1-t)+travel*q*1.35;
+    const y=ty+(1-t)*travel*.38-4*arc*t*(1-t)+travel*(3.25*q*q-1.42*q);
+    const turn=-22+13*Math.sin(t*Math.PI)+q*260;
     prop.style.width=size+'px';
     prop.style.transform=`translate3d(${x}px,${y}px,0) translateY(-50%) rotate(${turn}deg)`;
     prop.style.opacity=String(Math.min(1,4*(1-q)));
@@ -304,7 +326,7 @@ export async function dkIntro({ img, crew, countdown, onClose, member=false }) {
   el.addEventListener('click', (e) => { if (e.target.closest('[data-x]')) close(); });
   requestAnimationFrame(() => el.classList.add('in'));
   const clock=vocalClock();
-  music(el, () => done,clock).catch(()=>{});
+  const startPreview=music(el,()=>done,clock,calm());
   let synced=false;
 
   function finish() {
@@ -312,6 +334,8 @@ export async function dkIntro({ img, crew, countdown, onClose, member=false }) {
     if(crewOk) el.classList.add('crew','crew-now');
     final.inert=false;
     el.classList.add('final');
+    if(el.classList.contains('approach'))startPreview();
+    else timers.push(setTimeout(startPreview,calm()?0:1600));
     if(member && crewOk && !calm()){
       // Let the final dissolve finish, then leave the photo still for five seconds.
       timers.push(setTimeout(()=>{
@@ -331,7 +355,7 @@ export async function dkIntro({ img, crew, countdown, onClose, member=false }) {
     canvas.className='in-flight';
     canvas.setAttribute('aria-hidden','true');
     el.insertBefore(canvas,final);
-    let start, target, width, height, revealTime, last=0;
+    let start, target, width, height, last=0;
     const left=clock.left();
     const align=synced && left!==null && left>300 && left<11000;
     const draw=now=>{
@@ -348,22 +372,13 @@ export async function dkIntro({ img, crew, countdown, onClose, member=false }) {
           const w=crewEl.naturalWidth*ratio, h=crewEl.naturalHeight*ratio;
           target={x:(box.left+(box.width-w)*.5)*scale,y:(box.top+(box.height-h)*.46)*scale,w:w*scale,h:h*scale};
         }
-        let t;
-        if(!align)t=Math.min(1,(now-start)/5300);
-        else {
-          const remaining=clock.left();
-          if(revealTime===undefined) {
-            if(remaining!==null && remaining<=0) revealTime=now;
-            else if(now-start>=Math.min(left+3000,12000) || (remaining===null && now-start>=left)) revealTime=now;
-          }
-          if(revealTime===undefined){
-            const fraction=1-(remaining??(left-(now-start)))/left;
-            t=Math.max(last,Math.min(REVEAL-.001,REVEAL*fraction));
-          }else t=Math.min(1,REVEAL+(1-REVEAL)*(now-revealTime)/2650);
-        }
+        // Match the *completed* zoom to the lyric, not the small picture inside the doorway.
+        const elapsed=now-start, remaining=align ? clock.left() : null;
+        const progress=remaining===null ? elapsed/(align?left:5300) : 1-remaining/left;
+        const t=elapsed>12000 ? 1 : Math.max(last,Math.min(1,progress));
         last=t;
-        if(t>=REVEAL && !canvas.dataset.revealed)canvas.dataset.revealed='yes';
         houseFrame(canvas,ctx,t>=REVEAL?crewEl:null,t,target);
+        if(t===1)canvas.dataset.revealed='yes';
         canvas.style.opacity=String(Math.min(1,t*6));
         if(t===1 || calm()) finish();
         else frameId=requestAnimationFrame(draw);
