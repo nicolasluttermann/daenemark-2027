@@ -1466,10 +1466,16 @@ function start(personalLogin = false) {
   $('#sternBtn').onclick = sternDlg;
   $('#jamBtn').onclick = jamDlg;
   $('#twBtn').onclick = twDlg;
-  $('.logo').onclick = (e) => { e.preventDefault(); showIntro(); };
-  // Only an explicit personal login triggers the welcome, never session restoration.
+  const replay = e => { e.preventDefault(); showIntro(null, true); };
+  $('.logo').onclick = replay;
+  $('#introReplay').onclick = replay;
+  // A restored session has no password data until the first store update.
+  // Never wait on pwOf() to offer the flight, or show the greeting twice.
+  if (touchIntro()) loadIntro().catch(() => {});
   if (personalLogin && !S.guest) showIntro(S.me);
-  else if (!lsGet('dk27-intro') && (S.guest || pwOf(S.me))) setTimeout(() => showIntro(), 600);
+  else if (touchIntro() ? !lsGet(mobileIntroKey()) : !lsGet('dk27-intro') && (S.guest || lsGet('dk27-auth')?.pwv)) {
+    setTimeout(() => { if (!dlg().open && !introPending) showIntro(); }, 350);
+  }
   setInterval(jamBar, 60000);
   setInterval(() => { if (route() === 'kalender') drawNow(); }, 60000);
   render();
@@ -1976,7 +1982,7 @@ function viewHelp(v) {
     ['Anmelden:', 'Gruppenpasswort, dann deinen Namen wählen und mit deinem eigenen Passwort einloggen. Vergessen? Nicolas setzt es zurück.'],
     ['Profil:', 'Klick oben rechts auf dein Bild: Main-Champion wählen, Passwort ändern, abmelden.'],
     ['Verlauf:', 'Der Knopf „Verlauf“ oben auf einer Seite zeigt, wer dort was geändert hat.'],
-    ['Logo:', 'Ein Klick auf das DK-27-Logo spielt das Intro mit Karte und Musik noch mal ab.'],
+    ['Logo:', 'Über das DK-27-Logo oder „Intro abspielen“ auf dem Gruppenbild startest du den Anflug erneut.'],
     ['Gäste:', 'Können alles ansehen, aber nichts ändern. Kasse, Titel, Mitfahrer, Spiele und Verlauf sehen sie nicht.'],
   ])}
   ${sec('Seitenkopf', [
@@ -2066,30 +2072,50 @@ function welcomePlayer(name) {
   $('#dlgBody [data-close]').onclick = closeDlg;
 }
 
-let introPending = false;
-function showIntro(welcomeName = null) {
+const touchIntro = () => navigator.maxTouchPoints > 0 || matchMedia('(pointer: coarse)').matches;
+const mobileIntroKey = () => 'dk27-flight-mobile-v1-' + S.me;
+let introPending = false, introScript;
+function loadIntro() {
+  if (window.dkIntro) return Promise.resolve();
+  if (introScript) return introScript;
+  introScript = new Promise((resolve, reject) => {
+    const sc = document.createElement('script');
+    const fail = () => { clearTimeout(timeout); sc.remove(); introScript = null; reject(Error('Intro')); };
+    const timeout = setTimeout(fail, 15000);
+    sc.src = 'intro.bundle.js?v=18';
+    sc.onload = () => { clearTimeout(timeout); if (window.dkIntro) resolve(); else fail(); };
+    sc.onerror = fail;
+    document.head.appendChild(sc);
+  });
+  return introScript;
+}
+
+async function showIntro(welcomeName = null, replay = false) {
   if ($('#intro') || introPending) return;
   introPending = true;
-  lsSet('dk27-intro', 1);
+  const trigger = $('#introReplay');
+  trigger.setAttribute('aria-busy', 'true');
   const onClose = () => {
     if (!introPending) return;
     introPending = false;
     if (!location.hash) location.hash = '#heute';
     welcomePlayer(welcomeName);
   };
-  const failed = () => { toast('Intro konnte nicht geladen werden.', true); onClose(); };
-  const go = async () => {
-    try { await window.dkIntro({ img:'img/zukunft-2027.jpg', crew:CREW_IMG, countdown:countdown(), member:!S.guest, onClose }); }
-    catch { $('#intro')?.remove(); failed(); }
+  const seen = () => {
+    lsSet('dk27-intro', 1);
+    if (touchIntro()) lsSet(mobileIntroKey(), 1);
   };
-  if (window.dkIntro) return go();
-  const sc = document.createElement('script');
-  sc.src = 'intro.bundle.js?v=17';
-  sc.onload = go;
-  sc.onerror = failed;
-  document.head.appendChild(sc);
+  try {
+    // When preloaded, stay inside the tap event for media playback.
+    if (!window.dkIntro) await loadIntro();
+    await window.dkIntro({ img:'img/zukunft-2027.jpg', crew:CREW_IMG, countdown:countdown(),
+      member:!S.guest, onClose, replay, seen });
+  } catch {
+    $('#intro')?.remove();
+    toast('Intro konnte nicht geladen werden. Tippe auf „Intro abspielen“, um es erneut zu versuchen.', true);
+    onClose();
+  } finally { trigger.removeAttribute('aria-busy'); }
 }
-
 
 // ---------- Countdown ----------
 const T_ARRIVE = Date.UTC(2027, 2, 29, 13, 0), T_LEAVE = Date.UTC(2027, 3, 5, 10, 0);

@@ -19,6 +19,13 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
    localStorage.setItem('dk27-intro','1')
    window.LAN_CONFIG={passCheck:'${hash}'}
    localStorage.setItem('dk27-auth',JSON.stringify(location.search==='?guest'?{guest:true}:{key:'demo',name:'Nicolas'}))
+   const mobile=location.search==='?mobile'
+   if(mobile){
+     Object.defineProperty(navigator,'maxTouchPoints',{value:5})
+     Object.defineProperty(navigator,'geolocation',{value:null,configurable:true})
+     const realMatch=window.matchMedia.bind(window)
+     window.matchMedia=q=>q.includes('prefers-reduced-motion')?{matches:true}:realMatch(q)
+   }
    const welcome=location.search==='?welcome'
    if(welcome) localStorage.setItem('dk27-auth',JSON.stringify({key:'demo'}))
    const oldKey='a'.repeat(24), otherKey='b'.repeat(24)
@@ -29,6 +36,28 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
    window.addEventListener('load',async()=>{
     const wait=()=>new Promise(r=>setTimeout(r,300))
     await wait()
+    if(mobile){
+      const find=q=>document.querySelector(q)
+      const until=async q=>{for(let i=0;i<15 && !find(q);i++)await wait();return find(q)}
+      if(!await until('.in-choice button') || find('#intro.final') || find('.in-flight')){
+        document.body.dataset.result='failed-mobile-choice';return
+      }
+      find('.in-choice button').click()
+      if(!await until('.in-house') || find('.in-choice')){document.body.dataset.result='failed-mobile-play';return}
+      find('.in-skip').click();await wait();await wait()
+      if(find('#intro') || find('.arrival') || !localStorage.getItem('dk27-flight-mobile-v1-Nicolas')){
+        document.body.dataset.result='failed-mobile-skip';return
+      }
+      location.hash='heute';await wait()
+      if(!find('#introReplay')?.offsetWidth){document.body.dataset.result='failed-mobile-button';return}
+      find('#introReplay').click()
+      if(!await until('.in-house') || find('.in-choice') || document.querySelectorAll('#intro').length!==1){
+        document.body.dataset.result='failed-mobile-replay';return
+      }
+      find('.in-skip').click();await wait();await wait()
+      if(!find('#intro') && !find('.arrival') && !document.title.startsWith('error'))document.body.dataset.result='mobile-ok'
+      return
+    }
     if(welcome){
       const find=q=>document.querySelector(q)
       Object.defineProperty(navigator,'geolocation',{value:null,configurable:true})
@@ -234,7 +263,7 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
  })
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
  try{
-  for(const [user,size] of [['admin','390,844'],['admin','1440,960'],['guest','390,844'],['welcome','390,844'],['flight','390,844'],['flight','680,840'],['flight','800,800'],['flight','1440,960']]){
+  for(const [user,size] of [['mobile','390,844'],['admin','390,844'],['admin','1440,960'],['guest','390,844'],['welcome','390,844'],['flight','390,844'],['flight','680,840'],['flight','800,800'],['flight','1440,960']]){
    const {stdout}=await promisify(execFile)(chrome,['--headless','--disable-gpu','--disable-background-networking','--no-first-run','--window-size='+size,'--virtual-time-budget=50000','--dump-dom','http://127.0.0.1:'+server.address().port+root+'?'+user+'#admin'],{timeout:25000,maxBuffer:4000000})
    assert.equal(stdout.match(/data-result="([^"]+)"/)?.[1],user+'-ok',stdout.match(/<title>(.*?)<\/title>/)?.[1])
   }

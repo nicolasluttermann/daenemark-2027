@@ -5,18 +5,20 @@ const HOUSE = [55.78919, 8.24104];
 const KIEL = [54.3233, 10.1228];
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-function locate() {
+function locate(timeout = 5000) {
   return new Promise((res) => {
-    if (!navigator.geolocation) return res(null);
-    const t = setTimeout(() => res(null), 5000);
-    navigator.geolocation.getCurrentPosition((p) => { clearTimeout(t); res([p.coords.latitude, p.coords.longitude]); }, () => { clearTimeout(t); res(null); }, { timeout: 4500, maximumAge: 6e5 });
+    try {
+      if (!navigator.geolocation) return res(null);
+      const t = setTimeout(() => res(null), timeout);
+      navigator.geolocation.getCurrentPosition((p) => { clearTimeout(t); res([p.coords.latitude, p.coords.longitude]); }, () => { clearTimeout(t); res(null); }, { timeout: Math.min(timeout,4500), maximumAge: 6e5 });
+    } catch { res(null); }
   });
 }
-async function route(a) {
+async function route(a, timeout = 6000) {
   // Start auf ca. 1 km gerundet, damit der genaue Standort nicht beim Routendienst landet
   const r2 = (x) => Math.round(x * 100) / 100;
   try {
-    const ctl = new AbortController(); setTimeout(() => ctl.abort(), 6000);
+    const ctl = new AbortController(); setTimeout(() => ctl.abort(), timeout);
     const j = await (await fetch(`https://router.project-osrm.org/route/v1/driving/${r2(a[1])},${r2(a[0])};${HOUSE[1]},${HOUSE[0]}?overview=full&geometries=geojson`, { signal: ctl.signal })).json();
     const rt = j.routes && j.routes[0]; if (!rt) throw 0;
     return { pts: rt.geometry.coordinates.map(([x, y]) => [y, x]), km: rt.distance / 1000, min: rt.duration / 60 };
@@ -662,11 +664,21 @@ function crewGag(photo, root) {
 // Schluss: nach der Ankunft das Gruppenfoto (crew) mit langsamem Zoom.
 // Lädt es nicht, bleibt es beim bisherigen Abschlussbild (img) mit Text.
 const calm = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-export async function dkIntro({ img, crew, countdown, onClose, member=false }) {
+export async function dkIntro({ img, crew, countdown, onClose, member=false, replay=false, seen=()=>{} }) {
+  // Honour reduced motion on automatic entry. An explicit replay opts into the flight.
+  const still = () => !replay && calm();
   // Gruppenfoto sofort vorladen und dekodieren, damit die Überblendung ohne Ruckeln startet
   let crewOk = null; const crewEl = crew ? new Image() : null;
-  if (crewEl) { crewEl.alt = 'Die pYo-Crew im LAN-Raum'; crewEl.decoding = 'async'; crewEl.src = crew; (crewEl.decode ? crewEl.decode() : new Promise((r, j) => { crewEl.onload = r; crewEl.onerror = j; })).then(() => { crewOk = true; }, () => { crewOk = false; }); }
-  await css();
+  if (crewEl) {
+    crewEl.alt = 'Die pYo-Crew im LAN-Raum';
+    crewEl.decoding = 'async';
+    crewEl.onload = () => { crewOk = crewEl.naturalWidth > 0; };
+    crewEl.onerror = () => { crewOk = false; };
+    crewEl.src = crew;
+    // Some mobile decoders reject decode() even when the image loads normally.
+    crewEl.decode?.().then(() => { crewOk = true; }, () => {});
+  }
+  const styles = css();
   if (document.getElementById("intro")) return;
   const el = document.createElement('div'); el.id = 'intro';
   el.innerHTML = `<div class="in-map" id="inMap"></div>
@@ -685,17 +697,21 @@ export async function dkIntro({ img, crew, countdown, onClose, member=false }) {
   final.inert = true;
   const release = () => { if (map) { map.stop(); map.remove(); map=null; } };
   if (crewEl) el.querySelector('#inCrewPic').appendChild(crewEl);
-  const close = () => { if (done) return; done = true; stopGag?.(); cancelAnimationFrame(frameId); timers.forEach(clearTimeout); release(); scene?.stop(); el.classList.add('out'); clock.stop(); setTimeout(() => { el.remove(); onClose && onClose(); }, 450); document.removeEventListener('keydown', key); };
+  const close = () => { if (done) return; done = true; seen(); stopGag?.(); cancelAnimationFrame(frameId); timers.forEach(clearTimeout); release(); scene?.stop(); el.classList.add('out'); clock.stop(); setTimeout(() => { el.remove(); onClose && onClose(); }, 450); document.removeEventListener('keydown', key); };
   const key = (e) => { if (e.key === 'Escape') close(); };
   document.addEventListener('keydown', key);
   el.addEventListener('click', (e) => { if (e.target.closest('[data-x]')) close(); });
   requestAnimationFrame(() => el.classList.add('in'));
   const clock=soundtrack(el);
-  const scene=calm()?null:houstrupScene();
+  let scene;
+  const prepareScene = () => {
+    try { scene=houstrupScene(); } catch { scene=null; }
+  };
 
   function finish() {
     if(done || el.classList.contains('final')) return;
     scene?.stop();
+    seen();
     if(crewOk) el.classList.add('crew','crew-now');
     final.inert=false;
     el.classList.add('final');
@@ -713,7 +729,7 @@ export async function dkIntro({ img, crew, countdown, onClose, member=false }) {
   }
   async function approach() {
     if (crewEl) for(let i=0;i<10 && crewOk===null;i++){await wait(150); if(done)return;}
-    if (!crewOk || calm()) return finish();
+    if (!crewOk || still()) return finish();
     const canvas=document.createElement('canvas'), ctx=canvas.getContext('2d',{alpha:false});
     if(!ctx) return finish();
     canvas.className='in-flight';
@@ -771,32 +787,50 @@ export async function dkIntro({ img, crew, countdown, onClose, member=false }) {
         }
         if(t===1)canvas.dataset.revealed='yes';
         canvas.style.opacity=String(smoothStep(Math.min(1,elapsed/1350)));
-        if(t===1 || calm()) finish();
+        if(t===1 || still()) finish();
         else frameId=requestAnimationFrame(draw);
       }catch{finish();}
     };
     el.classList.add('approach');
     frameId=requestAnimationFrame(draw);
   }
-  if(calm()){
-    el.classList.add('calm');
-    card.hidden=true;
-    return approach();
+  function begin(){
+    if(done)return;
+    // A real tap can start sound before stylesheet, location or routing awaits.
+    if(replay)clock.start();
+    prepareScene();
+    startJourney().catch(finish);
   }
-  try {
-  map = L.map('inMap', { zoomControl: false, attributionControl: true, zoomSnap: 0.1, scrollWheelZoom: false, dragging: false, doubleClickZoom: false, touchZoom: false, keyboard: false }).setView([55,9], 4);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap-Mitwirkende' }).addTo(map);
-  const glow = L.polyline([], { color: '#0ac8b9', weight: 9, opacity: 0.25 }).addTo(map);
-  const line = L.polyline([], { color: '#c8aa6e', weight: 3.5, opacity: 1 }).addTo(map);
-  timers.push(setTimeout(() => map?.invalidateSize(), 50));
-  const house = L.marker(HOUSE, { icon: L.divIcon({ className: 'in-house', html: '<i></i><span>Unser Haus</span>', iconSize: [24, 24], iconAnchor: [12, 12] }) }).addTo(map);
-  (async () => {
-    const me = await locate(); if (done) return;
+  if(still()){
+    card.hidden=true;
+    const prompt=document.createElement('div');
+    prompt.className='in-choice';
+    prompt.innerHTML='<button type="button" class="btn gold"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M3 1.8v12.4L14 8z"/></svg>Intro mit Bewegung starten</button>';
+    prompt.querySelector('button').onclick=()=>{
+      replay=true;
+      prompt.remove();
+      card.hidden=false;
+      begin();
+    };
+    el.appendChild(prompt);
+    return;
+  }
+  begin();
+  async function startJourney(){
+    await styles;
+    if(done)return;
+    map = L.map('inMap', { zoomControl: false, attributionControl: true, zoomSnap: 0.1, scrollWheelZoom: false, dragging: false, doubleClickZoom: false, touchZoom: false, keyboard: false }).setView([55,9], 4);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap-Mitwirkende' }).addTo(map);
+    const glow = L.polyline([], { color: '#0ac8b9', weight: 9, opacity: 0.25 }).addTo(map);
+    const line = L.polyline([], { color: '#c8aa6e', weight: 3.5, opacity: 1 }).addTo(map);
+    timers.push(setTimeout(() => map?.invalidateSize(), 50));
+    const house = L.marker(HOUSE, { icon: L.divIcon({ className: 'in-house', html: '<i></i><span>Unser Haus</span>', iconSize: [24, 24], iconAnchor: [12, 12] }) }).addTo(map);
+    const me = await locate(replay ? 2000 : 5000); if (done) return;
     const start = me || KIEL;
     clock.start();
     const origin=L.marker(start, { icon: L.divIcon({ className: 'in-me', html: `<i></i><span>${me ? 'Du' : 'Kiel'}</span>`, iconSize: [18, 18], iconAnchor: [9, 9] }) }).addTo(map);
     map.flyToBounds(L.latLngBounds([start, HOUSE]), { padding: [60, 85], maxZoom:7.5, duration: OVERVIEW_MS/1000 });
-    const [r] = await Promise.all([route(start),wait(OVERVIEW_MS+50)]); if (done) return;
+    const [r] = await Promise.all([route(start,replay ? 3200 : 6000),wait(OVERVIEW_MS+50)]); if (done) return;
     document.getElementById('inInfo').textContent = r.km ? `${Math.round(r.km)} km · ${fmtMin(r.min)} Fahrt` : (me ? 'Luftlinie zu unserem Haus' : 'Auf nach Westjütland');
 
     // Use distance rather than vertex count, including on winding stretches.
@@ -841,7 +875,6 @@ export async function dkIntro({ img, crew, countdown, onClose, member=false }) {
     el.insertBefore(pin,final);
     await wait(Math.max(0,APPROACH_AT-clock.position())); if(done)return;
     await approach();
-  })().catch(finish);
-  } catch { finish(); }
+  }
 }
 window.dkIntro = dkIntro;
