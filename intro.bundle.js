@@ -30,10 +30,10 @@ async function route(a) {
 }
 // Spotify-iFrame-API: play() direkt nach dem Öffnen; klappt das nicht (Autoplay-Sperre), erscheint ein Abspielknopf
 function spApi() {
-  return new Promise((res) => {
+  return new Promise((res,reject) => {
     if (window.SpotifyIframeApi) return res(window.SpotifyIframeApi);
     window.onSpotifyIframeApiReady = (api) => { window.SpotifyIframeApi = api; res(api); };
-    if (!document.getElementById('spapi')) { const sc = document.createElement('script'); sc.id = 'spapi'; sc.src = 'https://open.spotify.com/embed/iframe-api/v1'; sc.async = true; document.head.appendChild(sc); }
+    if (!document.getElementById('spapi')) { const sc = document.createElement('script'); sc.id = 'spapi'; sc.src = 'https://open.spotify.com/embed/iframe-api/v1'; sc.async = true; sc.onerror=()=>{sc.remove();reject(new Error('Spotify'));}; document.head.appendChild(sc); }
   });
 }
 const VOCAL_MS=30900;
@@ -59,22 +59,42 @@ function vocalClock(){
 // The preview opens on the chorus. Wait for the full-size image unless
 // Spotify positively identifies a full recording before the flight.
 function music(el, isDone, clock, reduced) {
-  const box=el.querySelector('#inSp'), btn=el.querySelector('#inPlay');
-  const player=el.querySelector('.in-music');player.hidden=true;
-  let ready=false, full=false, arrived=false, requested=false, playing=false;
-  function playWhenDue(){
-    if(!ready || requested || isDone() || (!arrived && (!full || reduced)))return;
-    player.hidden=false;requested=true;
-    try{el._sp.play();}catch{btn.hidden=false;}
-    setTimeout(()=>{if(!playing && !isDone())btn.hidden=false;},1600);
+  const box=el.querySelector('#inSp'), player=el.querySelector('.in-music');
+  const btn=el.querySelector('#inPlay');
+  let ready=false, full=false, arrived=false, requested=false, playing=false, fallback=false;
+  // Keep the player laid out while it loads. Some browsers defer hidden frames.
+  function nativePlayer(){
+    if(isDone() || fallback || playing)return;
+    fallback=true;
+    try{el._sp?.destroy?.();}catch{}
+    el._sp=null;
+    btn.hidden=true;
+    const iframe=document.createElement('iframe');
+    iframe.title='Warriors · Imagine Dragons';
+    iframe.allow='autoplay; encrypted-media; fullscreen; picture-in-picture';
+    iframe.src='https://open.spotify.com/embed/track/'+TRACK+'?theme=0';
+    iframe.width='100%';iframe.height='80';
+    player.querySelector('.in-embed').replaceChildren(iframe);
   }
+  function play(){
+    if(!ready || isDone() || fallback)return;
+    requested=true;
+    try{Promise.resolve(el._sp.play()).catch(()=>{if(!playing)btn.hidden=false;});}
+    catch{btn.hidden=false;}
+    setTimeout(()=>{if(!playing && !isDone() && !fallback)btn.hidden=false;},1200);
+  }
+  function playWhenDue(){
+    if(!requested && (arrived || (full && !reduced)))play();
+  }
+  btn.onclick=()=>{btn.hidden=true;play();};
+  const timeout=setTimeout(()=>{if(!ready)nativePlayer();},6500);
   spApi().then(api=>{
-    if(isDone())return;
+    if(isDone() || fallback)return;
     api.createController(box,{uri:'spotify:track:'+TRACK,width:'100%',height:80,theme:'dark'},c=>{
-      if(isDone()){c.destroy?.();return;}
+      if(isDone() || fallback){c.destroy?.();return;}
       el._sp=c;
       c.addListener('playback_update',({data})=>{
-        if(!data || isDone())return;
+        if(!data || isDone() || fallback)return;
         if(data.duration>0)full=data.duration>VOCAL_MS+2000;
         if(!data.isPaused && !data.isBuffering && data.position>0){
           requested=true;playing=true;btn.hidden=true;
@@ -82,10 +102,12 @@ function music(el, isDone, clock, reduced) {
         clock.update(full?data:{isPaused:true});
         playWhenDue();
       });
-      c.addListener('ready',()=>{ready=true;playWhenDue();});
-      btn.onclick=()=>{if(!isDone()){c.play();btn.hidden=true;}};
+      c.addListener('ready',()=>{
+        if(fallback || isDone())return;
+        clearTimeout(timeout);ready=true;playWhenDue();
+      });
     });
-  }).catch(()=>{});
+  }).catch(nativePlayer);
   return ()=>{arrived=true;playWhenDue();};
 }
 const fmtMin = (m) => { const h = Math.floor(m / 60), r = Math.round(m % 60); return h ? `${h} Std ${r} Min` : `${r} Min`; };
@@ -274,21 +296,25 @@ function crewGag(photo, root) {
     if(!root.isConnected || calm()){prop.remove();return;}
     if(start===undefined)start=now;
     const age=now-start;
-    if(age>=4450){prop.remove();return;}
+    if(age>=4900){prop.remove();return;}
     const box=photo.getBoundingClientRect();
     const fit=getComputedStyle(photo).objectFit==='contain'?Math.min:Math.max;
     const scale=fit(box.width/1672,box.height/941);
     const tx=box.left+(box.width-1672*scale)*.5+875*scale;
-    const ty=box.top+(box.height-941*scale)*.46+256*scale;
+    const ty=box.top+(box.height-941*scale)*.46+271*scale;
     const size=6*Math.max(58,Math.min(230,216*scale));
     const travel=Math.min(size,root.clientWidth*.55);
-    const t=Math.min(1,age/3200), q=Math.max(0,(age-3200)/1250);
+    const t=Math.min(1,age/3200), q=Math.max(0,(age-3650)/1250);
     const arc=Math.min(ty*.55,160*scale);
-    const x=tx+(root.clientWidth+size*.24-tx)*(1-t)+travel*q*1.35;
+    const x=tx+(root.clientWidth+size*.06-tx)*(1-t)+travel*q*1.35;
     const y=ty+(1-t)*travel*.38-4*arc*t*(1-t)+travel*(3.25*q*q-1.42*q);
-    const turn=-22+13*Math.sin(t*Math.PI)+q*260;
+    const turn=-12+9*Math.sin(t*Math.PI)+q*260;
+    // Keep the tip (2,43) fixed at the forehead for a complete contact frame.
+    const tip=size*2/220;
+    const squish=age>=3200 && age<3650 ? 1-.08*Math.sin((age-3200)*Math.PI/450) : 1;
     prop.style.width=size+'px';
-    prop.style.transform=`translate3d(${x}px,${y}px,0) translateY(-50%) rotate(${turn}deg)`;
+    prop.style.transformOrigin=`${tip}px 50%`;
+    prop.style.transform=`translate3d(${x-tip}px,${y}px,0) translateY(-50%) rotate(${turn}deg) scaleX(${squish})`;
     prop.style.opacity=String(Math.min(1,4*(1-q)));
     frame=requestAnimationFrame(draw);
   }
@@ -313,7 +339,9 @@ async function dkIntro({ img, crew, countdown, onClose, member=false }) {
       <div class="in-txt"><small>Ostern 2027 · Westjütland</small><h1>Dänemark <span>2027</span></h1>${countdown || ''}<button type="button" class="btn gold" data-x>Zur Seite</button></div>
       ${crewEl ? `<div class="in-crew" id="inCrew"><div class="in-crew-bg" style="background-image:url('${crew}')"></div><div class="in-crew-body"><div class="in-crew-pic" id="inCrewPic"></div><div class="in-crew-shade"></div>
         <div class="in-txt2"><small>29.03. – 05.04.2027 · Houstrup · Westjütland</small>${countdown || ''}<button type="button" class="btn gold" data-x>Zur Seite</button></div></div></div>` : ''}</div>
-    <div class="in-music"><div id="inSp"></div><button type="button" class="in-play" id="inPlay" hidden>▶ Warriors abspielen</button></div>`;
+    <div class="in-music"><div class="in-embed"><div id="inSp"></div></div>
+      <div class="in-controls"><button type="button" id="inPlay" hidden>▶ Musik starten</button>
+      <a href="https://open.spotify.com/track/${TRACK}" target="_blank" rel="noopener">Warriors auf Spotify ↗</a></div></div>`;
   document.body.appendChild(el);
   let done = false, map, frameId, stopGag;
   const timers = [];

@@ -57,8 +57,8 @@ test('Browser · Musikeinsatz, To-dos, Begrüßung, Hausflug, Mitfahrer, Navigat
           cb({addListener:(key,fn)=>handlers[key]=fn,pause(){},play(){
             plays++
             if(preview){
-              previewOnPhoto=!!document.querySelector('#intro.final.crew .in-flight[data-revealed=yes]')
-              handlers.playback_update({data:{isPaused:false,position:1,duration:30000}})
+              if(plays===1)previewOnPhoto=!!document.querySelector('#intro.final.crew .in-flight[data-revealed=yes]')
+              if(plays>1)handlers.playback_update({data:{isPaused:false,position:1,duration:30000}})
               return
             }
             setTimeout(()=>{
@@ -71,26 +71,43 @@ test('Browser · Musikeinsatz, To-dos, Begrüßung, Hausflug, Mitfahrer, Navigat
         }}
       }
       document.querySelector('.logo').click()
-      let drawn=false, arrived=0
+      let drawn=false, arrived=0, retried=false, hit=false
       for(let n=0;n<155;n++){
         await wait()
         const canvas=document.querySelector('.in-flight')
         if(canvas?.dataset.revealed && !revealAt)revealAt=performance.now()-songStart
         if(canvas && canvas.style.opacity==='1' && canvas.getContext('2d').getImageData(5,5,1,1).data[3]) drawn=true
         if(document.querySelector('#intro.final.crew')){
-          if(preview && (!previewOnPhoto || plays!==1)){document.body.dataset.result='failed-preview-'+plays;return}
+          if(preview && (!previewOnPhoto || plays!==(retried?2:1))){document.body.dataset.result='failed-preview-'+plays;return}
           if(sync && ((!arrived && performance.now()-songStart>31400) || plays!==1)){document.body.dataset.result='failed-full-size';return}
           if(sync && !(revealAt>=30850 && revealAt<=31400)){document.body.dataset.result='failed-cue-'+revealAt;return}
           if(!arrived)arrived=performance.now()
           const elapsed=performance.now()-arrived
+          const controls=document.querySelector('.in-controls')
+          if(!controls.offsetHeight || !controls.querySelector('a[href*="open.spotify.com/track"]')){document.body.dataset.result='failed-player';return}
+          if(preview && !retried && elapsed>1500){
+            const button=document.querySelector('#inPlay')
+            if(!button.offsetWidth){document.body.dataset.result='failed-retry';return}
+            button.click();retried=true
+          }
+          if(!preview && !sync && !document.querySelector('.in-embed iframe')){document.body.dataset.result='failed-fallback';return}
           const prop=document.querySelector('.crew-prop')
-          if(!prop || !prop.style.width)continue
+          if(!prop || !prop.style.width){if(elapsed>10800){document.body.dataset.result='missed-contact';return}continue}
           const photo=document.querySelector('#inCrewPic img')
           const scale=(getComputedStyle(photo).objectFit==='contain'?Math.min:Math.max)(photo.clientWidth/1672,photo.clientHeight/941)
-          if(parseFloat(prop.style.width)+2<6*Math.max(58,Math.min(230,216*scale))){document.body.dataset.result='failed-scale';return}
+          const svg=prop.querySelector('svg')
+          const rect=photo.getBoundingClientRect()
+          if(photo.naturalWidth!==1672 || photo.naturalHeight!==941){document.body.dataset.result='failed-photo';return}
+          const tip=new DOMPoint(2,43).matrixTransform(svg.getScreenCTM())
+          const headX=rect.left+rect.width*.5+(875-836)*scale
+          const headY=rect.top+(rect.height-941*scale)*.46+271*scale
+          if(Math.hypot(tip.x-headX,tip.y-headY)<2)hit=true
+          if(parseFloat(getComputedStyle(svg).width)+2<6*Math.max(58,Math.min(230,216*scale)) || svg.getBoundingClientRect().height<100){document.body.dataset.result='failed-scale';return}
           if(elapsed<5000 || getComputedStyle(document.querySelector('#inCrewPic')).animationName!=='none'){
             document.body.dataset.result='failed-still';return
           }
+          if(!hit && elapsed<10000)continue
+          if(!hit || (preview && !retried)){document.body.dataset.result='failed-contact';return}
           document.querySelector('#intro .in-skip').click()
           await wait();await wait()
           if(drawn && !document.querySelector('.arrival') && !document.querySelector('#intro') && !document.title.startsWith('error'))document.body.dataset.result='flight-ok'
@@ -183,7 +200,7 @@ test('Browser · Musikeinsatz, To-dos, Begrüßung, Hausflug, Mitfahrer, Navigat
     }catch(e){document.body.dataset.result='failed-'+location.hash}
    })`)
   if(path==='leaflet.css')return res.writeHead(200,{'Content-Type':'text/css'}).end('')
-  if(path==='img/pyo-dk2027-v4.webp')return res.writeHead(200,{'Content-Type':'image/png'}).end(await readFile('lan/icon192.png'))
+  if(path==='img/pyo-dk2027-v4.webp')return res.writeHead(200,{'Content-Type':'image/webp'}).end(await readFile(path))
   if(!files.includes(path))return res.writeHead(404).end()
   res.writeHead(200,{'Content-Type':type,'Content-Security-Policy':"default-src 'self' data: 'unsafe-inline'"}).end(await readFile(path))
  })
