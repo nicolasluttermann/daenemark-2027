@@ -5,7 +5,6 @@
 
 const HOUSE = [55.78919, 8.24104];
 const KIEL = [54.3233, 10.1228];
-const TRACK = '1sWeSMifj6Z6kZyI6z3bRc';
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function locate() {
@@ -28,91 +27,80 @@ async function route(a) {
     return { pts, km: null, min: null };
   }
 }
-// Spotify-iFrame-API: play() direkt nach dem Öffnen; klappt das nicht (Autoplay-Sperre), erscheint ein Abspielknopf
-function spApi() {
-  return new Promise((res,reject) => {
-    if (window.SpotifyIframeApi) return res(window.SpotifyIframeApi);
-    window.onSpotifyIframeApiReady = (api) => { window.SpotifyIframeApi = api; res(api); };
-    if (!document.getElementById('spapi')) { const sc = document.createElement('script'); sc.id = 'spapi'; sc.src = 'https://open.spotify.com/embed/iframe-api/v1'; sc.async = true; sc.onerror=()=>{sc.remove();reject(new Error('Spotify'));}; document.head.appendChild(sc); }
-  });
-}
-const VOCAL_MS=30900;
-// Preview starts on the first chorus. Its repeat is 43.16 - 30.97 seconds later.
-const PREVIEW_CUE_MS=12190;
-const OVERVIEW_MS=2400, ROUTE_MS=3500, ARRIVAL_MS=550;
-const ZOOM_MS=5850, FULL_ZOOM_MS=8550, APPROACH_MS=9850;
+const VOCAL_MS=22000, APPROACH_MS=9850, ARRIVAL_MS=550;
+const OVERVIEW_MS=2400, ROUTE_END_MS=5900;
+const APPROACH_AT=VOCAL_MS-APPROACH_MS;
 const smoothStep=t=>t*t*(3-2*t);
-function vocalClock(){
-  let sample=null, preview=true;
+
+// The local cut runs for 27 seconds. The chorus lands at 22 seconds.
+// Keep the camera moving silently when playback is blocked or fails.
+function soundtrack(el) {
+  const audio=el.querySelector('audio'), button=el.querySelector('#inPlay');
+  let started=false, stopped=false, playing=false, last=0, anchor=0, pending=false;
+  function silent() {
+    playing=false;
+    anchor=performance.now()-last;
+  }
+  function position() {
+    const now=performance.now();
+    if(playing) {
+      const ms=audio.currentTime*1000;
+      if(ms>last) { last=ms; anchor=now-last; }
+      // A stalled media request must never trap the visitor in the intro.
+      if(now-anchor-last>1600) {
+        silent();
+        audio.pause();
+        update();
+      }
+    } else if(started) last=Math.max(last,now-anchor);
+    return last;
+  }
+  function update() {
+    button.hidden=stopped || !started || pending || audio.ended || !!audio.error;
+    button.textContent=playing && !audio.muted ? 'Ton aus' : '▶ Ton an';
+  }
+  async function play() {
+    if(pending || stopped || audio.ended || audio.error)return;
+    pending=true;
+    update();
+    try {
+      const at=position();
+      if(at>=27000) { stopped=true; return; }
+      if(at>30)audio.currentTime=at/1000;
+      await audio.play();
+      if(stopped) { audio.pause(); return; }
+      // A late tap or download joins the running sequence at its current position.
+      const target=position();
+      if(target>=27000) { audio.pause(); stopped=true; return; }
+      if(Math.abs(target-audio.currentTime*1000)>120)audio.currentTime=target/1000;
+      playing=true;
+      anchor=performance.now()-last;
+    } catch {
+      silent();
+    } finally { pending=false; update(); }
+  }
+  button.onclick=()=>{
+    if(!playing)play();
+    else { audio.muted=!audio.muted; update(); }
+  };
+  audio.onended=audio.onerror=()=>{ silent(); button.hidden=true; };
   return {
-    update(data){
-      if(!data)return;
-      const {isPaused,isBuffering,position,duration,playingURI}=data;
-      if(duration>0)preview=duration<=VOCAL_MS+2000;
-      const valid=!isPaused && !isBuffering && Number.isFinite(position) && position>=0 &&
-        (!playingURI || playingURI.endsWith(TRACK));
-      sample=valid?{position,at:performance.now()}:null;
+    position,
+    start(at=0) {
+      if(started || stopped)return;
+      started=true;
+      last=at;
+      silent();
+      play();
     },
-    isPreview(){return preview;},
-    left(){
-      if(!sample)return null;
-      const pos=sample.position+performance.now()-sample.at;
-      return (preview?PREVIEW_CUE_MS:VOCAL_MS)-pos;
+    stop() {
+      stopped=true;
+      audio.pause();
+      audio.removeAttribute('src');
+      audio.load();
+      update();
     }
   };
-}
-// Full tracks start during the route, preview playback starts with the zoom.
-function music(el, isDone, clock, reduced) {
-  const box=el.querySelector('#inSp'), player=el.querySelector('.in-music');
-  const btn=el.querySelector('#inPlay');
-  let ready=false, full=false, flying=false, requested=false, playing=false, fallback=false;
-  // Keep the player laid out while it loads. Some browsers defer hidden frames.
-  function nativePlayer(){
-    if(isDone() || fallback || playing)return;
-    fallback=true;
-    try{el._sp?.destroy?.();}catch{}
-    el._sp=null;
-    btn.hidden=true;
-    const iframe=document.createElement('iframe');
-    iframe.title='Warriors · Imagine Dragons';
-    iframe.allow='autoplay; encrypted-media; fullscreen; picture-in-picture';
-    iframe.src='https://open.spotify.com/embed/track/'+TRACK+'?theme=0';
-    iframe.width='100%';iframe.height='80';
-    player.querySelector('.in-embed').replaceChildren(iframe);
-  }
-  function play(){
-    if(!ready || isDone() || fallback)return;
-    requested=true;
-    try{Promise.resolve(el._sp.play()).catch(()=>{if(!playing)btn.hidden=false;});}
-    catch{btn.hidden=false;}
-    setTimeout(()=>{if(!playing && !isDone() && !fallback)btn.hidden=false;},1200);
-  }
-  function playWhenDue(){
-    if(!requested && (flying || (full && !reduced)))play();
-  }
-  btn.onclick=()=>{btn.hidden=true;play();};
-  const timeout=setTimeout(()=>{if(!ready)nativePlayer();},6500);
-  spApi().then(api=>{
-    if(isDone() || fallback)return;
-    api.createController(box,{uri:'spotify:track:'+TRACK,width:'100%',height:80,theme:'dark'},c=>{
-      if(isDone() || fallback){c.destroy?.();return;}
-      el._sp=c;
-      c.addListener('playback_update',({data})=>{
-        if(!data || isDone() || fallback)return;
-        if(data.duration>0)full=data.duration>VOCAL_MS+2000;
-        if(!data.isPaused && !data.isBuffering && data.position>0){
-          requested=true;playing=true;btn.hidden=true;
-        }
-        clock.update(data);
-        playWhenDue();
-      });
-      c.addListener('ready',()=>{
-        if(fallback || isDone())return;
-        clearTimeout(timeout);ready=true;playWhenDue();
-      });
-    });
-  }).catch(nativePlayer);
-  return ()=>{flying=true;playWhenDue();};
 }
 const fmtMin = (m) => { const h = Math.floor(m / 60), r = Math.round(m % 60); return h ? `${h} Std ${r} Min` : `${r} Min`; };
 
@@ -363,15 +351,13 @@ async function dkIntro({ img, crew, countdown, onClose, member=false }) {
   if (document.getElementById("intro")) return;
   const el = document.createElement('div'); el.id = 'intro';
   el.innerHTML = `<div class="in-map" id="inMap"></div>
-    <div class="in-top"><span class="in-logo">DK <b>27</b></span><button type="button" class="in-skip" data-x>Überspringen ✕</button></div>
+    <div class="in-top"><span class="in-logo">DK <b>27</b></span><button type="button" id="inPlay" hidden>▶ Ton an</button><button type="button" class="in-skip" data-x>Überspringen ✕</button></div>
     <div class="in-card" id="inCard"><small>Unterwegs nach</small><b>Nørre Nebel</b><span id="inInfo">Standort wird gesucht …</span></div>
     <div class="in-final" id="inFinal"><div class="in-img" style="background-image:url('${img}')"></div><div class="in-shade"></div>
       <div class="in-txt"><small>Ostern 2027 · Westjütland</small><h1>Dänemark <span>2027</span></h1>${countdown || ''}<button type="button" class="btn gold" data-x>Zur Seite</button></div>
       ${crewEl ? `<div class="in-crew" id="inCrew"><div class="in-crew-bg" style="background-image:url('${crew}')"></div><div class="in-crew-body"><div class="in-crew-pic" id="inCrewPic"></div><div class="in-crew-shade"></div>
         <div class="in-txt2"><small>29.03. – 05.04.2027 · Houstrup · Westjütland</small>${countdown || ''}<button type="button" class="btn gold" data-x>Zur Seite</button></div></div></div>` : ''}</div>
-    <div class="in-music"><div class="in-embed"><div id="inSp"></div></div>
-      <div class="in-controls"><button type="button" id="inPlay" hidden>▶ Musik starten</button>
-      <a href="https://open.spotify.com/track/${TRACK}" target="_blank" rel="noopener">Warriors auf Spotify ↗</a></div></div>`;
+    <audio preload="auto" src="audio/DK2027-Krieger-Intro.mp3"></audio>`;
   document.body.appendChild(el);
   let done = false, map, frameId, stopGag;
   const timers = [];
@@ -380,21 +366,19 @@ async function dkIntro({ img, crew, countdown, onClose, member=false }) {
   final.inert = true;
   const release = () => { if (map) { map.stop(); map.remove(); map=null; } };
   if (crewEl) el.querySelector('#inCrewPic').appendChild(crewEl);
-  const close = () => { if (done) return; done = true; stopGag?.(); cancelAnimationFrame(frameId); timers.forEach(clearTimeout); release(); el.classList.add('out'); try { el._sp && el._sp.pause(); } catch {} setTimeout(() => { el.remove(); onClose && onClose(); }, 450); document.removeEventListener('keydown', key); };
+  const close = () => { if (done) return; done = true; stopGag?.(); cancelAnimationFrame(frameId); timers.forEach(clearTimeout); release(); el.classList.add('out'); clock.stop(); setTimeout(() => { el.remove(); onClose && onClose(); }, 450); document.removeEventListener('keydown', key); };
   const key = (e) => { if (e.key === 'Escape') close(); };
   document.addEventListener('keydown', key);
   el.addEventListener('click', (e) => { if (e.target.closest('[data-x]')) close(); });
   requestAnimationFrame(() => el.classList.add('in'));
-  const clock=vocalClock();
-  const startPreview=music(el,()=>done,clock,calm());
-  let synced=false;
+  const clock=soundtrack(el);
 
   function finish() {
     if(done || el.classList.contains('final')) return;
     if(crewOk) el.classList.add('crew','crew-now');
     final.inert=false;
     el.classList.add('final');
-    startPreview(); // Also cover reduced motion and unavailable maps.
+    clock.start(VOCAL_MS); // No camera movement in reduced-motion mode.
     if(member && crewOk && !calm()){
       // Let the final dissolve finish, then leave the photo still for five seconds.
       timers.push(setTimeout(()=>{
@@ -415,7 +399,6 @@ async function dkIntro({ img, crew, countdown, onClose, member=false }) {
     canvas.setAttribute('aria-hidden','true');
     el.insertBefore(canvas,final);
     let start, target, width, height, last=0;
-    let anchorTime, anchorProgress, cueLeft, deadline, lastFrame;
     const draw=now=>{
       if(done)return;
       try{
@@ -430,25 +413,8 @@ async function dkIntro({ img, crew, countdown, onClose, member=false }) {
           const w=crewEl.naturalWidth*ratio, h=crewEl.naturalHeight*ratio;
           target={x:(box.left+(box.width-w)*.5)*scale,y:(box.top+(box.height-h)*.46)*scale,w:w*scale,h:h*scale};
         }
-        // Lock the camera to the first actual playback sample, including a manual
-        // retry during the flight. Preserve progress instead of restarting the zoom.
-        const elapsed=now-start, remaining=clock.left();
-        if(anchorTime===undefined && remaining!==null && remaining>0 &&
-           (synced || clock.isPreview()) && remaining<=PREVIEW_CUE_MS+100 && last<.95){
-          anchorTime=now;anchorProgress=last;cueLeft=remaining;
-        }
-        const aligned=anchorTime!==undefined;
-        // Smooth small timestamp jumps from the player without accumulating drift.
-        const dt=Math.max(0,now-(lastFrame??now));lastFrame=now;
-        if(!aligned)deadline=start+APPROACH_MS;
-        else if(now===anchorTime)deadline=now+cueLeft;
-        else if(remaining!==null){
-          const error=remaining-(deadline-now);
-          deadline+=Math.abs(error)>450 || remaining<200 ? error : error*(1-Math.exp(-dt/180));
-        }
-        const msLeft=deadline-now;
-        const fraction=aligned ? 1-(1-anchorProgress)*msLeft/cueLeft : elapsed/APPROACH_MS;
-        const t=elapsed>18000 ? 1 : Math.max(last,Math.min(1,fraction));
+        const elapsed=now-start, msLeft=VOCAL_MS-clock.position();
+        const t=Math.max(last,Math.min(1,1-msLeft/APPROACH_MS));
         last=t;
         // Gentle bank on approach, level out before the door.
         // Spend the extra time outside and settle just past the threshold.
@@ -497,6 +463,7 @@ async function dkIntro({ img, crew, countdown, onClose, member=false }) {
   (async () => {
     const me = await locate(); if (done) return;
     const start = me || KIEL;
+    clock.start();
     const origin=L.marker(start, { icon: L.divIcon({ className: 'in-me', html: `<i></i><span>${me ? 'Du' : 'Kiel'}</span>`, iconSize: [18, 18], iconAnchor: [9, 9] }) }).addTo(map);
     map.flyToBounds(L.latLngBounds([start, HOUSE]), { padding: [60, 85], maxZoom:7.5, duration: OVERVIEW_MS/1000 });
     const [r] = await Promise.all([route(start),wait(OVERVIEW_MS+50)]); if (done) return;
@@ -505,17 +472,14 @@ async function dkIntro({ img, crew, countdown, onClose, member=false }) {
     // Use distance rather than vertex count, including on winding stretches.
     const n=r.pts.length, distance=[0];
     for(let i=1;i<n;i++)distance.push(distance[i-1]+L.latLng(r.pts[i-1]).distanceTo(r.pts[i]));
-    const began=performance.now();
     let j=0;
     const traveler=L.circleMarker(start,{radius:6,color:'#fff6da',weight:2,fillColor:'#14c4ae',fillOpacity:1}).addTo(map);
-    let progress=0, last=began;
+    const routeStart=clock.position();
+    const routeEnd=Math.max(routeStart+1200,ROUTE_END_MS);
+    let progress=0;
     while(progress<1){
       if(done)return;
-      const now=performance.now(), left=clock.left();
-      if(left!==null && left>FULL_ZOOM_MS+APPROACH_MS+900 && progress<.98)synced=true;
-      const routeLeft=synced && left!==null ? left-FULL_ZOOM_MS-APPROACH_MS-ARRIVAL_MS : (1-progress)*ROUTE_MS;
-      const dt=now-last;last=now;
-      progress=routeLeft<=dt || now-began>24000 ? 1 : Math.min(1,progress+(1-progress)*dt/routeLeft);
+      progress=Math.min(1,(clock.position()-routeStart)/(routeEnd-routeStart));
       const traveled=distance[n-1]*(.55*progress+.45*smoothStep(progress));
       while(j<n-1 && distance[j+1]<=traveled)j++;
       const part=j===n-1 ? 0 : (traveled-distance[j])/(distance[j+1]-distance[j]);
@@ -531,11 +495,7 @@ async function dkIntro({ img, crew, countdown, onClose, member=false }) {
     await wait(ARRIVAL_MS); if(done)return;
     card.classList.add('arrive');
     line.remove(); glow.remove(); house.remove(); origin.remove();
-    const left=clock.left();
-    const zoom=synced && left!==null ? Math.max(ZOOM_MS,Math.min(FULL_ZOOM_MS,left-APPROACH_MS)) : ZOOM_MS;
-    // The preview has a fixed duration. Start it partway into the slower zoom.
-    const lead=Math.max(0,zoom+APPROACH_MS-PREVIEW_CUE_MS);
-    timers.push(setTimeout(startPreview,lead));
+    const zoom=Math.max(0,APPROACH_AT-clock.position());
     map.flyTo(HOUSE,18,{duration:(zoom+850)/1000});
     await wait(zoom); if(done)return;
     await approach();

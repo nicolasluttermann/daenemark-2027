@@ -49,7 +49,7 @@ test('Browser · Musikeinsatz, To-dos, Begrüßung, Hausflug, Mitfahrer, Navigat
       Object.defineProperty(navigator,'geolocation',{value:null,configurable:true})
       window.requestAnimationFrame=fn=>setTimeout(()=>fn(performance.now()),90)
       window.cancelAnimationFrame=clearTimeout
-      const sync=innerWidth>1000, preview=innerWidth<750, block=innerWidth<600
+      const missing=innerWidth===800, block=innerWidth<600
       let roomFrames=0, crewFirst=0, flightStart=0, mapStart=performance.now()
       const drawImage=CanvasRenderingContext2D.prototype.drawImage
       CanvasRenderingContext2D.prototype.drawImage=function(image,...rest){
@@ -57,31 +57,20 @@ test('Browser · Musikeinsatz, To-dos, Begrüßung, Hausflug, Mitfahrer, Navigat
         if(image.src?.endsWith('/img/pyo-dk2027-v4.webp') && !crewFirst)crewFirst=performance.now()
         return drawImage.call(this,image,...rest)
       }
-      let songStart, revealAt, previewOnZoom=false, plays=0
-      if(sync || preview){
-        window.SpotifyIframeApi={createController(box,opts,cb){
-          const handlers={}
-          cb({addListener:(key,fn)=>handlers[key]=fn,pause(){},play(){
-            plays++
-            if(preview){
-              if(plays===1)previewOnZoom=!!document.querySelector('#inCard.arrive') && !document.querySelector('.in-flight')
-              if(!block || plays>1){
-                setTimeout(()=>{
-                  songStart=performance.now()
-                  setInterval(()=>handlers.playback_update({data:{isPaused:false,position:performance.now()-songStart,duration:30000}}),200)
-                },450)
-              }
-              return
-            }
-            setTimeout(()=>{
-              songStart=performance.now()
-              setInterval(()=>handlers.playback_update({data:{isPaused:false,position:performance.now()-songStart,duration:170000}}),250)
-            },900)
-          }})
-          handlers.ready()
-          handlers.playback_update({data:{isPaused:true,position:0,duration:preview?30000:170000}})
-        }}
+      let songStart, revealAt, plays=0, paused=false, position=0
+      // Virtual time does not drive the native decoder. Simulate its media clock.
+      const media=HTMLMediaElement.prototype
+      Object.defineProperty(media,'currentTime',{
+        get(){return songStart===undefined ? position/1000 : (performance.now()-songStart)/1000},
+        set(t){position=t*1000;if(songStart!==undefined)songStart=performance.now()-position}
+      })
+      Object.defineProperty(media,'error',{get(){return missing ? {code:4} : null}})
+      media.play=async function(){
+        plays++
+        if(block && plays===1)throw new DOMException('Gesture required','NotAllowedError')
+        songStart=performance.now()-position
       }
+      media.pause=()=>{paused=true}
       document.querySelector('.logo').click()
       let drawn=false, arrived=0, retried=false, hit=false
       for(let n=0;n<155;n++){
@@ -99,15 +88,12 @@ test('Browser · Musikeinsatz, To-dos, Begrüßung, Hausflug, Mitfahrer, Navigat
             document.body.dataset.result='failed-pace-'+[flightStart-mapStart,performance.now()-flightStart,performance.now()-crewFirst].join('-')
             return
           }
-          if(preview && (!previewOnZoom || plays!==(retried?2:1))){document.body.dataset.result='failed-preview-'+plays;return}
-          if(preview && !(revealAt>=12150 && revealAt<=12650)){document.body.dataset.result='failed-preview-cue-'+revealAt;return}
-          if(sync && ((!arrived && performance.now()-songStart>31400) || plays!==1)){document.body.dataset.result='failed-full-size';return}
-          if(sync && !(revealAt>=30850 && revealAt<=31400)){document.body.dataset.result='failed-cue-'+revealAt;return}
+          if(plays!==(missing?0:block?2:1)){document.body.dataset.result='failed-plays-'+plays;return}
+          if(!missing && !(revealAt>=21950 && revealAt<=22450)){document.body.dataset.result='failed-cue-'+revealAt;return}
           if(!arrived)arrived=performance.now()
           const elapsed=performance.now()-arrived
-          const controls=document.querySelector('.in-controls')
-          if(!controls.offsetHeight || !controls.querySelector('a[href*="open.spotify.com/track"]')){document.body.dataset.result='failed-player';return}
-          if(!preview && !sync && !document.querySelector('.in-embed iframe')){document.body.dataset.result='failed-fallback';return}
+          const song=document.querySelector('#intro audio')
+          if(!song?.src.endsWith('/audio/DK2027-Krieger-Intro.mp3') || document.querySelector('#intro iframe')){document.body.dataset.result='failed-player';return}
           const prop=document.querySelector('.crew-prop')
           if(!prop || !prop.style.width){if(elapsed>10800){document.body.dataset.result='missed-contact';return}continue}
           const photo=document.querySelector('#inCrewPic img')
@@ -129,7 +115,7 @@ test('Browser · Musikeinsatz, To-dos, Begrüßung, Hausflug, Mitfahrer, Navigat
           if(!hit || (block && !retried)){document.body.dataset.result='failed-contact';return}
           document.querySelector('#intro .in-skip').click()
           await wait();await wait()
-          if(drawn && !document.querySelector('.arrival') && !document.querySelector('#intro') && !document.title.startsWith('error'))document.body.dataset.result='flight-ok'
+          if(drawn && paused && !document.querySelector('.arrival') && !document.querySelector('#intro') && !document.title.startsWith('error'))document.body.dataset.result='flight-ok'
           else document.body.dataset.result=drawn?'failed-close':'failed-frame'
           return
         }
@@ -218,6 +204,7 @@ test('Browser · Musikeinsatz, To-dos, Begrüßung, Hausflug, Mitfahrer, Navigat
      if(!document.title.startsWith('error'))document.body.dataset.result='admin-ok'
     }catch(e){document.body.dataset.result='failed-'+location.hash}
    })`)
+  if(path==='audio/DK2027-Krieger-Intro.mp3')return res.writeHead(200,{'Content-Type':'audio/mpeg'}).end(await readFile(path))
   if(path==='img/haus-raum.jpg')return res.writeHead(200,{'Content-Type':'image/jpeg'}).end(await readFile(path))
   if(path==='leaflet.css')return res.writeHead(200,{'Content-Type':'text/css'}).end('')
   if(path==='img/pyo-dk2027-v4.webp')return res.writeHead(200,{'Content-Type':'image/webp'}).end(await readFile(path))

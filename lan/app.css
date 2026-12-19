@@ -168,14 +168,13 @@ dialog:has(.arrival){width:min(440px,calc(100% - 28px));border-radius:20px;overf
 .task-row input:checked+span{color:#9aaeb9;text-decoration:line-through}
 .task-row a,.task-row button{font:600 13px/1.35 Inter,system-ui,sans-serif;cursor:pointer;background:transparent;border:0;color:#88e6da;text-decoration:underline;text-underline-offset:3px;padding:12px 0;text-align:right;max-width:42%}
 .task-row:first-child a[href="#mitfahrer"]{color:#ffda8d}
-#intro .in-music{display:flex;flex-direction:column;bottom:max(6px,env(safe-area-inset-bottom));background:#061523db}
-#intro .in-embed{height:80px;width:100%}
-#intro .in-controls{display:flex;align-items:center;justify-content:center;gap:14px;min-height:32px}
-#intro .in-controls :is(a,button){padding:7px 3px;color:#dcf4ec;font:600 12px/1.35 Inter,system-ui,sans-serif}
-#intro .in-controls button{border:0;background:transparent;color:#69eca2;cursor:pointer}
-#intro .in-txt2{bottom:calc(132px + env(safe-area-inset-bottom))}
-@media(max-aspect-ratio:6/5){#intro .in-crew-body{bottom:calc(125px + env(safe-area-inset-bottom))}}
-@media(max-height:500px){#intro .in-music{width:min(50%,420px);left:6px;transform:none}#intro .in-txt2{left:52%;bottom:18px;display:flex;flex-wrap:wrap;justify-content:center}}
+#intro #inPlay{margin-left:auto;margin-right:10px;padding:9px 13px;background:#010a13c9;color:#f0e6d2;border:1px solid var(--goldd);cursor:pointer;font:600 13px/1.3 Inter,system-ui,sans-serif}
+#intro #inPlay:hover,#intro #inPlay:focus-visible{border-color:var(--gold);color:#fff}
+#intro #inPlay[hidden]{display:none}
+#intro .in-txt2{bottom:calc(30px + env(safe-area-inset-bottom))}
+@media(max-aspect-ratio:6/5){#intro .in-crew-body{bottom:calc(30px + env(safe-area-inset-bottom))}}
+@media(max-width:430px){#intro .in-top{padding:10px}#intro .in-skip,#intro #inPlay{padding:10px 8px;font-size:11px}#intro .in-logo{font-size:18px}}
+@media(max-height:500px){#intro .in-txt2{bottom:12px;display:flex;flex-wrap:wrap;justify-content:center}}
 /* Fade the route before the camera dives toward Houstrup. */
 #intro .in-map .leaflet-overlay-pane path{transition:stroke-opacity .28s ease}
 #intro .in-map :is(.in-house,.in-me){transition:opacity .28s ease}
