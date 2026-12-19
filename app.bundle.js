@@ -1424,7 +1424,7 @@ function ensureStore() {
   if (S.store) return;
   S.store = S.guest ? guestStore(createStore(CFG.firebase, GUEST_KEY)) : createStore(CFG.firebase, S.key);
 }
-function start() {
+function start(personalLogin = false) {
   S.app = true;
   $('#login').hidden = true; $('#app').hidden = false; setBg(false);
   ensureStore();
@@ -1467,8 +1467,9 @@ function start() {
   $('#jamBtn').onclick = jamDlg;
   $('#twBtn').onclick = twDlg;
   $('.logo').onclick = (e) => { e.preventDefault(); showIntro(); };
-  // Intro einmal pro Gerät; bei neuen Nutzern erst, wenn das eigene Passwort festgelegt ist (dann zeigt es pwSetDlg)
-  if (!lsGet('dk27-intro') && (S.guest || pwOf(S.me))) setTimeout(showIntro, 600);
+  // Only an explicit personal login triggers the welcome, never session restoration.
+  if (personalLogin && !S.guest) showIntro(S.me);
+  else if (!lsGet('dk27-intro') && (S.guest || pwOf(S.me))) setTimeout(() => showIntro(), 600);
   setInterval(jamBar, 60000);
   setInterval(() => { if (route() === 'kalender') drawNow(); }, 60000);
   render();
@@ -2032,13 +2033,63 @@ function viewHouse(v) {
 }
 
 // ---------- Intro (lädt Karte erst bei Bedarf) ----------
-function showIntro() {
-  if ($('#intro')) return;
-  lsSet('dk27-intro', 1);
-  const go = () => window.dkIntro({ img: 'img/zukunft-2027.jpg', crew: CREW_IMG, countdown: countdown(), onClose: () => { if (!location.hash) location.hash = '#kalender'; } });
-  if (window.dkIntro) return go();
-  const sc = document.createElement('script'); sc.src = 'intro.bundle.js?v=7'; sc.onload = go; sc.onerror = () => toast('Intro konnte nicht geladen werden.', true); document.head.appendChild(sc);
+const greetings = new Map([
+  ['Nils', 'Heute schon Füße angeguckt?'],
+  ['Paul', 'Heute schon getiltet?'],
+  ['Dolze', 'Heute schon mit Riven reingefahren?'],
+  ['Lasse', 'Heute schon am PC eingeschlafen?'],
+  ['Menko', 'Hast du schon mal einen Skillshot getroffen?'],
+  ['Faho', 'Vielleicht treffe ich heute ja mal eine Yone-Ult.'],
+  ['Jojo', 'Lasse spielt besser als ich Badminton.'],
+  ['Matze', 'Boah geil, heute mal wieder drei Objectives wegsmiten.'],
+  ['Mewes', 'Ich schwöre, heute spiele ich Taric.'],
+  ['Pascal', 'Boah geil, gefeedeter Toplaner, da springe ich mit Tristana rein.'],
+  ['Tjorven', 'Heute wünsche ich meinem Gegenspieler keinen Krebs.'],
+  ['Maxi', 'Ich schwöre, der Hook hat getroffen.'],
+]);
+function welcomePlayer(name) {
+  if (!name || S.guest || S.me !== name || !S.app) return;
+  if (dlg().open) {
+    dlg().addEventListener('close', () => welcomePlayer(name), {once:true});
+    return;
+  }
+  const line = greetings.get(name);
+  openDlg(`<section class="arrival" aria-labelledby="arrivalTitle" style="--player:${colorOf(name)}">
+    <button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
+    <div class="arrival-badge">${picAva(name,'ava lg')}</div>
+    <small>pYo · Dänemark 2027</small>
+    <h2 id="arrivalTitle">Willkommen, ${esc(name)}!</h2>
+    ${line ? `<p>${esc(line)}</p>` : ''}
+    <button type="button" class="btn gold" id="arrivalGo" autofocus>Los geht’s</button>
+  </section>`);
+  $('#arrivalGo').onclick = closeDlg;
+  $('#dlgBody [data-close]').onclick = closeDlg;
 }
+
+let introPending = false;
+function showIntro(welcomeName = null) {
+  if ($('#intro') || introPending) return;
+  introPending = true;
+  lsSet('dk27-intro', 1);
+  const onClose = () => {
+    if (!introPending) return;
+    introPending = false;
+    if (!location.hash) location.hash = '#kalender';
+    welcomePlayer(welcomeName);
+  };
+  const failed = () => { toast('Intro konnte nicht geladen werden.', true); onClose(); };
+  const go = async () => {
+    try { await window.dkIntro({ img:'img/zukunft-2027.jpg', crew:CREW_IMG, countdown:countdown(), onClose }); }
+    catch { $('#intro')?.remove(); failed(); }
+  };
+  if (window.dkIntro) return go();
+  const sc = document.createElement('script');
+  sc.src = 'intro.bundle.js?v=7';
+  sc.onload = go;
+  sc.onerror = failed;
+  document.head.appendChild(sc);
+}
+
 
 // ---------- Countdown ----------
 const T_ARRIVE = Date.UTC(2027, 2, 29, 13, 0), T_LEAVE = Date.UTC(2027, 3, 5, 10, 0);
@@ -2381,11 +2432,11 @@ function pwLoginDlg(n) {
     e.preventDefault();
     const p = pwOf(n); if (!p) return pwFirstDlg(n);
     const tv = $('#plPw').value; if ((await pwHash(tv, p.s)) !== p.h && (tv.trim() === tv || (await pwHash(tv.trim(), p.s)) !== p.h)) { $('#plErr').textContent = 'Falsches Passwort.'; $('#plPw').select(); return; }
-    closeDlg(); S.me = n; saveAuth(); start();
+    closeDlg(); S.me = n; saveAuth(); start(true);
   };
 }
 // Erstes Anmelden mit einem Namen ohne Passwort: erst Passwort festlegen, dann geht es los
-function pwFirstDlg(n) { S.me = n; pwSetDlg(true, () => start()); }
+function pwFirstDlg(n) { S.me = n; pwSetDlg(true, () => start(true)); }
 function pwSetDlg(force, done) {
   if (force !== true) force = false;
   const cur = force ? null : pwOf(S.me);
@@ -2409,7 +2460,7 @@ function pwSetDlg(force, done) {
     if (a !== b) { $('#psErr').textContent = 'Die beiden Passwörter sind verschieden.'; return; }
     if (!(await checkOld())) { $('#psErr').textContent = 'Aktuelles Passwort stimmt nicht.'; return; }
     const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
-    try { await write({ s: salt, h: await pwHash(a, salt) }); closeDlg(); toast('Passwort gespeichert.'); if (done) done(); if (force) showIntro(); } catch { toast('Nicht gespeichert.', true); }
+    try { await write({ s: salt, h: await pwHash(a, salt) }); closeDlg(); toast('Passwort gespeichert.'); if (done) done(); else if (force) showIntro(S.me); } catch { toast('Nicht gespeichert.', true); }
   };
 }
 // Wurde das Passwort woanders gesetzt oder geändert, muss sich dieses Gerät neu anmelden
