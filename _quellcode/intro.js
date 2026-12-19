@@ -34,14 +34,34 @@ function spApi() {
     if (!document.getElementById('spapi')) { const sc = document.createElement('script'); sc.id = 'spapi'; sc.src = 'https://open.spotify.com/embed/iframe-api/v1'; sc.async = true; document.head.appendChild(sc); }
   });
 }
-async function music(el, isDone) {
+const VOCAL_MS=30900;
+const REVEAL=.635;
+const ZOOM_MS=7200, APPROACH_MS=5400;
+function vocalClock(){
+  let sample=null;
+  return {
+    update(data){
+      if(!data)return;
+      const {isPaused,isBuffering,position,duration,playingURI}=data;
+      const valid=!isPaused && !isBuffering && Number.isFinite(position) && position>=0 &&
+        (!duration || duration>VOCAL_MS+2000) && (!playingURI || playingURI.endsWith(TRACK));
+      sample=valid?{position,at:performance.now()}:null;
+    },
+    left(){
+      if(!sample)return null;
+      const pos=sample.position+performance.now()-sample.at;
+      return VOCAL_MS-pos;
+    }
+  };
+}
+async function music(el, isDone, clock) {
   const api = await spApi(); if (isDone()) return;
   const box = el.querySelector('#inSp'), btn = el.querySelector('#inPlay');
   api.createController(box, { uri: 'spotify:track:' + TRACK, width: '100%', height: 80, theme: 'dark' }, (c) => {
     if(isDone()){ c.destroy?.(); return; }
     let playing = false;
     el._sp = c;
-    c.addListener('playback_update', (e) => { if (e.data && !e.data.isPaused && e.data.position > 0) { playing = true; btn.hidden = true; } });
+    c.addListener('playback_update', (e) => { clock.update(e.data); if (e.data && !e.data.isPaused && e.data.position > 0) { playing = true; btn.hidden = true; } });
     c.addListener('ready', () => { if(isDone()) return; c.play(); setTimeout(() => { if (!playing && !isDone()) btn.hidden = false; }, 2500); });
     btn.onclick = () => { c.play(); btn.hidden = true; };
   });
@@ -139,6 +159,10 @@ function houseFrame(canvas, ctx, photo, t, target) {
     for(let i=0;i<6;i++)front(s*(1.24+i*.33)-.045,0,i*.92,.09,3.1,'#dfa86c');
   }
   front(-2.87,0,5.52,5.74,3.12,'#ffc586');
+  if(!photo) {
+    front(-2.78,0,5.5,5.56,3.12,grad(0,H,['#a8673b','#ffe6ab','#a36745']));
+    light(0,1.52,5.3,3.5,'#fff7ddf0');
+  }
   if(photo){
     const [a,b]=point(-2.78,3.115,5.5),[c,d]=point(2.78,-.015,5.5);
     const k=Math.max(0,Math.min(1,(t-.73)/.27)), mix=k*k*(3-2*k);
@@ -279,7 +303,9 @@ export async function dkIntro({ img, crew, countdown, onClose, member=false }) {
   document.addEventListener('keydown', key);
   el.addEventListener('click', (e) => { if (e.target.closest('[data-x]')) close(); });
   requestAnimationFrame(() => el.classList.add('in'));
-  music(el, () => done);
+  const clock=vocalClock();
+  music(el, () => done,clock).catch(()=>{});
+  let synced=false;
 
   function finish() {
     if(done || el.classList.contains('final')) return;
@@ -305,7 +331,9 @@ export async function dkIntro({ img, crew, countdown, onClose, member=false }) {
     canvas.className='in-flight';
     canvas.setAttribute('aria-hidden','true');
     el.insertBefore(canvas,final);
-    let start, target, width, height;
+    let start, target, width, height, revealTime, last=0;
+    const left=clock.left();
+    const align=synced && left!==null && left>300 && left<11000;
     const draw=now=>{
       if(done)return;
       try{
@@ -320,8 +348,22 @@ export async function dkIntro({ img, crew, countdown, onClose, member=false }) {
           const w=crewEl.naturalWidth*ratio, h=crewEl.naturalHeight*ratio;
           target={x:(box.left+(box.width-w)*.5)*scale,y:(box.top+(box.height-h)*.46)*scale,w:w*scale,h:h*scale};
         }
-        const t=Math.min(1,(now-start)/5300);
-        houseFrame(canvas,ctx,crewEl,t,target);
+        let t;
+        if(!align)t=Math.min(1,(now-start)/5300);
+        else {
+          const remaining=clock.left();
+          if(revealTime===undefined) {
+            if(remaining!==null && remaining<=0) revealTime=now;
+            else if(now-start>=Math.min(left+3000,12000) || (remaining===null && now-start>=left)) revealTime=now;
+          }
+          if(revealTime===undefined){
+            const fraction=1-(remaining??(left-(now-start)))/left;
+            t=Math.max(last,Math.min(REVEAL-.001,REVEAL*fraction));
+          }else t=Math.min(1,REVEAL+(1-REVEAL)*(now-revealTime)/2650);
+        }
+        last=t;
+        if(t>=REVEAL && !canvas.dataset.revealed)canvas.dataset.revealed='yes';
+        houseFrame(canvas,ctx,t>=REVEAL?crewEl:null,t,target);
         canvas.style.opacity=String(Math.min(1,t*6));
         if(t===1 || calm()) finish();
         else frameId=requestAnimationFrame(draw);
@@ -350,14 +392,30 @@ export async function dkIntro({ img, crew, countdown, onClose, member=false }) {
     const [r] = await Promise.all([route(start),wait(1650)]); if (done) return;
     document.getElementById('inInfo').textContent = r.km ? `${Math.round(r.km)} km · ${fmtMin(r.min)} Fahrt` : (me ? 'Luftlinie zu unserem Haus' : 'Auf nach Westjütland');
 
-    const n = r.pts.length, steps = 90;
-    for (let i = 1; i <= steps; i++) { if (done) return; const k = Math.ceil(n * i / steps); const seg = r.pts.slice(0, k); line.setLatLngs(seg); glow.setLatLngs(seg); await wait(22); }
+    const n=r.pts.length, began=performance.now();
+    const traveler=L.circleMarker(start,{radius:6,color:'#fff6da',weight:2,fillColor:'#14c4ae',fillOpacity:1}).addTo(map);
+    let progress=0, last=began;
+    while(progress<1){
+      if(done)return;
+      const now=performance.now(), left=clock.left();
+      if(left!==null && left>ZOOM_MS+APPROACH_MS+700 && progress<.98)synced=true;
+      const routeLeft=synced && left!==null ? left-ZOOM_MS-APPROACH_MS-350 : (1-progress)*2100;
+      const dt=now-last;last=now;
+      progress=routeLeft<=dt || now-began>24000 ? 1 : Math.min(1,progress+(1-progress)*dt/routeLeft);
+      const idx=(n-1)*progress, j=Math.floor(idx);
+      const pt=r.pts[j].map((v,i)=>v+(r.pts[Math.min(n-1,j+1)][i]-v)*(idx-j));
+      const seg=r.pts.slice(0,j+1);seg.push(pt);
+      traveler.setLatLng(pt);line.setLatLngs(seg);glow.setLatLngs(seg);
+      if(progress<1)await wait(32);
+    }
+    traveler.remove();
     await wait(350); if(done)return;
     card.classList.add('arrive');
     house.getElement()?.classList.add('boom');
-    // Keep the frame centred on the destination as the last map tiles come into view.
-    map.flyTo(HOUSE, 19, {duration:4.6});
-    await wait(3950); if(done)return;
+    const left=clock.left();
+    const zoom=synced && left!==null ? Math.max(1300,Math.min(8500,left-APPROACH_MS)) : 3950;
+    map.flyTo(HOUSE,19,{duration:(zoom+650)/1000});
+    await wait(zoom); if(done)return;
     await approach();
   })().catch(finish);
   } catch { finish(); }

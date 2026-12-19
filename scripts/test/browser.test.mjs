@@ -7,7 +7,7 @@ import {promisify} from 'node:util'
 import {createHash,pbkdf2Sync} from 'node:crypto'
 import {existsSync} from 'node:fs'
 const chrome=['/usr/bin/google-chrome','/usr/lib/chromium/chromium'].find(p=>existsSync(p))
-test('Browser · To-dos, Begrüßung, Hausflug, Mitfahrer, Navigation, Kochplan, Spiele, Rollen, Vorschau und Gast',{skip:!chrome,timeout:60000},async()=>{
+test('Browser · Musikeinsatz, To-dos, Begrüßung, Hausflug, Mitfahrer, Navigation, Kochplan, Spiele, Rollen, Vorschau und Gast',{skip:!chrome,timeout:60000},async()=>{
  const root='/daenemark-2027/'
  const files=['intro.bundle.js','app.bundle.js','style.css','index.html','lan/app.css','lan/install.js','manifest.webmanifest','sw.js']
  const hash=createHash('sha256').update('check|demo').digest('hex')
@@ -49,13 +49,29 @@ test('Browser · To-dos, Begrüßung, Hausflug, Mitfahrer, Navigation, Kochplan,
       Object.defineProperty(navigator,'geolocation',{value:null,configurable:true})
       window.requestAnimationFrame=fn=>setTimeout(()=>fn(performance.now()),90)
       window.cancelAnimationFrame=clearTimeout
+      const sync=innerWidth>1000
+      let songStart, revealAt
+      if(sync){
+        window.SpotifyIframeApi={createController(box,opts,cb){
+          const handlers={}
+          cb({addListener:(key,fn)=>handlers[key]=fn,pause(){},play(){
+            setTimeout(()=>{
+              songStart=performance.now()
+              setInterval(()=>handlers.playback_update({data:{isPaused:false,position:performance.now()-songStart,duration:170000}}),250)
+            },900)
+          }})
+          handlers.ready()
+        }}
+      }
       document.querySelector('.logo').click()
       let drawn=false, arrived=0
-      for(let n=0;n<90;n++){
+      for(let n=0;n<155;n++){
         await wait()
         const canvas=document.querySelector('.in-flight')
+        if(canvas?.dataset.revealed && !revealAt)revealAt=performance.now()-songStart
         if(canvas && canvas.style.opacity==='1' && canvas.getContext('2d').getImageData(5,5,1,1).data[3]) drawn=true
         if(document.querySelector('#intro.final.crew')){
+          if(sync && !(revealAt>=30850 && revealAt<=31400)){document.body.dataset.result='failed-cue-'+revealAt;return}
           if(!arrived)arrived=performance.now()
           const elapsed=performance.now()-arrived
           if(!document.querySelector('.crew-prop'))continue
@@ -161,7 +177,7 @@ test('Browser · To-dos, Begrüßung, Hausflug, Mitfahrer, Navigation, Kochplan,
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
  try{
   for(const [user,size] of [['admin','390,844'],['admin','1440,960'],['guest','390,844'],['welcome','390,844'],['flight','390,844'],['flight','1440,960']]){
-   const {stdout}=await promisify(execFile)(chrome,['--headless','--disable-gpu','--disable-background-networking','--no-first-run','--window-size='+size,'--virtual-time-budget=30000','--dump-dom','http://127.0.0.1:'+server.address().port+root+'?'+user+'#admin'],{timeout:25000,maxBuffer:4000000})
+   const {stdout}=await promisify(execFile)(chrome,['--headless','--disable-gpu','--disable-background-networking','--no-first-run','--window-size='+size,'--virtual-time-budget=50000','--dump-dom','http://127.0.0.1:'+server.address().port+root+'?'+user+'#admin'],{timeout:25000,maxBuffer:4000000})
    assert.equal(stdout.match(/data-result="([^"]+)"/)?.[1],user+'-ok',stdout.match(/<title>(.*?)<\/title>/)?.[1])
   }
  }finally{server.close()}
