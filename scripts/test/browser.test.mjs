@@ -7,7 +7,7 @@ import {promisify} from 'node:util'
 import {createHash,pbkdf2Sync} from 'node:crypto'
 import {existsSync} from 'node:fs'
 const chrome=['/usr/bin/google-chrome','/usr/lib/chromium/chromium'].find(p=>existsSync(p))
-test('Browser · Musikeinsatz, To-dos, Begrüßung, Hausflug, Mitfahrer, Navigation, Kochplan, Spiele, Rollen, Vorschau und Gast',{skip:!chrome,timeout:60000},async()=>{
+test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung, Hausflug, Mitfahrer, Navigation, Kochplan, Spiele, Rollen, Vorschau und Gast',{skip:!chrome,timeout:60000},async()=>{
  const root='/daenemark-2027/'
  const files=['intro.bundle.js','app.bundle.js','style.css','index.html','lan/app.css','lan/install.js','manifest.webmanifest','sw.js']
  const hash=createHash('sha256').update('check|demo').digest('hex')
@@ -129,6 +129,16 @@ test('Browser · Musikeinsatz, To-dos, Begrüßung, Hausflug, Mitfahrer, Navigat
     }
     const check=cond=>{if(!cond)throw Error(location.hash)}
     try{
+     const toggle=document.querySelector('#viewSwitch')
+     check(document.querySelector('#meName').textContent==='Nicolas')
+     check(!toggle.hidden && toggle.textContent==='Spieleransicht' && toggle.getAttribute('aria-pressed')==='true')
+     check(location.hash==='#community' && !document.querySelector('.adm'))
+     document.querySelector('#meBtn').click()
+     check(!document.querySelector('#admLink'))
+     document.querySelector('#profileSwitch').click()
+     check(toggle.getAttribute('aria-pressed')==='false')
+     location.hash='admin';await wait()
+     check(document.querySelector('.adm'))
      check(document.querySelector('[data-extra]'))
      for(const route of ['heute','duell','meilensteine','pickem','awards','kalender','haus','hilfe','community','teams','statistik','power-ranking','spielerkarten','essen','einkauf','mitfahrer','spiele','wrapped']){
       location.hash=route;await wait();check(document.querySelector('#view').innerText.length>10)

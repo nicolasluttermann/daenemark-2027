@@ -1324,7 +1324,7 @@ function toast(msg, bad) {
 }
 
 // ---------- Zustand ----------
-const S = { me: null, key: null, store: null, events: [], comments: [], log: [], fun: {}, loaded: false, shop: [], meals: [], stats: null, gear: [], gearLoaded: false, cash: [], live: null,
+const S = { me: null, normalView: true, key: null, store: null, events: [], comments: [], log: [], fun: {}, loaded: false, shop: [], meals: [], stats: null, gear: [], gearLoaded: false, cash: [], live: null,
   shopFilter: 'all', team: null, open: {},
   full: lsGet('dk27-full') || false, day: null, logFilter: 'all', seatSel: null };
 
@@ -1479,7 +1479,7 @@ function header() {
   const toggle=$('#viewSwitch')
   toggle.hidden=S.me!==ADMIN||S.guest
   toggle.textContent=S.normalView?'Spieleransicht':'⚙ Admin'
-  toggle.title=S.normalView?'Zurück zum Admin-Modus':'Zur Spieleransicht wechseln'
+  toggle.title=S.normalView?'Zum Admin-Modus wechseln':'Zur Spieleransicht wechseln'
   toggle.setAttribute('aria-pressed',String(!!S.normalView))
   toggle.onclick=switchView
   $('#gamesLink').hidden=!!S.guest
@@ -2476,7 +2476,7 @@ function profileDlg() {
   openDlg(`<div class="dlg-prof">
     <button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
     <div class="prof-top">${ava(S.me, 'ava lg')}<div><h2>${esc(S.me)}</h2><p class="muted">Main: ${esc(champName(cur))}</p></div></div>
-    ${S.me===ADMIN&&!S.guest?`<button type="button" class="btn gold" id="profileSwitch">${S.normalView?'Zurück zum Admin-Modus':'Zur Spieleransicht wechseln'}</button>`:''}
+    ${S.me===ADMIN&&!S.guest?`<button type="button" class="btn gold" id="profileSwitch">${S.normalView?'Zum Admin-Modus wechseln':'Zur Spieleransicht wechseln'}</button>`:''}
     <h3>Wähle deinen Main</h3>
     <input id="chSearch" type="search" placeholder="Champion suchen …" autocomplete="off" aria-label="Champion suchen">
     <div class="champs">${(CH_LIST || PROFILE_POOL.map((id) => ({ id, name: champName(id) }))).map((c) => `<button type="button" class="champ ${c.id === cur ? 'on' : ''}" data-c="${esc(c.id)}" data-q="${esc(c.name.toLowerCase())}" title="${esc(c.name)}"><img src="${DD}loading/${encodeURIComponent(c.id)}_0.jpg" alt="" loading="lazy"><i>${esc(c.name)}</i></button>`).join('')}</div>
