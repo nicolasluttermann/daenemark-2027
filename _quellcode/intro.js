@@ -300,7 +300,7 @@ function crewGag(photo, root) {
     const scale=fit(box.width/1672,box.height/941);
     const tx=box.left+(box.width-1672*scale)*.5+875*scale;
     const ty=box.top+(box.height-941*scale)*.46+271*scale;
-    const size=6*Math.max(58,Math.min(230,216*scale));
+    const size=3*Math.max(58,Math.min(230,216*scale));
     const travel=Math.min(size,root.clientWidth*.55);
     const t=Math.min(1,age/3200), q=Math.max(0,(age-3650)/1250);
     const arc=Math.min(ty*.55,160*scale);

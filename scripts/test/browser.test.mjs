@@ -102,7 +102,9 @@ test('Browser · Musikeinsatz, To-dos, Begrüßung, Hausflug, Mitfahrer, Navigat
           const headX=rect.left+rect.width*.5+(875-836)*scale
           const headY=rect.top+(rect.height-941*scale)*.46+271*scale
           if(Math.hypot(tip.x-headX,tip.y-headY)<2)hit=true
-          if(parseFloat(getComputedStyle(svg).width)+2<6*Math.max(58,Math.min(230,216*scale)) || svg.getBoundingClientRect().height<100){document.body.dataset.result='failed-scale';return}
+          const expectedWidth=3*Math.max(58,Math.min(230,216*scale))
+          const style=getComputedStyle(svg)
+          if(Math.abs(parseFloat(style.width)-expectedWidth)>2 || Math.abs(parseFloat(style.height)-expectedWidth*86/220)>2){document.body.dataset.result='failed-scale';return}
           if(elapsed<5000 || getComputedStyle(document.querySelector('#inCrewPic')).animationName!=='none'){
             document.body.dataset.result='failed-still';return
           }
