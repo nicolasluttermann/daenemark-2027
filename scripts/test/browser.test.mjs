@@ -139,7 +139,7 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
       const drawImage=CanvasRenderingContext2D.prototype.drawImage
       CanvasRenderingContext2D.prototype.drawImage=function(image,...rest){
         if(image.src?.endsWith('/img/haus-raum.jpg'))roomFrames++
-        if(image.src?.endsWith('/img/pyo-dk2027-v4.webp?v=81') && !crewFirst)crewFirst=performance.now()
+        if(image.src?.endsWith('/img/pyo-dk2027-v4.webp?v=89') && !crewFirst)crewFirst=performance.now()
         return drawImage.call(this,image,...rest)
       }
       let songStart, revealAt, plays=0, paused=false, position=0
@@ -299,6 +299,9 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
      location.hash='admin';await wait()
      check(document.querySelector('.adm'))
      check(document.querySelector('[data-extra]'))
+     const banners=[...document.querySelectorAll('img.crew-src')]
+     check(banners.length===2 && banners.every(x=>x.src.endsWith('/img/pyo-dk2027-v4.webp?v=89')))
+     check(document.querySelector('[data-pic=Justus]')?.closest('li').querySelector('.ava.pic')?.style.backgroundImage.includes('justus-trikot.webp'))
      for(const route of ['heute','duell','meilensteine','pickem','awards','kalender','programm','haus','hilfe','technik','kasse','rangliste','community','teams','statistik','aram','power-ranking','spielerkarten','essen','einkauf','mitfahrer','spiele','wrapped']){
       location.hash=route;await wait();check(document.querySelector('#view').innerText.length>10)
       if(route==='teams'){
@@ -411,13 +414,25 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
       }
       if(route==='power-ranking'||route==='spielerkarten'){
         if(route==='spielerkarten'){
-          check(find('[data-pc=justus] .pc-art')?.style.backgroundImage.includes('Belveth_0.jpg'))
+          const portrait = new Image()
+          portrait.src='img/justus-trikot.webp'
+          await portrait.decode()
+          check(portrait.naturalWidth===480 && portrait.naturalHeight===640)
+          check(find('[data-pc=justus] .pc-art')?.style.backgroundImage.includes('justus-trikot.webp'))
           const pic=find('[data-pc=timmy] .pc-art')
           check(pic?.style.backgroundImage.includes('data:image/png'))
           check(!find('[data-pc=paul] .pc-art')?.style.backgroundImage)
         }
         find('#sampleSwitch').click()
         check(find('.sampleLabel')&&find(route==='power-ranking'?'.pr-pod':'[data-skill]'))
+        if(route==='spielerkarten'){
+          check(find('[data-pc=justus] .pc-art')?.style.backgroundImage.includes('justus-trikot.webp'))
+          location.hash='spieler/justus';await wait()
+          check(find('.pd-card .pc-art')?.style.backgroundImage.includes('justus-trikot.webp'))
+          find('#pdPng').click();await wait()
+          check(find('.png-prev')?.src.startsWith('data:image/png'))
+          find('.png-dlg [data-close]').click()
+        }
       }
       if(route==='essen'){
         find('[data-meal]').click()
@@ -499,7 +514,7 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
   if(path==='lan/aram-sky.svg')return res.writeHead(200,{'Content-Type':'image/svg+xml'}).end(await readFile(path))
   if(path==='lan/challenge-coast.svg')return res.writeHead(200,{'Content-Type':'image/svg+xml'}).end(await readFile(path))
   if(path==='leaflet.css')return res.writeHead(200,{'Content-Type':'text/css'}).end('')
-  if(path==='img/pyo-dk2027-v4.webp')return res.writeHead(200,{'Content-Type':'image/webp'}).end(await readFile(path))
+  if(['img/pyo-dk2027-v4.webp','img/justus-trikot.webp'].includes(path))return res.writeHead(200,{'Content-Type':'image/webp'}).end(await readFile(path))
   if(!files.includes(path))return res.writeHead(404).end()
   res.writeHead(200,{'Content-Type':type,'Content-Security-Policy':"default-src 'self' data: 'unsafe-inline'"}).end(await readFile(path))
  })

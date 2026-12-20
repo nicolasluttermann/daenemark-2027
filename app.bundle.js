@@ -1300,7 +1300,7 @@ const ava = (n, cls = 'ava') => {
   return `<span class="${cls}${art ? '' : ' initial'}" style="--c:${colorOf(n)}${art ? `;background-image:url('${art}')` : ''}" data-i="${initial}">${art ? '' : `<span aria-hidden="true">${initial}</span>`}</span>`;
 };
 // Gruppenfoto (Anmeldeseite, Kalender, Ende des Intros). Zum Austauschen nur diese eine Datei ersetzen.
-const CREW_IMG = 'img/pyo-dk2027-v4.webp?v=81';
+const CREW_IMG = 'img/pyo-dk2027-v4.webp?v=89';
 document.querySelectorAll('img.crew-src').forEach((im) => {
   im.onload = () => { (im.decode ? im.decode() : Promise.resolve()).catch(() => {}).then(() => im.closest('.crew-hero,.crew-ban').classList.add('on')); };
   im.onerror = () => im.closest('.crew-hero,.crew-ban').classList.add('gone');
@@ -1486,7 +1486,11 @@ function start(personalLogin = false) {
   // A restored session has no password data until the first store update.
   // Never wait on pwOf() to offer the flight, or show the greeting twice.
   if (touchIntro()) loadIntro().catch(() => {});
-  if (personalLogin && !S.guest) showIntro(S.me);
+  if (personalLogin && !S.guest) {
+    // Während des Anflugs das eigene Begrüßungsbild laden.
+    loadPics([idOf(S.me)]);
+    showIntro(S.me);
+  }
   else if (touchIntro() ? !lsGet(mobileIntroKey()) : !lsGet('dk27-intro') && (S.guest || lsGet('dk27-auth')?.pwv)) {
     setTimeout(() => { if (!dlg().open && !introPending) showIntro(); }, 350);
   }
@@ -4092,7 +4096,11 @@ function dataToUrl(d) {
 // Das private Kartenfoto bleibt im bestehenden Speicher. Für den alten Stand
 // verwenden wir den Ausschnitt aus dem bereits geladenen Teamfoto lokal.
 const TEAM_PORTRAIT_AT = Date.parse('2026-12-20T13:51:00Z');
+// Öffentliches Team-Motiv nur als Vorgabe. Ein selbst gewähltes oder
+// ausdrücklich entferntes Kartenfoto hat auch nach dem Neuladen Vorrang.
+const JUSTUS_ART = 'img/justus-trikot.webp';
 async function profilePic(id, record) {
+  if (id === idOf('Justus') && record == null) return JUSTUS_ART;
   if (id === idOf('Timmy') && !(record?.at >= TEAM_PORTRAIT_AT) && record?.d !== null) {
     const im = $('#crewBan .crew-src');
     try {
@@ -4115,7 +4123,11 @@ function loadPics(list) {
     picLoad[id] = 1;
     try { const x = await S.store.get('meta', 'pic-' + id); S.pics[id] = await profilePic(id, x); } catch { S.pics[id] = null; }
     picLoad[id] = 0;
-  })).then(() => { if (!dlg().open && !S.prDrag && ['power-ranking', 'spielerkarten', 'spieler', 'admin'].includes(route())) render(true); });
+  })).then(() => {
+    const badge = $('#dlgBody .arrival-badge');
+    if (badge && !S.guest && need.includes(idOf(S.me))) badge.innerHTML = picAva(S.me,'ava lg');
+    if (!dlg().open && !S.prDrag && ['power-ranking', 'spielerkarten', 'spieler', 'admin', 'duell'].includes(route())) render(true);
+  });
 }
 const picAva = (n, cls = 'ava') => { const u = S.pics[idOf(n)]; return u ? `<span class="${cls} pic" style="--c:${colorOf(n)};background-image:url('${u}')"></span>` : ava(n, cls); };
 
@@ -4613,7 +4625,7 @@ function picDlg(n) {
   if (n !== S.me && !isAdmin()) return;
   const id = idOf(n), cur = S.pics[id];
   openDlg(`<div class="dlg-form pic-dlg"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button><h2>Kartenfoto · ${esc(n)}</h2>
-    <p class="muted small">Einzelporträt · Nur für die Gruppe sichtbar.</p>
+    <p class="muted small">${cur === JUSTUS_ART ? 'Aktuell ist das öffentliche Team-Porträt zu sehen. ' : ''}Hier hochgeladene Fotos sind nur für die Gruppe sichtbar.</p>
     <div class="pic-crop"><canvas id="picCv" width="480" height="640" aria-label="Bildausschnitt, zum Verschieben ziehen"></canvas></div>
     <label for="picZoom">Zoom</label><input type="range" id="picZoom" min="1" max="4" step="0.01" value="1">
     <p class="err" id="picErr"></p>
@@ -4643,7 +4655,7 @@ function picDlg(n) {
     try { await S.store.put('meta', 'pic-' + id, { d, at: Date.now(), by: S.me }, { who: S.me, action: 'pic', text: `hat das Kartenfoto von ${n} geändert` }, false); S.pics[id] = dataToUrl(d); closeDlg(); toast('Foto gespeichert.'); render(true); }
     catch { $('#picErr').textContent = 'Speichern fehlgeschlagen.'; $('#picOk').disabled = false; }
   };
-  if ($('#picDel')) $('#picDel').onclick = () => confirmDlg('Foto entfernen?', 'Die Karte zeigt dann wieder Initialen. Du kannst jederzeit ein neues Foto hochladen.', 'Entfernen', async () => {
+  if ($('#picDel')) $('#picDel').onclick = () => confirmDlg('Foto entfernen?', n === 'Justus' ? 'Die Karte zeigt wieder den Champion. Das öffentliche Teamfoto bleibt unverändert.' : 'Die Karte zeigt dann wieder Initialen. Du kannst jederzeit ein neues Foto hochladen.', 'Entfernen', async () => {
     try { await S.store.put('meta', 'pic-' + id, { d: null, at: Date.now(), by: S.me }, { who: S.me, action: 'pic', text: `hat das Kartenfoto von ${n} entfernt` }, false); S.pics[id] = null; closeDlg(); toast('Foto entfernt.'); render(true); }
     catch { toast('Entfernen fehlgeschlagen.', true); }
   }, () => picDlg(n));
@@ -4703,7 +4715,7 @@ function picAdmin() {
   if (!isAdmin()) return '';
   loadPics(NAMES.map(idOf));
   return `<section class="frame adm"><h2>Kartenfotos</h2><p class="muted small">Du kannst alle Fotos ändern, Mitspieler jeweils ihr eigenes.</p>
-    <ul class="pic-adm">${NAMES.map((n) => { const id = idOf(n), u = S.pics[id]; return `<li>${u === undefined ? '<span class="ava sm"></span>' : picAva(n, 'ava sm')}<span>${esc(n)}</span><small class="muted">${u === undefined ? '…' : u ? 'Foto' : 'Initialen'}</small><button type="button" class="btn ghost sm" data-pic="${esc(n)}">Ändern</button></li>`; }).join('')}</ul></section>`;
+    <ul class="pic-adm">${NAMES.map((n) => { const id = idOf(n), u = S.pics[id]; return `<li>${u === undefined ? '<span class="ava sm"></span>' : picAva(n, 'ava sm')}<span>${esc(n)}</span><small class="muted">${u === undefined ? '…' : u ? 'Foto' : n === 'Justus' && mainArt(n) ? 'Champion' : 'Initialen'}</small><button type="button" class="btn ghost sm" data-pic="${esc(n)}">Ändern</button></li>`; }).join('')}</ul></section>`;
 }
 
 // ---------- Head-to-Head ----------
