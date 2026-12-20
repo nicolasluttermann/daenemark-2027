@@ -1292,7 +1292,7 @@ const mainOf = (n) => (S.fun.mains && S.fun.mains[n]) || defMain(n);
 const champName = (c) => (CH_NAMES && CH_NAMES[c]) || CHAMP_LABEL[c] || c;
 const ava = (n, cls = 'ava') => `<span class="${cls}" style="--c:${colorOf(n)};background-image:url('${DD}loading/${mainOf(n)}_0.jpg')" data-i="${esc((n || '?')[0])}"></span>`;
 // Gruppenfoto (Anmeldeseite, Kalender, Ende des Intros). Zum Austauschen nur diese eine Datei ersetzen.
-const CREW_IMG = 'img/pyo-dk2027-v4.webp';
+const CREW_IMG = 'img/pyo-dk2027-v4.webp?v=81';
 document.querySelectorAll('img.crew-src').forEach((im) => {
   im.onload = () => { (im.decode ? im.decode() : Promise.resolve()).catch(() => {}).then(() => im.closest('.crew-hero,.crew-ban').classList.add('on')); };
   im.onerror = () => im.closest('.crew-hero,.crew-ban').classList.add('gone');
@@ -1456,7 +1456,9 @@ function start(personalLogin = false) {
   }
   S.store.onDoc('meta', 'cards', (x) => { S.cards = x || {}; roundAuto('cards'); if (['spielerkarten', 'spieler', 'community', 'admin', 'power-ranking'].includes(route()) && !dlg().open && !S.prDrag) render(true); }, fail);
   S.store.onDoc('meta', 'profiles', (x) => { S.prof = (x && x.p) || {}; if (['community', 'spielerkarten', 'spieler', 'power-ranking'].includes(route()) && !dlg().open && !S.prDrag) render(true); }, fail);
-  S.store.onDoc('meta', 'challenge', (x) => { S.ch = x || {}; if (['challenge','rangliste','duell','statistik','wrapped'].includes(route()) && !dlg().open) render(true); }, fail);
+  S.store.onDoc('meta', 'challenge', (x) => { S.ch = x || {}; chMemo.k = null;
+    if (route() === 'heute') return updateHomeChallenge();
+    if (['challenge','rangliste','duell','statistik','wrapped'].includes(route()) && !dlg().open) render(true); }, fail);
   S.store.onDoc('meta', 'stats', (x) => { S.stats = x; if (['rangliste', 'statistik', 'teams', 'pickem', 'duell','wrapped'].includes(route()) && !S.pkDirty && !dlg().open) render(true); }, fail);
   loadChamps();
   header();
@@ -2867,6 +2869,39 @@ document.addEventListener('visibilitychange',()=>{
 });
 
 
+// Die Vorschau und die große Tabelle verwenden dieselbe Queue und dieselben Gleichstandsregeln.
+function homeChallenge() {
+  const q = chQ(), state = chState(), players = chPlayers();
+  let { ranked } = CH.standings(players, q, CHS);
+  // Solange das Podium leer ist, nur tatsächlich gespielte Partien vorläufig werten.
+  const provisional = state === 'run' && !ranked.length && CHS.min > 1;
+  if (provisional) ranked = CH.standings(players, q, { ...CHS, min: 1 }).ranked;
+  const top = ranked.slice(0, 3);
+  const note = !S.ch ? 'Wertung wird geladen …'
+    : state === 'pre' ? `Start am ${chDate(CHS.start)} um ${chAt(CHS.start)} Uhr`
+    : !top.length ? (state === 'done' ? 'Niemand hat sich qualifiziert.' : `Noch keine Spiele · Wertung ab ${CHS.min} Spielen`)
+    : provisional ? `Vorläufig · Wertung ab ${CHS.min} Spielen`
+    : S.ch.frozen ? 'Endstand' : top.length < 3 ? `Wertung ab ${CHS.min} Spielen` : '';
+  return `<section class="frame home-ch" aria-label="Challenge">
+    <div class="home-ch-head"><h2>${ICON.trophy} Challenge <span>Top 3</span></h2>
+      <div class="seg" role="group" aria-label="Wertung">${['s','f'].map(k => `<button type="button" class="${q === k ? 'on' : ''}" aria-pressed="${q === k}" data-home-q="${k}">${CH.QUEUE_NAME[k]}</button>`).join('')}</div>
+    </div>
+    <a class="home-ch-link" href="#challenge">
+      ${top.length ? `<ol>${top.map(r => `<li data-place="${r.place}"><span class="home-ch-place"><span class="vh">Platz </span>${r.place}</span>
+        ${ava(r.n,'ava sm')}<b>${esc(r.n)}</b><span class="home-ch-score"><small>pYo Score</small>${CH.fmtScore(r.score)}</span></li>`).join('')}</ol>` : ''}
+      <span class="home-ch-foot"><span aria-live="polite">${note}</span><strong>Zur Challenge <span aria-hidden="true">→</span></strong></span>
+    </a>
+  </section>`;
+}
+function updateHomeChallenge() {
+  const card = $('#view .home-ch');
+  if (!card) return;
+  const focus = card.contains(document.activeElement) ? document.activeElement : null;
+  card.outerHTML = homeChallenge();
+  if (focus) $(focus.dataset.homeQ ? `.home-ch [data-home-q="${focus.dataset.homeQ}"]` : '.home-ch-link')?.focus({preventScroll:true});
+}
+
+
 function viewToday(v) {
   const n = nowM(), d0 = dayOf(n), pre = d0 < 0, d = Math.max(0, Math.min(NDAYS - 1, d0));
   const evs = S.events.filter((e) => dayOf(e.s) === d).sort((a, b) => a.s - b.s);
@@ -2874,6 +2909,7 @@ function viewToday(v) {
   const live = liveGames(), mineShop = S.shop.filter((i) => i.resp === S.me && !i.done);
   const ev = (e) => { const st = e.e <= n ? 'past' : e.s <= n ? 'now' : ''; return `<button type="button" class="td-ev ${st}" data-ev="${esc(e.id)}" style="--c:${colorOf(e.creator)}"><span class="td-t">${hm(e.s)}<small>${hm(e.e)}</small></span><span class="td-b"><b>${e.stern ? `<i class="st">${ICON.star || '★'}</i>` : ''}${esc(e.title)}</b><small>${st === 'now' ? '<span class="td-now">Läuft gerade</span> · ' : ''}von ${esc(e.creator)}</small></span></button>`; };
   v.innerHTML = `<section class="page-head"><h1>${pre ? 'Tag 1' : d0 >= NDAYS ? 'Letzter Tag' : 'Heute'}</h1><p class="muted">${dayLabel(d, true)}${pre ? ' · so sieht der erste Tag aus' : ''}</p>${pre ? countdown() : ''}</section>
+  ${homeChallenge()}
   ${homeTasks()}
   <div class="td-grid">
     <section class="td-meal frame ${meal ? '' : 'empty'}">
@@ -2889,7 +2925,11 @@ function viewToday(v) {
     ${mineShop.length ? `<section class="td-shop frame"><h2>${ICON.cart} Du kaufst</h2><ul>${mineShop.map((i) => `<li><b>${esc(i.name)}</b>${qtyLabel(i) ? ` <span class="qty">${esc(qtyLabel(i))}</span>` : ''}</li>`).join('')}</ul><a class="btn ghost sm" href="#einkauf">Einkaufsliste</a></section>` : ''}
   </div>`;
   bindTasks(v);
-  v.onclick = (e) => { const b = e.target.closest('[data-ev]'); if (b) eventDlg(b.dataset.ev); };
+  v.onclick = (e) => {
+    const queue = e.target.closest('[data-home-q]');
+    if (queue) { S.chQ = queue.dataset.homeQ; return updateHomeChallenge(); }
+    const b = e.target.closest('[data-ev]'); if (b) eventDlg(b.dataset.ev);
+  };
 }
 
 // ---------- Kochplan ----------
