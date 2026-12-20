@@ -3898,13 +3898,31 @@ const picLoad = {};
 function dataToUrl(d) {
   try { const [h, b] = d.split(','); const bin = atob(b), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return URL.createObjectURL(new Blob([u], { type: h.slice(5).split(';')[0] })); } catch { return d; }
 }
+// Das private Kartenfoto bleibt im bestehenden Speicher. Für den alten Stand
+// verwenden wir den Ausschnitt aus dem bereits geladenen Teamfoto lokal.
+const TEAM_PORTRAIT_AT = Date.parse('2026-12-20T13:51:00Z');
+async function profilePic(id, record) {
+  if (id === idOf('Timmy') && !(record?.at >= TEAM_PORTRAIT_AT) && record?.d !== null) {
+    const im = $('#crewBan .crew-src');
+    try {
+      if (!im.complete) await im.decode();
+      if (im.naturalWidth === 1672 && im.naturalHeight === 941) {
+        const cv = document.createElement('canvas');
+        cv.width = 84; cv.height = 112;
+        cv.getContext('2d').drawImage(im, 469, 220, cv.width, cv.height, 0, 0, cv.width, cv.height);
+        return cv.toDataURL('image/png');
+      }
+    } catch { /* Bei einem Bildfehler das vorhandene Kartenfoto nutzen. */ }
+  }
+  return record?.d ? dataToUrl(record.d) : null;
+}
 function loadPics(list) {
   if (S.guest || !S.store || !S.store.get) return;
   const need = list.filter((id) => !(id in S.pics) && !picLoad[id]);
   if (!need.length) return;
   Promise.all(need.map(async (id) => {
     picLoad[id] = 1;
-    try { const x = await S.store.get('meta', 'pic-' + id); S.pics[id] = x && x.d ? dataToUrl(x.d) : null; } catch { S.pics[id] = null; }
+    try { const x = await S.store.get('meta', 'pic-' + id); S.pics[id] = await profilePic(id, x); } catch { S.pics[id] = null; }
     picLoad[id] = 0;
   })).then(() => { if (!dlg().open && !S.prDrag && ['power-ranking', 'spielerkarten', 'spieler', 'admin'].includes(route())) render(true); });
 }

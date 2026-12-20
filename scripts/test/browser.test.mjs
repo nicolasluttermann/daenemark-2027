@@ -228,6 +228,11 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
       }
       if(route==='statistik')check(find('#vsStart'))
       if(route==='power-ranking'||route==='spielerkarten'){
+        if(route==='spielerkarten'){
+          const pic=find('[data-pc=timmy] .pc-art')
+          check(pic?.style.backgroundImage.includes('data:image/png'))
+          check(!find('[data-pc=paul] .pc-art')?.style.backgroundImage)
+        }
         find('#sampleSwitch').click()
         check(find('.sampleLabel')&&find(route==='power-ranking'?'.pr-pod':'[data-skill]'))
       }
