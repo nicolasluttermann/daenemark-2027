@@ -94,6 +94,13 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
          find('[data-n=Sammy] .initial')?.textContent!=='S' || find('[data-n=Jannes] .initial')?.textContent!=='J'){
         document.body.dataset.result='failed-new-players';return
       }
+      for(const player of ['Justus','Sammy','Jannes']){
+        find('[data-n='+player+']').click()
+        if(!find('#psForm h2')?.textContent.includes(player) || !find('#psBack')){
+          document.body.dataset.result='failed-first-login';return
+        }
+        find('#psBack').click()
+      }
       find('[data-n=Paul]').click()
       find('#plPw').value='demo-pass'
       find('#plForm').requestSubmit()
@@ -104,6 +111,10 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
       await wait();await wait()
       if(find('.arrival p')?.textContent!=='Heute schon getiltet?' || find('#intro')){document.body.dataset.result='failed-popup';return}
       find('#arrivalGo').click()
+      location.hash='mitfahrer';await wait()
+      if(!find('.prop.open') || !find('.prop.yes') || find('.prop-tally,.vote-progress') || !find('#viewSwitch').hidden) {
+        document.body.dataset.result='failed-player-privacy';return
+      }
       if(!find('dialog[open]')) document.body.dataset.result='welcome-ok'
       return
     }
@@ -320,6 +331,14 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
           check((getComputedStyle(row.querySelector('h2')).textDecorationLine==='line-through')===(status==='no'))
           check(row.scrollWidth<=row.clientWidth+1)
         }
+        check(find('[data-prop=second] .t-n').textContent==='1 Nein' && find('[data-prop=third] .t-a').textContent==='1 Enthaltung')
+        check(find('[data-prop=first] .t-n').textContent==='0 Nein' && find('[data-prop=old] .t-y').textContent==='1 Ja')
+        find('#viewSwitch').click()
+        check(!find('.prop-tally,.vote-progress,.prop .t-y,.prop .t-n,.prop .t-a'))
+        check(find('.prop.open .prop-st').textContent==='Offen' && undo())
+        check(find('.prop.yes .prop-st').textContent.includes('Kommt mit') && find('.prop.no .prop-st').textContent.includes('Kommt nicht mit'))
+        find('#viewSwitch').click()
+        check(find('.prop.open .prop-tally') && find('.prop.no .prop-tally') && find('.prop.yes .prop-tally'))
         check(find('.prop.open[data-prop=fourth]') && !find('[data-prop=gone]'))
         check(getComputedStyle(find('.prop.yes')).backgroundImage!==getComputedStyle(find('.prop.no')).backgroundImage)
         check(find('#nav > #gamesLink + #wrapLink:last-child'))

@@ -1500,7 +1500,7 @@ function header() {
   toggle.onclick=switchView
   $('#gamesLink').hidden=!!S.guest
   $('#meName').textContent = S.me;
-  $('#meAva').outerHTML = ava(S.me, 'ava').replace('class="ava"', 'class="ava" id="meAva"');
+  $('#meAva').outerHTML = ava(S.me).replace('<span ', '<span id="meAva" ');
   strikeHeader();
   jamBar();
 }
@@ -2617,23 +2617,25 @@ function propDot() {
   const a = $('#nav a[href="#mitfahrer"]'); if (a) a.dataset.cnt = n || '';
 }
 function viewProps(v) {
+  const admin = isAdmin();
   const list = props().sort((a, b) => b.at - a.at), open = list.filter((p) => propState(p) === 'open'), done = list.filter((p) => propState(p) !== 'open');
   const card = (p) => {
-    const st = propState(p), access = st === 'open' ? accessFor(p) : {}, cnt = tally(p);
+    const st = propState(p), access = st === 'open' ? accessFor(p) : {}, cnt = admin ? tally(p) : null;
     const mine = access.kind === 'own' ? p.ballots[access.token] : null;
-    const total = NAMES.filter(n => n !== p.name).length;
-    const count = NAMES.filter(n => n !== p.name && p.voted?.[n]).length;
+    const voters = admin && st === 'open' ? NAMES.filter(n => n !== p.name) : [];
+    const total = voters.length, count = voters.filter(n => p.voted?.[n]).length;
     const canVote = ['new','own'].includes(access.kind);
     return `<article class="frame prop ${st}" data-prop="${esc(p.id)}">
       <div class="prop-h">${ava(p.name, 'ava')}<div><h2>${esc(p.name)}</h2>${st === 'open' ? `<p class="muted small">Von ${esc(p.by)} · ${ago(p.at)}</p>` : ''}</div>
-        <span class="prop-st">${st === 'yes' ? '<span aria-hidden="true">✓</span> Kommt mit' : st === 'no' ? '<span aria-hidden="true">✕</span> Kommt nicht mit' : `${count} von ${total} abgestimmt`}</span></div>
+        <span class="prop-st">${st === 'yes' ? '<span aria-hidden="true">✓</span> Kommt mit' : st === 'no' ? '<span aria-hidden="true">✕</span> Kommt nicht mit' : admin ? `${count} von ${total} abgestimmt` : 'Offen'}</span></div>
       ${p.note ? `<p class="prop-note">${esc(p.note)}</p>` : ''}
-      ${st === 'open' ? `<progress class="vote-progress" aria-label="Beteiligung" max="${total}" value="${count}"></progress>
+      ${admin && st === 'open' ? `<progress class="vote-progress" aria-label="Beteiligung" max="${total}" value="${count}"></progress>` : ''}
+      ${st === 'open' ? `
       ${canVote ? `<div class="prop-vote" role="group" aria-label="Deine anonyme Stimme">${Object.entries(voteLabels).map(([k,label]) => `<button type="button" class="pv pv-${k} ${mine === k ? 'on' : ''}" data-pv="${k}" data-id="${esc(p.id)}" aria-pressed="${mine === k}">${mine===k?'✓ ':''}${label}</button>`).join('')}</div>` : ''}
       ${access.kind==='missing' ? '<p class="vote-info">Deine Stimme zählt. Ändern kannst du sie nur im ursprünglichen Browser und Profil mit gespeichertem Schlüssel.</p>' :
         access.kind!=='new' ? `<div class="vote-info"><span>${mine?'Deine Stimme · <strong>'+voteLabels[mine]+'</strong>':'Deine Stimme zählt.'}</span>
         <button type="button" class="vote-undo" data-pv="undo" data-id="${esc(p.id)}">Stimme zurücknehmen</button></div>` : ''}` : ''}
-      <div class="prop-tally"><span class="t-y">${cnt.y} Ja</span><span class="t-n">${cnt.n} Nein</span><span class="t-a">${cnt.a} ${cnt.a === 1 ? 'Enthaltung' : 'Enthaltungen'}</span></div>
+      ${admin ? `<div class="prop-tally" role="group" aria-label="Stimmen im Admin-Modus"><span class="t-y">${cnt.y} Ja</span><span class="t-n">${cnt.n} Nein</span><span class="t-a">${cnt.a} ${cnt.a === 1 ? 'Enthaltung' : 'Enthaltungen'}</span></div>` : ''}
 
       ${st === 'open' && p.by === S.me ? `<button type="button" class="link sm" data-pdel="${esc(p.id)}">Vorschlag zurückziehen</button>` : ''}
     </article>`;
