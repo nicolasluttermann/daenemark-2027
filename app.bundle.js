@@ -2043,6 +2043,7 @@ const greetings = new Map([
   ['Pascal', 'Boah geil, gefeedeter Toplaner, da springe ich mit Tristana rein.'],
   ['Tjorven', 'Heute wünsche ich meinem Gegenspieler keinen Krebs.'],
   ['Maxi', 'Ich schwöre, der Hook hat getroffen.'],
+  ['Justus', 'DU GRÜßT DICH JETZT VERDAMMTE SCHEIßE ERSTMAL, HAST DU MICH VERSTANDEN?'],
 ]);
 function welcomePlayer(name) {
   if (!name || S.guest || S.me !== name || !S.app) return;
