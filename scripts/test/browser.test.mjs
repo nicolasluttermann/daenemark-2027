@@ -198,6 +198,11 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
         check(leads==='Nicolas,Timmy,Lasse' && Array.from(document.querySelectorAll('.ch-row'),x=>x.dataset.chp).join()===leads)
         check(find('.ch-own strong').textContent==='Noch 41 Spiele' && !find('.ch-row.g1'))
         check(find('.ch-me .ch-meter i').style.width==='18%' && fitBoard())
+        if(innerWidth<=740){
+          const label=find('.ch-own-label').getBoundingClientRect()
+          const value=find('.ch-own strong').getBoundingClientRect()
+          check(value.left>=label.right && find('.ch-own').clientHeight<=90)
+        }
         find('.ch-own').click()
         check(find('dialog[open] .ch-breakdown') && find('.ch-chart'))
         find('.ch-dlg [data-close]').click()
