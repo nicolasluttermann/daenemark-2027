@@ -139,7 +139,7 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
       const drawImage=CanvasRenderingContext2D.prototype.drawImage
       CanvasRenderingContext2D.prototype.drawImage=function(image,...rest){
         if(image.src?.endsWith('/img/haus-raum.jpg'))roomFrames++
-        if(image.src?.endsWith('/img/pyo-dk2027-v4.webp?v=89') && !crewFirst)crewFirst=performance.now()
+        if(image.src?.endsWith('/img/pyo-dk2027-v4.webp?v=90') && !crewFirst)crewFirst=performance.now()
         return drawImage.call(this,image,...rest)
       }
       let songStart, revealAt, plays=0, paused=false, position=0
@@ -199,7 +199,7 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
           if(photo.naturalWidth!==1672 || photo.naturalHeight!==941){document.body.dataset.result='failed-photo';return}
           const tip=new DOMPoint(2,43).matrixTransform(svg.getScreenCTM())
           const headX=rect.left+rect.width*.5+(875-836)*scale
-          const headY=rect.top+(rect.height-941*scale)*.46+271*scale
+          const headY=rect.top+(rect.height-941*scale)*.46+298*scale
           if(Math.hypot(tip.x-headX,tip.y-headY)<2)hit=true
           const expectedWidth=3*Math.max(58,Math.min(230,216*scale))
           const style=getComputedStyle(svg)
@@ -300,7 +300,7 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
      check(document.querySelector('.adm'))
      check(document.querySelector('[data-extra]'))
      const banners=[...document.querySelectorAll('img.crew-src')]
-     check(banners.length===2 && banners.every(x=>x.src.endsWith('/img/pyo-dk2027-v4.webp?v=89')))
+     check(banners.length===2 && banners.every(x=>x.src.endsWith('/img/pyo-dk2027-v4.webp?v=90')))
      check(document.querySelector('[data-pic=Justus]')?.closest('li').querySelector('.ava.pic')?.style.backgroundImage.includes('justus-trikot.webp'))
      for(const route of ['heute','duell','meilensteine','pickem','awards','kalender','programm','haus','hilfe','technik','kasse','rangliste','community','teams','statistik','aram','power-ranking','spielerkarten','essen','einkauf','mitfahrer','spiele','wrapped']){
       location.hash=route;await wait();check(document.querySelector('#view').innerText.length>10)

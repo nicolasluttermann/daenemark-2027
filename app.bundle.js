@@ -1300,7 +1300,7 @@ const ava = (n, cls = 'ava') => {
   return `<span class="${cls}${art ? '' : ' initial'}" style="--c:${colorOf(n)}${art ? `;background-image:url('${art}')` : ''}" data-i="${initial}">${art ? '' : `<span aria-hidden="true">${initial}</span>`}</span>`;
 };
 // Gruppenfoto (Anmeldeseite, Kalender, Ende des Intros). Zum Austauschen nur diese eine Datei ersetzen.
-const CREW_IMG = 'img/pyo-dk2027-v4.webp?v=89';
+const CREW_IMG = 'img/pyo-dk2027-v4.webp?v=90';
 document.querySelectorAll('img.crew-src').forEach((im) => {
   im.onload = () => { (im.decode ? im.decode() : Promise.resolve()).catch(() => {}).then(() => im.closest('.crew-hero,.crew-ban').classList.add('on')); };
   im.onerror = () => im.closest('.crew-hero,.crew-ban').classList.add('gone');
@@ -2156,7 +2156,7 @@ function loadIntro() {
     const sc = document.createElement('script');
     const fail = () => { clearTimeout(timeout); sc.remove(); introScript = null; reject(Error('Intro')); };
     const timeout = setTimeout(fail, 15000);
-    sc.src = 'intro.bundle.js?v=19';
+    sc.src = 'intro.bundle.js?v=20';
     sc.onload = () => { clearTimeout(timeout); if (window.dkIntro) resolve(); else fail(); };
     sc.onerror = fail;
     document.head.appendChild(sc);
@@ -4108,7 +4108,7 @@ async function profilePic(id, record) {
       if (im.naturalWidth === 1672 && im.naturalHeight === 941) {
         const cv = document.createElement('canvas');
         cv.width = 84; cv.height = 112;
-        cv.getContext('2d').drawImage(im, 469, 220, cv.width, cv.height, 0, 0, cv.width, cv.height);
+        cv.getContext('2d').drawImage(im, 469, 223, cv.width, cv.height, 0, 0, cv.width, cv.height);
         return cv.toDataURL('image/png');
       }
     } catch { /* Bei einem Bildfehler das vorhandene Kartenfoto nutzen. */ }
