@@ -165,3 +165,99 @@
   .ar .ar-champ .ci{display:none}
   .ar .ar-badge{font-size:11px}
 }
+/* Gemeinsame League-Ansicht für Wertung, Spieler und Teamstatistik */
+.challenge{max-width:1400px;--ch-line:#849bc52f;--ch-soft:#adc1d4;--ch-sea:#66e6d5}
+.challenge .ch-banner{border:1px solid #676fa477;border-radius:20px;background:#0c1b33;box-shadow:none}
+.challenge .ch-banner::before{filter:hue-rotate(15deg) saturate(1.2)}
+.challenge .ch-intro h1{font:800 clamp(32px,4.2vw,58px)/1.1 var(--hd);letter-spacing:-.04em}
+.challenge .ch-intro h1 i{font-style:normal;color:var(--ch-sea)}
+.challenge .ch-board,.challenge .ch-hof,.challenge .ch-wait{border-color:var(--ch-line);background:linear-gradient(150deg,#102338,#0b192c 80%);box-shadow:none;border-radius:17px}
+.challenge .ch-title h2{color:#eef5ff}
+.challenge .ch-tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:16px 0}
+.challenge .ch-sync{margin-left:auto}
+.challenge .ch-q{display:flex;border-radius:13px;border-color:#849bc549}
+.challenge .ch-q button{min-height:42px}
+.challenge .ch-q button.on{background:#66e6d5}
+.league-jump{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 18px;font:650 14px/1.3 Inter,sans-serif;color:#aff9f2;border:1px solid #69e2d442;border-radius:12px;background:#1f455950;text-decoration:none}
+.league-jump:hover,.league-jump:focus-visible{background:#25526c;color:white}
+.league-jump .ch-arrow{color:inherit}
+.league-numbers,.rk-list,.rk-nav,.ranked-top{margin:0 0 16px}
+.ar.league-numbers .ar-kpis>div{background:linear-gradient(128deg,#162d45,#0b182c);border-color:#8baad930}
+.ar.league-numbers .ar-kpis dd{font-size:clamp(23px,2.4vw,34px);line-height:1.28}
+.ar.league-numbers small{overflow-wrap:anywhere;line-height:1.35}
+.league-form{display:inline-flex;gap:2px;justify-content:flex-end;align-items:center}
+.league-form i{display:grid;place-items:center;min-width:0;width:15px;height:20px;font:700 10px/1 Inter,sans-serif;border-radius:4px;color:#72ebcd;background:#43e4b522}
+.league-form i.loss{color:#ff9eb2;background:#ee668b27}
+.ch-row .league-form{gap:1px}
+.ch-row .league-form i{width:9px;font-size:8px;height:17px;border-radius:3px}
+.ar.ranked-top .ar-hero{align-items:center}
+.ar.ranked-top .ar-hero:before{background:url('./challenge-coast.svg') 53% 45%/cover no-repeat;opacity:.72;filter:hue-rotate(15deg) saturate(1.15)}
+.ar.ranked-top .ar-hero:after{position:absolute;content:"";inset:0;z-index:-1;background:linear-gradient(90deg,#0b1c34 0%,#101e38b0 34%,#10213619 68%,#101a32b3)}
+.ar.ranked-top .ar-hero h1{margin-top:0;font-size:clamp(31px,4.3vw,56px)}
+.ar.ranked-top .ar-hero p{max-width:56ch}
+.ar .rk-period,.ar .rk-section{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.ar .rk-section button[aria-pressed=true]{color:white;background:#243a55;box-shadow:inset 0 -2px var(--aurora)}
+.rk-nav .rk-section button{font-weight:650}
+#view .ranked-top+.versus{gap:12px;background:linear-gradient(140deg,#13263e,#0c192c);margin:0 0 16px;padding:12px 16px}
+#view .ranked-top+.versus b{color:#c6aaff}
+.ranked-top+.versus select{border-radius:8px;min-height:42px;border-color:#809ab453}
+#view .ranked-top+.versus button{background:#66e6d5;color:#061a24;border:0;border-radius:9px;min-height:42px}
+#view .ranked-top+.versus button:hover{background:#aaf5ea}
+.ranked-content .ar-row .league-form{justify-self:end}
+.ranked-content .st-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr))}
+#view .ranked-content .frame{min-width:0;border-radius:17px;padding:clamp(14px,2vw,24px);background:linear-gradient(150deg,#102338,#0b192c 80%);border-color:#849bc52f}
+#view .ranked-content .frame::before{display:none}
+.ranked-content .frame h2,.ranked-content .rk-more>summary{font:700 18px/1.3 Inter,sans-serif;letter-spacing:-.02em;color:#eef5ff}
+.ranked-content .rk-more>summary{cursor:pointer;font-size:15px}
+.ranked-content .rk-more[open] summary{margin-bottom:16px}
+.ranked-content .rk-more td{white-space:nowrap}
+.ranked-content .st-grid>.frame:first-child h2{color:#72ebcd}
+.ranked-content .st-grid>.frame:nth-child(2) h2{color:#c6aaff}
+.ranked-content [data-rk-panel=team] .st-grid>.frame:nth-child(2) h2{color:#ff9eb2}
+.ranked-content .st-who{flex-wrap:wrap;min-width:0;overflow-wrap:anywhere}
+.st-dlg .ar-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.st-dlg .ar-kpis>div{padding:10px 12px}
+.st-dlg .ar.league-numbers .ar-kpis dd{font-size:21px}
+.rk-form-label{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;color:#c1d9e8;font-size:13px}
+#chaos .ar-accounts{padding:0 16px}
+.ar .ar-accounts>summary{color:#d5e7f2;font-weight:650;padding:14px 0}
+.ar-accounts>summary small{font-weight:500;margin-left:10px}
+.ar-accounts>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:8px;margin:12px 0 16px}
+.ar .ar-account{display:grid;grid-template-columns:auto minmax(0,1fr) max-content;gap:10px;align-items:center;padding:12px;background:#0b1b2f;border:1px solid var(--edge);border-radius:12px}
+.ar .ar-account small{display:block;white-space:normal;overflow-wrap:anywhere}
+.ar .ar-account>span:last-child{font-size:12px}
+.ar .ar-account:hover{background:#1b3d58}
+.ar-account .ar-pending{color:#f4d296}
+@media(min-width:1200px){
+  .challenge .ch-head,.challenge .ch-row{grid-template-columns:var(--place) minmax(150px,1.8fr) minmax(86px,1fr) minmax(85px,1fr) minmax(124px,1.1fr) minmax(74px,.8fr) 168px minmax(80px,.85fr) 15px}
+  .ch-row .league-form i{width:14px;font-size:10px;height:20px}
+  .ch-row .league-form{gap:2px}
+}
+@media(max-width:820px){
+  .ar.ranked-top .ar-hero{gap:16px;flex-direction:column;align-items:stretch}
+  .ar .rk-q{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-self:stretch}
+  .ar.ranked-top .ar-hero:after{background:linear-gradient(105deg,#07172cf5,#101e3877)}
+  .challenge .ch-tools{gap:10px}
+}
+@media(max-width:580px){
+  .ar .rk-period button,.ar .rk-section button,.ar .rk-q button{font-size:12px;min-height:40px;padding:6px 3px}
+  .ar .rk-period,.ar .rk-section,.ar .rk-q{gap:2px}
+  .ar.ranked-top .ar-hero{padding:15px}
+  .ar.ranked-top .ar-hero h1{font-size:clamp(25px,7vw,34px)}
+  .league-jump{font-size:13px;padding:8px 12px;justify-content:center;gap:3px}
+  .challenge .ch-tools{justify-content:space-between;gap:6px}
+  .challenge .ch-sync{font-size:11px;width:auto;margin-left:0}
+  .challenge .ch-intro h1{font-size:clamp(25px,7.6vw,35px)}
+  .challenge .ch-q button{font-size:13px;min-height:38px;padding-inline:11px}
+  .league-numbers,.rk-list,.rk-nav,.ar.ranked-top{margin-bottom:12px;gap:12px}
+  .ar.league-numbers small{font-size:11px}
+  #view .ranked-top+.versus{padding:10px;gap:7px;margin-bottom:12px}
+  .ranked-top+.versus select{font-size:16px}
+  .ar-accounts>summary small{display:block;margin-left:18px}
+}
+@media(max-width:370px){
+  .ar.ranked-top .ar-hero{padding:12px}
+  .ar .rk-period button,.ar .rk-section button{font-size:11.5px}
+  .challenge .ch-q button{padding-inline:9px}
+  .league-jump{padding-inline:10px}
+}

@@ -18,7 +18,7 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
   if(path==='config.js')return res.writeHead(200,{'Content-Type':type}).end(`
    localStorage.setItem('dk27-intro','1')
    window.LAN_CONFIG={passCheck:'${hash}'}
-   localStorage.setItem('dk27-auth',JSON.stringify(location.search==='?guest'?{guest:true}:{key:'demo',name:'Nicolas'}))
+   localStorage.setItem('dk27-auth',JSON.stringify(location.search==='?guest'?{guest:true}:{key:'demo',name:'Nicolas',pwv:'fixture'}))
    const mobile=location.search==='?mobile'
    if(mobile){
      Object.defineProperty(navigator,'maxTouchPoints',{value:5})
@@ -59,7 +59,7 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
        challenge.p[name]={m:[...matches('s'),...matches('f')].join(';')}
      }
    }
-   localStorage.setItem('dk27-demo',JSON.stringify({fun:welcome?{people:['Justus','Sammy','Jannes'],pw:{Paul:{s:'fixture',h:'${pbkdf2Sync("demo-pass","fixture",150000,32,"sha256").toString("hex")}'}}}:{},meta:{challenge,votes:{props:{...decisions,old:sample,missing:{...sample,name:'Andere Person'}}}}}))
+   localStorage.setItem('dk27-demo',JSON.stringify({fun:welcome?{people:['Justus','Sammy','Jannes'],pw:{Paul:{s:'fixture',h:'${pbkdf2Sync("demo-pass","fixture",150000,32,"sha256").toString("hex")}'}}}:location.search==='?admin'?{pw:{Nicolas:{h:'fixture'}},riot:{Lasse:'DemoName#123'},alts:{Lasse:['DemoAlt#456']}}:{},meta:{challenge,votes:{props:{...decisions,old:sample,missing:{...sample,name:'Andere Person'}}}}}))
    window.addEventListener('error',e=>document.title='error '+e.message)
    window.addEventListener('load',async()=>{
     const wait=()=>new Promise(r=>setTimeout(r,300))
@@ -208,10 +208,11 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
       return
     }
     if(location.search==='?guest'){
-      if(document.querySelector('.home-ch-link') && !document.querySelector('.home-ch li') && !document.querySelector('.arrival-tasks') && !document.querySelector('.lan-wrap')&&location.hash==='#heute')document.body.dataset.result='guest-ok'
+      if(document.querySelector('#aramLink').hidden && document.querySelector('.home-ch-link') && !document.querySelector('.home-ch li') && !document.querySelector('.arrival-tasks') && !document.querySelector('.lan-wrap')&&location.hash==='#heute')document.body.dataset.result='guest-ok'
       return
     }
     const check=cond=>{if(!cond)throw Error(location.hash)}
+    const fitStats=()=>[...document.querySelectorAll('.ranked-top,.ar-hero,.ar-kpis,.rk-nav,.ar-seg,.rk-list .ar-row,.rk-list .ar-label,.rk-list .ar-card,.versus,.league-form,.rk-more')].every(x=>x.scrollWidth<=x.clientWidth+1)
     const fitBoard=()=>[...document.querySelectorAll('.challenge,.ch-banner,.ch-tools,.ch-board,.ch-row,.ch-head,.ch-wait,.ch-hof')].every(x=>x.scrollWidth<=x.clientWidth+1)
     if(qualify){
       const find=q=>document.querySelector(q)
@@ -240,6 +241,29 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
         check(document.querySelectorAll('.ch-hof[open] .ch-aw').length===9 && fitBoard())
         find('[data-chq=f]').click()
         check(!find('.ch-row') && find('.ch-empty') && find('.ch-own strong').textContent==='Noch 50 Spiele')
+        check(find('.league-jump').getAttribute('href')==='#statistik/ch/flex')
+        find('.ch-q [data-chq=s]').click()
+        check(find('.league-numbers .ar-kpis dd').textContent==='54')
+        find('.league-jump').click();await wait()
+        check(location.hash==='#statistik/ch/solo' && find('[data-q=solo][aria-pressed=true]'))
+        check(find('.league-numbers .ar-kpis dd').textContent==='54' && fitStats())
+        check(find('.rk-list .ar-row').dataset.p==='Lasse')
+        find('#rkSort').value='rate';find('#rkSort').onchange()
+        check(find('.rk-list .ar-row').dataset.p==='Timmy' && fitStats())
+        find('.rk-list .ar-row').click()
+        check(find('dialog[open] .st-dlg .ar-kpis') && find('.rk-form-label .league-form'))
+        find('.st-dlg [data-close]').click()
+        find('[data-section=team]').click()
+        check(!find('[data-rk-panel=team]').hidden && find('[data-rk-panel=overview]').hidden)
+        find('[data-section=records]').click()
+        check(!find('[data-rk-panel=records]').hidden && find('[data-rk-panel=records] .st-rec'))
+        find('[data-section=overview]').click()
+        find('[data-q=flex]').click()
+        check(find('.st-empty') && !find('.rk-list') && location.hash==='#statistik/ch/flex')
+        find('[data-period=lan]').click()
+        check(find('.st-empty') && find('[data-period=lan][aria-pressed=true]'))
+        find('[data-period=recent]').click()
+        check(find('#altTg') && !find('#chaos') && fitStats())
         document.body.dataset.result='qualify-ok'
       }catch(e){document.body.dataset.result='failed-qualify';document.title=String(e.stack).split('\\n').slice(0,4).join(' ')}
       return
@@ -302,13 +326,30 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
         location.hash='heute';await wait()
         check(find('[data-home-task=calendar]').checked)
       }
-      if(route==='statistik')check(find('#vsStart'))
+      if(route==='statistik'){
+        check(find('#vsStart') && find('.rk-list') && fitStats())
+        check(find('[data-period=ch][aria-pressed=true]'))
+        find('[data-q=flex]').click()
+        check(find('.rk-list .ar-row') && fitStats())
+        find('[data-section=team]').click()
+        check(find('[data-rk-panel=team]:not([hidden]) .st-mx'))
+        find('[data-section=overview]').click()
+      }
       if(route==='aram'){
         for(let i=0;i<8&&!find('.ar-row');i++)await wait()
         const fits=()=>[...document.querySelectorAll('#chaos,.ar-card,.ar-seg,.ar-line,.ar-body,.ar-vs,.ar-matchup,.ar-hero')].every(x=>x.scrollWidth<=x.clientWidth+1)
         const choose=(sel,value)=>{const x=find(sel);x.value=value;x.dispatchEvent(new Event('change',{bubbles:true}))}
         check(find('.ar-badge').textContent.includes('Beispieldaten') && !find('#aramLink').hidden)
         check(document.querySelectorAll('.ar-row').length===17 && fits())
+        find('.ar-accounts summary').click()
+        check(document.querySelectorAll('.ar-account').length===17 && fits())
+        const account=find('[data-ar-account=Lasse]')
+        check(account.textContent.includes('DemoName#123')&&account.textContent.includes('DemoAlt#456'))
+        check(find('[data-ar-account=Sammy]').textContent.includes('Riot-ID ergänzen'))
+        account.click()
+        check(find('#aMain').value==='DemoName#123')
+        find('#aForm [data-close]').click()
+        find('.ar-accounts summary').click()
         choose('[data-filter=sort]','dpm')
         check(find('.ar-label span:nth-child(3)').textContent==='Schaden / Min.')
         const initial=find('.ar-kpis dd').textContent
@@ -332,7 +373,7 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
         find('.ar-matrix button[data-duo]').click()
         check(find('.ar-mode [value=with]').getAttribute('aria-pressed')==='true' && find('.ar-dual'))
         find('#viewSwitch').click()
-        check(!find('#chaos') && find('#aramLink').hidden)
+        check(!find('#chaos') && !find('.ar-accounts') && find('#aramLink').hidden)
         await wait();check(location.hash==='#statistik')
         location.hash='aram';await wait()
         check(!find('#chaos') && location.hash==='#statistik')

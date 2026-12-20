@@ -54,6 +54,18 @@ const hint=`<details class="ar-hint"><summary>So liest du die Zahlen</summary>
 export function renderChaos(v,ctx){
   const {names,esc,ava,champName,champIcon,me,limits,state}=ctx
   const samples=demoMatches(names,limits.start,limits.end)
+  // Nur im Admin-Entwurf: dieselben Konten wie unter Rangliste. Keine Kontodaten an die Simulation.
+  const accounts=ctx.accounts||[]
+  const linked=accounts.filter(x=>x.main).length
+  const accountPanel=()=>`<details class="ar-accounts ar-card"${state.showAccounts?' open':''}>
+    <summary>Riot-Accounts <small>${linked} von ${accounts.length} Hauptaccounts hinterlegt</small></summary>
+    <p>Die Zuordnung kommt aus der Rangliste. Riot liefert über die Match-API keine Chaos-Partien. Alle Spielwerte hier sind Beispiele.</p>
+    <div>${accounts.map(({name,main,alts})=>`<button type="button" class="ar-account" data-ar-account="${esc(name)}">
+      ${ava(name,'ava sm')}<span><b>${esc(name)}</b><small>${main?esc(main):'Riot-ID ergänzen'}</small>
+      ${alts.length?`<small>Weitere · ${alts.map(esc).join(' · ')}</small>`:''}</span>
+      <span class="${main?'win':'ar-pending'}">${main?'Bearbeiten':'Ergänzen'}</span>
+    </button>`).join('')}</div>
+  </details>`
   if(!state.tab)Object.assign(state,{tab:'overview',scope:'challenge',a:me,b:names.find(n=>n!==me),mode:'all',sort:'wr',focus:'all'})
   if(!names.includes(state.a))state.a=names[0]
   if(!names.includes(state.b)||state.b===state.a)state.b=names.find(n=>n!==state.a)
@@ -210,12 +222,16 @@ export function renderChaos(v,ctx){
       overview:()=>overview(matches,players),profile:()=>profile(players.find(x=>x.name===state.a).rows),
       compare:()=>compare(matches),group:()=>teamplay(matches,players)
     })[state.tab]()
-    host.innerHTML=`<header class="ar-hero"><div><span class="ar-badge">Admin-Vorschau · Beispieldaten</span>
+    host.innerHTML=`<header class="ar-hero"><div><span class="ar-badge">Admin-Entwurf · Beispieldaten</span>
       <h1>ARAM <em>Chaos</em></h1><p>ARAM Mayhem · ${when(period[0])} – ${when(period[1])} Uhr</p></div>
       ${groupButtons('scope',[['challenge','Challenge-Zeitraum'],['lan','LAN-Woche']],state.scope,'Zeitraum')}</header>
+      ${accounts.length?accountPanel():''}
       ${groupButtons('tab',tabs,state.tab,'ARAM-Statistiken')}
       <div class="ar-body" aria-live="polite">${matches.length?content():empty}</div>${hint}`
   }
+  host.addEventListener('toggle',event=>{
+    if(event.target.matches('.ar-accounts') && host.contains(event.target))state.showAccounts=event.target.open
+  },true)
   const jump=()=>{
     host.querySelector('.ar-tab').scrollIntoView({block:'start'})
     host.querySelector('.ar-tab [aria-pressed=true]').focus({preventScroll:true})
@@ -231,6 +247,7 @@ export function renderChaos(v,ctx){
     if(!button)return
     const data=button.dataset
     const active=document.activeElement===button
+    if(data.arAccount)return ctx.editAccount(data.arAccount)
     if(data.player){
       setName('a',data.player)
       state.tab='profile';state.mode='all'
