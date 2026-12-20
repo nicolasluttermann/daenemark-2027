@@ -3,16 +3,22 @@ if('serviceWorker' in navigator){
  hint.id='installHint'
  function status(){
   hint.replaceChildren()
-  if(!navigator.onLine)hint.textContent='Offline · Änderungen erst nach dem Verbinden senden.'
+  hint.classList.toggle('offline',!navigator.onLine)
+  if(!navigator.onLine)hint.textContent='Offline · Verbindung prüfen.'
   else if(update){
    const b=document.createElement('button')
    b.className='btn ghost sm'
-   b.textContent='Neue Version verfügbar · Neu laden'
+   b.textContent='Neu laden'
    b.onclick=()=>{if(confirm('Ungespeicherte Eingaben gehen verloren. Jetzt neu laden?'))location.reload()}
-   hint.append(b)
+   const later=document.createElement('button')
+   later.className='later'
+   later.textContent='Später'
+   later.onclick=()=>{update=false;status()}
+   hint.append('Update bereit',b,later)
   }
   hint.hidden=!hint.childNodes.length
  }
+ const updating=!!navigator.serviceWorker.controller
  let update=false
  document.body.append(hint)
  status()
@@ -21,7 +27,8 @@ if('serviceWorker' in navigator){
  navigator.serviceWorker.register('./sw.js').then(reg=>{
   reg.onupdatefound=()=>{
    const worker=reg.installing
-   worker.onstatechange=()=>{if(worker.state==='activated'&&navigator.serviceWorker.controller){update=true;status()}}
+   if(!worker)return
+   worker.onstatechange=()=>{if(worker.state==='activated'&&updating){update=true;status()}}
   }
  }).catch(()=>console.warn('Offline-Start nicht eingerichtet.'))
 }

@@ -29,7 +29,16 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
    const welcome=location.search==='?welcome'
    if(welcome) localStorage.setItem('dk27-auth',JSON.stringify({key:'demo'}))
    const oldKey='a'.repeat(24), otherKey='b'.repeat(24)
-   const sample={name:'Testperson',by:'Paul',at:Date.now(),state:'open',voted:{Nicolas:true,Paul:true},ballots:{[oldKey]:'y',[otherKey]:'n'}}
+   const past=Date.parse('2026-12-18T10:00:00+01:00')
+   const sample={name:'Testperson',by:'Paul',at:past,state:'open',voted:{Nicolas:true,Paul:true},ballots:{[oldKey]:'y',[otherKey]:'n'}}
+   const nomination={...sample,by:'Nicolas'}
+   const decisions={
+     fourth:{...nomination,name:'Später',at:past+4},
+     second:{...nomination,name:'Zwei',at:past+2},
+     gone:{...nomination,name:'Zurückgezogen',state:'gone',at:past},
+     first:{...nomination,name:'Justus',at:past+1,ballots:{[oldKey]:'y',[otherKey]:null}},
+     third:{...nomination,name:'Drei',at:past+3,ballots:{[oldKey]:'a'}}
+   }
    localStorage.setItem('dk27-pv',JSON.stringify({old:oldKey,extra:'keep'}))
    const challenge={updatedAt:123,main:{},p:{}}
    const qualify=location.search==='?qualify'
@@ -50,7 +59,7 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
        challenge.p[name]={m:[...matches('s'),...matches('f')].join(';')}
      }
    }
-   localStorage.setItem('dk27-demo',JSON.stringify({fun:welcome?{pw:{Paul:{s:'fixture',h:'${pbkdf2Sync("demo-pass","fixture",150000,32,"sha256").toString("hex")}'}}}:{},meta:{challenge,votes:{props:{old:sample,missing:{...sample,name:'Andere Person'}}}}}))
+   localStorage.setItem('dk27-demo',JSON.stringify({fun:welcome?{people:['Justus','Sammy','Jannes'],pw:{Paul:{s:'fixture',h:'${pbkdf2Sync("demo-pass","fixture",150000,32,"sha256").toString("hex")}'}}}:{},meta:{challenge,votes:{props:{...decisions,old:sample,missing:{...sample,name:'Andere Person'}}}}}))
    window.addEventListener('error',e=>document.title='error '+e.message)
    window.addEventListener('load',async()=>{
     const wait=()=>new Promise(r=>setTimeout(r,300))
@@ -80,6 +89,11 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
     if(welcome){
       const find=q=>document.querySelector(q)
       Object.defineProperty(navigator,'geolocation',{value:null,configurable:true})
+      if(document.querySelectorAll('#names [data-n]').length!==17 ||
+         !find('[data-n=Justus] .art')?.style.backgroundImage.includes('Belveth_0.jpg') ||
+         find('[data-n=Sammy] .initial')?.textContent!=='S' || find('[data-n=Jannes] .initial')?.textContent!=='J'){
+        document.body.dataset.result='failed-new-players';return
+      }
       find('[data-n=Paul]').click()
       find('#plPw').value='demo-pass'
       find('#plForm').requestSubmit()
@@ -235,7 +249,8 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
       location.hash=route;await wait();check(document.querySelector('#view').innerText.length>10)
       if(route==='teams'){
        const rows=document.querySelectorAll('.lan-person')
-       check(rows.length===14)
+       check(rows.length===17)
+       for(const n of ['Justus','Sammy','Jannes'])check([...rows].filter(x=>x.textContent.includes(n)).length===1)
        rows.forEach(x=>{x.querySelector('input').checked=true;x.querySelector('select').value='fill'})
        document.querySelector('[data-do=roll]').click();check(document.querySelector('[data-do=begin]'))
       }
@@ -246,7 +261,14 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
         find('#viewSwitch').click()
         check(find('.lan-person'))
       }
+      if(route==='hilfe'){
+        const summary=find('.quick-help summary')
+        check(!find('.quick-help [open]'))
+        summary.click()
+        check(find('.quick-help [open] p') && !find('.quick-help').textContent.includes('Prediction Market'))
+      }
       if(route==='heute'){
+        check(!find('[data-home-task=vote]'))
         const leaders=()=>Array.from(document.querySelectorAll('.home-ch li'),row=>row.dataset.place+' '+row.querySelector('b').textContent).join(',')
         check(leaders()==='1 Lasse,1 Timmy,3 Nils')
         check(find('.home-ch-score').textContent.includes('56,00'))
@@ -271,6 +293,7 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
       if(route==='statistik')check(find('#vsStart'))
       if(route==='power-ranking'||route==='spielerkarten'){
         if(route==='spielerkarten'){
+          check(find('[data-pc=justus] .pc-art')?.style.backgroundImage.includes('Belveth_0.jpg'))
           const pic=find('[data-pc=timmy] .pc-art')
           check(pic?.style.backgroundImage.includes('data:image/png'))
           check(!find('[data-pc=paul] .pc-art')?.style.backgroundImage)
@@ -290,6 +313,15 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
       if(route==='mitfahrer'){
         const read=()=>JSON.parse(localStorage.getItem('dk27-demo')).meta.votes.props
         const undo=()=>find('[data-id=old][data-pv=undo]')
+        for(const [id,status] of [['first','yes'],['second','no'],['third','yes']]){
+          const row=find('.prop.'+status+'[data-prop='+id+']')
+          check(row && !row.querySelector('[data-pv],[data-pdel]'))
+          check(row.querySelector('.prop-st').textContent.includes(status==='no'?'Kommt nicht mit':'Kommt mit'))
+          check((getComputedStyle(row.querySelector('h2')).textDecorationLine==='line-through')===(status==='no'))
+          check(row.scrollWidth<=row.clientWidth+1)
+        }
+        check(find('.prop.open[data-prop=fourth]') && !find('[data-prop=gone]'))
+        check(getComputedStyle(find('.prop.yes')).backgroundImage!==getComputedStyle(find('.prop.no')).backgroundImage)
         check(find('#nav > #gamesLink + #wrapLink:last-child'))
         check(!find('[data-id=missing]'))
         check(find('.props').scrollWidth<=find('.props').clientWidth+1)
@@ -308,11 +340,13 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
         check(find('[data-id='+fresh+'][data-pv=y].on'))
         find('[data-id='+fresh+'][data-pv=undo]').click();find('#cOk').click();await wait()
         check(!read()[fresh].voted.Nicolas)
+        for(const k in decisions)check(JSON.stringify(read()[k])===JSON.stringify(decisions[k]))
       }
       if(route==='spiele'){
         find('#gameAdd').click()
         find('#gameForm [name=title]').value='LAN-Test'
         find('#gameForm').requestSubmit();await wait()
+        check(!find('.play-card .game-tags') && !find('.play-card p:empty'))
         find('[data-ga=join]').click();await wait()
         check(find('[data-ga=join]').textContent.includes('1'))
       }

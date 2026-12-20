@@ -1216,7 +1216,7 @@ return {extend,roadOpen,splitCash,fewerTransfers}})();
 
 
 const CFG = window.LAN_CONFIG || {};
-const BASE_NAMES = ['Dolze', 'Lasse', 'Menko', 'Faho', 'Jojo', 'Timmy', 'Matze', 'Mewes', 'Paul', 'Nils', 'Pascal', 'Tjorven', 'Maxi', 'Nicolas'];
+const BASE_NAMES = ['Dolze', 'Lasse', 'Menko', 'Faho', 'Jojo', 'Timmy', 'Matze', 'Mewes', 'Paul', 'Nils', 'Pascal', 'Tjorven', 'Maxi', 'Nicolas', 'Justus', 'Sammy', 'Jannes'];
 const CHAMPS = ['Ahri', 'Jinx', 'Yasuo', 'Garen', 'Lux', 'Thresh', 'LeeSin', 'Ezreal', 'Darius', 'Teemo', 'Vi', 'Ekko', 'Katarina', 'Zed',
   'Jhin', 'Akali', 'MissFortune', 'Leona', 'Morgana', 'Caitlyn', 'Kaisa', 'Sett', 'Yone', 'Viego', 'Pyke', 'Senna', 'Aphelios', 'Gwen',
   'Vex', 'Nami', 'Braum', 'Blitzcrank', 'Annie', 'Malphite', 'Amumu', 'Draven', 'Riven', 'Vayne', 'Fiora', 'Kindred', 'Aatrox', 'Sylas',
@@ -1227,13 +1227,14 @@ const syncNames = () => {
   NAMES = [...new Set([...BASE_NAMES, ...extra])];
 };
 const hashN = (n) => [...String(n)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
-const CHAMP_LABEL = { LeeSin: 'Lee Sin', MissFortune: 'Miss Fortune', Kaisa: "Kai'Sa" };
+const CHAMP_LABEL = { LeeSin: 'Lee Sin', MissFortune: 'Miss Fortune', Kaisa: "Kai'Sa", Belveth: "Bel'Veth" };
 const DEFAULT_MAIN = {
   Dolze: 'Riven', Lasse: 'Rumble', Menko: 'Syndra', Faho: 'Yone', Jojo: 'Kaisa',
   Timmy: 'Soraka', Matze: 'Nocturne', Mewes: 'Taric', Paul: 'Thresh', Nils: 'Smolder',
   Pascal: 'Tristana', Tjorven: 'Sion', Maxi: 'Thresh', Nicolas: 'Jhin',
+  Justus: 'Belveth', Sammy: null, Jannes: null,
 };
-const PROFILE_POOL = [...new Set([...CHAMPS,...Object.values(DEFAULT_MAIN)])];
+const PROFILE_POOL = [...new Set([...CHAMPS,...Object.values(DEFAULT_MAIN).filter(Boolean)])];
 const COLORS = ['#0ac8b9', '#c8aa6e', '#e84057', '#5b8cff', '#9b6bff', '#3fd17a', '#ff8a3d', '#ff5fb7', '#46d3ff', '#e8d26b', '#b0e04a', '#ff6b6b', '#7ee0c3', '#d9a0ff'];
 const DD = 'https://ddragon.leagueoflegends.com/cdn/img/champion/';
 
@@ -1290,7 +1291,14 @@ const colorOf = (n) => { const i = NAMES.indexOf(n); return COLORS[(i >= 0 ? i :
 const defMain = (n) => Object.hasOwn(DEFAULT_MAIN, n) ? DEFAULT_MAIN[n] : CHAMPS[hashN(n) % CHAMPS.length];
 const mainOf = (n) => (S.fun.mains && S.fun.mains[n]) || defMain(n);
 const champName = (c) => (CH_NAMES && CH_NAMES[c]) || CHAMP_LABEL[c] || c;
-const ava = (n, cls = 'ava') => `<span class="${cls}" style="--c:${colorOf(n)};background-image:url('${DD}loading/${mainOf(n)}_0.jpg')" data-i="${esc((n || '?')[0])}"></span>`;
+const mainArt = (n, kind='loading') => {
+  const champ = mainOf(n);
+  return champ ? `${DD}${kind}/${encodeURIComponent(champ)}_0.jpg` : '';
+};
+const ava = (n, cls = 'ava') => {
+  const art = mainArt(n), initial = esc((n || '?')[0]);
+  return `<span class="${cls}${art ? '' : ' initial'}" style="--c:${colorOf(n)}${art ? `;background-image:url('${art}')` : ''}" data-i="${initial}">${art ? '' : `<span aria-hidden="true">${initial}</span>`}</span>`;
+};
 // Gruppenfoto (Anmeldeseite, Kalender, Ende des Intros). Zum Austauschen nur diese eine Datei ersetzen.
 const CREW_IMG = 'img/pyo-dk2027-v4.webp?v=81';
 document.querySelectorAll('img.crew-src').forEach((im) => {
@@ -1349,7 +1357,7 @@ function showLogin(knownKey) {
   $('#app').hidden = true; $('#login').hidden = false;
   const tiles = () => {
     $('#names').innerHTML = NAMES.map((n) => `<button type="button" class="name-tile" data-n="${esc(n)}" style="--c:${colorOf(n)}">
-      <span class="art" style="background-image:url('${DD}loading/${mainOf(n)}_0.jpg')"></span>${pwOf(n) ? `<span class="lock" title="Mit Passwort geschützt">${ICON.lock}</span>` : ''}<span class="nm">${esc(n)}</span></button>`).join('')
+      ${mainOf(n) ? `<span class="art" style="background-image:url('${mainArt(n)}')"></span>` : `<span class="art initial" aria-hidden="true">${esc(n[0])}</span>`}${pwOf(n) ? `<span class="lock" title="Mit Passwort geschützt">${ICON.lock}</span>` : ''}<span class="nm">${esc(n)}</span></button>`).join('')
       + `<button type="button" class="name-tile new" data-guest="1"><span class="plus">${ICON.eye || '👁'}</span><span class="nm">Als Gast</span></button>`;
   };
   const pick = () => {
@@ -1638,7 +1646,7 @@ function viewCal(v) {
   <section class="cal-head">
     <div>
       <h1>Wer plant was?</h1>
-      <p class="muted">${cnt} ${cnt === 1 ? 'Termin' : 'Termine'} eingetragen</p>
+      <p class="muted">${cnt} ${cnt === 1 ? 'Termin' : 'Termine'}</p>
       ${countdown()}
     </div>
     <div class="cal-tools">
@@ -1724,7 +1732,7 @@ function viewList(v) {
   ${[...Array(NDAYS).keys()].map((d) => {
     const evs = S.events.filter((e) => dayOf(e.s) === d);
     return `<section class="day"><h2>${dayLabel(d, true)}</h2>
-      ${evs.length ? evs.map(card).join('') : `<button type="button" class="empty" data-add="${d}">Noch nichts geplant. Slot reservieren</button>`}
+      ${evs.length ? evs.map(card).join('') : `<button type="button" class="empty" data-add="${d}">Termin eintragen</button>`}
     </section>`;
   }).join('')}
   </div>`;
@@ -1977,48 +1985,24 @@ function logItem(l) {
 // ---------- Haus ----------
 // ---------- Hilfe (i-Knopf im Seitenkopf) ----------
 function viewHelp(v) {
-  const sec = (t, items) => `<section class="help-sec"><h2>${t}</h2><ul>${items.map(([a, b]) => `<li><b>${a}</b> ${b}</li>`).join('')}</ul></section>`;
-  v.innerHTML = `<section class="page-head"><h1>So funktioniert's</h1></section>
-  <div class="help">
-  ${sec('Allgemein', [
-    ['Anmelden:', 'Gruppenpasswort, dann deinen Namen wählen und mit deinem eigenen Passwort einloggen. Vergessen? Nicolas setzt es zurück.'],
-    ['Profil:', 'Klick oben rechts auf dein Bild: Main-Champion wählen, Passwort ändern, abmelden.'],
-    ['Verlauf:', 'Der Knopf „Verlauf“ oben auf einer Seite zeigt, wer dort was geändert hat.'],
-    ['Logo:', 'Über das DK-27-Logo oder „Intro abspielen“ auf dem Gruppenbild startest du den Anflug erneut.'],
-    ['Gäste:', 'Können alles ansehen, aber nichts ändern. Kasse, Titel, Mitfahrer, Spiele und Verlauf sehen sie nicht.'],
-  ])}
-  ${sec('Seitenkopf', [
-    ['Twitch:', 'Öffnet den Stream von nillepilletv direkt auf der Seite.'],
-    ['Spotify:', 'Eigenen Jam teilen oder den Jams der anderen beitreten. Aktive Jams stehen in der grünen Leiste.'],
-    ['Strikes:', 'Für richtig dumme Sprüche: Vorfall anlegen, jeder andere kann einen Strike vergeben. Mit Rangliste.'],
-  ])}
-  ${sec('Planung', [
-    ['Heute:', 'Essen, Termine, laufende Spiele und deine Einkäufe des Tages auf einen Blick.'],
-    ['Kalender:', 'Termine von 10 bis 4 Uhr eintragen, ohne Überschneidungen. Kommentare und Daumen pro Termin. „Listenansicht“ zeigt alles als Liste.'],
-    ['Kochplan:', 'Wer kocht an welchem Tag was.'],
-    ['Einkauf:', 'Einkaufsliste mit Kategorien, „Wer kauft?“ und abhaken.'],
-    ['Technik:', 'Wer bringt welche Geräte und Kabel mit.'],
-    ['Kasse:', 'Ausgaben eintragen, Leute ausklammern; die Seite rechnet aus, wer wem was schuldet.'],
-    ['Mitfahrer:', 'Neue Leute vorschlagen und anonym abstimmen. Bis zur Entscheidung kannst du deine Stimme im selben Browser ändern oder zurücknehmen. Enthaltungen sind erlaubt.'],
-  ])}
-  ${sec('League', [
-    ['Rangliste:', 'Ränge und LP aller, automatisch von Riot abgeglichen, mit LP-Graph (X-Achse: Spiele oder Datum). Der Schalter blendet Zweitaccounts ein.'],
-    ['Challenge:', 'Ranked-Challenge vom 19.12. (18 Uhr) bis 28.3. (18 Uhr) nach pYo Score, einer gewichteten Winrate: (Siege + 50) ÷ (Spiele + 100) × 100. Solo/Duo und Flex getrennt, ab 50 Spielen qualifiziert. Ein Klick auf einen Spieler zeigt Score-Verlauf, Serien, Champions und was er für Platz 1 bräuchte. Darunter die Hall of Fame &amp; Shame.'],
-    ['Gerade im Spiel:', 'Zeigt, wer gerade League spielt und mit wem.'],
-    ['Statistik:', 'Duos, Trios, Champion-Kombis, Uhrzeiten, Rekorde und wer gegen wen gewinnt.'],
-    ['Teamgenerator:', 'Teams fair nach Rang (Solo oder Flex) oder zufällig bilden, auch nur ein Team aus der Auswahl.'],
-    ['Community:', 'Sammelt Power Rankings, Spielerkarten, Head-to-Head und den Prediction Market. Die Bereiche werden nach und nach freigeschaltet. Dort pflegst du auch dein Spielerprofil mit Rollen, Flagge und Spitzname.'],
-    ['Power Rankings:', 'In einer Runde sortierst du alle anderen danach, wen du zuerst ins Team holen würdest (ziehen, Pfeile oder „Platz …“). Der Entwurf speichert sich selbst, zählt aber erst nach „Ranking abgeben“. Platz 1 gibt 100 Rangpunkte, der letzte 0. Das Ergebnis kommt nach der Frist, einzelne Rankings zeigt die Seite nie.'],
-    ['Spielerkarten:', 'Sammelkarten mit sechs Werten, die ihr euch gegenseitig gebt (1–10, ab 5 Bewertungen sichtbar), daraus der OVR. Antippen dreht die Karte um, „Details“ zeigt alles und speichert die Karte als Bild. Foto und Fun-Werte steuerst du selbst.'],
-    ['Head-to-Head:', 'Zwei Spieler nebeneinander: alle Spiele im gewählten Zeitraum (Solo/Duo oder Flex) und darunter die direkten Duelle, also nur Spiele, in denen ihr beide wart, getrennt nach miteinander und gegeneinander. Der Link lässt sich teilen, öffnen können ihn nur Mitglieder. Custom Games sind nicht dabei.'],
-    ['Pick’em:', 'Vom 7.3. (18 Uhr) bis zur Anreise tippen, wer in der LAN-Woche welche Kategorie gewinnt, getrennt für Solo/Duo und Flex. Auflösung am 4.4. um 18 Uhr mit Platz 1–3, ein Punkt pro richtigem Sieger.'],
-  ])}
-  ${sec('Sonstiges', [
-    ['Titel:', 'Oben das Markier-Spiel, darunter die anonyme Abstimmung für die Titel der Woche. Abstimmen geht ab 29.3. um 12 Uhr. Ergebnisse gibt Nicolas frei.'],
-    ['Haus:', 'Alle Infos zum Ferienhaus, Ausstattung und Adresse.'],
-  ])}
-  </div>`;
+  const topics = [
+    ['Profil und Anmeldung', S.guest
+      ? 'Als Gast kannst du die öffentlichen Seiten ansehen. Zum Mitmachen meldest du dich mit dem Gruppenpasswort und deinem Profil an.'
+      : 'Über dein Bild oben rechts änderst du Champion, Rollen und Passwort oder meldest dich ab. Passwort vergessen? Nicolas kann es zurücksetzen.'],
+    ['Kalender und Orga', 'Im <a href="#kalender">Kalender</a> läuft jeder Tag von 10 bis 4 Uhr. Zutaten aus dem <a href="#essen">Kochplan</a> erscheinen automatisch im <a href="#einkauf">Einkauf</a>.' +
+      (S.guest ? '' : ' Tatsächliche Ausgaben trägst du in der <a href="#kasse">Kasse</a> ein.')],
+    !S.guest && ['Mitfahrer und Spiele', 'Bei offenen <a href="#mitfahrer">Mitfahrer-Abstimmungen</a> kannst du deine Stimme im selben Browser zurücknehmen. Unter <a href="#spiele">Spiele</a> entfernt ein zweiter Klick deinen Daumen. „Bin dabei“ zeigt deinen Namen.'],
+    ['League und Challenge', 'Solo/Duo und Flex werden getrennt gewertet. In der <a href="#challenge">Challenge</a> öffnet ein Spielername die Details. Unter „Regeln &amp; Score“ findest du die Berechnung.' +
+      (S.guest ? '' : ' Für ein Head-to-Head wählst du unter <a href="#statistik">Statistik</a> zwei Spieler aus.')],
+    !S.guest && ['Tipps und Titel', 'Bei <a href="#pickem">Pick’em</a> gibt es je einen Punkt pro richtig getipptem Sieger. Unter <a href="#awards">Titel</a> kannst du schon vor der Abstimmung beim Markier-Spiel mitmachen.'],
+    !S.guest && ['Community', 'In den <a href="#community">Power Rankings</a> zählt erst „Ranking abgeben“. Spielerkarten drehst du mit einem Klick um. Unter „Details“ kannst du deine Karte speichern.'],
+    [S.guest ? 'Intro' : 'Spotify und Intro', (S.guest ? '' : 'Über das Spotify-Symbol teilst du deinen Jam. Aktive Jams findest du in der grünen Leiste. ') + 'Das DK-27-Logo startet den Anflug erneut.'],
+  ];
+  v.innerHTML = `<section class="page-head"><h1>Hilfe</h1></section>
+    <div class="quick-help">${topics.filter(Boolean).map(([title,body]) =>
+      `<details class="frame"><summary>${title}</summary><p>${body}</p></details>`).join('')}</div>`;
 }
+
 function viewHouse(v) {
   const facts = [['350 m²', 'Wohnfläche'], ['20', 'Schlafplätze'], ['7', 'Schlafzimmer'], ['3', 'Bäder + 2 Gäste-WCs'], ['4 km', 'zum Strand'], ['3 km', 'zum Supermarkt']];
   const fun = ['Glasfaser-Internet (kostenlos)', 'Poolbillard im Gemeinschaftsraum', 'Airhockey und Tischfußball im Spielraum', 'Tischtennis', 'Whirlpool für 2', 'Überdachte Badetonne für 6 (draußen)', 'Holzkohlegrill und überdachte Terrasse', 'Große Rasenfläche mit Schaukeln'];
@@ -2027,16 +2011,15 @@ function viewHouse(v) {
   v.innerHTML = `
   <section class="house-hero"><img src="img/haus-raum.jpg" alt="Der große Gemeinschaftsraum mit Sofa, Billardtisch und langen Tischen" loading="lazy">
     <div class="cap"><h1>Unser Haus 2027</h1><p>${esc(addr)}</p>
-      <p class="links"><a class="btn gold" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addr)}" target="_blank" rel="noopener">In Google Maps öffnen</a>
+      <p class="links"><a class="btn gold" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addr)}" target="_blank" rel="noopener">Route öffnen</a>
       <a class="btn ghost" href="https://esmark.de/ferienhaus-30439/" target="_blank" rel="noopener">Alle Fotos bei Esmark</a></p></div></section>
   <section class="facts">${facts.map(([n, t]) => `<div><b>${n}</b><span>${t}</span></div>`).join('')}</section>
   <section class="two">
-    <div class="panel"><h2>Zum Zocken und Abschalten</h2><ul class="ticks">${fun.map((x) => `<li>${x}</li>`).join('')}</ul></div>
-    <div class="panel"><h2>Was sonst da ist</h2><ul class="ticks">${basics.map((x) => `<li>${x}</li>`).join('')}</ul></div>
+    <div class="panel"><h2>Freizeit</h2><ul class="ticks">${fun.map((x) => `<li>${x}</li>`).join('')}</ul></div>
+    <div class="panel"><h2>Ausstattung</h2><ul class="ticks">${basics.map((x) => `<li>${x}</li>`).join('')}</ul></div>
   </section>
   <section class="panel wide"><h2>Lage</h2>
-    <p>Houstrup bei Nørre Nebel an der Westküste Jütlands, zwischen Henne Strand und dem Ringkøbing Fjord. Supermärkte und Bäcker gibt es in Nørre Nebel (3 km), einen Minimarkt auf dem Campingplatz Houstrup. In Henne Strand (ca. 4 km) gibt es Restaurants und Geschäfte. Zum Nordseestrand sind es 4 km, also unter 10 Minuten mit Auto oder Rad.</p>
-    <p class="muted">Ferienhaus Nr. 30439 bei Esmark · Baujahr 1928, renoviert 2015</p>
+    <p>Supermärkte und Bäcker in Nørre Nebel, Minimarkt am Campingplatz Houstrup. Restaurants und Geschäfte in Henne Strand (4 km).</p>
   </section>`;
 }
 
@@ -2214,7 +2197,7 @@ function klBlock() {
     <div class="kl-txt"><h2>Finde die Klitoris</h2>
       ${me ? `<p>Deine Markierung liegt <b>${klDist(me) <= KL_T.r ? 'im grünen Bereich' : klDist(me) + ' Punkte daneben'}</b>.</p><p class="muted small">${n} ${n === 1 ? 'hat' : 'haben'} markiert, ${hits} ${hits === 1 ? 'Treffer' : 'Treffer'}.</p>
         <ol class="kl-list">${Object.entries(marks).sort((a, b) => klDist(a[1]) - klDist(b[1])).map(([nm, m]) => `<li>${ava(nm, 'ava xs')}<span>${esc(nm)}</span><b class="${klDist(m) <= KL_T.r ? 'pos' : ''}">${klDist(m) <= KL_T.r ? 'Treffer' : klDist(m) + ' daneben'}</b></li>`).join('')}</ol>`
-        : `<p>Tipp auf die Stelle und bestätige. Die Markierungen der anderen und die Auflösung siehst du erst danach.</p><p class="muted small">${n} ${n === 1 ? 'hat' : 'haben'} schon markiert.</p>
+        : `<p>Markierung bestätigen, um die anderen Tipps und die Auflösung zu sehen.</p><p class="muted small">${n} ${n === 1 ? 'hat' : 'haben'} schon markiert.</p>
         <button type="button" class="btn gold" id="klOk" ${S.klPend ? '' : 'disabled'}>Markierung bestätigen</button>`}
     </div>
     <div class="kl-pic">${klSvg(!!me, me ? null : S.klPend)}</div>
@@ -2261,7 +2244,7 @@ function viewAwards(v) {
       const rows = Object.entries(cnt).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
       const max = rows.length ? rows[0][1] : 1;
       const win = rows.filter((r) => r[1] === max).map((r) => r[0]);
-      return `<article class="aw-res frame">${rows.length ? `<div class="aw-win" style="background-image:url('${DD}splash/${mainOf(win[0])}_0.jpg')"><div><small>${esc(c.t)}</small><b>${win.map(esc).join(' & ')}</b><span>${max} ${max === 1 ? 'Stimme' : 'Stimmen'}</span></div></div>` : `<div class="aw-win none"><div><small>${esc(c.t)}</small><b>–</b></div></div>`}
+      return `<article class="aw-res frame">${rows.length ? `<div class="aw-win"${mainOf(win[0]) ? ` style="background-image:url('${mainArt(win[0], 'splash')}')"` : ''}><div><small>${esc(c.t)}</small><b>${win.map(esc).join(' & ')}</b><span>${max} ${max === 1 ? 'Stimme' : 'Stimmen'}</span></div></div>` : `<div class="aw-win none"><div><small>${esc(c.t)}</small><b>–</b></div></div>`}
         <ol class="bars">${rows.map(([n, k]) => `<li>${ava(n, 'ava sm')}<span class="n">${esc(n)}</span><span class="bar"><i style="width:${k / max * 100}%;--c:${colorOf(n)}"></i></span><b>${k}</b></li>`).join('')}</ol></article>`;
     }).join('');
     v.innerHTML = `${head}${adminBar}<div class="aw-grid">${res}</div>`;
@@ -2272,7 +2255,7 @@ function viewAwards(v) {
         <span class="aw-t">${esc(c.t)}</span>
         ${mine[c.id] ? ava(mine[c.id], 'ava') : '<span class="ava aw-q">?</span>'}
         <select data-cat="${esc(c.id)}"${early ? ' disabled' : ''}><option value="">– niemand –</option>${opts.map((n) => `<option ${mine[c.id] === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`).join('')}</div>
-      <div class="aw-go">${early ? '<span class="muted small">Abstimmen kannst du ab 29.3. um 12 Uhr.</span>' : `<button class="btn gold" type="submit">${voted[S.me] ? 'Stimmen aktualisieren' : 'Abstimmen'}</button>${voted[S.me] ? '<span class="muted small">Du hast abgestimmt.</span>' : ''}`}</div></form>`}`;
+      <div class="aw-go">${early ? '' : `<button class="btn gold" type="submit">${voted[S.me] ? 'Stimmen aktualisieren' : 'Abstimmen'}</button>${voted[S.me] ? '<span class="muted small">Du hast abgestimmt.</span>' : ''}`}</div></form>`}`;
     const f = $('#awForm');
     if (f) {
       f.onchange = (e) => { S.awDirty = true; const sel = e.target.closest('select'); if (!sel) return; const l = sel.closest('.aw'); const n = sel.value; l.classList.toggle('set', !!n); l.style.setProperty('--c', n ? colorOf(n) : ''); l.querySelector('.ava').outerHTML = n ? ava(n, 'ava') : '<span class="ava aw-q">?</span>'; };
@@ -2362,7 +2345,7 @@ function viewPicks(v) {
   const tot = lanTotals(Q), hasData = !!tot, lead = pickLeaders(tot);
   const pts = (n) => PICKS.filter(([id]) => lead[id] && picks[n] && lead[id].names.includes(picks[n][id])).length;
   const seg = `<div class="seg pk-q">${Object.entries(PK_Q).map(([k, x]) => `<button type="button" data-pq="${k}" class="${Q === x ? 'on' : ''}">${x.t}</button>`).join('')}</div>`;
-  const status = done ? `Aufgelöst am 4.4. um 18 Uhr` : locked ? `Tipps geschlossen · Auflösung am 4.4. um 18 Uhr${S.stats && S.stats.updatedAt ? ' · Stand ' + ago(S.stats.updatedAt) : ''}` : early ? 'Tippen geht ab 7.3. um 18 Uhr los' : `${tippers.length} von ${NAMES.length} haben für ${Q.t} getippt`;
+  const status = done ? `Aufgelöst am 4.4. um 18 Uhr` : locked ? `Tipps geschlossen · Auflösung am 4.4. um 18 Uhr${S.stats && S.stats.updatedAt ? ' · Stand ' + ago(S.stats.updatedAt) : ''}` : early ? 'Tippen ab 7.3. um 18 Uhr' : `${tippers.length} von ${NAMES.length} haben für ${Q.t} getippt`;
   const head = `<section class="page-head"><h1>Pick'em</h1><p class="muted small">${status}</p>
     ${locked ? '' : early ? `<div class="pk-lock"><span>Freischaltung in</span>${openCd(T_PK_OPEN)}</div>` : `<div class="pk-lock"><span>Tipps schließen bei der Anreise</span>${countdown()}</div>`}</section>${seg}`;
   const board = locked && tippers.length ? `<section class="pk-board frame"><h2>Tipp-Rangliste ${Q.t}${done ? '' : ' <small class="muted">vorläufig</small>'}</h2><ol>${tippers.map((n) => [n, pts(n)]).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([n, p], i) => `<li style="--c:${colorOf(n)}"><span class="pl">${i + 1}</span>${ava(n, 'ava sm')}<b>${esc(n)}</b><span class="pk-pts">${p}<small> / ${PICKS.length}</small></span></li>`).join('')}</ol></section>` : '';
@@ -2379,7 +2362,7 @@ function viewPicks(v) {
     </article>`;
   };
   v.innerHTML = `${head}${board}${locked ? `<div class="pk-grid">${PICKS.map(card).join('')}</div>` : `<form id="pkForm"><div class="pk-grid">${PICKS.map(card).join('')}</div>
-    <div class="aw-go">${early ? '<span class="muted small">Ab 7.3. um 18 Uhr kannst du hier tippen.</span>' : `<button class="btn gold" type="submit">${picks[S.me] ? `${Q.t}-Tipps aktualisieren` : `${Q.t}-Tipps abgeben`}</button>`}${tippers.length ? `<span class="pk-tip">${tippers.map((n) => ava(n, 'ava xs')).join('')}</span>` : ''}</div></form>`}`;
+    <div class="aw-go">${early ? '' : `<button class="btn gold" type="submit">${picks[S.me] ? `${Q.t}-Tipps aktualisieren` : `${Q.t}-Tipps abgeben`}</button>`}${tippers.length ? `<span class="pk-tip">${tippers.map((n) => ava(n, 'ava xs')).join('')}</span>` : ''}</div></form>`}`;
   $('#view .pk-q').onclick = (e) => {
     const b = e.target.closest('[data-pq]'); if (!b || b.dataset.pq === (S.pkQ || 'solo')) return;
     if (S.pkDirty) return toast(`Erst die ${Q.t}-Tipps speichern.`, true);
@@ -2503,7 +2486,7 @@ function profileDlg() {
   const cur = mainOf(S.me);
   openDlg(`<div class="dlg-prof">
     <button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
-    <div class="prof-top">${ava(S.me, 'ava lg')}<div><h2>${esc(S.me)}</h2><p class="muted">Main: ${esc(champName(cur))}</p></div></div>
+    <div class="prof-top">${ava(S.me, 'ava lg')}<div><h2>${esc(S.me)}</h2>${cur ? `<p class="muted">${esc(champName(cur))}</p>` : ''}</div></div>
     ${S.me===ADMIN&&!S.guest?`<button type="button" class="btn gold" id="profileSwitch">${S.normalView?'Zum Admin-Modus wechseln':'Zur Spieleransicht wechseln'}</button>`:''}
     <h3>Wähle deinen Main</h3>
     <input id="chSearch" type="search" placeholder="Champion suchen …" autocomplete="off" aria-label="Champion suchen">
@@ -2590,8 +2573,8 @@ function ballotAccess(p, me, scoped, legacy) {
   return {kind:'missing'};
 }
 const accessFor = p => ballotAccess(p, S.me, myBallot(p.id), lsGet('dk27-pv')?.[p.id]);
-function ballotPatch(x, id, me, access, token, previous, action) {
-  if (!x || x.state === 'gone' || propState(x) !== 'open' || x.name === me) return null;
+function ballotPatch(x, id, me, access, token, previous, action, doc) {
+  if (!x || x.state === 'gone' || propState(x,id,doc) !== 'open' || x.name === me) return null;
   const undo = action === 'undo';
   if (!/^[a-f0-9]{24}$/.test(token) || (!undo && !isVote(action))) return null;
   const current = ballotAccess(x, me, myBallot(id), lsGet('dk27-pv')?.[id]);
@@ -2601,7 +2584,17 @@ function ballotPatch(x, id, me, access, token, previous, action) {
   } else if (current.token !== token || x.ballots[token] !== previous || (!undo && current.kind !== 'own')) return null;
   return {props:{[id]:{voted:{[me]:!undo},ballots:{[token]:undo?null:action}}}};
 }
-function propState(p) {
+// Abgeschlossene Sonntagsrunde. Nur die drei ältesten noch vorhandenen
+// Vorschläge von Nicolas zum Stichtag, auch wenn noch Stimmen fehlen.
+const RIDE_BATCH_END = Date.parse('2026-12-20T18:00:00+01:00');
+function rideClosed(id, doc = S.votes) {
+  return Object.entries(doc?.props || {})
+    .filter(([,p]) => p?.name && p.by === ADMIN && p.state !== 'gone' && p.at > 0 && p.at <= RIDE_BATCH_END)
+    .sort(([a,x],[b,y]) => x.at - y.at || a.localeCompare(b))
+    .slice(0,3).some(([key]) => key === id);
+}
+function propState(p, id = p.id, doc = S.votes) {
+  if (rideClosed(id, doc)) return tally(p).n ? 'no' : 'yes';
   const voted = p.voted || {}, missing = NAMES.filter((n) => !voted[n] && n !== p.name);
   if (p.added || NAMES.includes(p.name)) return 'yes';
   if (missing.length) return 'open';
@@ -2611,7 +2604,7 @@ function propState(p) {
 let propBusy = false;
 async function propAuto() {
   if (S.guest || propBusy) return;
-  for (const p of props()) if (propState(p) === 'yes' && !p.added) {
+  for (const p of props()) if (!p.added && !rideClosed(p.id) && propState(p) === 'yes') {
     propBusy = true;
     try {
       if (!NAMES.includes(p.name)) { await S.store.person(p.name, 'Abstimmung', true); S.fun.people = [...new Set([...(S.fun.people || []), p.name])]; syncNames(); }
@@ -2626,30 +2619,31 @@ function propDot() {
 function viewProps(v) {
   const list = props().sort((a, b) => b.at - a.at), open = list.filter((p) => propState(p) === 'open'), done = list.filter((p) => propState(p) !== 'open');
   const card = (p) => {
-    const st = propState(p), access = accessFor(p), cnt = tally(p);
+    const st = propState(p), access = st === 'open' ? accessFor(p) : {}, cnt = tally(p);
     const mine = access.kind === 'own' ? p.ballots[access.token] : null;
     const total = NAMES.filter(n => n !== p.name).length;
     const count = NAMES.filter(n => n !== p.name && p.voted?.[n]).length;
     const canVote = ['new','own'].includes(access.kind);
-    return `<article class="frame prop ${st}">
-      <div class="prop-h">${ava(p.name, 'ava')}<div><h2>${esc(p.name)}</h2><p class="muted small">vorgeschlagen von ${esc(p.by)} · ${ago(p.at)}</p></div>
-        <span class="prop-st">${st === 'yes' ? 'Dabei' : st === 'no' ? 'Abgelehnt' : `${count} von ${total} abgestimmt`}</span></div>
+    return `<article class="frame prop ${st}" data-prop="${esc(p.id)}">
+      <div class="prop-h">${ava(p.name, 'ava')}<div><h2>${esc(p.name)}</h2>${st === 'open' ? `<p class="muted small">Von ${esc(p.by)} · ${ago(p.at)}</p>` : ''}</div>
+        <span class="prop-st">${st === 'yes' ? '<span aria-hidden="true">✓</span> Kommt mit' : st === 'no' ? '<span aria-hidden="true">✕</span> Kommt nicht mit' : `${count} von ${total} abgestimmt`}</span></div>
       ${p.note ? `<p class="prop-note">${esc(p.note)}</p>` : ''}
       ${st === 'open' ? `<progress class="vote-progress" aria-label="Beteiligung" max="${total}" value="${count}"></progress>
       ${canVote ? `<div class="prop-vote" role="group" aria-label="Deine anonyme Stimme">${Object.entries(voteLabels).map(([k,label]) => `<button type="button" class="pv pv-${k} ${mine === k ? 'on' : ''}" data-pv="${k}" data-id="${esc(p.id)}" aria-pressed="${mine === k}">${mine===k?'✓ ':''}${label}</button>`).join('')}</div>` : ''}
-      ${access.kind==='missing' ? '<p class="vote-info">Deine Stimme zählt. Öffne diesen Vorschlag im Browser und Profil, mit denen du abgestimmt hast. Ohne den gespeicherten Schlüssel lässt sich deine Stimme nicht sicher zuordnen.</p>' :
-        access.kind!=='new' ? `<div class="vote-info"><span>${mine?'Du hast mit <strong>'+voteLabels[mine]+'</strong> abgestimmt.':'Deine Stimme zählt.'}</span>
+      ${access.kind==='missing' ? '<p class="vote-info">Deine Stimme zählt. Ändern kannst du sie nur im ursprünglichen Browser und Profil mit gespeichertem Schlüssel.</p>' :
+        access.kind!=='new' ? `<div class="vote-info"><span>${mine?'Deine Stimme · <strong>'+voteLabels[mine]+'</strong>':'Deine Stimme zählt.'}</span>
         <button type="button" class="vote-undo" data-pv="undo" data-id="${esc(p.id)}">Stimme zurücknehmen</button></div>` : ''}` : ''}
-      <div class="prop-tally"><span class="t-y">${cnt.y} Ja</span><span class="t-n">${cnt.n} Nein</span><span class="t-a">${cnt.a} Enthaltung</span></div>
+      <div class="prop-tally"><span class="t-y">${cnt.y} Ja</span><span class="t-n">${cnt.n} Nein</span><span class="t-a">${cnt.a} ${cnt.a === 1 ? 'Enthaltung' : 'Enthaltungen'}</span></div>
 
       ${st === 'open' && p.by === S.me ? `<button type="button" class="link sm" data-pdel="${esc(p.id)}">Vorschlag zurückziehen</button>` : ''}
     </article>`;
   };
   v.innerHTML = `<section class="page-head"><h1>Mitfahrer</h1>
     <div class="st-tools"><button type="button" class="btn gold" id="pNew">${ICON.plus} Person vorschlagen</button></div></section>
-    <p class="muted small prop-rule">Ihr stimmt anonym ab. Bis alle abgestimmt haben, kannst du deine Stimme hier ändern oder zurücknehmen. Mindestens ein Ja und kein Nein reichen für die Aufnahme. Enthaltungen sind erlaubt.</p>
-    ${open.length ? `<div class="props">${open.map(card).join('')}</div>` : '<section class="frame st-empty"><p class="muted">Gerade keine offenen Vorschläge.</p></section>'}
-    ${done.length ? `<h2 class="sec-h">Entschieden</h2><div class="props">${done.map(card).join('')}</div>` : ''}`;
+    ${open.length ? `<p class="muted small prop-rule">Anonym · Bis alle abgestimmt haben, kannst du deine Stimme ändern oder zurücknehmen. Für die Zusage braucht es mindestens ein Ja und kein Nein.</p>
+    <div class="props">${open.map(card).join('')}</div>` : ''}
+    ${done.length ? `<h2 class="sec-h">Entschieden</h2><div class="props">${done.map(card).join('')}</div>` : ''}
+    ${list.length ? '' : '<p class="muted">Noch keine Vorschläge.</p>'}`;
   $('#pNew').onclick = propDlg;
   v.onclick = async (e) => {
     const b = e.target.closest('[data-pv]');
@@ -2675,7 +2669,7 @@ function viewProps(v) {
         b.disabled = true;
         try {
           const ok = await S.store.tx('meta','votes',doc =>
-            S.me === me && !S.guest ? ballotPatch(doc?.props?.[p.id],p.id,me,access,token,previous,action) : null);
+            S.me === me && !S.guest ? ballotPatch(doc?.props?.[p.id],p.id,me,access,token,previous,action,doc) : null);
           if (ok && access.kind === 'legacy') {
             const old = lsGet('dk27-pv');
             if (old?.[p.id] === token) { delete old[p.id]; lsSet('dk27-pv',old); }
@@ -2693,7 +2687,7 @@ function viewProps(v) {
       return;
     }
     const d = e.target.closest('[data-pdel]');
-    if (d) { const p = props().find((x) => x.id === d.dataset.pdel); if (!p) return;
+    if (d) { const p = props().find((x) => x.id === d.dataset.pdel); if (!p || S.guest || p.by !== S.me || propState(p) !== 'open') return;
       confirmDlg('Vorschlag zurückziehen?', `Der Vorschlag „${esc(p.name)}“ wird entfernt.`, 'Zurückziehen', async () => { try { await S.store.put('meta', 'votes', { props: { [p.id]: { state: 'gone' } } }, null, true); closeDlg(); } catch { toast('Nicht gespeichert.', true); } }); }
   };
 }
@@ -2701,6 +2695,7 @@ function propDlg() {
   if (S.guest) return;
   openDlg(`<form class="dlg-form" id="prForm"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
     <h2>Person vorschlagen</h2>
+    <p class="muted small">Sobald alle abgestimmt haben, reichen ein Ja und kein Nein.</p>
     <label for="prName">Name</label><input id="prName" maxlength="40" required autocomplete="off">
     <label for="prNote">Warum? <span class="opt">optional</span></label><input id="prNote" maxlength="200" autocomplete="off">
     <label class="chk"><input type="checkbox" id="prYes" checked> Ich stimme direkt mit Ja</label>
@@ -2753,7 +2748,7 @@ function viewShop(v) {
     <div class="prog"><span>${done+foodDone} von ${all.length+food.length} gekauft</span><i><b style="width:${(done+foodDone)/Math.max(1,all.length+food.length)*100}%"></b></i></div></div>
   ${foodPanel(food,f)}
   ${shown.length ? cats.map((c) => { const it = shown.filter((i) => (i.cat || 'Sonstiges') === c); return it.length ? `<section class="shop-cat"><h2>${esc(c)} <small>${it.length}</small></h2><ul class="shop">${it.map(shopRow).join('')}</ul></section>` : ''; }).join('')
-    : food.length?'': `<p class="empty-note">${all.length ? 'Nichts in dieser Ansicht.' : 'Die Liste ist noch leer. Trag oben das Erste ein.'}</p>`}`;
+    : food.length?'': `<p class="empty-note">${all.length ? 'Nichts in dieser Ansicht.' : 'Einkaufsliste leer.'}</p>`}`;
   $('#shopAdd').onsubmit = async (e) => {
     e.preventDefault();
     const name = $('#sName').value.trim(); if (!name) return;
@@ -2821,17 +2816,14 @@ function shopForm(it) {
 }
 
 // ---------- Heute ----------
-// Midnight in Berlin after Sunday, 20 December. Only the reminder expires.
-const VOTE_REMINDER_END = Date.parse('2026-12-21T00:00:00+01:00');
 const todoKey = () => 'dk27-welcome-tasks-' + idOf(S.me);
-function homeTasks(now=Date.now()) {
+function homeTasks() {
   if (S.guest) return '';
   const saved = lsGet(todoKey()) || {};
   const items = [
-    ...(now<VOTE_REMINDER_END ? [['vote','Über Mitfahrer abstimmen','<a href="#mitfahrer">Bis So., 20.12.</a>']] : []),
-    ['site','Seite erkunden und Nicolas Feedback geben, wenn dir etwas auffällt.',''],
-    ['calendar','Lust, etwas zu planen?','<a href="#kalender">Kalender ansehen</a>'],
-    ['spotify','Spotify-Verknüpfung testen','<button type="button" data-open-jam>Spotify öffnen</button>']
+    ['site','Seite testen und Nicolas Feedback geben',''],
+    ['calendar','Aktivitäten planen','<a href="#kalender">Kalender ansehen</a>'],
+    ['spotify','Jam testen','<button type="button" data-open-jam>Spotify öffnen</button>']
   ];
   const checked = items.filter(([id])=>saved[id]).length;
   return `<details class="frame arrival-tasks" ${saved.folded?'':'open'}>
@@ -2839,9 +2831,7 @@ function homeTasks(now=Date.now()) {
     <div>${items.map(([id,text,link])=>`<div class="task-row"><label><input type="checkbox" data-home-task="${id}" ${saved[id]?'checked':''}><span>${text}</span></label>${link}</div>`).join('')}</div>
   </details>`;
 }
-let taskTimer;
 function bindTasks(v) {
-  clearTimeout(taskTimer);
   const panel=v.querySelector('.arrival-tasks');
   if(S.guest || !panel || !panel.querySelectorAll('[data-home-task]').length)return;
   const key=todoKey();
@@ -2860,14 +2850,7 @@ function bindTasks(v) {
     panel.querySelector('summary span').textContent=`${[...all].filter(i=>i.checked).length} von ${all.length} erledigt`;
   };
   panel.querySelector('[data-open-jam]').onclick=jamDlg;
-  if(panel.querySelector('[data-home-task="vote"]')){
-    taskTimer=setTimeout(()=>{if(panel.isConnected)render(true);},Math.max(1,Math.min(2147483647,VOTE_REMINDER_END-Date.now())));
-  }
 }
-document.addEventListener('visibilitychange',()=>{
-  if(!document.hidden && Date.now()>=VOTE_REMINDER_END && $('#view [data-home-task="vote"]')) render(true);
-});
-
 
 // Die Vorschau und die große Tabelle verwenden dieselbe Queue und dieselben Gleichstandsregeln.
 function homeChallenge() {
@@ -2906,7 +2889,7 @@ function viewToday(v) {
   const meal = S.meals.find((m) => m.day === d && m.slot === 'essen');
   const live = liveGames(), mineShop = S.shop.filter((i) => i.resp === S.me && !i.done);
   const ev = (e) => { const st = e.e <= n ? 'past' : e.s <= n ? 'now' : ''; return `<button type="button" class="td-ev ${st}" data-ev="${esc(e.id)}" style="--c:${colorOf(e.creator)}"><span class="td-t">${hm(e.s)}<small>${hm(e.e)}</small></span><span class="td-b"><b>${e.stern ? `<i class="st">${ICON.star || '★'}</i>` : ''}${esc(e.title)}</b><small>${st === 'now' ? '<span class="td-now">Läuft gerade</span> · ' : ''}von ${esc(e.creator)}</small></span></button>`; };
-  v.innerHTML = `<section class="page-head"><h1>${pre ? 'Tag 1' : d0 >= NDAYS ? 'Letzter Tag' : 'Heute'}</h1><p class="muted">${dayLabel(d, true)}${pre ? ' · so sieht der erste Tag aus' : ''}</p>${pre ? countdown() : ''}</section>
+  v.innerHTML = `<section class="page-head"><h1>${pre ? 'Anreisetag' : d0 >= NDAYS ? 'Letzter Tag' : 'Heute'}</h1><p class="muted">${dayLabel(d, true)}</p>${pre ? countdown() : ''}</section>
   ${homeChallenge()}
   ${homeTasks()}
   <div class="td-grid">
@@ -2962,7 +2945,7 @@ function mealForm(id) {
     <label for="mDish">Was gibt es?</label><input id="mDish" maxlength="80" required value="${esc(m ? m.dish : '')}">
     <div class="grid3"><div><label for="mTime">Uhrzeit</label><input id="mTime" type="time" step="900" value="${esc(m && m.time ? m.time : slot[2])}"></div>
     <div style="grid-column:span 2"><label for="mNote">Notiz</label><input id="mNote" maxlength="120" value="${esc(m ? m.note || '' : '')}"></div></div>
-    <fieldset class="ingredients"><legend>Zutaten für das ganze Gericht</legend><p class="muted small">Menge und Gesamtpreis pro Zutat. Vorschläge in Euro kannst du ändern. Alles erscheint automatisch im Einkauf.</p>
+    <fieldset class="ingredients"><legend>Zutaten für das ganze Gericht</legend><p class="muted small">Zutaten landen direkt im Einkauf. Gesamtpreis pro Zutat in € anpassen.</p>
     <datalist id="foodNames">${Kitchen.foods.map(([n])=>`<option value="${esc(n)}"></option>`).join('')}</datalist>
     <ul id="ingredients"></ul><div class="food-total"><button class="btn ghost sm" id="foodAdd" type="button">+ Zutat</button><b id="foodEstimate"></b></div><p id="foodErr" class="err"></p></fieldset>
     <label>Wer kocht?</label><div class="pick-names">${NAMES.map((n) => `<button type="button" class="pn ${cooks.has(n) ? 'on' : ''}" data-cook="${esc(n)}" aria-pressed="${cooks.has(n)}">${ava(n, 'ava xs')}${esc(n)}</button>`).join('')}</div>
@@ -3017,7 +3000,7 @@ function viewRank(v) {
     .sort((a, b) => { const k = (r) => (r.p ? (lan ? r.p.gain : rankVal(r.p.solo) ?? rankVal(r.p.flex) ?? -1) : -1e9); return k(b) - k(a) || a.n.localeCompare(b.n); });
   const missing = NAMES.filter((n) => !riotOf(n)).length;
   v.innerHTML = `<section class="page-head"><h1>Rangliste</h1>
-    <p class="muted small">${st && st.updatedAt ? `Aktualisiert ${ago(st.updatedAt)}` : ''}</p>
+    ${st?.updatedAt ? `<p class="muted small">Aktualisiert ${ago(st.updatedAt)}</p>` : ''}
     <div class="st-tools">${altToggle()}</div></section>
   ${liveGroups().length ? `<section class="frame lv-box"><h2><i class="dot"></i> Gerade im Spiel</h2>${liveBlock()}</section>` : ''}
   ${lan ? '' : compBanner()}
@@ -3248,7 +3231,7 @@ function viewTeams(v) {
       <span class="muted small">${T.sel.length} ausgewählt${T.k === 1 ? (T.sel.length ? ' · 5 davon werden gelost' : '') : T.sel.length ? ' · ' + Math.floor(T.sel.length / T.k) + (T.sel.length % T.k ? '–' + Math.ceil(T.sel.length / T.k) : '') + ' pro Team' : ''}</span>
       <span class="sp"></span><button type="button" class="link" data-all>Alle</button><button type="button" class="link" data-none>Keiner</button></div>
     <div class="pick-names">${NAMES.map((n) => { const s = scoreOf(n); return `<button type="button" class="pn ${T.sel.includes(n) ? 'on' : ''}" data-p="${esc(n)}" aria-pressed="${T.sel.includes(n)}">${ava(n, 'ava xs')}${esc(n)}<small>${s.src === 'none' ? '?' : esc(s.txt.split(' · ')[0])}</small></button>`; }).join('')}</div>
-    <details class="manual"><summary>Rang manuell setzen (für alle ohne Riot-Daten)</summary>
+    <details class="manual"><summary>Rang ohne Riot-Daten festlegen</summary>
       <div class="man-grid">${NAMES.map((n) => `<label>${esc(n)}<select data-rank="${esc(n)}">${RANK_OPTS.map(([k, t]) => `<option value="${k}" ${(S.fun.rank && S.fun.rank[n] || '') === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`).join('')}</div></details>
     <div class="tg-go"><button type="button" class="btn gold" id="tGo" ${T.sel.length < T.k ? 'disabled' : ''}>${T.res ? 'Neu würfeln' : 'Teams bilden'}</button>
       ${T.res ? '<button type="button" class="btn ghost" id="tSave">Für alle speichern</button>' : ''}</div>
@@ -3430,12 +3413,12 @@ function viewCash(v) {
   const bal = balances(); const tr = fewerTransfers(bal,settle(bal));
   const rows = NAMES.map((n) => [n, bal[n] || 0]).filter(([n, b]) => b !== 0 || list.some((c) => c.payer === n)).sort((a, b) => b[1] - a[1]);
   const max = Math.max(1, ...rows.map(([, b]) => Math.abs(b)));
-  v.innerHTML = `<section class="page-head"><h1>Kasse</h1><p class="muted small">${list.length ? `Ausgaben gesamt: <b>${eur(total)}</b>` : ''}</p></section>
+  v.innerHTML = `<section class="page-head"><h1>Kasse</h1>${list.length ? `<p class="muted small">Gesamt <b>${eur(total)}</b></p>` : ''}</section>
   <div class="cash-top"><button type="button" class="btn gold" id="cNew">${ICON.plus}<span>Ausgabe eintragen</span></button></div>
-  <section class="two cash">
+  ${list.length ? `<section class="two cash">
     <div class="panel"><h2>Wer zahlt wem</h2>${tr.length ? `<ul class="tr">${tr.map(([a, b, x]) => `<li>${ava(a, 'ava xs')}<b>${esc(a)}</b><span class="arr">→</span>${ava(b, 'ava xs')}<b>${esc(b)}</b><span class="amt">${eur(x)}</span><button type="button" class="btn ghost sm" data-paid="${esc(a)}|${esc(b)}|${x}">Bezahlt</button></li>`).join('')}</ul>` : `<p class="muted">${list.length ? 'Alles ausgeglichen.' : 'Noch keine Ausgaben.'}</p>`}</div>
     <div class="panel"><h2>Kontostand</h2>${rows.length ? `<ul class="bal">${rows.map(([n, b]) => `<li>${ava(n, 'ava xs')}<span class="n">${esc(n)}</span><span class="bbar"><i class="${b < 0 ? 'neg' : 'pos'}" style="width:${Math.abs(b) / max * 50}%"></i></span><b class="${b < 0 ? 'neg' : b > 0 ? 'pos' : ''}">${b > 0 ? '+' : ''}${eur(b)}</b></li>`).join('')}</ul>` : '<p class="muted">–</p>'}</div>
-  </section>
+  </section>` : '<p class="muted">Noch keine Ausgaben.</p>'}
   ${list.length ? `<h2 class="sec-h">Einträge</h2><ul class="cash-list">${list.map(cashRow).join('')}</ul>` : ''}`;
   $('#cNew').onclick = () => cashForm(null);
   v.onclick = async (e) => {
@@ -3678,7 +3661,7 @@ function viewChallenge(v) {
   const updated = d.updatedAt ? `<span class="ch-sync">Stand ${chDate(d.updatedAt, { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' })} Uhr</span>` : '';
   const empty = !S.ch ? 'Die Wertung wird geladen …' : state === 'pre' ? 'Die Rangliste öffnet zum Start der Challenge.'
     : !st.rows.length ? 'Für die Challenge sind noch keine Hauptaccounts erfasst.'
-    : state === 'done' ? 'In dieser Wertung gab es keine Spiele.' : `Noch keine Spiele in ${CH.QUEUE_NAME[q]}. Der erste Abgleich mit einem Spiel startet die Tabelle.`;
+    : state === 'done' ? 'In dieser Wertung gab es keine Spiele.' : `Noch keine Spiele in ${CH.QUEUE_NAME[q]}.`;
   const board = preview.length
     ? chTable(preview.map(r => byName.get(r.n)), q, 'preview', preview)
     : chTable(st.ranked, q, 'ranked') + chTable(playing, q, 'open');
@@ -3816,21 +3799,21 @@ const profOf = (n) => EV.cleanProfile(S.prof[idOf(n)]);
 const featOn = (id) => id==="h2h" ? !S.guest : !!(S.ev.features[id] || roadOpen(S.ev,id) || S.ev.allOpen || (id === 'power' && liveRound('pr')) || (id === 'cards' && liveRound('cards')));
 const featVisible = (id) => featOn(id) || isAdmin();
 const featPreview = (id) => !featOn(id) && isAdmin();
-const previewBar = (id) => (featPreview(id) ? `<p class="cm-prev">${ICON.lock} Vorschau nur für dich: „${esc(EV.FEATURES.find((f) => f.id === id).t)}“ ist für die anderen noch nicht freigeschaltet. <a href="#admin">Schalter</a></p>` : '');
+const previewBar = (id) => featPreview(id) ? `<p class="cm-prev">${ICON.lock} Admin-Vorschau · Für die Gruppe gesperrt <a href="#admin">Verwalten</a></p>` : '';
 const roleChip = (id, cls = '') => (id ? `<span class="role-chip ${cls}">${esc(EV.roleName(id))}</span>` : '');
 function lockedView(v, id) {
   const f = EV.FEATURES.find((x) => x.id === id);
   v.innerHTML = `<section class="page-head"><h1>${esc(f.t)}</h1></section>
-    <section class="frame cm-locked"><span class="cm-lock">${ICON.lock}</span><h2>Noch gesperrt</h2><p>${esc(f.d)}</p><p class="muted small">Wird freigeschaltet, sobald es so weit ist. Zurück zur <a href="#community">Community-Übersicht</a>.</p></section>`;
+    <section class="frame cm-locked"><span class="cm-lock">${ICON.lock}</span><h2>Noch gesperrt</h2><p>${esc(f.d)}</p><p class="muted small"><a href="#community">Zurück zur Community</a></p></section>`;
 }
 function viewCommunity(v) {
   const tiles = EV.FEATURES.filter(f=>['cards','power'].includes(f.id)).map((f) => {
     const on = featOn(f.id), see = featVisible(f.id);
-    return `<${see ? `a href="#${f.route}"` : 'div'} class="frame cm-tile${on ? '' : ' off'}"><span class="cm-st">${on ? 'Offen' : isAdmin() ? 'Vorschau' : 'Gesperrt'}</span><h2>${esc(f.t)}</h2><p>${esc(f.d)}</p>${see ? '<span class="cm-go">Öffnen ›</span>' : `<span class="cm-go muted">${ICON.lock} kommt noch</span>`}</${see ? 'a' : 'div'}>`;
+    return `<${see ? `a href="#${f.route}"` : 'div'} class="frame cm-tile${on ? '' : ' off'}"><span class="cm-st">${on ? 'Offen' : isAdmin() ? 'Vorschau' : 'Gesperrt'}</span><h2>${esc(f.t)}</h2><p>${esc(f.d)}</p>${see ? '<span class="cm-go">Öffnen ›</span>' : ''}</${see ? 'a' : 'div'}>`;
   }).join('');
-  v.innerHTML = `<section class="page-head"><h1>Community</h1><p class="muted small">Spielerprofile, Power Rankings und Spielerkarten.</p></section>
+  v.innerHTML = `<section class="page-head"><h1>Community</h1></section>
     <div class="cm-grid">${tiles}</div>
-    <section class="frame cm-me"><h2>Dein Spielerprofil</h2><p class="muted small">Rollen, Flagge und Spitzname nutzt die Seite für Spielerkarten, Vergleich und Teamgenerator.</p>
+    <section class="frame cm-me"><h2>Dein Spielerprofil</h2>
       ${profSummary(S.me)}<button type="button" class="btn ghost sm" id="cmProf">Profil bearbeiten</button>${isAdmin() ? ' <a class="btn ghost sm" href="#admin">Admin-Einstellungen</a>' : ''}</section>`;
   $('#cmProf').onclick = () => playerProfileDlg(S.me);
 }
@@ -3871,14 +3854,14 @@ function playerProfileDlg(n) {
 function viewAdmin(v) {
   if (!isAdmin()) { location.hash = '#community'; return; }
   const E = S.ev;
-  v.innerHTML = `<section class="page-head"><h1>Admin</h1><p class="muted small">Nur für dich sichtbar. Event: <b>${esc(E.id)}</b> · Zeitzone ${esc(E.tz)}</p></section>
+  v.innerHTML = `<section class="page-head"><h1>Admin</h1><p class="muted small"><b>${esc(E.id)}</b> · ${esc(E.tz)}</p></section>
     <section class="frame adm"><h2>Funktionen freischalten</h2>
-      <p class="muted small">Ausgeschaltet sehen nur du (als Vorschau) die Bereiche. Einschalten löst keine Runden, Märkte oder Gutschriften aus.</p>
+      <p class="muted small">Ausgeschaltete Bereiche siehst nur du als Vorschau. Die Freigabe startet keine Runde.</p>
       ${EV.FEATURES.filter(f=>!['market','h2h'].includes(f.id)).map((f) => `<label class="adm-sw"><input type="checkbox" data-feat="${f.id}"${E.features[f.id] ? ' checked' : ''}><span><b>${esc(f.t)}</b><small>${esc(f.d)}</small></span></label>`).join('')}
-      <label class="adm-sw all"><input type="checkbox" data-all${E.allOpen ? ' checked' : ''}><span><b>Alle Bereiche sofort verfügbar</b><small>Ändert nur, was man sieht. Fristen, Abstimmungen und Coins bleiben unberührt.</small></span></label>
+      <label class="adm-sw all"><input type="checkbox" data-all${E.allOpen ? ' checked' : ''}><span><b>Alle Bereiche sofort verfügbar</b><small>Fristen und Abstimmungen bleiben bestehen.</small></span></label>
       <p class="muted small" id="admSt"></p></section>
-    <section class="frame adm"><h2>Rechte</h2><p class="small">Wie bisher entscheidet die Seite selbst, wer was darf: Admin bist nur du (${esc(ADMIN)}), alle anderen bearbeiten nur ihre eigenen Einträge. Der Server prüft nur das Gruppenpasswort, nicht die einzelne Person. So hast du es entschieden („ich vertraue den anderen“).</p></section>
-    <section class="frame adm"><h2>Runden</h2><p class="small">Runden legst du direkt auf der jeweiligen Seite an, unten im Bereich „Runden verwalten“: <a href="#power-ranking">Power Rankings</a> · <a href="#spielerkarten">Spielerkarten und Team of the LAN</a>.</p></section>
+    <section class="frame adm"><h2>Rechte</h2><p class="small">Die Website prüft die Rollen im Browser. Der Server prüft nur das Gruppenpasswort.</p></section>
+    <section class="frame adm"><h2>Runden verwalten</h2><p class="small"><a href="#power-ranking">Power Rankings</a> · <a href="#spielerkarten">Spielerkarten und Team of the LAN</a></p></section>
     ${picAdmin()}`;
   v.onclick = (e) => { const b = e.target.closest('[data-pic]'); if (b) picDlg(b.dataset.pic); };
   v.onchange = async (e) => {
@@ -4022,7 +4005,7 @@ function roundAdmin(k) {
       <div class="rd-acts">${acts}</div></li>`;
   };
   return `<section class="frame adm rd-adm" data-k="${k}"><h2>${k === 'pr' ? 'Runden verwalten' : 'Bewertungsrunden verwalten'} <small class="muted">nur für dich</small></h2>
-    <p class="muted small">Eine geplante Runde öffnet und schließt sich zur eingestellten Zeit von selbst und schaltet den Bereich dann für alle frei. Einzelne Stimmen siehst auch du nie.</p>
+    <p class="muted small">Geplante Runden öffnen und schließen automatisch. Zum Start wird der Bereich für alle sichtbar.</p>
     ${L.length ? `<ul class="rd-list">${L.map(row).join('')}</ul>` : '<p class="muted small">Noch keine Runde angelegt.</p>'}
     <div class="rd-new">${btn('new', 'Neue Runde', 'gold')}</div><p class="small" data-rdst aria-live="polite"></p>
     ${k === 'cards' ? tolAdmin() : ''}</section>`;
@@ -4187,7 +4170,7 @@ function prBallot(r, preview) {
   const order = prOrderOf(r, doc, preview), [stc, stt] = prStatus(r, doc, order, preview);
   const fin = !preview && doc.final && !CM.ballotError(doc.final, M, me), n = progN(r);
   return `<section class="frame pr-box" data-rid="${esc(r.id)}">${head}
-    <p class="small">Sortiere alle anderen nach ihrem Einfluss auf ein 5v5. Denk an Spielverständnis, Teamplay und Mechanik. Dein eigener Name fehlt absichtlich.</p>
+    <p class="small">Sortiere deine Mitspieler nach Einfluss aufs 5v5. Wer wäre dein erster Pick?</p>
     ${preview ? '' : `<div class="pr-prog"><span>${n} von ${M.length} sind fertig</span><i style="--p:${Math.round(n / M.length * 100)}%"></i></div>`}
     <p class="pr-st ${stc}" id="prSt">${esc(stt)}</p>
     ${doc.skip ? '' : `<ol class="pr-list" id="prList">${prRows(order)}</ol>`}
@@ -4293,12 +4276,12 @@ function prResultsHtml(pubs, selId) {
       <div class="pr-tr th"><span>Platz</span>${prev ? '<span>±</span>' : ''}<span>Spieler</span><span>Punkte</span><span title="Anzahl Bewertungen">Bew.</span></div>
       ${rows.map((x) => `<div class="pr-tr${nm(x.id) === S.me ? ' pr-me' : ''}"><b class="pr-pl">${x.p}</b>${prev ? dl(x) : ''}<span class="pr-who">${picAva(nm(x.id), 'ava sm')}<span>${esc(nm(x.id))}</span></span><b>${dec1(x.s)}</b><span>${x.n}</span></div>`).join('')}
     </div>
-    <p class="muted small">Rangpunkte, keine Prozent: Platz 1 auf einem Ranking gibt 100, der letzte Platz 0. Pro Spieler zählt der Durchschnitt aller erhaltenen Bewertungen.</p></section>`;
+    <p class="muted small">Ø Rangpunkte · Erster Platz 100, letzter Platz 0.</p></section>`;
 }
 const prInfo = () => `<details class="frame pr-info"><summary>Wie wird gerechnet und wer sieht was?</summary>
-  <p>Jeder sortiert alle anderen. Platz 1 bekommt 100 Rangpunkte, der letzte Platz 0, dazwischen gleichmäßig verteilt: bei 13 Leuten gibt Platz 7 genau 50. Pro Spieler zählt der Durchschnitt aus allen Bewertungen, die er bekommen hat. Wer nichts abgibt, zählt weder als 0 noch als letzter Platz.</p>
-  <p>Das Ergebnis kommt erst nach der Frist und nur, wenn jeder genug Bewertungen hat (Standard: 5). Gleichstand heißt geteilter Platz. Vor der Abgabe siehst du keine Zwischenstände und keine Liste, wer noch fehlt.</p>
-  <p><b>Vertraulichkeit:</b> Die Seite zeigt nie, wer wen wohin gesetzt hat, auch Nicolas nicht. Technisch liegen die Rankings aber wie alles andere in unserer gemeinsamen Datenbank, die nur das Gruppenpasswort schützt. Wer das Passwort kennt und mit Entwicklerwerkzeugen umgehen kann, könnte sie auslesen. Völlige Anonymität können wir deshalb nicht versprechen.</p></details>`;
+  <p>Platz 1 gibt 100 Punkte, der letzte Platz 0. Dazwischen fallen die Punkte gleichmäßig. Nur abgegebene Rankings zählen zum Durchschnitt.</p>
+  <p>Ergebnisse erscheinen nach der Frist, sobald alle genug Bewertungen haben (standardmäßig fünf). Bei Gleichstand teilt ihr euch den Platz.</p>
+  <p>Einzelne Rankings zeigt die Seite niemandem. Mit Gruppenpasswort und Entwicklerwerkzeugen lassen sie sich aber aus der Datenbank lesen.</p></details>`;
 function viewPower(v) {
   if (!featVisible('power')) return lockedView(v, 'power');
   roundAuto('pr');
@@ -4310,12 +4293,12 @@ function viewPower(v) {
   const selId = S.prSel && pubs.some((r) => r.id === S.prSel) ? S.prSel : pubs.length ? pubs[pubs.length - 1].id : null;
   const ids4 = new Set(); if (cur) membersOf(cur).forEach((x) => ids4.add(x)); pubs.forEach((r) => r.result.rows.forEach((x) => ids4.add(x.id)));
   loadPics([...ids4]);
-  v.innerHTML = `<section class="page-head"><h1>Power Rankings</h1><p class="muted small">Wen würde die Gruppe als Erstes für ein ernst gemeintes 5v5 picken? Subjektiv, unabhängig von Rang, LP, Karten und Challenge.</p></section>
+  v.innerHTML = `<section class="page-head"><h1>Power Rankings</h1></section>
     ${previewBar('power')}${previewTools('pr')}
     ${cur ? prBallot(cur, !!prevR) : ''}
-    ${closed.map((r) => `<section class="frame pr-wait"><span class="pk-lbl">${esc(r.name)}</span><p>Die Abgabe ist vorbei. ${r.auto ? 'Das Ergebnis erscheint automatisch, sobald alle genug Bewertungen haben.' : 'Das Ergebnis kommt, sobald Nicolas es freigibt.'}</p></section>`).join('')}
+    ${closed.map((r) => `<section class="frame pr-wait"><span class="pk-lbl">${esc(r.name)}</span><p>Abgeschlossen · ${r.auto ? 'Ergebnis, sobald alle genug Bewertungen haben.' : 'Freigabe durch Nicolas ausstehend.'}</p></section>`).join('')}
     ${!cur && next ? `<section class="frame pr-next"><span class="pk-lbl">Nächste Runde</span><h2>${esc(next.name)}</h2><p>Startet ${fmtDT(next.open)}${next.open > Date.now() ? ` · noch ${openCd(next.open)}` : ''}</p></section>` : ''}
-    ${selId ? prResultsHtml(pubs, selId) : !cur ? '<section class="frame empty-note">Noch kein Ranking ausgewertet. Bis dahin hält sich jeder für Platz 1.</section>' : ''}
+    ${selId ? prResultsHtml(pubs, selId) : !cur && !next && !closed.length ? '<section class="frame empty-note">Noch kein Ranking ausgewertet. Bis dahin hält sich jeder für Platz 1.</section>' : ''}
     ${prInfo()}
     ${roundAdmin('pr')}`;
   bindPreview('pr');
@@ -4343,8 +4326,9 @@ function cardData(n) {
     dO: o != null && prevO != null ? o - prevO : null, tol: !!(S.cards.tol && S.cards.tol[id]), rating: !!openRound('cards') };
 }
 const accOf = (n) => { const a = S.stats && S.stats.accounts && S.stats.accounts[riotOf(n)]; return a || null; };
+const cardArt = c => S.pics[c.id] || (c.n === 'Justus' && mainArt(c.n));
 function cardHtml(c, big) {
-  const t = c.tier ? c.tier.id : 'base', pic = S.pics[c.id], pr = prPlace(c.id), acc = accOf(c.n), tl = titlesOf(c.n);
+  const t = c.tier ? c.tier.id : 'base', pic = cardArt(c), pr = prPlace(c.id), acc = accOf(c.n), tl = titlesOf(c.n);
   const fun = !c.p.hideFun && CARD.fun.some((x) => c.f[x.id] != null);
   return `<article class="pc t-${t}${c.tol ? ' tol' : ''}${big ? ' pc-lg' : ''}" data-pc="${esc(c.id)}" tabindex="0" role="button" aria-pressed="false" aria-label="Spielerkarte ${esc(c.n)}, antippen zum Umdrehen" style="--c:${colorOf(c.n)};--tc:${TIER_COL[t]}">
    <div class="pc-in">
@@ -4389,16 +4373,16 @@ function viewCards(v) {
   else list.sort((a, b) => a.n.localeCompare(b.n));
   loadPics(NAMES.map(idOf));
   const pubs = CM.published(S.cards.rounds), ed = pubs[pubs.length - 1];
-  v.innerHTML = `<section class="page-head"><h1>Spielerkarten</h1><p class="muted small">${ed ? `Aktuelle Edition: <b>${esc(ed.name)}</b>. ` : ''}Die Werte geben wir uns gegenseitig, niemand bewertet sich selbst.</p></section>
+  v.innerHTML = `<section class="page-head"><h1>Spielerkarten</h1>${ed ? `<p class="muted small">${esc(ed.name)}</p>` : ''}</section>
     ${previewBar('cards')}${previewTools('cards')}
     ${r ? `<section class="frame pc-scout"><div><span class="pk-lbl">${esc(r.name)}</span><h2>Scouting-Abteilung geöffnet</h2><p class="small">Frist ${fmtDT(r.close)}${r.close > Date.now() ? ` · noch ${openCd(r.close)}` : ''}${doc ? ` · du hast ${done} von ${membersOf(r).length - 1} bewertet` : ''}</p></div>${doc ? '<a class="btn gold" href="#spielerkarten/bewerten">Mitspieler bewerten</a>' : '<span class="muted small">Du bist bei dieser Runde nicht dabei.</span>'}</section>` : ''}
     <div class="pc-tools"><div class="seg" role="group" aria-label="Sortieren">${[['name', 'Name'], ['role', 'Rolle'], ['ovr', 'OVR'], ['pr', 'Ranking']].map(([k, t]) => `<button type="button" data-cs="${k}" class="${sort === k ? 'on' : ''}">${t}</button>`).join('')}</div>
       <label class="pc-rf"><span class="vh">Rolle filtern</span><select id="cRole"><option value="">Alle Rollen</option>${EV.ROLES.map((x) => `<option value="${x.id}"${rf === x.id ? ' selected' : ''}>${esc(x.t)}</option>`).join('')}</select></label></div>
     <div class="pc-grid">${list.length ? list.map((c) => cardHtml(c)).join('') : '<p class="muted">Niemand mit dieser Rolle.</p>'}</div>
     <details class="frame pr-info"><summary>Wie entstehen die Werte?</summary>
-      <p>In einer Bewertungsrunde gibt jeder den anderen 1 bis 10 Punkte in sechs Kategorien (1 = deutlicher Schwachpunkt, 5 = solide, 10 = herausragend in unserer Gruppe). „Kann ich nicht beurteilen“ zählt nicht. Kartenwert = Durchschnitt × 10, höchstens 99, sichtbar ab ${CARD.min} Bewertungen.</p>
-      <p>OVR = ${CARD.attrs.map((x) => `${x.w} % ${x.id}`).join(' + ')}, kaufmännisch gerundet. Erst wenn alle sechs Werte feststehen. Stufen: ${CARD.tiers.slice().reverse().map((x) => `${x.t} ab ${x.min}`).join(', ')}.</p>
-      <p>Fun-Werte (${CARD.fun.map((x) => x.t).join(', ')}) sind freiwillig und zählen nirgends mit. Im Spielerprofil kannst du sie auf deiner Karte ausblenden. Einzelne Bewertungen zeigt die Seite nie an, technisch liegen sie aber in der gemeinsamen Datenbank.</p></details>
+      <p>Bewertet euch gegenseitig von 1 bis 10. „Kann ich nicht beurteilen“ zählt nicht. Ab ${CARD.min} Bewertungen gilt der Durchschnitt × 10, maximal 99.</p>
+      <p>OVR = ${CARD.attrs.map((x) => `${x.w} % ${x.id}`).join(' + ')}. Gerundet, sobald alle sechs Werte vorliegen. ${CARD.tiers.slice().reverse().map((x) => `${x.t} ab ${x.min}`).join(', ')}.</p>
+      <p>Fun-Werte (${CARD.fun.map((x) => x.t).join(', ')}) sind freiwillig, ausblendbar und zählen nicht zum OVR. Einzelbewertungen bleiben auf der Seite verborgen, sind aber in der gemeinsamen Datenbank gespeichert.</p></details>
     ${roundAdmin('cards')}`;
   v.querySelectorAll('[data-cs]').forEach((b) => (b.onclick = () => { S.cSort = b.dataset.cs; render(true); }));
   bindPreview('cards');
@@ -4420,7 +4404,7 @@ function viewRate(v) {
   loadPics(others);
   v.innerHTML = `<section class="page-head">${back}<h1>Mitspieler bewerten</h1><p class="muted small">${esc(r.name)} · Frist ${fmtDT(r.close)}${r.close > Date.now() ? ` · noch ${openCd(r.close)}` : ''}</p></section>
     <section class="frame rt-intro"><p><b>1</b> = deutlicher Schwachpunkt · <b>5</b> = solide · <b>10</b> = herausragend in unserer Gruppe · <b>?</b> = kann ich nicht beurteilen (zählt nicht).</p>
-      <p class="muted small">Du musst nicht alle auf einmal bewerten. Alles wird pro Person gespeichert und lässt sich bis zur Frist ändern. Mit dem Power Ranking hat das nichts zu tun.</p>
+      <p class="muted small">Pro Person gespeichert. Änderungen sind bis zur Frist möglich.</p>
       <div class="pr-prog"><span>${done} von ${others.length} bewertet</span><i style="--p:${Math.round(done / others.length * 100)}%"></i></div></section>
     <ul class="rt-list">${others.map((id) => { const n = nameOf(id) || id, st = CM.rateState(R[id], CARD); return `<li class="rt-p st-${st}"><button type="button" data-rt="${esc(id)}">${picAva(n, 'ava')}<span><b>${esc(n)}</b><small>${lbl[st]}</small></span><span class="rt-go">${st === 'open' ? 'Bewerten' : 'Ändern'} ›</span></button></li>`; }).join('')}</ul>`;
   v.querySelector('.rt-list').onclick = (e) => { const b = e.target.closest('[data-rt]'); if (b) rateDlg(r, b.dataset.rt); };
@@ -4471,7 +4455,7 @@ function viewPlayer(v) {
   const bar = (val) => `<i class="pd-bar"><i style="width:${val == null ? 0 : Math.min(100, val)}%"></i></i>`;
   v.innerHTML = `<section class="page-head"><p class="crumbs"><a href="#spielerkarten">‹ Alle Karten</a></p><h1>${esc(n)}</h1></section>${previewBar('cards')}${previewTools('cards')}
     <div class="pd">
-      <div class="pd-card">${cardHtml(c, true)}<p class="muted small">Antippen dreht die Karte um.</p>
+      <div class="pd-card">${cardHtml(c, true)}<p class="muted small">Zum Umdrehen antippen.</p>
         <div class="pd-act">
           ${featVisible('h2h') ? `<a class="btn ghost" href="#duell/${encodeURIComponent(id)}">Vergleichen</a>` : '<button type="button" class="btn ghost" disabled title="Kommt mit Head-to-Head">Vergleichen</button>'}
           <button type="button" class="btn gold" id="pdPng">Karte speichern</button>
@@ -4496,7 +4480,7 @@ function picDlg(n) {
   if (n !== S.me && !isAdmin()) return;
   const id = idOf(n), cur = S.pics[id];
   openDlg(`<div class="dlg-form pic-dlg"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button><h2>Kartenfoto · ${esc(n)}</h2>
-    <p class="muted small">Am besten ein Foto, auf dem nur ${n === S.me ? 'du' : esc(n)} zu sehen ${n === S.me ? 'bist' : 'ist'}. Es erscheint nur hier für die Gruppe, nicht für Gäste.</p>
+    <p class="muted small">Einzelporträt · Nur für die Gruppe sichtbar.</p>
     <div class="pic-crop"><canvas id="picCv" width="480" height="640" aria-label="Bildausschnitt, zum Verschieben ziehen"></canvas></div>
     <label for="picZoom">Zoom</label><input type="range" id="picZoom" min="1" max="4" step="0.01" value="1">
     <p class="err" id="picErr"></p>
@@ -4538,10 +4522,16 @@ async function cardPng(n) {
   g.fillStyle = '#030c17'; g.fillRect(0, 0, W, H);
   const M = 36, AH = 930;
   g.save(); g.beginPath(); g.rect(M, M, W - 2 * M, AH); g.clip();
-  const pic = S.pics[c.id];
-  if (pic) {
-    const im = await new Promise((ok) => { const x = new Image(); x.onload = () => ok(x); x.onerror = () => ok(null); x.src = pic; });
-    if (im) { const s = Math.max((W - 2 * M) / im.naturalWidth, AH / im.naturalHeight), dw = im.naturalWidth * s, dh = im.naturalHeight * s; g.drawImage(im, M + (W - 2 * M - dw) / 2, M + Math.min(0, (AH - dh) * 0.3), dw, dh); }
+  const pic = cardArt(c);
+  const im = pic && await new Promise((ok) => {
+    const x = new Image();
+    if (pic.startsWith(DD)) x.crossOrigin = 'anonymous';
+    x.onload = () => ok(x); x.onerror = () => ok(null); x.src = pic;
+  });
+  if (im) {
+    const scale = Math.max((W - 2 * M) / im.naturalWidth, AH / im.naturalHeight);
+    const dw = im.naturalWidth * scale, dh = im.naturalHeight * scale;
+    g.drawImage(im, M + (W - 2 * M - dw) / 2, M + Math.min(0, (AH - dh) * 0.3), dw, dh);
   } else {
     const rg = g.createRadialGradient(W / 2, 420, 40, W / 2, 420, 520); rg.addColorStop(0, colorOf(n)); rg.addColorStop(1, '#010a13'); g.fillStyle = rg; g.fillRect(M, M, W - 2 * M, AH);
     g.fillStyle = 'rgba(240,230,210,.85)'; g.font = '900 260px Cinzel, serif'; g.textAlign = 'center'; g.fillText(n.slice(0, 2).toUpperCase(), W / 2, 560);
@@ -4567,7 +4557,7 @@ async function cardPng(n) {
   let url; try { url = cv.toDataURL('image/png'); } catch { return toast('Die Karte konnte nicht als Bild erzeugt werden.', true); }
   openDlg(`<div class="dlg-form png-dlg"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button><h2>Karte speichern</h2>
     <img src="${url}" alt="Spielerkarte von ${esc(n)}" class="png-prev">
-    <p class="muted small">1080 × 1440 Pixel. Die Karte entsteht nur auf deinem Gerät, nichts wird hochgeladen. Klappt der Download nicht, halte das Bild gedrückt (Handy) oder nutze Rechtsklick → „Bild speichern unter“.</p>
+    <p class="muted small">1080 × 1440 px · Lokal erstellt. Zum Speichern alternativ lange drücken oder rechtsklicken.</p>
     <div class="dlg-actions">${navigator.share ? '<button type="button" class="btn ghost" id="pngShare">Teilen</button>' : ''}<span class="sp"></span><a class="btn gold" download="pyo-karte-${esc(c.id)}.png" href="${url}">Herunterladen</a></div></div>`);
   $('#dlgBody [data-close]').onclick = closeDlg;
   if ($('#pngShare')) $('#pngShare').onclick = async () => {
@@ -4579,7 +4569,7 @@ async function cardPng(n) {
 function picAdmin() {
   if (!isAdmin()) return '';
   loadPics(NAMES.map(idOf));
-  return `<section class="frame adm"><h2>Kartenfotos</h2><p class="muted small">Jeder kann sein eigenes Foto im Spielerprofil auf der Kartenseite ändern. Du kannst es für alle.</p>
+  return `<section class="frame adm"><h2>Kartenfotos</h2><p class="muted small">Du kannst alle Fotos ändern, Mitspieler jeweils ihr eigenes.</p>
     <ul class="pic-adm">${NAMES.map((n) => { const id = idOf(n), u = S.pics[id]; return `<li>${u === undefined ? '<span class="ava sm"></span>' : picAva(n, 'ava sm')}<span>${esc(n)}</span><small class="muted">${u === undefined ? '…' : u ? 'Foto' : 'Initialen'}</small><button type="button" class="btn ghost sm" data-pic="${esc(n)}">Ändern</button></li>`; }).join('')}</ul></section>`;
 }
 
@@ -5037,19 +5027,20 @@ function viewGames(v){
     const comments=Object.values(g.comments||{}).sort((a,b)=>a.at-b.at)
     const button=(k,label,on)=>`<button type="button" class="btn ghost sm" data-ga="${k}" aria-pressed="${!!on}">${label}</button>`
     const count=x=>Object.values(g.votes||{}).filter(y=>y===x).length
+    const tags=[g.genre,g.size?g.size+' Spieler':'',g.price].filter(Boolean)
     return `<article class="frame play-card ${g.star?'star':''}" data-game="${esc(id)}">
       <small>${g.star?'★ LAN-FAVORIT · ':''}Von ${esc(g.by)}</small><h2>${esc(g.title)}</h2>
-      <p class="game-tags">${[g.genre,g.size?g.size+' Spieler':'',g.price].filter(Boolean).map(x=>'<span>'+esc(x)+'</span>').join('')}</p>
-      <p>${esc(g.note)}</p>${gameLink(g.url)?`<a href="${esc(gameLink(g.url))}" target="_blank" rel="noopener noreferrer">Zum Spiel ↗</a>`:''}
+      ${tags.length ? `<p class="game-tags">${tags.map(x=>'<span>'+esc(x)+'</span>').join('')}</p>` : ''}
+      ${g.note ? `<p>${esc(g.note)}</p>` : ''}${gameLink(g.url)?`<a href="${esc(gameLink(g.url))}" target="_blank" rel="noopener noreferrer">Zum Spiel ↗</a>`:''}
       <div class="play-actions">${button('up','👍 '+count(1),g.votes?.[me]===1)}${button('down','👎 '+count(-1),g.votes?.[me]===-1)}${button('join','Bin dabei · '+yes.length,g.join?.[me])}</div>
-      <p class="muted small">${yes.map(esc).join(' · ')||'Noch keine Zusagen'}</p>
+      ${yes.length ? `<p class="muted small">${yes.map(esc).join(' · ')}</p>` : ''}
       <details ${S.chatOpen?.[id]?'open':''}><summary>Kommentare (${comments.length})</summary>
       ${comments.map(x=>`<p><b>${esc(x.by)}</b> · <small>${esc(fmtD(x.at))}</small><br>${esc(x.text)}</p>`).join('')}
       <form class="talk"><input maxlength="400" placeholder="Kommentar schreiben" required aria-label="Kommentar"><button class="btn gold sm">Senden</button></form></details>
-      <div class="play-actions">${isAdmin()?button('star',g.star?'★ Entfernen':'☆ Favorit',g.star):''}${isAdmin()||g.by===S.me?button('edit','Bearbeiten')+button('remove','Zurückziehen'):''}</div></article>`
+      ${isAdmin()||g.by===S.me ? `<div class="play-actions">${isAdmin()?button('star',g.star?'★ Entfernen':'☆ Favorit',g.star):''}${button('edit','Bearbeiten')+button('remove','Zurückziehen')}</div>` : ''}</article>`
   }
-  v.innerHTML=`<section class="page-head"><h1>Spiele für die LAN</h1><p class="muted">Favoriten zuerst, dann nach Daumenbilanz. Nochmal tippen nimmt deine Stimme zurück.</p><button class="btn gold" id="gameAdd">+ Spiel vorschlagen</button></section>
-  <div class="play-grid">${all.map(card).join('')||'<section class="frame lan">Was spielen wir außer League? Mach den ersten Vorschlag.</section>'}</div>`
+  v.innerHTML=`<section class="page-head"><h1>Spiele für die LAN</h1><button class="btn gold" id="gameAdd">+ Spiel vorschlagen</button></section>
+  <div class="play-grid">${all.map(card).join('')||'<section class="frame lan">Was spielen wir außer League?</section>'}</div>`
   $('#gameAdd').onclick=()=>gameForm()
   S.chatOpen??={};S.chatText??={}
   v.querySelectorAll('[data-game]').forEach(row=>{
@@ -5165,13 +5156,13 @@ function previewTools(k){
   const topics=power?['Erster Eindruck und Rollen','Entwicklung seit Januar','Aktuelle Form vor der LAN','Leistung vor Ort']:['Grundwerte für alle sechs Kategorien','Fortschritt seit der ersten Bewertung']
   return `<section class="frame sandbox65"><small>NUR FÜR DICH · VORSCHAU</small>
     <h2>${power?'Vier Runden im Vergleich':'Scouting und Kartenwerte'}</h2>
-    <p>${power?'Sortiere die Gruppe in der Vorschau eines Entwurfs oder vergleiche hier die Beispielergebnisse.':'Teste, wie sich Bewertungen auf Gesamtwert und Kartenstufe auswirken.'} Die Vorschau verändert weder Abstimmungen noch Freigaben.</p>
-    <button class="btn gold sm" id="sampleSwitch">${active?'Beispieldaten ausblenden':'Mit Beispieldaten ausprobieren'}</button>
+    <p>Die Vorschau verändert weder Stimmen noch Freigaben.</p>
+    <button class="btn gold sm" id="sampleSwitch">${active?'Beispieldaten ausblenden':'Beispieldaten anzeigen'}</button>
     <details><summary>Rundenplan und Kriterien</summary>${RK[k].tpl.map((t,i)=>{
       const r=rounds(k).find(x=>x.name===t.name)
       return `<p><b>${esc(r?.name||t.name)}</b> · ${esc(r?CM.ROUND_LABEL[rState(r)]:'Vorlage')}<br>${fmtDT(r?.open||CM.berlinTs(...t.open))} bis ${fmtDT(r?.close||CM.berlinTs(...t.close))}<br>${topics[i]}</p>`
     }).join('')}</details>
-    ${active?'<b class="sampleLabel">BEISPIELDATEN · keine echten Stimmen</b>':''}
+    ${active?'<b class="sampleLabel">BEISPIELDATEN</b>':''}
     ${active&&!power?`<label>Spieler<select id="samplePlayer">${NAMES.map(n=>`<option ${n===S.testPlayer?'selected':''}>${esc(n)}</option>`).join('')}</select></label><div id="sampleMetrics"></div>`:''}
     </section>`
 }
