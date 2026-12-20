@@ -236,7 +236,11 @@ function start(personalLogin = false) {
   S.store.onComments((l) => { S.comments = l.sort((a, b) => a.at - b.at); mirror(); render(true); }, fail);
   S.store.onLog((l) => { S.log = l.filter((x) => !/^prop-/.test(x.action)); // Mitfahrer bleibt anonym, auch alte Einträge
     if (route() === 'verlauf') render(); else { const b = $('#view .hist-btn'); if (b) { b.remove(); histButton(route()); } } }, fail);
-  S.store.onFun((f) => { S.fun = f || {}; syncNames(); pwGuard(); mirror(); header(); render(true); }, fail);
+  S.store.onFun((f) => {
+    const previous = S.fun?.jams?.[S.me]?.at;
+    S.fun = f || {}; syncNames(); pwGuard(); mirror(); header(); render(true);
+    if (S.fun.jams?.[S.me]?.at !== previous) spPoll();
+  }, fail);
   S.store.onColl('shop', (l) => { S.shop = l; mirror(); if (['einkauf', 'heute'].includes(route())) render(true); }, fail);
   S.store.onColl('meals', (l) => { S.meals = l; mirror(); if (['essen', 'einkauf','heute'].includes(route())) render(true); }, fail);
   S.store.onColl('gear', (l) => { S.gear = l; mirror(); S.gearLoaded = true; if (route() === 'technik') render(true); }, fail);
@@ -307,8 +311,18 @@ function jamBar() {
   $('#jamBtn').classList.toggle('on', list.length > 0);
   $('#jamCnt').textContent = list.length || '';
   bar.hidden = !list.length;
-  const np = (j) => (j.now && j.now.t && Date.now() - j.now.at < 300e3 ? j.now : null);
-  bar.innerHTML = list.map(([n, j]) => { const p = np(j); return `<a class="jam ${p ? 'np' : ''}" href="${esc(j.url)}" target="_blank" rel="noopener" style="--c:${colorOf(n)}">${p && p.img ? `<img class="cover" src="${esc(p.img)}" alt="">` : p ? ava(n, 'ava') : `<span class="eq"><i></i><i></i><i></i></span>${ava(n, 'ava xs')}`}<span class="jt"><b>${esc(j.title || n + 's Jam')}</b>${p ? `<span class="song"><span class="eq"><i></i><i></i><i></i></span>${esc(p.t)} · ${esc(p.a)}</span>${p.next ? `<span class="nx">Danach: ${esc(p.next.t)} · ${esc(p.next.a)}</span>` : ''}` : ''}</span><small>beitreten</small></a>`; }).join('')
+  bar.innerHTML = list.map(([n, j]) => {
+    const p = j.now?.t ? j.now : null;
+    const stale = p && (!p.at || Date.now() - p.at >= 300e3);
+    const eq = '<span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>';
+    const track = x => esc(x.t) + (x.a ? ' · ' + esc(x.a) : '');
+    const info = !p ? '<span class="nx">Noch keine Songdaten</span>' :
+      stale ? `<span class="song">Zuletzt · ${track(p)}</span><span class="nx">${p.at ? ago(p.at) : 'Aktualisierung ausstehend'}</span>` :
+      `<span class="song">${eq}${track(p)}</span>${p.next?.t ? `<span class="nx">Danach: ${track(p.next)}</span>` : ''}`;
+    return `<a class="jam ${p ? 'np' : ''}" href="${esc(j.url)}" target="_blank" rel="noopener" style="--c:${colorOf(n)}">
+      ${p?.img ? `<img class="cover" src="${esc(p.img)}" alt="">` : ava(n,'ava xs')}
+      <span class="jt"><b>${esc(j.title || n + 's Jam')}</b>${info}</span><small>beitreten</small></a>`;
+  }).join('')
     + `<button type="button" class="jam-add" data-jam-new>${ICON.plus}<span>Jam teilen</span></button>`;
   bar.onclick = (e) => { if (e.target.closest('[data-jam-new]')) jamDlg(); };
 }
@@ -326,7 +340,11 @@ async function spLogin() {
 }
 async function spToken(body) {
   const r = await fetch('https://accounts.spotify.com/api/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ client_id: SP_ID, ...body }) });
-  if (!r.ok) throw new Error('spotify ' + r.status);
+  if (!r.ok) {
+    const detail = await r.json().catch(() => ({}));
+    throw spError(r, detail.error === 'invalid_grant' ? 401 : r.status);
+  }
+  if (body.refresh_token && lsGet('dk27-sp')?.rt !== body.refresh_token) throw Error('Verbindung geändert');
   const j = await r.json(); const old = lsGet('dk27-sp') || {};
   const t = { at: j.access_token, rt: j.refresh_token || old.rt, exp: Date.now() + (j.expires_in - 60) * 1000 };
   lsSet('dk27-sp', t); return t;
@@ -341,55 +359,114 @@ async function spCallback() {
   try { await spToken({ grant_type: 'authorization_code', code, redirect_uri: SP_REDIRECT, code_verifier: pk.ver }); setTimeout(() => toast('Mit Spotify verbunden.'), 800); }
   catch { setTimeout(() => toast('Spotify-Anmeldung fehlgeschlagen. Ist dein Konto in der App freigeschaltet?', true), 800); }
 }
-async function spGet(path) {
-  let t = lsGet('dk27-sp'); if (!t || !t.rt) return null;
-  if (Date.now() > t.exp) t = await spToken({ grant_type: 'refresh_token', refresh_token: t.rt });
-  const r = await fetch('https://api.spotify.com/v1' + path, { headers: { Authorization: 'Bearer ' + t.at } });
-  if (r.status === 204) return {};
-  if (r.status === 401) { localStorage.removeItem('dk27-sp'); return null; }
-  if (!r.ok) throw new Error('spotify ' + r.status);
-  return r.json();
+let spBusy = false, spWait = 0, spStatus = '';
+const spConnected = () => !!lsGet('dk27-sp')?.rt;
+function spError(r, status = r.status) {
+  if (status === 429) spWait = Date.now() + Math.max(15, Number(r.headers.get('Retry-After')) || 60) * 1000;
+  return Object.assign(Error('Spotify'), {status});
 }
-const spTrack = (x) => (x ? { t: x.name, a: (x.artists || [x.show || {}]).map((y) => y.name).filter(Boolean).join(', '), img: ((x.album || x).images || []).slice(-1)[0]?.url || '' } : null);
-let spLast = '';
-async function spPoll() {
-  if (!SP_ID || !lsGet('dk27-sp') || !S.me || !S.fun) return;
-  const mine = (S.fun.jams || {})[S.me];
-  if (!mine || !mine.url || Date.now() - (mine.at || 0) > JAM_TTL) return;
+async function spGet(path) {
+  let t = lsGet('dk27-sp');
+  if (!t?.rt) throw Object.assign(Error('Spotify'), {status:401});
+  const refresh = () => spToken({ grant_type: 'refresh_token', refresh_token: t.rt });
+  if (Date.now() >= t.exp) t = await refresh();
+  for (let attempt=0; attempt<2; attempt++) {
+    const r = await fetch('https://api.spotify.com/v1' + path, { headers:{ Authorization:'Bearer ' + t.at } });
+    if (r.status === 401 && !attempt) { t = await refresh(); continue; }
+    if (!r.ok) throw spError(r);
+    return r.status === 204 ? {} : await r.json() || {};
+  }
+}
+const spTrack = x => x?.name ? {
+  t: x.name, a: (x.artists || [x.show || {}]).map(y => y.name).filter(Boolean).join(', '),
+  img: ((x.album || x).images || []).slice(-1)[0]?.url || ''
+} : null;
+function spInfo(msg) {
+  spStatus = msg;
+  if ($('#spInfo')) $('#spInfo').textContent = msg;
+  if ($('#spRetry')) $('#spRetry').disabled = spBusy;
+}
+async function saveJam(name, value) {
+  await S.store.setFun({jams:{[name]:value}});
+  S.fun.jams = {...S.fun.jams, [name]:value};
+  jamBar();
+}
+async function spPoll(force = false) {
+  const me = S.me, mine = S.fun?.jams?.[me];
+  if (!S.app || !me || S.guest || !SP_ID || !spConnected() || !mine?.url || spBusy || Date.now()-mine.at >= JAM_TTL) return;
+  if (Date.now()<spWait) return spInfo('Spotify begrenzt die Anfragen. Die Seite versucht es automatisch erneut.');
+  const current = j => j?.url===mine.url && j.at===mine.at && S.me===me && spConnected() && !S.guest;
+  spBusy = true;
+  if (force) spInfo('Titel werden abgerufen …');
   try {
-    const q = await spGet('/me/player/queue'); if (!q) return;
-    const cur = spTrack(q.currently_playing), nxt = spTrack((q.queue || [])[0]);
-    const now = cur ? { ...cur, next: nxt ? { t: nxt.t, a: nxt.a } : null, at: Date.now() } : null;
-    const sig = JSON.stringify(now && [now.t, now.a, now.next]);
-    const stale = mine.now && Date.now() - mine.now.at > 120e3;
-    if (sig === spLast && !stale) return;
-    spLast = sig;
-    const all = { ...(S.fun.jams || {}), [S.me]: { ...mine, now } };
-    await S.store.setFun({ jams: all }); S.fun.jams = all; jamBar();
-  } catch (e) { console.warn(e); }
+    let queue;
+    try { queue = await spGet('/me/player/queue'); }
+    catch (e) { if ([401,429].includes(e.status)) throw e; }
+    let cur = spTrack(queue?.currently_playing);
+    if (!cur) {
+      const playback = await spGet('/me/player/currently-playing');
+      if (playback.is_playing !== false) cur = spTrack(playback.item);
+    }
+    if (!current(S.fun.jams?.[me])) return;
+    if (!cur) return spInfo('Keine aktive Wiedergabe. Starte in Spotify einen Song und aktualisiere hier.');
+    const next = spTrack(queue?.queue?.[0]);
+    const now = {...cur, next: next ? {t:next.t,a:next.a} : null, at:Date.now()};
+    const signature = x => x && JSON.stringify([x.t,x.a,x.next?.t,x.next?.a]);
+    if (force || signature(now)!==signature(mine.now) || now.at - (mine.now?.at || 0) >= 120e3) {
+      if (S.store.mode === 'demo') await saveJam(me,{...mine,now});
+      else await S.store.tx('meta','fun', doc => current(doc?.jams?.[me]) ? {jams:{[me]:{now}}} : null);
+    }
+    spInfo(next ? 'Aktueller und nächster Song sind sichtbar.' : 'Aktueller Song sichtbar. Spotify liefert gerade keinen nächsten Titel.');
+  } catch (e) {
+    if (!current(S.fun.jams?.[me])) return;
+    if (e.status===401 || e.status===403) {
+      spInfo('Spotify hat den Zugriff abgelehnt. Bitte verbinde dein Konto erneut.');
+      if (e.status===401) spWait = Date.now()+60000;
+    } else spInfo(e.status===429 ? 'Spotify begrenzt die Anfragen. Die Seite versucht es automatisch erneut.' :
+      'Aktualisierung fehlgeschlagen. Prüfe deine Verbindung und versuche es erneut.');
+  } finally { spBusy=false; if ($('#spRetry')) $('#spRetry').disabled=false; }
 }
 setInterval(spPoll, 15000);
+function resumeJam() { if (S.app && !document.hidden) { jamBar(); spPoll(); } }
+document.addEventListener('visibilitychange',resumeJam);
+window.addEventListener('online',resumeJam);
 function jamDlg() {
   const mine = jams().find(([n]) => n === S.me);
-  const save = async (val) => { const all = { ...((S.fun && S.fun.jams) || {}), [S.me]: val }; await S.store.setFun({ jams: all }); S.fun.jams = all; jamBar(); };
+  const save = val => saveJam(S.me,val);
   openDlg(`<form class="dlg-form" id="jForm"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
     <h2 class="jam-h">${ICON.spotify} Spotify-Jam teilen</h2>
     ${jams().length ? `<ul class="alts">${jams().map(([n, j]) => `<li>${ava(n, 'ava xs')}<span>${esc(j.title || n + 's Jam')} <small class="muted">· ${ago(j.at)}</small></span><a href="${esc(j.url)}" target="_blank" rel="noopener">beitreten</a>${n === S.me ? '' : `<button type="button" class="ico" data-rm="${esc(n)}" aria-label="Jam entfernen">${ICON.x}</button>`}</li>`).join('')}</ul>` : ''}
     <label for="jUrl">Link zu deinem Jam</label><input id="jUrl" type="url" inputmode="url" placeholder="https://spotify.link/…" value="${esc(mine ? mine[1].url : '')}" autocomplete="off" required>
     <label for="jTitle">Name <span class="opt">optional</span></label><input id="jTitle" maxlength="40" placeholder="${esc(S.me)}s Jam" value="${esc(mine && mine[1].title ? mine[1].title : '')}">
-    ${SP_ID ? `<div class="sp-con">${ICON.spotify}<span>${lsGet('dk27-sp') ? 'Song wird angezeigt, solange die Seite bei dir offen ist.' : 'Aktuellen Song anzeigen'}</span>${lsGet('dk27-sp') ? '<button type="button" class="link" id="spOff">Trennen</button>' : '<button type="button" class="btn ghost sm" id="spOn">Mit Spotify verbinden</button>'}</div>` : ''}
+    ${SP_ID ? `<div class="sp-con">${ICON.spotify}<span>Songvorschau</span>
+      <button type="button" class="link" id="spOn">${spConnected() ? 'Neu verbinden' : 'Mit Spotify verbinden'}</button>
+      ${spConnected() ? `<button type="button" class="link" id="spOff">Trennen</button>` : ''}
+      <p>Für aktuelle Titel den Jam teilen und diese Seite im verbundenen Browser offen lassen.</p>
+      ${mine && spConnected() ? `<p id="spInfo" role="status">${esc(spStatus || 'Spotify ist verbunden.')}</p>
+      <button type="button" class="btn ghost sm" id="spRetry" ${spBusy ? 'disabled' : ''}>Jetzt aktualisieren</button>` : ''}</div>` : ''}
     <p class="err" id="jErr" role="alert"></p>
     <div class="dlg-actions">${mine ? '<button type="button" class="btn danger" id="jEnd">Meinen Jam beenden</button>' : ''}<span class="sp"></span><button class="btn gold" type="submit">${mine ? 'Aktualisieren' : 'Teilen'}</button></div></form>`);
   $('#dlgBody [data-close]').onclick = closeDlg;
   if ($('#spOn')) $('#spOn').onclick = spLogin;
-  if ($('#spOff')) $('#spOff').onclick = async () => { localStorage.removeItem('dk27-sp'); if (mine) { try { await save({ ...mine[1], now: null }); } catch {} } jamDlg(); };
-  const ul = $('#dlgBody .alts'); if (ul) ul.onclick = async (e) => { const b = e.target.closest('[data-rm]'); if (!b) return; const all = { ...S.fun.jams, [b.dataset.rm]: null }; try { await S.store.setFun({ jams: all }); S.fun.jams = all; jamBar(); jamDlg(); } catch { toast('Nicht gespeichert.', true); } };
+  if ($('#spRetry')) $('#spRetry').onclick = () => spPoll(true);
+  if ($('#spOff')) $('#spOff').onclick = async () => {
+    localStorage.removeItem('dk27-sp');
+    spStatus = ''; spWait = 0;
+    if (mine) try { await save({...mine[1], now:null}); } catch { toast('Vorschau konnte nicht entfernt werden.',true); }
+    jamDlg();
+  };
+  const ul = $('#dlgBody .alts');
+  if (ul) ul.onclick = async e => {
+    const b = e.target.closest('[data-rm]');
+    if (!b) return;
+    try { await saveJam(b.dataset.rm,null); jamDlg(); } catch { toast('Nicht gespeichert.',true); }
+  };
   if (mine) $('#jEnd').onclick = async () => { try { await save(null); closeDlg(); toast('Jam beendet.'); } catch { toast('Nicht gespeichert.', true); } };
   $('#jForm').onsubmit = async (e) => {
     e.preventDefault();
     const url = $('#jUrl').value.trim();
     if (!jamOk(url)) { $('#jErr').textContent = 'Bitte einen Spotify-Link einfügen (spotify.link oder open.spotify.com).'; return; }
-    try { await save({ url, title: $('#jTitle').value.trim(), at: Date.now() }); closeDlg(); toast('Jam geteilt.'); spLast = ''; spPoll(); } catch { $('#jErr').textContent = 'Konnte nicht speichern.'; }
+    try { await save({ url, title: $('#jTitle').value.trim(), at: Date.now(), now: mine?.[1].url === url ? mine[1].now || null : null }); closeDlg(); toast('Jam geteilt.'); spPoll(true); } catch { $('#jErr').textContent = 'Konnte nicht speichern.'; }
   };
 }
 
@@ -419,6 +496,7 @@ function render(soft) {
   $('#crewBan').hidden = r !== 'kalender' && r !== 'heute';
   if (soft && (r === 'haus')) return;
   const v = $('#view');
+  v.dataset.page = r;
   v.onclick = null;
   const keepScroll = v.querySelector('.cal-scroll');
   const sc = keepScroll ? [keepScroll.scrollLeft, keepScroll.scrollTop] : null;
@@ -866,7 +944,7 @@ function loadIntro() {
     const sc = document.createElement('script');
     const fail = () => { clearTimeout(timeout); sc.remove(); introScript = null; reject(Error('Intro')); };
     const timeout = setTimeout(fail, 15000);
-    sc.src = 'intro.bundle.js?v=18';
+    sc.src = 'intro.bundle.js?v=19';
     sc.onload = () => { clearTimeout(timeout); if (window.dkIntro) resolve(); else fail(); };
     sc.onerror = fail;
     document.head.appendChild(sc);
@@ -931,6 +1009,11 @@ setInterval(() => {
     wrapBanner()
   }
   let due = false;
+  if (Date.now() >= rideDue) {
+    propDot();
+    propAuto();
+    due = route() === 'mitfahrer';
+  }
   document.querySelectorAll('[data-ot]').forEach((e) => { const t = +e.dataset.ot; if (Date.now() >= t) due = true; e.textContent = otTxt(t); });
   if (due && !dlg().open) render(true); // Zeitpunkt erreicht: Seite neu aufbauen, damit Felder bedienbar werden
 }, 1000);
@@ -1392,11 +1475,22 @@ function rideClosed(id, doc = S.votes) {
     .sort(([a,x],[b,y]) => x.at - y.at || a.localeCompare(b))
     .slice(0,3).some(([key]) => key === id);
 }
+const RIDE_DURATION = 14 * 86400e3;
+const MEWES_END = Date.parse('2027-01-03T18:00:00+01:00');
+const RIDE_ROLLOUT = Date.parse('2026-12-21T00:00:00+01:00');
+function rideDeadline(p) {
+  if (Number.isFinite(p.deadline) && p.deadline > 0) return p.deadline;
+  // Offener Vorschlag aus der ersten Woche. Ältere Stimmen bleiben unverändert.
+  if (p.by === 'Mewes' && p.at > 0 && p.at < RIDE_ROLLOUT) return MEWES_END;
+  // Auch Vorschläge aus einem noch offenen Tab der alten Version begrenzen.
+  return p.at >= RIDE_ROLLOUT ? Number(p.at) + RIDE_DURATION : 0;
+}
 function propState(p, id = p.id, doc = S.votes) {
   if (rideClosed(id, doc)) return tally(p).n ? 'no' : 'yes';
   const voted = p.voted || {}, missing = NAMES.filter((n) => !voted[n] && n !== p.name);
   if (p.added || NAMES.includes(p.name)) return 'yes';
-  if (missing.length) return 'open';
+  const deadline = rideDeadline(p);
+  if (missing.length && (!deadline || Date.now() < deadline)) return 'open';
   const c = tally(p);
   return !c.n && c.y ? 'yes' : 'no';
 }
@@ -1411,8 +1505,11 @@ async function propAuto() {
     } catch {} finally { propBusy = false; }
   }
 }
+let rideDue = Infinity;
 function propDot() {
-  const n = S.guest ? 0 : props().filter((p) => propState(p) === 'open' && !(p.voted || {})[S.me] && p.name !== S.me).length;
+  const open = S.guest ? [] : props().filter(p => propState(p) === 'open');
+  rideDue = Math.min(Infinity, ...open.map(rideDeadline).filter(Boolean));
+  const n = open.filter(p => !p.voted?.[S.me] && p.name !== S.me).length;
   const a = $('#nav a[href="#mitfahrer"]'); if (a) a.dataset.cnt = n || '';
 }
 function viewProps(v) {
@@ -1423,11 +1520,13 @@ function viewProps(v) {
     const mine = access.kind === 'own' ? p.ballots[access.token] : null;
     const voters = admin && st === 'open' ? NAMES.filter(n => n !== p.name) : [];
     const total = voters.length, count = voters.filter(n => p.voted?.[n]).length;
+    const deadline = st === 'open' && rideDeadline(p);
     const canVote = ['new','own'].includes(access.kind);
     return `<article class="frame prop ${st}" data-prop="${esc(p.id)}">
       <div class="prop-h">${ava(p.name, 'ava')}<div><h2>${esc(p.name)}</h2>${st === 'open' ? `<p class="muted small">Von ${esc(p.by)} · ${ago(p.at)}</p>` : ''}</div>
         <span class="prop-st">${st === 'yes' ? '<span aria-hidden="true">✓</span> Kommt mit' : st === 'no' ? '<span aria-hidden="true">✕</span> Kommt nicht mit' : admin ? `${count} von ${total} abgestimmt` : 'Offen'}</span></div>
       ${p.note ? `<p class="prop-note">${esc(p.note)}</p>` : ''}
+      ${deadline ? `<div class="ride-clock"><span>Bis <time datetime="${new Date(deadline).toISOString()}">${fmtDT(deadline)}</time></span>${openCd(deadline)}</div>` : ''}
       ${admin && st === 'open' ? `<progress class="vote-progress" aria-label="Beteiligung" max="${total}" value="${count}"></progress>` : ''}
       ${st === 'open' ? `
       ${canVote ? `<div class="prop-vote" role="group" aria-label="Deine anonyme Stimme">${Object.entries(voteLabels).map(([k,label]) => `<button type="button" class="pv pv-${k} ${mine === k ? 'on' : ''}" data-pv="${k}" data-id="${esc(p.id)}" aria-pressed="${mine === k}">${mine===k?'✓ ':''}${label}</button>`).join('')}</div>` : ''}
@@ -1441,7 +1540,7 @@ function viewProps(v) {
   };
   v.innerHTML = `<section class="page-head"><h1>Mitfahrer</h1>
     <div class="st-tools"><button type="button" class="btn gold" id="pNew">${ICON.plus} Person vorschlagen</button></div></section>
-    ${open.length ? `<p class="muted small prop-rule">Anonym · Bis alle abgestimmt haben, kannst du deine Stimme ändern oder zurücknehmen. Für die Zusage braucht es mindestens ein Ja und kein Nein.</p>
+    ${open.length ? `<p class="muted small prop-rule">Du kannst deine Stimme bis zum Fristende oder zur letzten Stimme ändern oder zurücknehmen. Ein Ja genügt, jedes Nein zählt als Veto.</p>
     <div class="props">${open.map(card).join('')}</div>` : ''}
     ${done.length ? `<h2 class="sec-h">Entschieden</h2><div class="props">${done.map(card).join('')}</div>` : ''}
     ${list.length ? '' : '<p class="muted">Noch keine Vorschläge.</p>'}`;
@@ -1489,14 +1588,17 @@ function viewProps(v) {
     }
     const d = e.target.closest('[data-pdel]');
     if (d) { const p = props().find((x) => x.id === d.dataset.pdel); if (!p || S.guest || p.by !== S.me || propState(p) !== 'open') return;
-      confirmDlg('Vorschlag zurückziehen?', `Der Vorschlag „${esc(p.name)}“ wird entfernt.`, 'Zurückziehen', async () => { try { await S.store.put('meta', 'votes', { props: { [p.id]: { state: 'gone' } } }, null, true); closeDlg(); } catch { toast('Nicht gespeichert.', true); } }); }
+      confirmDlg('Vorschlag zurückziehen?', `Der Vorschlag „${esc(p.name)}“ wird entfernt.`, 'Zurückziehen', async () => { try { const ok = await S.store.tx('meta', 'votes', doc => {
+        const x = doc?.props?.[p.id];
+        return x && x.by === S.me && !S.guest && x.state !== 'gone' && propState(x,p.id,doc)==='open' ? {props:{[p.id]:{state:'gone'}}} : null;
+      }); closeDlg(); if (!ok) { render(true); toast('Abstimmung bereits beendet.'); } } catch { toast('Nicht gespeichert.', true); } }); }
   };
 }
 function propDlg() {
   if (S.guest) return;
   openDlg(`<form class="dlg-form" id="prForm"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
     <h2>Person vorschlagen</h2>
-    <p class="muted small">Sobald alle abgestimmt haben, reichen ein Ja und kein Nein.</p>
+    <p class="muted small">Die Abstimmung läuft 14 Tage und endet früher, wenn alle abgestimmt haben. Mindestens ein Ja und kein Nein bedeuten eine Zusage.</p>
     <label for="prName">Name</label><input id="prName" maxlength="40" required autocomplete="off">
     <label for="prNote">Warum? <span class="opt">optional</span></label><input id="prNote" maxlength="200" autocomplete="off">
     <label class="chk"><input type="checkbox" id="prYes" checked> Ich stimme direkt mit Ja</label>
@@ -1510,9 +1612,9 @@ function propDlg() {
     const low = n.toLowerCase();
     if (NAMES.some((x) => x.toLowerCase() === low)) { $('#prErr').textContent = n + ' ist schon dabei.'; return; }
     if (props().some((p) => propState(p) === 'open' && p.name.toLowerCase() === low)) { $('#prErr').textContent = n + ' ist schon vorgeschlagen.'; return; }
-    const id = 'p' + Date.now().toString(36);
+    const at = Date.now(), id = 'p' + at.toString(36);
     const yes = $('#prYes').checked, tok = hex(crypto.getRandomValues(new Uint8Array(12)));
-    const data = { name: n, note: $('#prNote').value.trim(), by: S.me, at: Date.now(), state: 'open', voted: yes ? { [S.me]: true } : {}, ballots: yes ? { [tok]: 'y' } : {} };
+    const data = { name: n, note: $('#prNote').value.trim(), by: S.me, at, deadline: at + RIDE_DURATION, state: 'open', voted: yes ? { [S.me]: true } : {}, ballots: yes ? { [tok]: 'y' } : {} };
     if (yes) {
       lsSet(ballotKey(), { ...lsGet(ballotKey()), [id]: tok });
       if (myBallot(id) !== tok) { $('#prErr').textContent = 'Browser-Speicher nicht verfügbar. Du kannst die Person ohne Ja-Stimme vorschlagen.'; return; }

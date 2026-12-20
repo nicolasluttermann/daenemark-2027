@@ -29,12 +29,13 @@ async function route(a, timeout = 6000) {
     return { pts, km: null, min: null };
   }
 }
-const VOCAL_MS=22000, APPROACH_MS=9850, ARRIVAL_MS=550;
+const VOCAL_MS=22000, APPROACH_MS=9850, ARRIVAL_MS=550, DISSOLVE_MS=4000, AUDIO_MS=36000;
 const OVERVIEW_MS=2400, ROUTE_END_MS=5900;
 const APPROACH_AT=VOCAL_MS-APPROACH_MS;
 const smoothStep=t=>t*t*(3-2*t);
 
-// The local cut runs for 27 seconds. The chorus lands at 22 seconds.
+// The vocal cue sits halfway through the dissolve. The track fades out at 36s.
+let stopOutro;
 // Keep the camera moving silently when playback is blocked or fails.
 function soundtrack(el) {
   const audio=el.querySelector('audio'), button=el.querySelector('#inPlay');
@@ -67,13 +68,13 @@ function soundtrack(el) {
     update();
     try {
       const at=position();
-      if(at>=27000) { stopped=true; return; }
+      if(at>=AUDIO_MS) { stopped=true; return; }
       if(at>30)audio.currentTime=at/1000;
       await audio.play();
       if(stopped) { audio.pause(); return; }
       // A late tap or download joins the running sequence at its current position.
       const target=position();
-      if(target>=27000) { audio.pause(); stopped=true; return; }
+      if(target>=AUDIO_MS) { audio.pause(); stopped=true; return; }
       if(Math.abs(target-audio.currentTime*1000)>120)audio.currentTime=target/1000;
       playing=true;
       anchor=performance.now()-last;
@@ -94,6 +95,25 @@ function soundtrack(el) {
       last=at;
       silent();
       play();
+    },
+    continueOutro() {
+      if (!playing || audio.muted || audio.ended || audio.error) return this.stop();
+      // Keep the same decoder and playback position. No second play() on mobile.
+      const stop = document.createElement('button');
+      stop.type = 'button';
+      stop.className = 'btn ghost sm intro-outro';
+      stop.textContent = 'Musik stoppen';
+      const finish = () => {
+        clearTimeout(timeout);
+        stop.remove();
+        audio.onended = audio.onerror = null;
+        stopOutro = null;
+        this.stop();
+      };
+      const timeout = setTimeout(finish, Math.max(0,AUDIO_MS-audio.currentTime*1000)+1800);
+      stopOutro = stop.onclick = audio.onended = audio.onerror = finish;
+      // A detached playing element is retained until ended or explicit stop.
+      document.body.appendChild(stop);
     },
     stop() {
       stopped=true;
@@ -682,6 +702,7 @@ async function dkIntro({ img, crew, countdown, onClose, member=false, replay=fal
   }
   const styles = css();
   if (document.getElementById("intro")) return;
+  stopOutro?.();
   const el = document.createElement('div'); el.id = 'intro';
   el.innerHTML = `<div class="in-map" id="inMap"></div>
     <div class="in-top"><span class="in-logo">DK <b>27</b></span><button type="button" id="inPlay" hidden>▶ Ton an</button><button type="button" class="in-skip" data-x>Überspringen ✕</button></div>
@@ -690,7 +711,7 @@ async function dkIntro({ img, crew, countdown, onClose, member=false, replay=fal
       <div class="in-txt"><small>Ostern 2027 · Westjütland</small><h1>Dänemark <span>2027</span></h1>${countdown || ''}<button type="button" class="btn gold" data-x>Zur Seite</button></div>
       ${crewEl ? `<div class="in-crew" id="inCrew"><div class="in-crew-bg" style="background-image:url('${crew}')"></div><div class="in-crew-body"><div class="in-crew-pic" id="inCrewPic"></div><div class="in-crew-shade"></div>
         <div class="in-txt2"><small>29.03. – 05.04.2027 · Houstrup · Westjütland</small>${countdown || ''}<button type="button" class="btn gold" data-x>Zur Seite</button></div></div></div>` : ''}</div>
-    <audio preload="auto" src="audio/DK2027-Krieger-Intro.mp3"></audio>`;
+    <audio preload="auto" src="audio/DK2027-Krieger-Intro.mp3?v=2"></audio>`;
   document.body.appendChild(el);
   let done = false, map, frameId, stopGag;
   const timers = [];
@@ -699,10 +720,10 @@ async function dkIntro({ img, crew, countdown, onClose, member=false, replay=fal
   final.inert = true;
   const release = () => { if (map) { map.stop(); map.remove(); map=null; } };
   if (crewEl) el.querySelector('#inCrewPic').appendChild(crewEl);
-  const close = () => { if (done) return; done = true; seen(); stopGag?.(); cancelAnimationFrame(frameId); timers.forEach(clearTimeout); release(); scene?.stop(); el.classList.add('out'); clock.stop(); setTimeout(() => { el.remove(); onClose && onClose(); }, 450); document.removeEventListener('keydown', key); };
+  const close = (withMusic=false) => { if (done) return; done = true; seen(); stopGag?.(); cancelAnimationFrame(frameId); timers.forEach(clearTimeout); release(); scene?.stop(); el.classList.add('out'); if (withMusic) clock.continueOutro(); else clock.stop(); setTimeout(() => { el.remove(); onClose && onClose(); }, 450); document.removeEventListener('keydown', key); };
   const key = (e) => { if (e.key === 'Escape') close(); };
   document.addEventListener('keydown', key);
-  el.addEventListener('click', (e) => { if (e.target.closest('[data-x]')) close(); });
+  el.addEventListener('click', (e) => { if (e.target.closest('[data-x]')) close(final.contains(e.target) && !final.inert); });
   requestAnimationFrame(() => el.classList.add('in'));
   const clock=soundtrack(el);
   let scene;
@@ -727,7 +748,7 @@ async function dkIntro({ img, crew, countdown, onClose, member=false, replay=fal
     timers.push(setTimeout(() => {
       release();
       el.querySelector('.in-flight')?.remove();
-    },1500));
+    },1800));
   }
   async function approach() {
     if (crewEl) for(let i=0;i<10 && crewOk===null;i++){await wait(150); if(done)return;}
@@ -753,7 +774,7 @@ async function dkIntro({ img, crew, countdown, onClose, member=false, replay=fal
           target={x:(box.left+(box.width-w)*.5)*scale,y:(box.top+(box.height-h)*.46)*scale,w:w*scale,h:h*scale};
         }
         const elapsed=now-start, msLeft=VOCAL_MS-clock.position();
-        const t=Math.max(last,Math.min(1,1-msLeft/APPROACH_MS));
+        const t=Math.max(last,Math.min(1,(APPROACH_MS-msLeft)/(APPROACH_MS+DISSOLVE_MS/2)));
         last=t;
         if(use3D && t<1 && scene.busy()){frameId=requestAnimationFrame(draw);return}
         // Gentle bank on approach, level out before the door.
@@ -776,7 +797,7 @@ async function dkIntro({ img, crew, countdown, onClose, member=false, replay=fal
         }
         ctx.restore();
         // Dissolve through the entrance in time for the chorus.
-        const fade=t===1 ? 1 : smoothStep(Math.max(0,Math.min(1,1-msLeft/1450)));
+        const fade=t===1 ? 1 : smoothStep(Math.max(0,Math.min(1,.5-msLeft/DISSOLVE_MS)));
         if(fade>0){
           ctx.save();
           ctx.globalAlpha=fade;
@@ -787,7 +808,7 @@ async function dkIntro({ img, crew, countdown, onClose, member=false, replay=fal
           ctx.drawImage(crewEl,target.x-.5*target.w*(push-1),target.y-.5*target.h*(push-1),target.w*push,target.h*push);
           ctx.restore();
         }
-        if(t===1)canvas.dataset.revealed='yes';
+        if(fade>=.5)canvas.dataset.revealed='yes';
         canvas.style.opacity=String(smoothStep(Math.min(1,elapsed/1350)));
         if(t===1 || still()) finish();
         else frameId=requestAnimationFrame(draw);
