@@ -9,11 +9,11 @@ import {existsSync} from 'node:fs'
 const chrome=['/usr/bin/google-chrome','/usr/lib/chromium/chromium'].find(p=>existsSync(p))
 test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung, Hausflug, Mitfahrer, Navigation, Kochplan, Spiele, Rollen, Vorschau und Gast',{skip:!chrome,timeout:60000},async()=>{
  const root='/daenemark-2027/'
- const files=['intro.bundle.js','app.bundle.js','style.css','index.html','lan/app.css','lan/install.js','manifest.webmanifest','sw.js']
+ const files=['intro.bundle.js','app.bundle.js','style.css','index.html','lan/app.css','lan/aram.css','lan/aram.mjs','lan/aram-ui.mjs','lan/install.js','manifest.webmanifest','sw.js']
  const hash=createHash('sha256').update('check|demo').digest('hex')
  const server=createServer(async(req,res)=>{
   const path=new URL(req.url,'http://localhost').pathname.slice(root.length)||'index.html'
-  const type=path.endsWith('.js')?'text/javascript':path.endsWith('.css')?'text/css':'text/html'
+  const type=path.endsWith('.js')||path.endsWith('.mjs')?'text/javascript':path.endsWith('.css')?'text/css':'text/html'
   if(path==='sync-test')return setTimeout(()=>res.writeHead(200,{'Cache-Control':'no-store'}).end('ok'),125)
   if(path==='config.js')return res.writeHead(200,{'Content-Type':type}).end(`
    localStorage.setItem('dk27-intro','1')
@@ -247,6 +247,7 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
     try{
      const toggle=document.querySelector('#viewSwitch')
      check(document.querySelector('#meName').textContent==='Nicolas')
+     check(document.querySelector('#aramLink').hidden)
      check(!toggle.hidden && toggle.textContent==='Spieleransicht' && toggle.getAttribute('aria-pressed')==='true')
      check(location.hash==='#community' && !document.querySelector('.adm'))
      document.querySelector('#meBtn').click()
@@ -256,7 +257,7 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
      location.hash='admin';await wait()
      check(document.querySelector('.adm'))
      check(document.querySelector('[data-extra]'))
-     for(const route of ['heute','duell','meilensteine','pickem','awards','kalender','haus','hilfe','community','teams','statistik','power-ranking','spielerkarten','essen','einkauf','mitfahrer','spiele','wrapped']){
+     for(const route of ['heute','duell','meilensteine','pickem','awards','kalender','haus','hilfe','community','teams','statistik','aram','power-ranking','spielerkarten','essen','einkauf','mitfahrer','spiele','wrapped']){
       location.hash=route;await wait();check(document.querySelector('#view').innerText.length>10)
       if(route==='teams'){
        const rows=document.querySelectorAll('.lan-person')
@@ -302,6 +303,41 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
         check(find('[data-home-task=calendar]').checked)
       }
       if(route==='statistik')check(find('#vsStart'))
+      if(route==='aram'){
+        for(let i=0;i<8&&!find('.ar-row');i++)await wait()
+        const fits=()=>[...document.querySelectorAll('#chaos,.ar-card,.ar-seg,.ar-line,.ar-body,.ar-vs,.ar-matchup,.ar-hero')].every(x=>x.scrollWidth<=x.clientWidth+1)
+        const choose=(sel,value)=>{const x=find(sel);x.value=value;x.dispatchEvent(new Event('change',{bubbles:true}))}
+        check(find('.ar-badge').textContent.includes('Beispieldaten') && !find('#aramLink').hidden)
+        check(document.querySelectorAll('.ar-row').length===17 && fits())
+        choose('[data-filter=sort]','dpm')
+        check(find('.ar-label span:nth-child(3)').textContent==='Schaden / Min.')
+        const initial=find('.ar-kpis dd').textContent
+        find('.ar-scope [value=lan]').click()
+        check(find('.ar-kpis dd').textContent!==initial && fits())
+        find('.ar-row[data-player=Justus]').click()
+        check(find('.ar-identity h2').textContent==='Justus' && fits())
+        const options=find('[data-filter=focus]').options
+        choose('[data-filter=focus]',options[1].value)
+        check(find('.ar-match') && document.querySelectorAll('.ar-values dd').length>=30)
+        find('.ar-action').click()
+        check(find('.ar-vs') && fits())
+        choose('[data-filter=b]','Sammy')
+        find('[data-swap]').click()
+        check(find('[data-filter=a]').value==='Sammy')
+        find('.ar-scope [value=challenge]').click()
+        find('.ar-mode [value=against]').click()
+        check(find('.ar-mode [value=against]').getAttribute('aria-pressed')==='true' && fits())
+        find('.ar-tab [value=group]').click()
+        check(find('.ar-matrix') && fits())
+        find('.ar-matrix button[data-duo]').click()
+        check(find('.ar-mode [value=with]').getAttribute('aria-pressed')==='true' && find('.ar-dual'))
+        find('#viewSwitch').click()
+        check(!find('#chaos') && find('#aramLink').hidden)
+        await wait();check(location.hash==='#statistik')
+        location.hash='aram';await wait()
+        check(!find('#chaos') && location.hash==='#statistik')
+        find('#viewSwitch').click()
+      }
       if(route==='power-ranking'||route==='spielerkarten'){
         if(route==='spielerkarten'){
           check(find('[data-pc=justus] .pc-art')?.style.backgroundImage.includes('Belveth_0.jpg'))
@@ -372,10 +408,11 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
       if(route==='wrapped')check(find('.wrap-cover'))
      }
      if(!document.title.startsWith('error'))document.body.dataset.result='admin-ok'
-    }catch(e){document.body.dataset.result='failed-'+location.hash}
+    }catch(e){document.body.dataset.result='failed-'+location.hash;document.title=String(e.stack).split('\\n').slice(0,4).join(' ')}
    })`)
   if(path==='audio/DK2027-Krieger-Intro.mp3')return res.writeHead(200,{'Content-Type':'audio/mpeg'}).end(await readFile(path))
   if(path==='img/haus-raum.jpg')return res.writeHead(200,{'Content-Type':'image/jpeg'}).end(await readFile(path))
+  if(path==='lan/aram-sky.svg')return res.writeHead(200,{'Content-Type':'image/svg+xml'}).end(await readFile(path))
   if(path==='lan/challenge-coast.svg')return res.writeHead(200,{'Content-Type':'image/svg+xml'}).end(await readFile(path))
   if(path==='leaflet.css')return res.writeHead(200,{'Content-Type':'text/css'}).end('')
   if(path==='img/pyo-dk2027-v4.webp')return res.writeHead(200,{'Content-Type':'image/webp'}).end(await readFile(path))

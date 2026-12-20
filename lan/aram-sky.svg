@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="240" viewBox="0 0 900 240" fill="none">
+  <defs>
+    <linearGradient id="veil"><stop stop-color="#fff" stop-opacity="0"/><stop offset=".37" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity=".35"/></linearGradient>
+    <mask id="fade"><rect width="900" height="240" fill="url(#veil)"/></mask>
+    <linearGradient id="ridge" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#688dcb"/><stop offset="1" stop-color="#1b2850"/></linearGradient>
+    <linearGradient id="ice" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#dfffff"/><stop offset=".45" stop-color="#4efde9"/><stop offset="1" stop-color="#5262d2"/></linearGradient>
+    <radialGradient id="halo"><stop stop-color="#a8fbff" stop-opacity=".9"/><stop offset=".35" stop-color="#4cd1ed" stop-opacity=".48"/><stop offset="1" stop-color="#7384ee" stop-opacity="0"/></radialGradient>
+    <path id="shard" d="M0 0 19 43 2 76 -16 42Z" fill="url(#ice)" stroke="#92fffc" stroke-width=".8"/>
+    <g id="tower"><path fill="#101732" d="M0 132V45L-6 35H1L8 0 14 35H22L17 45V132Z"/><path d="M8 16 11 35 8 40 5 35ZM4 52H12V76H4Z" fill="#6ba5e9"/></g>
+  </defs>
+  <g mask="url(#fade)">
+    <ellipse cx="451" cy="106" rx="318" ry="180" fill="url(#halo)"/>
+    <g transform="translate(454 103) rotate(24)" stroke="#bce8ff" opacity=".43">
+      <circle r="83"/><circle r="87" stroke-dasharray="1 9"/><circle r="102" stroke-dasharray="62 13"/><path d="M-122 0H122M0-122V122M-87 0 0-87 87 0 0 87Z"/>
+    </g>
+    <path fill="url(#ridge)" d="m0 120 96-70 56 48 53-61 77 94 35-27 53 47 79-32 58 16 103-101 20 24 48-40 56 65 34-17 73 52 59-42v180H0Z"/>
+    <path fill="#afddea" opacity=".6" d="m152 98 53-61 29 36-25-16 7 28-17-23-8 12-1-9-26 32ZM565 79l45-45 20 24-19-12 4 22-12-16zm65-21 48-40 42 49-35-22-12 5 5-18Z"/>
+    <path fill="#233568" d="m0 83 105 53 70-32 128 46 62-8 78 46 94-48 59 12 86-65 123 26 95-55v194H0Z"/>
+    <path fill="#131e3c" d="m0 115 126-44 66 64 54 3 22 21 58 2 45 87H0Zm900-5-105-36-85 67-35-4-43 26-31 77h299Z"/>
+    <g transform="translate(451 45) rotate(6) scale(1.13)"><use href="#shard"/><path d="M0 0 3 35 19 43 2 76 1 43-16 42Z" fill="#8483ff" opacity=".7"/><path d="m0 0 3 35-19 7Z" fill="#dcfffb"/></g>
+    <use href="#shard" transform="translate(407 72) rotate(-17) scale(.5)"/><use href="#shard" transform="translate(493 93) rotate(23) scale(.4)"/>
+    <use href="#tower" transform="translate(299 84) scale(.86)"/><use href="#tower" transform="translate(574 78) scale(.9)"/>
+    <path d="M270 148 Q450 175 630 148L635 240H569C577 174 491 176 482 240H420C413 178 324 174 332 240H271Z" fill="#0b1831"/>
+    <path d="M270 148 Q450 175 630 148" stroke="#77d7fe" stroke-width="3"/><path d="M270 153 Q450 180 630 153" stroke="#597ac5" stroke-dasharray="7 2" stroke-width="4"/>
+    <path fill="#fff" d="m358 43 2 7 6 1-6 2-2 7-2-7-6-2 6-1ZM564 23l1 5 5 1-5 1-1 6-1-6-5-1 5-1ZM498 39l1 4 5 1-5 1-1 5-1-5-5-1 5-1Z"/>
+  </g>
+</svg>

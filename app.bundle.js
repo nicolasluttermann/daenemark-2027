@@ -1499,6 +1499,7 @@ function header() {
   toggle.setAttribute('aria-pressed',String(!!S.normalView))
   toggle.onclick=switchView
   $('#gamesLink').hidden=!!S.guest
+  $('#aramLink').hidden=!isAdmin()
   $('#meName').textContent = S.me;
   $('#meAva').outerHTML = ava(S.me).replace('<span ', '<span id="meAva" ');
   strikeHeader();
@@ -1611,6 +1612,11 @@ function render(soft) {
   wrapBanner();
   if (S.guest && GUEST_HIDE.includes(route())) { location.hash = '#heute'; return; }
   const r = route();
+  if (r === 'aram' && !isAdmin()) {
+    $('#view').replaceChildren()
+    location.hash = '#statistik'
+    return
+  }
   if(soft&&r==='spiele'&&document.activeElement?.closest?.('.talk'))return;
   if (!soft) { S.pkDirty = false; S.awDirty = false; }
   document.querySelectorAll('#nav [data-r]').forEach((a) => a.classList.toggle('on', a.dataset.r.split(' ').includes(r)));
@@ -1624,7 +1630,7 @@ function render(soft) {
   v.onclick = null;
   const keepScroll = v.querySelector('.cal-scroll');
   const sc = keepScroll ? [keepScroll.scrollLeft, keepScroll.scrollTop] : null;
-  ({ heute: viewToday, kalender: viewCal, programm: viewList, essen: viewMeals, einkauf: viewShop, technik: viewGear, kasse: viewCash, rangliste: viewRank, challenge: viewChallenge, statistik: viewStats, teams: viewTeams, verlauf: viewLog, awards: viewAwards, pickem: viewPicks, haus: viewHouse, mitfahrer: viewProps, hilfe: viewHelp, community: viewCommunity, admin: viewAdmin, 'power-ranking': viewPower, spielerkarten: (x) => (routeArg() === 'bewerten' ? viewRate(x) : viewCards(x)), spieler: viewPlayer, duell: viewDuel, spiele: viewGames, wrapped: viewWrapped, prognosen: viewCommunity, meilensteine: (x) => lockedView(x, 'milestones') }[r] || viewCal)(v);
+  ({ heute: viewToday, kalender: viewCal, programm: viewList, essen: viewMeals, einkauf: viewShop, technik: viewGear, kasse: viewCash, rangliste: viewRank, challenge: viewChallenge, statistik: viewStats, aram: viewChaos, teams: viewTeams, verlauf: viewLog, awards: viewAwards, pickem: viewPicks, haus: viewHouse, mitfahrer: viewProps, hilfe: viewHelp, community: viewCommunity, admin: viewAdmin, 'power-ranking': viewPower, spielerkarten: (x) => (routeArg() === 'bewerten' ? viewRate(x) : viewCards(x)), spieler: viewPlayer, duell: viewDuel, spiele: viewGames, wrapped: viewWrapped, prognosen: viewCommunity, meilensteine: (x) => lockedView(x, 'milestones') }[r] || viewCal)(v);
   if (!S.guest) extend({v,r,S,names:NAMES,admin:isAdmin(),idOf,profOf,scoreOf,cardData,h2hGames,CM,EV,esc,toast,render,featOn,featVisible,T_ARRIVE,T_LEAVE});
   const ns = v.querySelector('.cal-scroll'); if (ns && sc) { ns.scrollLeft = sc[0]; ns.scrollTop = sc[1]; }
   histButton(r);
@@ -4777,6 +4783,29 @@ function liveBlock() {
     <div class="lv-h"><i></i>${esc(QUEUES[g.queue] || 'Spiel')}${g.start ? ' · ' + Math.max(0, Math.round((Date.now() - g.start) / 60000)) + ' Min.' : ''}</div>
     <div class="lv-ts">${Object.values(teams).map((t) => `<div class="lv-t">${t.map((n) => `<span class="lv-p" title="${esc(L[n].acct || '')}">${L[n].champ ? champIcon(L[n].champ, 'ci sm') : ava(n, 'ava sm')}<b>${esc(n)}</b></span>`).join('')}</div>`).join('<span class="lv-vs">gegen</span>')}</div>
   </div>`).join('<span class="lv-sep" aria-hidden="true"></span>')}</div>`;
+}
+
+// Eigene Seite für die Admin-Vorschau. Der Ranked-Abgleich bleibt unabhängig.
+async function viewChaos(v) {
+  if (!isAdmin()) return
+  if (v.querySelector('#chaos') && S.arRoster === NAMES.join('|')) return
+  const loading = document.createElement('p')
+  loading.className = 'muted'
+  loading.textContent = 'ARAM Chaos wird geladen …'
+  v.replaceChildren(loading)
+  try {
+    const {renderChaos} = await import('./lan/aram-ui.mjs?v=84')
+    if (!loading.isConnected || route() !== 'aram' || !isAdmin()) return
+    S.arRoster = NAMES.join('|')
+    S.arState ??= {}
+    renderChaos(v, {names:NAMES,esc,ava,champName,champIcon,me:S.me,state:S.arState,
+      limits:{from:CHS.start,until:CHS.end,start:T_ARRIVE,end:T_LEAVE}})
+  } catch (error) {
+    if (route() !== 'aram' || !isAdmin()) return
+    console.warn('ARAM Chaos', error)
+    v.innerHTML = '<p class="muted">Vorschau konnte nicht geladen werden.</p><button class="btn ghost" type="button" id="arRetry">Erneut versuchen</button>'
+    $('#arRetry').onclick = () => viewChaos(v)
+  }
 }
 
 // ---------- Statistik ----------
