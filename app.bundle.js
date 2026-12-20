@@ -2031,18 +2031,18 @@ function viewHouse(v) {
 
 // ---------- Intro (lädt Karte erst bei Bedarf) ----------
 const greetings = new Map([
-  ['Nils', 'Heute schon Füße angeguckt?'],
-  ['Paul', 'Heute schon getiltet?'],
+  ['Nils', 'Ich habe auf der Website 2 Fußbilder für dich versteckt'],
+  ['Paul', 'Warst du heute schon getiltet?'],
   ['Dolze', 'Heute schon mit Riven reingefahren?'],
   ['Lasse', 'Heute schon am PC eingeschlafen?'],
   ['Menko', 'Hast du schon mal einen Skillshot getroffen?'],
-  ['Faho', 'Vielleicht treffe ich heute ja mal eine Yone-Ult.'],
-  ['Jojo', 'Lasse spielt besser als ich Badminton.'],
+  ['Faho', 'Vielleicht triffst du heute ja mal eine Yone-Ult.'],
+  ['Jojo', 'Du solltest mehr SoloQ spielen.'],
   ['Matze', 'Boah geil, heute mal wieder drei Objectives wegsmiten.'],
-  ['Mewes', 'Ich schwöre, heute spiele ich Taric.'],
-  ['Pascal', 'Boah geil, gefeedeter Toplaner, da springe ich mit Tristana rein.'],
-  ['Tjorven', 'Heute wünsche ich meinem Gegenspieler keinen Krebs.'],
-  ['Maxi', 'Ich schwöre, der Hook hat getroffen.'],
+  ['Mewes', 'Ich will jeden Tag von dir mindestens 1x Taric sehen!!'],
+  ['Pascal', 'Boah geil, da ist ein gefeedeter Toplaner, da springe ich mit Tristana rein.'],
+  ['Tjorven', 'Ich schwöre, dass ich meinem Gegenspieler heute keinen Krebs wünsche.'],
+  ['Maxi', "Für jeden daneben gesetzten Hook musst du n' Holsten wegknallen!!"],
   ['Justus', 'DU GRÜßT DICH JETZT VERDAMMTE SCHEIßE ERSTMAL, HAST DU MICH VERSTANDEN?'],
 ]);
 function welcomePlayer(name) {

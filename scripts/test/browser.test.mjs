@@ -109,7 +109,7 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
       if(!find('.in-skip') || find('.arrival')){document.body.dataset.result=find('.arrival')?'failed-early':find('#plErr')?.textContent?'failed-login':find('dialog[open]')?'failed-pending':'failed-no-intro';return}
       find('.in-skip').click()
       await wait();await wait()
-      if(find('.arrival p')?.textContent!=='Heute schon getiltet?' || find('#intro')){document.body.dataset.result='failed-popup';return}
+      if(find('.arrival p')?.textContent!=='Warst du heute schon getiltet?' || find('#intro')){document.body.dataset.result='failed-popup';return}
       find('#arrivalGo').click()
       location.hash='mitfahrer';await wait()
       if(!find('.prop.open') || !find('.prop.yes') || find('.prop-tally,.vote-progress') || !find('#viewSwitch').hidden) {
