@@ -32,6 +32,16 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
    const sample={name:'Testperson',by:'Paul',at:Date.now(),state:'open',voted:{Nicolas:true,Paul:true},ballots:{[oldKey]:'y',[otherKey]:'n'}}
    localStorage.setItem('dk27-pv',JSON.stringify({old:oldKey,extra:'keep'}))
    const challenge={updatedAt:123,main:{},p:{}}
+   const qualify=location.search==='?qualify'
+   if(qualify){
+     Date.now=()=>Date.parse('2027-01-08T11:00Z')
+     challenge.updatedAt=Date.now()
+     for(const [name,played,wins] of [['Lasse',41,20],['Nicolas',9,8],['Timmy',4,4],['Matze',0,0]]){
+       challenge.main[name]=name
+       challenge.p[name]={m:Array.from({length:played},(_,i)=>
+         [name+i,'s',Date.parse('2027-01-01T10:00Z')/1000+i*1800,+(i<wins),'Sion',2,1,3].join(',')).join(';')}
+     }
+   }
    if(location.search==='?admin'){
      for(const [name,solo,flex] of [['Lasse',34,8],['Timmy',34,40],['Nils',26,30],['Jojo',23,46],['Paul',49,49]]){
        challenge.main[name]=name
@@ -177,6 +187,33 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
       return
     }
     const check=cond=>{if(!cond)throw Error(location.hash)}
+    const fitBoard=()=>[...document.querySelectorAll('.challenge,.ch-banner,.ch-tools,.ch-board,.ch-row,.ch-head,.ch-wait,.ch-hof')].every(x=>x.scrollWidth<=x.clientWidth+1)
+    if(qualify){
+      const find=q=>document.querySelector(q)
+      try{
+        location.hash='heute';await wait()
+        const leads=Array.from(document.querySelectorAll('.home-ch li b'),b=>b.textContent).join()
+        find('.home-ch-link').click();await wait()
+        check(find('.ch-title h2').textContent==='Vorläufige Rangliste')
+        check(leads==='Nicolas,Timmy,Lasse' && Array.from(document.querySelectorAll('.ch-row'),x=>x.dataset.chp).join()===leads)
+        check(find('.ch-own strong').textContent==='Noch 41 Spiele' && !find('.ch-row.g1'))
+        check(find('.ch-me .ch-meter i').style.width==='18%' && fitBoard())
+        find('.ch-own').click()
+        check(find('dialog[open] .ch-breakdown') && find('.ch-chart'))
+        find('.ch-dlg [data-close]').click()
+        find('[data-chinfo]').click()
+        check(find('dialog[open] .ch-formula') && find('.ch-ex tbody').rows.length===3)
+        find('.ch-how [data-close]').click()
+        find('.ch-wait summary').click()
+        check(find('.ch-wait[open] [data-chp=Matze]'))
+        find('.ch-hof summary').click()
+        check(document.querySelectorAll('.ch-hof[open] .ch-aw').length===9 && fitBoard())
+        find('[data-chq=f]').click()
+        check(!find('.ch-row') && find('.ch-empty') && find('.ch-own strong').textContent==='Noch 50 Spiele')
+        document.body.dataset.result='qualify-ok'
+      }catch(e){document.body.dataset.result='failed-qualify';document.title=String(e.stack).split('\\n').slice(0,4).join(' ')}
+      return
+    }
     try{
      const toggle=document.querySelector('#viewSwitch')
      check(document.querySelector('#meName').textContent==='Nicolas')
@@ -281,6 +318,7 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
    })`)
   if(path==='audio/DK2027-Krieger-Intro.mp3')return res.writeHead(200,{'Content-Type':'audio/mpeg'}).end(await readFile(path))
   if(path==='img/haus-raum.jpg')return res.writeHead(200,{'Content-Type':'image/jpeg'}).end(await readFile(path))
+  if(path==='lan/challenge-coast.svg')return res.writeHead(200,{'Content-Type':'image/svg+xml'}).end(await readFile(path))
   if(path==='leaflet.css')return res.writeHead(200,{'Content-Type':'text/css'}).end('')
   if(path==='img/pyo-dk2027-v4.webp')return res.writeHead(200,{'Content-Type':'image/webp'}).end(await readFile(path))
   if(!files.includes(path))return res.writeHead(404).end()
@@ -288,9 +326,9 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
  })
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
  try{
-  for(const [user,size] of [['mobile','390,844'],['admin','390,844'],['admin','1440,960'],['guest','390,844'],['welcome','390,844'],['flight','390,844'],['flight','680,840'],['flight','800,800'],['flight','1440,960']]){
+  for(const [user,size] of [['mobile','390,844'],['admin','390,844'],['admin','1440,960'],['guest','390,844'],['qualify','320,720'],['qualify','768,900'],['qualify','1440,960'],['welcome','390,844'],['flight','390,844'],['flight','680,840'],['flight','800,800'],['flight','1440,960']]){
    const {stdout}=await promisify(execFile)(chrome,['--headless','--disable-gpu','--disable-background-networking','--no-first-run','--window-size='+size,'--virtual-time-budget=50000','--dump-dom','http://127.0.0.1:'+server.address().port+root+'?'+user+'#admin'],{timeout:25000,maxBuffer:4000000})
-   assert.equal(stdout.match(/data-result="([^"]+)"/)?.[1],user+'-ok',stdout.match(/<title>(.*?)<\/title>/)?.[1])
+   assert.equal(stdout.match(/data-result="([^"]+)"/)?.[1],user+'-ok',size+' '+stdout.match(/<title>(.*?)<\/title>/)?.[1])
   }
  }finally{server.close()}
 })

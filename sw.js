@@ -1,5 +1,5 @@
-const cache='pyo-dk27-shell-81'
-const assets=['./','index.html','manifest.webmanifest','style.css?v=48','app.bundle.js?v=81','lan/install.js','lan/app.css?v=81','lan/icon180.png','lan/icon192.png','lan/icon512.png']
+const cache='pyo-dk27-shell-82'
+const assets=['./','index.html','manifest.webmanifest','style.css?v=49','app.bundle.js?v=82','lan/install.js','lan/app.css?v=82','lan/challenge-coast.svg','lan/icon180.png','lan/icon192.png','lan/icon512.png']
 const url=x=>new URL(x,self.registration.scope).href
 const allowed=new Set(assets.map(url))
 self.addEventListener('install',e=>e.waitUntil(caches.open(cache).then(c=>c.addAll(assets.map(url))).then(()=>self.skipWaiting())))

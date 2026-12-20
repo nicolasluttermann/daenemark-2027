@@ -2872,11 +2872,9 @@ document.addEventListener('visibilitychange',()=>{
 // Die Vorschau und die große Tabelle verwenden dieselbe Queue und dieselben Gleichstandsregeln.
 function homeChallenge() {
   const q = chQ(), state = chState(), players = chPlayers();
-  let { ranked } = CH.standings(players, q, CHS);
-  // Solange das Podium leer ist, nur tatsächlich gespielte Partien vorläufig werten.
-  const provisional = state === 'run' && !ranked.length && CHS.min > 1;
-  if (provisional) ranked = CH.standings(players, q, { ...CHS, min: 1 }).ranked;
-  const top = ranked.slice(0, 3);
+  const st = CH.standings(players, q, CHS), preview = chPreview(players, q, state, st);
+  const provisional = preview.length > 0;
+  const top = (provisional ? preview : st.ranked).slice(0, 3);
   const note = !S.ch ? 'Wertung wird geladen …'
     : state === 'pre' ? `Start am ${chDate(CHS.start)} um ${chAt(CHS.start)} Uhr`
     : !top.length ? (state === 'done' ? 'Niemand hat sich qualifiziert.' : `Noch keine Spiele · Wertung ab ${CHS.min} Spielen`)
@@ -3544,7 +3542,11 @@ function chCdTxt() {
   return `${Math.floor(x / 86400)}T ${p2(Math.floor(x / 3600) % 24)}:${p2(Math.floor(x / 60) % 60)}:${p2(x % 60)}`;
 }
 const chCd = () => `<span class="comp-cd" data-ccd>${chCdTxt()}</span>`;
-setInterval(() => { document.querySelectorAll('[data-ccd]').forEach((e) => { e.textContent = chCdTxt(); }); }, 1000);
+setInterval(() => {
+  const board = $('#view .challenge');
+  if (board && board.dataset.phase !== chState() && !dlg().open) render(true);
+  document.querySelectorAll('[data-ccd]').forEach(e => { e.textContent = chCdTxt(); });
+}, 1000);
 // Banner auf der Rangliste
 function compBanner() {
   const state = chState(), lead = (q) => { const r = CH.standings(chPlayers(), q, CHS).ranked[0]; return `${CH.QUEUE_NAME[q]}: ${r ? `<b>${esc(r.n)}</b> ${CH.fmtScore(r.score)}` : '–'}`; };
@@ -3563,45 +3565,83 @@ function chDelta(r) {
   if (r.q) { const d = p.place - r.place; return `<span class="ch-d ${d > 0 ? 'up' : d < 0 ? 'down' : ''}" title="Gestern Platz ${p.place}">${d > 0 ? '▲ ' + d : d < 0 ? '▼ ' + -d : '='}${sdt}</span>`; }
   return `<span class="ch-d" title="Spiele seit heute 0 Uhr">${r.g - p.g ? '+' + (r.g - p.g) + ' Sp.' : '<span class="muted">–</span>'}${sdt}</span>`;
 }
-function chRow(r, q) {
-  const me = r.n === S.me ? ' ch-me' : '', pl = r.q ? r.place : 0;
-  return `<button type="button" class="ch-row${r.q ? chMedal(pl) : ' open'}${me}" data-chp="${esc(r.n)}">
-    <span class="ch-pl">${r.q ? pl : '–'}</span>
-    <span class="ch-who">${ava(r.n, 'ava sm')}<span class="ch-nm"><b>${esc(r.n)}</b>${chTier(chRank(r.p, q))}</span></span>
-    ${r.q ? '' : `<span class="ch-prog"><span class="ch-bar"><i style="width:${Math.min(100, r.g / CHS.min * 100)}%"></i></span><small>${r.g}/${CHS.min} Spiele · noch ${r.missing}</small></span>`}
-    <span class="ch-sc${r.q ? '' : ' pre'}" title="${r.q ? 'pYo Score' : 'Vorläufiger pYo Score'}">${CH.fmtScore(r.score)}${r.q ? '' : '<small>vorläufig</small>'}</span>
-    <span class="ch-sub">
-      <span class="ch-c" data-l="Spiele">${r.g}</span><span class="ch-c" data-l="S">${r.w}</span><span class="ch-c" data-l="N">${r.l}</span>
-      <span class="ch-c ch-wr" data-l="Winrate">${chPct(r.w, r.g)}</span>
-      <span class="ch-c" data-l="Serie">${chStreak(r.streak)}</span>
-      <span class="ch-c ch-l10" data-l="Letzte 10">${r.g ? chDots(r.last10) : '<span class="muted">–</span>'}</span>
-      <span class="ch-c" data-l="Seit gestern">${chDelta(r)}</span>
-    </span>
+// Das Podium auf „Heute“ und die vorläufige Tabelle nutzen dieselben Regeln.
+// Die echten Qualifikationsgrenzen gelten weiterhin für Punkte, Dialog und Auszeichnungen.
+function chPreview(players, q, state, st) {
+  if (state !== 'run' || st.ranked.length || CHS.min <= 1) return [];
+  return CH.standings(players, q, { ...CHS, min: 1 }).ranked;
+}
+const chArrow = '<svg class="ch-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const chMeter = r => `<span class="ch-meter" aria-hidden="true"><i style="width:${Math.min(100, 100 * r.g / Math.max(1, CHS.min))}%"></i></span>`;
+function chPersonal(r, q, state) {
+  if (!r || state === 'pre' || S.guest) return '';
+  const gap = r.missing === 1 ? '1 Spiel' : `${r.missing} Spiele`;
+  const title = r.q ? `Platz ${r.place}` : state === 'done' ? 'Nicht qualifiziert' : `Noch ${gap}`;
+  const sub = r.q ? `${CH.fmtScore(r.score)} pYo Score · ${r.g} Spiele` : `${r.g} von ${CHS.min} Spielen zur Qualifikation`;
+  return `<button type="button" class="ch-own" data-chp="${esc(r.n)}">
+    <span class="ch-own-label">Dein Stand · ${CH.QUEUE_NAME[q]}</span>
+    <strong>${title}</strong><span class="ch-own-sub">${sub}</span>
+    ${r.q ? '' : chMeter(r)}${chArrow}
   </button>`;
 }
-function chHow() {
-  const ex = [['A', 50, 31], ['B', 100, 60], ['C', 200, 116]];
-  return `<details class="frame ch-how" id="chHow"${S.chHow ? ' open' : ''}><summary><h2>Wie funktioniert die Challenge?</h2></summary>
-    <div class="ch-how-b">
-    <p>Damit auch unsere Silber-Generäle eine Chance gegen die arbeitslosen Master-Spieler haben, wird die Challenge anhand einer gewichteten Winrate entschieden.</p>
-    <p>Jeder startet rechnerisch mit ${CHS.vw} Siegen und ${CHS.vg - CHS.vw} Niederlagen. Anschließend werden eure tatsächlichen Ranked-Spiele hinzugerechnet.</p>
-    <p>Dadurch werden kurze Glückssträhnen abgeschwächt und konstant gute Leistungen über viele Spiele belohnt.</p>
-    <p>Wer besonders viel spielt, gewinnt also nicht automatisch. Wer allerdings über 200 Spiele eine starke Winrate hält, wird dafür entsprechend belohnt.</p>
-    <p>Ab ${CHS.min} absolvierten Spielen seid ihr für die jeweilige Rangliste qualifiziert.</p>
-    <p>Euer bisheriger Rang und eure LP-Gewinne fließen nicht in den Score ein.</p>
-    <p class="ch-quote">Möge derjenige gewinnen, der seine vier zufälligen Mitspieler am besten kompensieren kann.</p>
-    <p class="ch-formula">pYo Score = (Siege + ${CHS.vw}) ÷ (Spiele + ${CHS.vg}) × 100</p>
-    ${CHS.vw === 50 && CHS.vg === 100 ? `<table class="ct ch-ex"><thead><tr><th>Spieler</th><th>Spiele</th><th>Winrate</th><th>Siege – Niederlagen</th><th>pYo Score</th></tr></thead><tbody>
-      ${ex.map(([n, g, w]) => `<tr><td>Spieler ${n}</td><td>${g}</td><td>${Math.round(w / g * 100)} %</td><td>${w} – ${g - w}</td><td><b>${CH.fmtScore(CH.score(w, g, CHS))}</b></td></tr>`).join('')}</tbody></table>
-    <p><b>Warum liegt C vorn?</b> C hat zwar die niedrigste Winrate, aber über viel mehr Spiele. Bei A machen die 100 virtuellen Spiele noch zwei Drittel der Rechnung aus (100 von 150), bei C nur ein Drittel (100 von 300). Je mehr echte Spiele, desto stärker zählt die echte Winrate. Am Ende entscheidet, wie viele Siege man mehr als Niederlagen hat: A liegt 12 Siege im Plus, B 20 und C 32. Darum hat C den höchsten Score, obwohl seine Winrate niedriger ist.</p>` : ''}
-    <ul class="ch-rules">
-      <li>Zeitraum: ${chDate(CHS.start, { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })} bis ${chDate(CHS.end - 1000, { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' })} Uhr. Es zählt der Spielbeginn, auch über den Seasonwechsel im Januar hinweg.</li>
-      <li>Zwei getrennte Wertungen: Ranked Solo/Duo und Ranked Flex, jeweils mit eigenen ${CHS.min} Mindestspielen.</li>
-      <li>Nur dein Hauptaccount. Normals, ARAM, Arena, Custom- und Botspiele zählen nicht. Remakes zählen nicht, eine frühe Aufgabe ist eine normale Niederlage.</li>
-      <li>Gleicher Score (ungerundet): mehr Spiele liegt vorn, sonst geteilter Platz.</li>
-      <li>Nach dem Ende werden noch Spiele nachgetragen, die vorher begonnen haben, dann ist die Rangliste eingefroren.</li>
-    </ul></div></details>`;
+function chRow(r, q, previewPlace) {
+  const me = r.n === S.me, place = r.q ? r.place : previewPlace;
+  const score = CH.fmtScore(r.score), rate = chPct(r.w, r.g);
+  const recent = r.last10.map(w => w ? 'Sieg' : 'Niederlage').join(', ');
+  return `<button type="button" class="ch-row${r.q ? chMedal(place) : ' open'}${me ? ' ch-me' : ''}" data-chp="${esc(r.n)}">
+    ${place ? `<span class="ch-pl"><span class="vh">${r.q ? 'Platz' : 'Vorläufiger Platz'} </span>${place}</span>` : ''}
+    <span class="ch-who">${ava(r.n)}<span class="ch-nm">
+      <span class="ch-name"><b>${esc(r.n)}</b>${me ? '<em>Du</em>' : ''}</span>
+      <small>${esc(rankTxt(chRank(r.p, q)))}</small>
+    </span></span>
+    <span class="ch-sc"><span class="vh">${r.q ? '' : 'vorläufiger '}pYo Score </span>${score}</span>
+    <span class="ch-games">${r.g}${r.q ? '' : `<small> / ${CHS.min}</small>${chMeter(r)}`}<span class="vh"> Spiele</span></span>
+    <span class="ch-record"><span class="pos">${r.w} S</span><span class="neg">${r.l} N</span></span>
+    <span class="ch-wr"><span class="vh">Winrate </span>${rate}</span>
+    <span class="ch-form" title="${recent}"><span class="vh">Letzte Spiele ${recent}</span>${chDots(r.last10)}</span>
+    <span class="ch-change"><span class="vh">Seit gestern </span>${chDelta(r)}</span>
+    ${chArrow}
+  </button>`;
 }
+function chTable(rows, q, kind, preview = []) {
+  if (!rows.length) return '';
+  const open = kind === 'open', ranked = kind === 'ranked', done = chState() === 'done';
+  const heading = ranked ? 'Rangliste' : open ? (done ? 'Nicht qualifiziert' : 'In der Qualifikation') : 'Vorläufige Rangliste';
+  const note = ranked ? '' : open ? (done ? `Weniger als ${CHS.min} Spiele` : `Vorläufige Scores · ab ${CHS.min} Spielen in der Rangliste`)
+    : `Ab ${CHS.min} Spielen zählt dein Score für die Rangliste.`;
+  return `<section class="ch-board${open ? ' ch-open' : ''}" aria-label="${heading}">
+    <div class="ch-title"><h2>${heading}</h2>${note ? `<span>${note}</span>` : ''}</div>
+    <div class="ch-head" aria-hidden="true">
+      ${open ? '' : '<span>#</span>'}<span class="ch-who">Spieler</span><span class="ch-sc">pYo Score</span>
+      <span class="ch-games">Spiele</span><span class="ch-record">Siege / Niederlagen</span>
+      <span class="ch-wr">Winrate</span><span class="ch-form">Letzte 10</span><span class="ch-change">Seit gestern</span>
+    </div>
+    ${rows.map((r, i) => chRow(r, q, preview[i]?.place)).join('')}
+  </section>`;
+}
+
+function chHow() {
+  const examples = [[50,31],[100,60],[200,116]];
+  return `<div class="dlg-form ch-how"><button type="button" class="x" data-close aria-label="Schließen">${ICON.x}</button>
+    <h2>Regeln &amp; Score</h2>
+    <h3>Wann zählt mein Score?</h3>
+    <p>Ab <b>${CHS.min} Spielen</b> bist du qualifiziert. Solo/Duo und Flex werden getrennt gewertet. Bis zur ersten Qualifikation zeigt die Tabelle die vorläufige Reihenfolge. Danach stehen alle übrigen Spieler nach Anzahl ihrer Spiele unter der Rangliste.</p>
+    <h3>Wie wird gerechnet?</h3>
+    <p>Dein pYo Score ist eine gewichtete Winrate. Du startest rechnerisch mit ${CHS.vw} Siegen und ${CHS.vg - CHS.vw} Niederlagen. Je mehr du spielst, desto stärker zählt deine tatsächliche Winrate. Dein Rang und deine LP haben keinen Einfluss.</p>
+    <p class="ch-formula">pYo Score = (Siege + ${CHS.vw}) ÷ (Spiele + ${CHS.vg}) × 100</p>
+    <table class="ct ch-ex"><caption>Beispiele</caption><thead><tr><th>Spiele</th><th>Siege</th><th>Winrate</th><th>Score</th></tr></thead><tbody>
+      ${examples.map(([g, w]) => `<tr><td>${g}</td><td>${w}</td><td>${chPct(w,g)}</td><td><b>${CH.fmtScore(CH.score(w,g,CHS))}</b></td></tr>`).join('')}</tbody></table>
+    <p>Bei gleichem ungerundetem Score liegt vorn, wer mehr Spiele hat. Sind auch die gleich, teilt ihr euch den Platz.</p>
+    <h3>Welche Spiele zählen?</h3>
+    <ul class="ch-rules">
+      <li>Ranked-Spiele auf deinem Hauptaccount ab ${chDate(CHS.start)} um ${chAt(CHS.start)} Uhr. Das letzte Spiel muss am ${chDate(CHS.end)} vor ${chAt(CHS.end)} Uhr beginnen. Es darf später enden.</li>
+      <li>Remakes, Normals, ARAM, Arena, Custom- und Botspiele zählen nicht. Eine frühe Aufgabe zählt als Niederlage.</li>
+      <li>Nach Ablauf werden ausstehende Spiele nachgetragen. Danach steht die Rangliste fest.</li>
+    </ul>
+    <p class="ch-quote">Möge derjenige gewinnen, der seine vier zufälligen Mitspieler am besten kompensieren kann.</p>
+  </div>`;
+}
+
 function chAwardVal(a) {
   if (a.v == null) return '';
   if (a.fmt === 'score') return CH.fmtScore(a.v) + ' Punkte';
@@ -3618,43 +3658,77 @@ function chHof(st, q) {
   const peaks = Object.fromEntries(chPlayers().map((p) => [p.n, p.peak && p.peak[q]]));
   const allAwards=CH.awards(st,peaks,CHS)
   const list=['chosen','elo','grind','unstop','kda','gepaeck','hard','otp','social'].map(id=>allAwards.find(a=>a.id===id)).filter(Boolean).map(a=>a.id==='chosen'?{...a,t:'Höchster pYo-Score',d:'Beste gewichtete Winrate'}:a);
-  return `<details class="frame ch-hof"${S.chHof === false ? '' : ' open'}><summary><h2>Hall of Fame &amp; Shame <small>${CH.QUEUE_NAME[q]}</small></h2></summary>
+  return `<details class="frame ch-hof"${S.chHof ? ' open' : ''}><summary><h2>Hall of Fame &amp; Shame <small>${list.filter(a => a.who.length).length} von ${list.length} vergeben</small></h2></summary>
     <div class="ch-hof-g">${list.map((a) => `<div class="ch-aw${a.who.length ? '' : ' none'}"><span class="ch-aw-e" aria-hidden="true">${a.e}</span><div><b>${esc(a.t)}</b><small>${esc(a.d)}</small>
       ${a.who.length ? `<span class="ch-aw-w">${a.who.map((n) => `<span class="st-n">${ava(n, 'ava xs')}${esc(n)}</span>`).join('')}</span><span class="ch-aw-v">${esc(chAwardVal(a))}</span>` : '<span class="ch-aw-v muted">noch offen</span>'}</div></div>`).join('')}</div>
     <p class="muted small">Leistungswerte (KDA, Assists, Champion-Anteil, Hardstuck) erst ab ${CHS.min} Spielen. Der Elo-König zählt den höchsten Rang, den der Abgleich während der Challenge gesehen hat. Kein Einfluss auf die Wertung.</p></details>`;
 }
 function viewChallenge(v) {
   const q = chQ(), st = chStand(q), state = chState(), d = S.ch || {};
-  const totalG = st.rows.reduce((s, r) => s + r.g, 0), days = Math.max(0, Math.ceil((CHS.end - Date.now()) / 864e5));
-  const kpi = [
-    [chCd(), state === 'pre' ? 'bis zum Start' : state === 'run' ? 'bis zum Ende' : d.frozen ? 'Endstand' : 'Endstand wird ergänzt'],
-    [state === 'pre' ? Math.round((CHS.end - CHS.start) / 864e5) : days, state === 'pre' ? 'Tage Laufzeit' : 'Tage übrig'],
-    [`${st.ranked.length}<small>/${st.rows.length}</small>`, 'qualifiziert'],
-    [totalG, 'Spiele ' + CH.QUEUE_NAME[q]],
-  ];
-  v.innerHTML = `<section class="page-head"><h1>Challenge</h1>
-    <p class="muted small">pYo Score · ${chDate(CHS.start, { day: 'numeric', month: 'numeric' })}, ${chAt(CHS.start)} Uhr bis ${chDate(CHS.end - 1000, { day: 'numeric', month: 'numeric', year: 'numeric' })}, ${chAt(CHS.end)} Uhr${d.updatedAt ? ` · Daten von ${chDate(d.updatedAt, { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })} Uhr (${ago(d.updatedAt)})` : ''}</p>
-    <div class="st-tools"><div class="seg ch-q">${[['s', 'Solo/Duo'], ['f', 'Flex']].map(([k, t]) => `<button type="button" data-chq="${k}" class="${q === k ? 'on' : ''}">${t}</button>`).join('')}</div></div></section>
-  <div class="st-kpi ch-kpi">${kpi.map(([n, l], i) => `<div class="frame${i ? '' : ' ch-cdt'}"><b>${n}</b><small>${l}</small></div>`).join('')}</div>
-  <section class="frame ch-table">
-    <div class="ch-head"><span class="ch-pl">#</span><span>Spieler · aktueller Rang</span><span class="ch-sc">pYo Score <button type="button" class="ch-i" data-chinfo aria-label="Was ist der pYo Score?" title="Was ist der pYo Score?">i</button></span>
-      <span class="ch-sub"><span class="ch-c">Spiele</span><span class="ch-c">S</span><span class="ch-c">N</span><span class="ch-c">Winrate</span><span class="ch-c">Serie</span><span class="ch-c">Letzte 10</span><span class="ch-c">Seit gestern</span></span></div>
-    ${st.ranked.length ? st.ranked.map((r) => chRow(r, q)).join('') : `<p class="muted ch-empty">${state === 'pre' ? `Die Challenge startet am ${chDate(CHS.start, { day: 'numeric', month: 'numeric' })} um ${chAt(CHS.start)} Uhr.` : `Noch niemand hat ${CHS.min} ${CH.QUEUE_NAME[q]}-Spiele.`}</p>`}
-  </section>
-  ${st.open.length ? `<section class="frame ch-table ch-open"><h2>Noch nicht qualifiziert <small>ab ${CHS.min} Spielen in der Wertung</small></h2>${st.open.map((r) => chRow(r, q)).join('')}</section>` : ''}
-  ${chHow()}
-  ${chHof(st, q)}`;
-  $('#chHow').ontoggle = (e) => { S.chHow = e.target.open; };
-  v.querySelector('.ch-hof').ontoggle = (e) => { S.chHof = e.target.open; };
-  v.onclick = (e) => {
-    const b = e.target.closest('[data-chq]'); if (b) { S.chQ = b.dataset.chq; return render(true); }
-    if (e.target.closest('[data-chinfo]')) { const h = $('#chHow'); h.open = true; S.chHow = true; h.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
-    const r = e.target.closest('[data-chp]'); if (r) { S.chDq = q; chDlg(r.dataset.chp); }
+  const players = chPlayers(), preview = chPreview(players, q, state, st);
+  const byName = new Map(st.rows.map(r => [r.n, r]));
+  const playing = st.open.filter(r => r.g), waiting = st.open.filter(r => !r.g);
+  const mine = byName.get(S.me), total = st.rows.reduce((sum, r) => sum + r.g, 0);
+  const date = t => chDate(t, {day:'2-digit', month:'2-digit', year:'numeric'});
+  const dates = chAt(CHS.start) === chAt(CHS.end)
+    ? `${date(CHS.start)} – ${date(CHS.end)} · jeweils ${chAt(CHS.end)} Uhr`
+    : `${date(CHS.start)}, ${chAt(CHS.start)} Uhr – ${date(CHS.end)}, ${chAt(CHS.end)} Uhr`;
+  const time = state === 'done' ? (d.frozen ? 'Endstand' : 'Beendet · Abgleich läuft')
+    : `${state === 'pre' ? 'Start in' : 'Noch'} ${chCd()}`;
+  const updated = d.updatedAt ? `<span class="ch-sync">Stand ${chDate(d.updatedAt, { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' })} Uhr</span>` : '';
+  const empty = !S.ch ? 'Die Wertung wird geladen …' : state === 'pre' ? 'Die Rangliste öffnet zum Start der Challenge.'
+    : !st.rows.length ? 'Für die Challenge sind noch keine Hauptaccounts erfasst.'
+    : state === 'done' ? 'In dieser Wertung gab es keine Spiele.' : `Noch keine Spiele in ${CH.QUEUE_NAME[q]}. Der erste Abgleich mit einem Spiel startet die Tabelle.`;
+  const board = preview.length
+    ? chTable(preview.map(r => byName.get(r.n)), q, 'preview', preview)
+    : chTable(st.ranked, q, 'ranked') + chTable(playing, q, 'open');
+  v.innerHTML = `<div class="challenge" data-phase="${state}">
+    <header class="ch-banner">
+      <div class="ch-intro">
+        <h1><i>pYo</i> Challenge</h1>
+        <p>${dates}</p>
+        <div class="ch-actions"><span class="ch-time">${ICON.clock}${time}</span>
+          <button type="button" class="ch-help" data-chinfo aria-haspopup="dialog">Regeln &amp; Score</button>
+        </div>
+      </div>
+      ${chPersonal(mine, q, state)}
+    </header>
+    <div class="ch-tools">
+      <div class="ch-q" role="group" aria-label="Wertung">${['s','f'].map(k => `<button type="button" data-chq="${k}" aria-pressed="${q === k}" class="${q === k ? 'on' : ''}">${CH.QUEUE_NAME[k]}</button>`).join('')}</div>
+      <div class="ch-count">${S.ch && st.rows.length ? `<span><b>${st.ranked.length}</b> von ${st.rows.length} qualifiziert</span><span><b>${total}</b> ${total === 1 ? 'Spiel' : 'Spiele'}</span>` : ''}</div>
+      ${updated}
+    </div>
+    ${board || `<p class="ch-empty" role="status">${ICON.trophy}${empty}</p>`}
+    ${waiting.length ? `<details class="ch-wait"${S.chWait ? ' open' : ''}><summary>Noch ohne Spiel <span>${waiting.length}</span></summary>
+      <div>${waiting.map(r => `<button type="button" data-chp="${esc(r.n)}">${ava(r.n,'ava sm')}${esc(r.n)}${chArrow}</button>`).join('')}</div></details>` : ''}
+    ${chHof(st, q)}
+  </div>`;
+  const wait = v.querySelector('.ch-wait');
+  if (wait) wait.ontoggle = () => { if (wait.isConnected) S.chWait = wait.open; };
+  v.querySelector('.ch-hof').ontoggle = e => { if (e.target.isConnected) S.chHof = e.target.open; };
+  v.onclick = e => {
+    const b = e.target.closest('[data-chq]');
+    if (b) {
+      if (q !== b.dataset.chq) {
+        S.chQ = b.dataset.chq;
+        render(true);
+        v.querySelector('.ch-q .on').focus({preventScroll:true});
+      }
+      return;
+    }
+    if (e.target.closest('[data-chinfo]')) {
+      openDlg(chHow());
+      $('#dlgBody [data-close]').onclick = closeDlg;
+      return;
+    }
+    const r = e.target.closest('[data-chp]');
+    if (r) { S.chDq = q; chDlg(r.dataset.chp); }
   };
 }
+
 // Score-Verlauf als Liniendiagramm (x = Spiele, y = Score), mit Zeiger-Anzeige
 function chChart(r, leader) {
-  const pts = [[CHS.start, 0, 50], ...r.series];
+  const pts = [[CHS.start, 0, CH.score(0, 0, CHS)], ...r.series];
   const W = 560, H = 220, L = 40, R = 12, T = 14, B = 28;
   const ys = pts.map((p) => p[2]).concat(leader ? [leader.score] : []);
   let y0 = Math.min(48, ...ys), y1 = Math.max(52, ...ys); const pad = (y1 - y0) * 0.12; y0 = Math.floor(y0 - pad); y1 = Math.ceil(y1 + pad);
@@ -3674,7 +3748,7 @@ function chChart(r, leader) {
 }
 function bindChChart(svg, r) {
   if (!svg || !r.g) return;
-  const pts = [[CHS.start, 0, 50, null], ...r.series], vb = svg.viewBox.baseVal, L = 40, R = 12, maxX = Math.max(CHS.min, r.g);
+  const pts = [[CHS.start, 0, CH.score(0, 0, CHS), null], ...r.series], vb = svg.viewBox.baseVal, L = 40, R = 12, maxX = Math.max(CHS.min, r.g);
   const tip = svg.querySelector('.ch-tip'), path = svg.querySelector('.ch-line').getAttribute('d').slice(1).split('L').map((s) => s.split(' ').map(Number));
   const show = (ev) => {
     const b = svg.getBoundingClientRect(), x = (ev.clientX - b.left) / b.width * vb.width;
@@ -3694,13 +3768,13 @@ function chDlg(n) {
   const q = S.chDq || chQ(), st = chStand(q), r = st.rows.find((x) => x.n === n); if (!r) return;
   const leader = st.ranked[0] || null, second = st.ranked.find((x) => x.n !== n) || null;
   let need;
-  if (leader && leader.n === n) {
+  if (leader && r.place === 1) {
     const k = CH.lossesToLose(r, second, CHS), tie = st.ranked.filter((x) => x.place === 1).length > 1;
     need = tie ? 'Du teilst dir Platz 1. Ein Sieg mehr und du bist allein vorn.' : `Du bist auf Platz 1. ${k == null ? 'Niemand ist hinter dir qualifiziert.' : k <= 1 ? 'Schon eine Niederlage kann dich Platz 1 kosten.' : `Du kannst dir ${k - 1} Niederlage${k - 1 === 1 ? '' : 'n'} in Folge leisten, bevor ${esc(second.n)} vorbeizieht.`}`;
   } else {
     const k = CH.winsNeeded(r, leader, CHS);
-    need = !leader ? (r.q ? 'Noch ist niemand außer dir qualifiziert.' : `Noch ist niemand qualifiziert. Dir fehlen ${r.missing} Spiele zur Qualifikation.`)
-      : k == null ? 'Rechnerisch nicht erreichbar.' : `<b class="ch-need">${k} Siege in Folge</b> bräuchtest du, um ${esc(leader.n)} (${CH.fmtScore(leader.score)}) zu überholen${!r.q ? `, die ${r.missing} fehlenden Spiele zur Qualifikation eingerechnet` : ''}. Danach hättest du ${CH.fmtScore(CH.score(r.w + k, r.g + k, CHS))} Punkte.`;
+    need = !leader ? (r.q ? 'Noch ist niemand außer dir qualifiziert.' : `Noch ist niemand qualifiziert. ${r.missing === 1 ? 'Dir fehlt 1 Spiel' : `Dir fehlen ${r.missing} Spiele`} zur Qualifikation.`)
+      : k == null ? 'Rechnerisch nicht erreichbar.' : `<b class="ch-need">${k === 1 ? "1 Sieg" : `${k} Siege in Folge`}</b> bräuchtest du, um ${esc(leader.n)} (${CH.fmtScore(leader.score)}) zu überholen${!r.q ? `, die ${r.missing} fehlenden Spiele zur Qualifikation eingerechnet` : ''}. Danach hättest du ${CH.fmtScore(CH.score(r.w + k, r.g + k, CHS))} Punkte.`;
   }
   const tile = (b, s, cls = '') => `<div class="ch-t ${cls}"><b>${b}</b><small>${s}</small></div>`;
   openDlg(`<div class="dlg-form ch-dlg"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
@@ -3708,15 +3782,16 @@ function chDlg(n) {
     <div class="ch-dlg-top">${chTier(chRank(r.p, q))}<div class="seg">${[['s', 'Solo/Duo'], ['f', 'Flex']].map(([k, t]) => `<button type="button" data-dq="${k}" class="${q === k ? 'on' : ''}">${t}</button>`).join('')}</div></div>
     <div class="ch-tiles">
       ${tile(r.q ? r.place + '.' : `${r.g}/${CHS.min}`, r.q ? 'Platz' : 'noch nicht qualifiziert', r.q ? chMedal(r.place) : '')}
-      ${tile(CH.fmtScore(r.score), r.q ? 'pYo Score' : 'pYo Score (vorläufig)', 'sc')}
-      ${tile(chPct(r.w, r.g), 'echte Winrate')}
+      ${tile(r.g ? CH.fmtScore(r.score) : '–', r.q ? 'pYo Score' : 'pYo Score (vorläufig)', 'sc')}
+      ${tile(chPct(r.w, r.g), 'Winrate')}
       ${tile(`${r.g}<small> · ${r.w} S · ${r.l} N</small>`, 'Spiele')}
       ${tile(r.best != null ? CH.fmtScore(r.best) : '–', 'bester Score seit Quali')}
       ${tile(r.g ? chDec(r.kda, 2) : '–', r.g ? `KDA · Ø ${chDec(r.k / r.g)} / ${chDec(r.d / r.g)} / ${chDec(r.a / r.g)}` : 'KDA')}
       ${tile(chStreak(r.streak), 'aktuelle Serie')}
       ${tile(`<span class="pos">${r.maxW}</span> / <span class="neg">${r.maxL}</span>`, 'längste Sieges- / Niederlagenserie')}
     </div>
-    <div class="ch-need-box"><h3>Was brauche ich für Platz 1?</h3><p>${need}</p>${leader && leader.n !== n ? '<p class="muted small">Annahme: der Erste spielt bis dahin nicht weiter.</p>' : ''}</div>
+    ${r.g ? `<div class="ch-breakdown"><span>Letzte ${r.last10.length} ${r.last10.length === 1 ? 'Partie' : 'Partien'} ${chDots(r.last10)}</span><span>Seit gestern ${chDelta(r)}</span></div>` : ''}
+    ${chState() === 'run' ? `<div class="ch-need-box"><h3>${r.place === 1 ? 'Platz 1 verteidigen' : 'Was brauche ich für Platz 1?'}</h3><p>${need}</p>${leader && r.place !== 1 ? '<p class="muted small">Die Rechnung setzt voraus, dass der Erste nicht weiterspielt.</p>' : ''}</div>` : ''}
     <h3>Score-Verlauf</h3>${r.g ? chChart(r, leader) : '<p class="muted small">Noch keine Spiele in dieser Queue.</p>'}
     ${r.champs.length ? `<h3>Meistgespielte Champions</h3><table class="ct"><thead><tr><th>Champion</th><th>Spiele</th><th>Winrate</th><th>KDA</th></tr></thead><tbody>
       ${r.champs.slice(0, 8).map((c) => `<tr><td>${champIcon(c.c, 'ci sm')} ${esc(champName(c.c))}</td><td>${c.g}</td><td><span class="wr" style="--w:${pct(c.w, c.g)}%">${chPct(c.w, c.g)}</span></td><td>${kdaOf(c.k, c.d, c.a)}</td></tr>`).join('')}</tbody></table>` : ''}
