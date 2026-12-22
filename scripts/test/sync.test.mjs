@@ -18,7 +18,7 @@ const match = (q, t, win, opt = {}) => { const id = 'EUW1_' + (1000 + ++n); retu
   { puuid: 'P-NICO', win, championName: opt.c || 'Jinx', kills: 8, deaths: 3, assists: 6, teamId: 100, gameEndedInEarlySurrender: !!opt.remake, gameEndedInSurrender: !!opt.ff },
   { puuid: 'P-PAUL', win: opt.paulWin ?? !win, championName: 'Leona', kills: 1, deaths: 6, assists: 12, teamId: 200, gameEndedInEarlySurrender: !!opt.remake, gameEndedInSurrender: !!opt.ff }] } }]; };
 const lg = (tier, rank, lp, w, l) => ({ queueType: 'RANKED_SOLO_5x5', tier, rank, leaguePoints: lp, wins: w, losses: l });
-const base = { fun: { riot: { Nicolas: 'Nico#EUW', Paul: 'Paul#EUW' } }, puuid: { 'Nico#EUW': 'P-NICO', 'Paul#EUW': 'P-PAUL' } };
+const base = { fun: { riot: { Nicolas: 'Nico#EUW', Paul: 'Paul#EUW' } }, puuid: { 'Nico#EUW': 'P-NICO', 'Paul#EUW': 'P-PAUL', 'Proteintoaster#EUW': 'P-SAMMY', 'JumpFroggi#EUW': 'P-JANNES' } };
 const matches = Object.fromEntries([
   match(420, T0 - 3600e3, true),              // vor dem Start: zählt nicht
   match(420, T0 + 60e3, true),                // 19.12. 00:01
@@ -46,7 +46,11 @@ test('Abgleich vor, während und nach dem Saisonwechsel', () => {
   assert.equal(C.stats(nico(), 's', S).g, 132);
   assert.equal(C.stats(nico(), 'f', S).g, 1);
   assert.equal(d.p['Nico#EUW'].peak.s.tier, 'DIAMOND');
-  assert.deepEqual(d.main, { Nicolas: 'Nico#EUW', Paul: 'Paul#EUW' });
+  assert.deepEqual(d.main, { Nicolas: 'Nico#EUW', Paul: 'Paul#EUW', Sammy: 'Proteintoaster#EUW', Jannes: 'JumpFroggi#EUW' });
+  assert.equal(d.p['Proteintoaster#EUW'].o, 'Sammy');
+  assert.equal(d.p['JumpFroggi#EUW'].o, 'Jannes');
+  assert.equal(C.decode(d.p['Proteintoaster#EUW'].m).length, 0);
+  assert.equal(C.decode(d.p['JumpFroggi#EUW'].m).length, 0);
   assert.ok(guest(), 'Gast-Kopie geschrieben');
   assert.ok(Object.keys(d.d).length >= 9, 'Tagesstände');
   const before = C.stats(nico(), 's', S);

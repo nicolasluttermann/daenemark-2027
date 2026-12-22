@@ -307,6 +307,7 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
      const accounts={Sammy:'Proteintoaster#EUW',Jannes:'JumpFroggi#EUW'}
      for(const name of portraits)check(document.querySelector('[data-pic='+name+']')?.closest('li').querySelector('.ava.pic')?.style.backgroundImage.includes(name.toLowerCase()+'-trikot.webp'))
      for(const route of ['heute','duell','meilensteine','pickem','awards','kalender','programm','haus','hilfe','technik','kasse','rangliste','community','teams','statistik','aram','power-ranking','spielerkarten','essen','einkauf','mitfahrer','spiele','wrapped']){
+      document.body.dataset.result='checking-'+route
       location.hash=route;await wait();check(document.querySelector('#view').innerText.length>10)
       if(route==='teams'){
        const rows=document.querySelectorAll('.lan-person')
@@ -428,14 +429,17 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
       }
       if(route==='power-ranking'||route==='spielerkarten'){
         if(route==='spielerkarten'){
-          for(const name of portraits){
+          await Promise.all(portraits.map(async name=>{
             const id=name.toLowerCase()
             const portrait=new Image()
-            portrait.src='img/'+id+'-trikot.webp'
-            await portrait.decode()
+            await new Promise((resolve,reject)=>{
+              portrait.onload=resolve
+              portrait.onerror=()=>reject(new Error('Foto fehlt: '+id))
+              portrait.src='img/'+id+'-trikot.webp'
+            })
             check(portrait.naturalWidth===480 && portrait.naturalHeight===640)
             check(find('[data-pc='+id+'] .pc-art')?.style.backgroundImage.includes(id+'-trikot.webp'))
-          }
+          }))
           const pic=find('[data-pc=timmy] .pc-art')
           check(pic?.style.backgroundImage.includes('data:image/png'))
           check(!find('[data-pc=paul] .pc-art')?.style.backgroundImage)
