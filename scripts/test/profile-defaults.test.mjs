@@ -1,4 +1,5 @@
 import test from 'node:test'
+import {mainAccounts} from '../../_quellcode/riot-accounts.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 
@@ -17,4 +18,13 @@ test('Profilvorgaben in Quelle und Website stimmen überein',()=>{
     assert.deepEqual(defaults,expected)
     assert.match(code,/S\.fun\.mains\[n\]\) \|\| defMain\(n\)/)
   }
+})
+
+test('Riot · Vorgaben für die beiden Neuzugänge, eigene Änderungen und Löschungen',()=>{
+  const initial={Sammy:'Proteintoaster#EUW',Jannes:'JumpFroggi#EUW'}
+  assert.deepEqual(mainAccounts(),initial)
+  const saved=Object.freeze({Sammy:'Testkonto#123',Jannes:'',Lasse:'DemoName#123'})
+  assert.deepEqual(mainAccounts(saved),saved)
+  assert.deepEqual(mainAccounts({Lasse:saved.Lasse}),{...initial,Lasse:saved.Lasse})
+  assert.ok(readFileSync('app.bundle.js','utf8').includes(mainAccounts.toString()))
 })

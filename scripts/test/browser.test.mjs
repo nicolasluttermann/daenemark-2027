@@ -71,7 +71,7 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
        challenge.p[name]={m:[...matches('s'),...matches('f')].join(';')}
      }
    }
-   localStorage.setItem('dk27-demo',JSON.stringify({fun:welcome?{people:['Justus','Sammy','Jannes'],pw:{Paul:{s:'fixture',h:'${pbkdf2Sync("demo-pass","fixture",150000,32,"sha256").toString("hex")}'}}}:location.search==='?admin'?{pw:{Nicolas:{h:'fixture'}},riot:{Lasse:'DemoName#123'},alts:{Lasse:['DemoAlt#456']}}:{},meta:{challenge,votes:{props:{...decisions,old:sample,missing:{...sample,name:'Andere Person'}}}}}))
+   localStorage.setItem('dk27-demo',JSON.stringify({fun:welcome?{people:['Justus','Sammy','Jannes'],pw:{Paul:{s:'fixture',h:'${pbkdf2Sync("demo-pass","fixture",150000,32,"sha256").toString("hex")}'}}}:location.search==='?admin'?{pw:{Nicolas:{h:'fixture'}},riot:{Lasse:'DemoName#123'},alts:{Lasse:['DemoAlt#456']}}:{},meta:{'pic-lasse':{d:'old',at:1,by:'Nicolas'},challenge,votes:{props:{...decisions,old:sample,missing:{...sample,name:'Andere Person'}}}}}))
    window.addEventListener('error',e=>document.title='error '+e.message)
    window.addEventListener('load',async()=>{
     const wait=()=>new Promise(r=>setTimeout(r,300))
@@ -102,8 +102,10 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
       const find=q=>document.querySelector(q)
       Object.defineProperty(navigator,'geolocation',{value:null,configurable:true})
       if(document.querySelectorAll('#names [data-n]').length!==17 ||
+         !find('[data-n=Lasse] .art')?.style.backgroundImage.includes('Rumble_0.jpg') ||
          !find('[data-n=Justus] .art')?.style.backgroundImage.includes('Belveth_0.jpg') ||
-         find('[data-n=Sammy] .initial')?.textContent!=='S' || find('[data-n=Jannes] .initial')?.textContent!=='J'){
+         !find('[data-n=Sammy] .art')?.style.backgroundImage.includes('sammy-trikot.webp') ||
+         !find('[data-n=Jannes] .art')?.style.backgroundImage.includes('jannes-trikot.webp')){
         document.body.dataset.result='failed-new-players';return
       }
       for(const player of ['Justus','Sammy','Jannes']){
@@ -139,7 +141,7 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
       const drawImage=CanvasRenderingContext2D.prototype.drawImage
       CanvasRenderingContext2D.prototype.drawImage=function(image,...rest){
         if(image.src?.endsWith('/img/haus-raum.jpg'))roomFrames++
-        if(image.src?.endsWith('/img/pyo-dk2027-v4.webp?v=89') && !crewFirst)crewFirst=performance.now()
+        if(image.src?.endsWith('/img/pyo-dk2027-v4.webp?v=91') && !crewFirst)crewFirst=performance.now()
         return drawImage.call(this,image,...rest)
       }
       let songStart, revealAt, plays=0, paused=false, position=0
@@ -300,8 +302,10 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
      check(document.querySelector('.adm'))
      check(document.querySelector('[data-extra]'))
      const banners=[...document.querySelectorAll('img.crew-src')]
-     check(banners.length===2 && banners.every(x=>x.src.endsWith('/img/pyo-dk2027-v4.webp?v=89')))
-     check(document.querySelector('[data-pic=Justus]')?.closest('li').querySelector('.ava.pic')?.style.backgroundImage.includes('justus-trikot.webp'))
+     check(banners.length===2 && banners.every(x=>x.src.endsWith('/img/pyo-dk2027-v4.webp?v=91')))
+     const portraits=['Justus','Sammy','Jannes','Lasse']
+     const accounts={Sammy:'Proteintoaster#EUW',Jannes:'JumpFroggi#EUW'}
+     for(const name of portraits)check(document.querySelector('[data-pic='+name+']')?.closest('li').querySelector('.ava.pic')?.style.backgroundImage.includes(name.toLowerCase()+'-trikot.webp'))
      for(const route of ['heute','duell','meilensteine','pickem','awards','kalender','programm','haus','hilfe','technik','kasse','rangliste','community','teams','statistik','aram','power-ranking','spielerkarten','essen','einkauf','mitfahrer','spiele','wrapped']){
       location.hash=route;await wait();check(document.querySelector('#view').innerText.length>10)
       if(route==='teams'){
@@ -312,6 +316,16 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
        document.querySelector('[data-do=roll]').click();check(document.querySelector('[data-do=begin]'))
       }
       const find=q=>document.querySelector(q)
+      if(route==='rangliste'){
+        for(const [name,id] of Object.entries(accounts)){
+          const row=find('[data-row='+name+']')
+          check(row.querySelector('.rid').textContent.includes(id))
+          check(row.querySelector('.ava.pic').style.backgroundImage.includes(name.toLowerCase()+'-trikot.webp'))
+          row.querySelector('[data-acc]').click()
+          check(find('#aMain').value===id)
+          find('#aForm [data-close]').click()
+        }
+      }
       if(route==='teams'){
         find('#viewSwitch').click()
         check(!find('.lan-person'))
@@ -378,7 +392,7 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
         check(document.querySelectorAll('.ar-account').length===17 && fits())
         const account=find('[data-ar-account=Lasse]')
         check(account.textContent.includes('DemoName#123')&&account.textContent.includes('DemoAlt#456'))
-        check(find('[data-ar-account=Sammy]').textContent.includes('Riot-ID ergänzen'))
+        for(const [name,id] of Object.entries(accounts))check(find('[data-ar-account='+name+']').textContent.includes(id))
         account.click()
         check(find('#aMain').value==='DemoName#123')
         find('#aForm [data-close]').click()
@@ -414,11 +428,14 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
       }
       if(route==='power-ranking'||route==='spielerkarten'){
         if(route==='spielerkarten'){
-          const portrait = new Image()
-          portrait.src='img/justus-trikot.webp'
-          await portrait.decode()
-          check(portrait.naturalWidth===480 && portrait.naturalHeight===640)
-          check(find('[data-pc=justus] .pc-art')?.style.backgroundImage.includes('justus-trikot.webp'))
+          for(const name of portraits){
+            const id=name.toLowerCase()
+            const portrait=new Image()
+            portrait.src='img/'+id+'-trikot.webp'
+            await portrait.decode()
+            check(portrait.naturalWidth===480 && portrait.naturalHeight===640)
+            check(find('[data-pc='+id+'] .pc-art')?.style.backgroundImage.includes(id+'-trikot.webp'))
+          }
           const pic=find('[data-pc=timmy] .pc-art')
           check(pic?.style.backgroundImage.includes('data:image/png'))
           check(!find('[data-pc=paul] .pc-art')?.style.backgroundImage)
@@ -514,7 +531,7 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
   if(path==='lan/aram-sky.svg')return res.writeHead(200,{'Content-Type':'image/svg+xml'}).end(await readFile(path))
   if(path==='lan/challenge-coast.svg')return res.writeHead(200,{'Content-Type':'image/svg+xml'}).end(await readFile(path))
   if(path==='leaflet.css')return res.writeHead(200,{'Content-Type':'text/css'}).end('')
-  if(['img/pyo-dk2027-v4.webp','img/justus-trikot.webp'].includes(path))return res.writeHead(200,{'Content-Type':'image/webp'}).end(await readFile(path))
+  if(['img/pyo-dk2027-v4.webp','img/justus-trikot.webp','img/sammy-trikot.webp','img/jannes-trikot.webp','img/lasse-trikot.webp'].includes(path))return res.writeHead(200,{'Content-Type':'image/webp'}).end(await readFile(path))
   if(!files.includes(path))return res.writeHead(404).end()
   res.writeHead(200,{'Content-Type':type,'Content-Security-Policy':"default-src 'self' data: 'unsafe-inline'"}).end(await readFile(path))
  })

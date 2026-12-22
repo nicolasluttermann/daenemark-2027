@@ -1009,7 +1009,7 @@ function extend(c){
  if(featVisible('milestones')&&['meilensteine','kalender','heute'].includes(r)){
   if(r==='meilensteine')v.replaceChildren()
   const line=(x,when)=>'<li><b>'+(x.at<=when?'✓ '+esc(x.title):'🔒 '+(admin?esc(x.title):'Noch gesperrt'))+'</b> · '+stamp(x.at)+(x.at<=when?'<p>'+esc(x.note)+' <a href="#'+x.link+'">'+esc(x.cta)+'</a></p>':'')+'</li>'
-  const banner=now>=c.T_LEAVE?'Danke, Houstrup! <a href="#statistik">Rückblick</a>':now>=c.T_ARRIVE?'<img src="img/pyo-dk2027-v4.webp" alt="pYo in Houstrup"><a href="#heute">Zum Tagesplan</a>':now>=Date.parse('2026-12-19T15:00:00+01:00')&&now<Date.parse('2026-12-19T18:00:00+01:00')?'Challenge-Start heute um 18 Uhr':now>=Date.parse('2027-03-28T15:00:00+02:00')&&now<Date.parse('2027-03-28T18:00:00+02:00')?'Die Challenge endet heute um 18 Uhr.':''
+  const banner=now>=c.T_LEAVE?'Danke, Houstrup! <a href="#statistik">Rückblick</a>':now>=c.T_ARRIVE?'<img src="img/pyo-dk2027-v4.webp?v=91" alt="pYo in Houstrup"><a href="#heute">Zum Tagesplan</a>':now>=Date.parse('2026-12-19T15:00:00+01:00')&&now<Date.parse('2026-12-19T18:00:00+01:00')?'Challenge-Start heute um 18 Uhr':now>=Date.parse('2027-03-28T15:00:00+02:00')&&now<Date.parse('2027-03-28T18:00:00+02:00')?'Die Challenge endet heute um 18 Uhr.':''
   const a=add(box('Road to Houstrup · '+due.length+' / '+active.length+' <small data-tick></small>',banner+'<ol>'+active.map(x=>line(x,now)).join('')+'</ol>'+(admin?'<a href="#meilensteine">Stationen verwalten</a>':'')+'<p><a href="#technik">Technik</a> · <a href="#einkauf">Einkauf</a> · <a href="#haus">Haus</a></p>',r==='meilensteine'||!!banner),true)
   if(next){
    const tick=()=>{
@@ -1215,6 +1215,10 @@ return {extend,roadOpen,splitCash,fewerTransfers}})();
 
 
 
+// Eine gespeicherte Änderung (auch eine leere ID) hat Vorrang vor den Vorgaben.
+function mainAccounts(saved) {
+  return { Sammy: 'Proteintoaster#EUW', Jannes: 'JumpFroggi#EUW', ...saved };
+}
 const CFG = window.LAN_CONFIG || {};
 const BASE_NAMES = ['Dolze', 'Lasse', 'Menko', 'Faho', 'Jojo', 'Timmy', 'Matze', 'Mewes', 'Paul', 'Nils', 'Pascal', 'Tjorven', 'Maxi', 'Nicolas', 'Justus', 'Sammy', 'Jannes'];
 const CHAMPS = ['Ahri', 'Jinx', 'Yasuo', 'Garen', 'Lux', 'Thresh', 'LeeSin', 'Ezreal', 'Darius', 'Teemo', 'Vi', 'Ekko', 'Katarina', 'Zed',
@@ -1291,16 +1295,22 @@ const colorOf = (n) => { const i = NAMES.indexOf(n); return COLORS[(i >= 0 ? i :
 const defMain = (n) => Object.hasOwn(DEFAULT_MAIN, n) ? DEFAULT_MAIN[n] : CHAMPS[hashN(n) % CHAMPS.length];
 const mainOf = (n) => (S.fun.mains && S.fun.mains[n]) || defMain(n);
 const champName = (c) => (CH_NAMES && CH_NAMES[c]) || CHAMP_LABEL[c] || c;
+const teamArt = new Map([
+  ['Lasse', 'img/lasse-trikot.webp'],
+  ['Justus', 'img/justus-trikot.webp'],
+  ['Sammy', 'img/sammy-trikot.webp'],
+  ['Jannes', 'img/jannes-trikot.webp'],
+]);
 const mainArt = (n, kind='loading') => {
   const champ = mainOf(n);
-  return champ ? `${DD}${kind}/${encodeURIComponent(champ)}_0.jpg` : '';
+  return champ ? `${DD}${kind}/${encodeURIComponent(champ)}_0.jpg` : teamArt.get(n) || '';
 };
 const ava = (n, cls = 'ava') => {
   const art = mainArt(n), initial = esc((n || '?')[0]);
-  return `<span class="${cls}${art ? '' : ' initial'}" style="--c:${colorOf(n)}${art ? `;background-image:url('${art}')` : ''}" data-i="${initial}">${art ? '' : `<span aria-hidden="true">${initial}</span>`}</span>`;
+  return `<span class="${cls}${!art ? ' initial' : art === teamArt.get(n) ? ' pic' : ''}" style="--c:${colorOf(n)}${art ? `;background-image:url('${art}')` : ''}" data-i="${initial}">${art ? '' : `<span aria-hidden="true">${initial}</span>`}</span>`;
 };
 // Gruppenfoto (Anmeldeseite, Kalender, Ende des Intros). Zum Austauschen nur diese eine Datei ersetzen.
-const CREW_IMG = 'img/pyo-dk2027-v4.webp?v=89';
+const CREW_IMG = 'img/pyo-dk2027-v4.webp?v=91';
 document.querySelectorAll('img.crew-src').forEach((im) => {
   im.onload = () => { (im.decode ? im.decode() : Promise.resolve()).catch(() => {}).then(() => im.closest('.crew-hero,.crew-ban').classList.add('on')); };
   im.onerror = () => im.closest('.crew-hero,.crew-ban').classList.add('gone');
@@ -1357,7 +1367,7 @@ function showLogin(knownKey) {
   $('#app').hidden = true; $('#login').hidden = false;
   const tiles = () => {
     $('#names').innerHTML = NAMES.map((n) => `<button type="button" class="name-tile" data-n="${esc(n)}" style="--c:${colorOf(n)}">
-      ${mainOf(n) ? `<span class="art" style="background-image:url('${mainArt(n)}')"></span>` : `<span class="art initial" aria-hidden="true">${esc(n[0])}</span>`}${pwOf(n) ? `<span class="lock" title="Mit Passwort geschützt">${ICON.lock}</span>` : ''}<span class="nm">${esc(n)}</span></button>`).join('')
+      ${mainArt(n) ? `<span class="art" style="background-image:url('${mainArt(n)}')"></span>` : `<span class="art initial" aria-hidden="true">${esc(n[0])}</span>`}${pwOf(n) ? `<span class="lock" title="Mit Passwort geschützt">${ICON.lock}</span>` : ''}<span class="nm">${esc(n)}</span></button>`).join('')
       + `<button type="button" class="name-tile new" data-guest="1"><span class="plus">${ICON.eye || '👁'}</span><span class="nm">Als Gast</span></button>`;
   };
   const pick = () => {
@@ -2338,7 +2348,7 @@ function viewAwards(v) {
       const rows = Object.entries(cnt).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
       const max = rows.length ? rows[0][1] : 1;
       const win = rows.filter((r) => r[1] === max).map((r) => r[0]);
-      return `<article class="aw-res frame">${rows.length ? `<div class="aw-win"${mainOf(win[0]) ? ` style="background-image:url('${mainArt(win[0], 'splash')}')"` : ''}><div><small>${esc(c.t)}</small><b>${win.map(esc).join(' & ')}</b><span>${max} ${max === 1 ? 'Stimme' : 'Stimmen'}</span></div></div>` : `<div class="aw-win none"><div><small>${esc(c.t)}</small><b>–</b></div></div>`}
+      return `<article class="aw-res frame">${rows.length ? `<div class="aw-win"${mainArt(win[0]) ? ` style="background-image:url('${mainArt(win[0], 'splash')}')"` : ''}><div><small>${esc(c.t)}</small><b>${win.map(esc).join(' & ')}</b><span>${max} ${max === 1 ? 'Stimme' : 'Stimmen'}</span></div></div>` : `<div class="aw-win none"><div><small>${esc(c.t)}</small><b>–</b></div></div>`}
         <ol class="bars">${rows.map(([n, k]) => `<li>${ava(n, 'ava sm')}<span class="n">${esc(n)}</span><span class="bar"><i style="width:${k / max * 100}%;--c:${colorOf(n)}"></i></span><b>${k}</b></li>`).join('')}</ol></article>`;
     }).join('');
     v.innerHTML = `${head}${adminBar}<div class="aw-grid">${res}</div>`;
@@ -3089,7 +3099,7 @@ const TIER_C = { IRON: '#8a7f78', BRONZE: '#b0703f', SILVER: '#a8b4bd', GOLD: '#
 const DIVS = { IV: 0, III: 1, II: 2, I: 3 };
 const rankVal = (r) => { if (!r || !r.tier) return null; const t = TIERS.indexOf(r.tier); return t >= 7 ? 2800 + (r.lp || 0) : t * 400 + (DIVS[r.rank] || 0) * 100 + (r.lp || 0); };
 const rankTxt = (r) => (!r || !r.tier ? 'Unranked' : TIER_DE[r.tier] + (TIERS.indexOf(r.tier) >= 7 ? '' : ' ' + r.rank) + ' · ' + (r.lp || 0) + ' LP');
-const riotOf = (n) => (S.fun.riot && S.fun.riot[n]) || '';
+const riotOf = (n) => mainAccounts(S.fun.riot)[n] || '';
 const REGION = () => (S.fun.region || 'euw');
 const opgg = (id) => `https://op.gg/lol/summoners/${REGION()}/${encodeURIComponent(id.replace('#', '-'))}`;
 const ugg = (id) => `https://u.gg/lol/profile/${REGION() === 'euw' ? 'euw1' : REGION()}/${encodeURIComponent(id.replace('#', '-').toLowerCase())}/overview`;
@@ -4088,7 +4098,7 @@ async function publishRound(k, rid, auto) {
   return { done, e };
 }
 
-// ---------- Porträts (meta/pic-<id>, nur für Mitglieder) ----------
+// ---------- Kartenfotos der Gruppe und öffentliche Team-Porträts ----------
 const picLoad = {};
 function dataToUrl(d) {
   try { const [h, b] = d.split(','); const bin = atob(b), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return URL.createObjectURL(new Blob([u], { type: h.slice(5).split(';')[0] })); } catch { return d; }
@@ -4098,9 +4108,12 @@ function dataToUrl(d) {
 const TEAM_PORTRAIT_AT = Date.parse('2026-12-20T13:51:00Z');
 // Öffentliches Team-Motiv nur als Vorgabe. Ein selbst gewähltes oder
 // ausdrücklich entferntes Kartenfoto hat auch nach dem Neuladen Vorrang.
-const JUSTUS_ART = 'img/justus-trikot.webp';
 async function profilePic(id, record) {
-  if (id === idOf('Justus') && record == null) return JUSTUS_ART;
+  const name = nameOf(id);
+  // Lasses altes Standardfoto ablösen. Eigene Fotos und Löschungen bleiben erhalten.
+  const oldTeamPhoto = name === 'Lasse' && record?.by !== name && record?.d !== null &&
+    !(record?.at >= Date.parse('2026-12-22T22:00:00Z'));
+  if (teamArt.has(name) && (record == null || oldTeamPhoto)) return teamArt.get(name);
   if (id === idOf('Timmy') && !(record?.at >= TEAM_PORTRAIT_AT) && record?.d !== null) {
     const im = $('#crewBan .crew-src');
     try {
@@ -4471,7 +4484,7 @@ function cardData(n) {
     dO: o != null && prevO != null ? o - prevO : null, tol: !!(S.cards.tol && S.cards.tol[id]), rating: !!openRound('cards') };
 }
 const accOf = (n) => { const a = S.stats && S.stats.accounts && S.stats.accounts[riotOf(n)]; return a || null; };
-const cardArt = c => S.pics[c.id] || (c.n === 'Justus' && mainArt(c.n));
+const cardArt = c => S.pics[c.id] || (teamArt.has(c.n) && mainOf(c.n) && mainArt(c.n));
 function cardHtml(c, big) {
   const t = c.tier ? c.tier.id : 'base', pic = cardArt(c), pr = prPlace(c.id), acc = accOf(c.n), tl = titlesOf(c.n);
   const fun = !c.p.hideFun && CARD.fun.some((x) => c.f[x.id] != null);
@@ -4625,7 +4638,7 @@ function picDlg(n) {
   if (n !== S.me && !isAdmin()) return;
   const id = idOf(n), cur = S.pics[id];
   openDlg(`<div class="dlg-form pic-dlg"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button><h2>Kartenfoto · ${esc(n)}</h2>
-    <p class="muted small">${cur === JUSTUS_ART ? 'Aktuell ist das öffentliche Team-Porträt zu sehen. ' : ''}Hier hochgeladene Fotos sind nur für die Gruppe sichtbar.</p>
+    <p class="muted small">${cur && cur === teamArt.get(n) ? 'Aktuell ist das öffentliche Team-Porträt zu sehen. ' : ''}Hier hochgeladene Fotos sind nur für die Gruppe sichtbar.</p>
     <div class="pic-crop"><canvas id="picCv" width="480" height="640" aria-label="Bildausschnitt, zum Verschieben ziehen"></canvas></div>
     <label for="picZoom">Zoom</label><input type="range" id="picZoom" min="1" max="4" step="0.01" value="1">
     <p class="err" id="picErr"></p>
@@ -4655,7 +4668,7 @@ function picDlg(n) {
     try { await S.store.put('meta', 'pic-' + id, { d, at: Date.now(), by: S.me }, { who: S.me, action: 'pic', text: `hat das Kartenfoto von ${n} geändert` }, false); S.pics[id] = dataToUrl(d); closeDlg(); toast('Foto gespeichert.'); render(true); }
     catch { $('#picErr').textContent = 'Speichern fehlgeschlagen.'; $('#picOk').disabled = false; }
   };
-  if ($('#picDel')) $('#picDel').onclick = () => confirmDlg('Foto entfernen?', n === 'Justus' ? 'Die Karte zeigt wieder den Champion. Das öffentliche Teamfoto bleibt unverändert.' : 'Die Karte zeigt dann wieder Initialen. Du kannst jederzeit ein neues Foto hochladen.', 'Entfernen', async () => {
+  if ($('#picDel')) $('#picDel').onclick = () => confirmDlg('Foto entfernen?', teamArt.has(n) ? `Die Karte zeigt dann ${mainOf(n) ? 'den Champion' : 'Initialen'}. Das öffentliche Team-Porträt bleibt unverändert.` : 'Die Karte zeigt dann wieder Initialen. Du kannst jederzeit ein neues Foto hochladen.', 'Entfernen', async () => {
     try { await S.store.put('meta', 'pic-' + id, { d: null, at: Date.now(), by: S.me }, { who: S.me, action: 'pic', text: `hat das Kartenfoto von ${n} entfernt` }, false); S.pics[id] = null; closeDlg(); toast('Foto entfernt.'); render(true); }
     catch { toast('Entfernen fehlgeschlagen.', true); }
   }, () => picDlg(n));
@@ -4715,7 +4728,7 @@ function picAdmin() {
   if (!isAdmin()) return '';
   loadPics(NAMES.map(idOf));
   return `<section class="frame adm"><h2>Kartenfotos</h2><p class="muted small">Du kannst alle Fotos ändern, Mitspieler jeweils ihr eigenes.</p>
-    <ul class="pic-adm">${NAMES.map((n) => { const id = idOf(n), u = S.pics[id]; return `<li>${u === undefined ? '<span class="ava sm"></span>' : picAva(n, 'ava sm')}<span>${esc(n)}</span><small class="muted">${u === undefined ? '…' : u ? 'Foto' : n === 'Justus' && mainArt(n) ? 'Champion' : 'Initialen'}</small><button type="button" class="btn ghost sm" data-pic="${esc(n)}">Ändern</button></li>`; }).join('')}</ul></section>`;
+    <ul class="pic-adm">${NAMES.map((n) => { const id = idOf(n), u = S.pics[id]; return `<li>${u === undefined ? '<span class="ava sm"></span>' : picAva(n, 'ava sm')}<span>${esc(n)}</span><small class="muted">${u === undefined ? '…' : u ? 'Foto' : teamArt.has(n) && mainOf(n) ? 'Champion' : 'Initialen'}</small><button type="button" class="btn ghost sm" data-pic="${esc(n)}">Ändern</button></li>`; }).join('')}</ul></section>`;
 }
 
 // ---------- Head-to-Head ----------

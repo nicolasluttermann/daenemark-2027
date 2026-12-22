@@ -2,6 +2,7 @@
 // Läuft als GitHub Action. Benötigte Secrets: RIOT_KEY und LAN_PASSWORD (das Gruppenpasswort). FB_PROJECT/FB_API_KEY kommen aus config.js.
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { mainAccounts } from '../_quellcode/riot-accounts.mjs';
 import { settings, classify, decode, encode, merge, dailySnapshots } from '../_quellcode/challenge.mjs';
 
 const RIOT = process.env.RIOT_KEY;
@@ -81,7 +82,7 @@ const old = await getDoc('stats');
 if (phase === 'pre' && old.updatedAt && now - old.updatedAt < 2 * 3600e3 && process.env.GITHUB_EVENT_NAME === 'schedule') { console.log('Vor der LAN: letzter Abgleich ist jünger als 2 h.'); process.exit(0); }
 const ok = (v) => typeof v === 'string' && v.includes('#');
 const accts = []; // [Name, Riot-ID, Hauptaccount?]
-for (const [name, rid] of Object.entries(fun.riot || {})) if (ok(rid)) accts.push([name, rid, true]);
+for (const [name, rid] of Object.entries(mainAccounts(fun.riot))) if (ok(rid)) accts.push([name, rid, true]);
 for (const [name, list] of Object.entries(fun.alts || {})) for (const rid of list || []) if (ok(rid) && !accts.some((x) => x[1] === rid)) accts.push([name, rid, false]);
 // Caches sind nach Riot-ID geschlüsselt
 let refetch = 0;
