@@ -19,7 +19,13 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
  const champions={...Object.fromEntries(names.map(n=>[n,'Lux'])),Lenny:'Rumble',Juri:'Belveth',Sally:null,Jens:null}
  const pictures=['team','p0','p1','p2','p3','haus-raum','haus-raum-klein','himmel','boden','birken','haus','zukunft-2027']
  const assets=pictures.map((name,i)=>[name,'image/svg+xml',i===0?svg(1672,941):svg(480,640)])
- assets.push(['music','audio/mpeg',Buffer.from([1,2,3])])
+ // Gültige Stille, damit der echte Decoder die simulierte Wiedergabe nicht per Fehler beendet.
+ const wav=Buffer.alloc(44+8000,128)
+ wav.write('RIFF',0);wav.writeUInt32LE(wav.length-8,4);wav.write('WAVEfmt ',8)
+ wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22)
+ wav.writeUInt32LE(8000,24);wav.writeUInt32LE(8000,28);wav.writeUInt16LE(1,32)
+ wav.writeUInt16LE(8,34);wav.write('data',36);wav.writeUInt32LE(wav.length-44,40)
+ assets.push(['music','audio/wav',wav])
  const info={names,champions,portraits:{Lenny:'p0',Juri:'p1',Sally:'p2',Jens:'p3'},ids:{Sally:'DemoOne#EUW',Jens:'DemoTwo#EUW'},
    roles:{admin:'NicoTest',legacyRide:'Micha',updatedPhoto:'Lenny',cropPhoto:'Teddy'},
    lines:[['Pia','Hallo Testperson!']],address:'Test',houseLink:'https://example.org/',house:[55.7,8.2],
