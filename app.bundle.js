@@ -1233,7 +1233,12 @@ const syncNames = () => {
 };
 const hashN = (n) => [...String(n)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 const CHAMP_LABEL = { LeeSin: 'Lee Sin', MissFortune: 'Miss Fortune', Kaisa: "Kai'Sa", Belveth: "Bel'Veth" };
-const DEFAULT_MAIN = group.champions;
+// Die privaten Porträt-IDs bleiben bei einer Änderung der Spielerreihenfolge gleich.
+const championByPortrait = new Map([['p2', 'Braum'], ['p3', 'Malzahar']]);
+const DEFAULT_MAIN = { ...group.champions };
+for (const [name, portrait] of Object.entries(group.portraits)) {
+  if (championByPortrait.has(portrait)) DEFAULT_MAIN[name] ??= championByPortrait.get(portrait);
+}
 const PROFILE_POOL = [...new Set([...CHAMPS,...Object.values(DEFAULT_MAIN).filter(Boolean)])];
 const COLORS = ['#0ac8b9', '#c8aa6e', '#e84057', '#5b8cff', '#9b6bff', '#3fd17a', '#ff8a3d', '#ff5fb7', '#46d3ff', '#e8d26b', '#b0e04a', '#ff6b6b', '#7ee0c3', '#d9a0ff'];
 const DD = 'https://ddragon.leagueoflegends.com/cdn/img/champion/';
@@ -4099,7 +4104,10 @@ function loadPics(list) {
     if (!dlg().open && !S.prDrag && ['power-ranking', 'spielerkarten', 'spieler', 'admin', 'duell'].includes(route())) render(true);
   });
 }
-const picAva = (n, cls = 'ava') => { const u = S.pics[idOf(n)]; return u ? `<span class="${cls} pic" style="--c:${colorOf(n)};background-image:url('${u}')"></span>` : ava(n, cls); };
+const cardThumb = (n, cls = 'ava') => { const u = S.pics[idOf(n)]; return u ? `<span class="${cls} pic" style="--c:${colorOf(n)};background-image:url('${u}')"></span>` : ava(n, cls); };
+
+// Kartenfotos und Profilbilder können unterschiedlich sein, auch nach dem Laden der Fotos.
+const picAva = (n, cls = 'ava') => championByPortrait.has(group.portraits[n]) ? ava(n, cls) : cardThumb(n, cls);
 
 // ---------- Rundenverwaltung (Admin), gemeinsam für beide Bereiche ----------
 function roundAdmin(k) {
@@ -4685,7 +4693,7 @@ function picAdmin() {
   if (!isAdmin()) return '';
   loadPics(NAMES.map(idOf));
   return `<section class="frame adm"><h2>Kartenfotos</h2><p class="muted small">Du kannst alle Fotos ändern, Mitspieler jeweils ihr eigenes.</p>
-    <ul class="pic-adm">${NAMES.map((n) => { const id = idOf(n), u = S.pics[id]; return `<li>${u === undefined ? '<span class="ava sm"></span>' : picAva(n, 'ava sm')}<span>${esc(n)}</span><small class="muted">${u === undefined ? '…' : u ? 'Foto' : teamArt.has(n) && mainOf(n) ? 'Champion' : 'Initialen'}</small><button type="button" class="btn ghost sm" data-pic="${esc(n)}">Ändern</button></li>`; }).join('')}</ul></section>`;
+    <ul class="pic-adm">${NAMES.map((n) => { const id = idOf(n), u = S.pics[id]; return `<li>${u === undefined ? '<span class="ava sm"></span>' : cardThumb(n, 'ava sm')}<span>${esc(n)}</span><small class="muted">${u === undefined ? '…' : u ? 'Foto' : teamArt.has(n) && mainOf(n) ? 'Champion' : 'Initialen'}</small><button type="button" class="btn ghost sm" data-pic="${esc(n)}">Ändern</button></li>`; }).join('')}</ul></section>`;
 }
 
 // ---------- Head-to-Head ----------

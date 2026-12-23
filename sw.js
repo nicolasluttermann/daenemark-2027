@@ -1,5 +1,5 @@
-const cache='pyo-dk27-shell-92'
-const assets=['./','index.html','manifest.webmanifest','style.css?v=50','lan/protected.mjs','lan/group-store.mjs','lan/unlock.mjs?v=92','app.bundle.js?v=92','lan/install.js?v=83','lan/app.css?v=92','lan/aram.css?v=85','lan/aram-ui.mjs?v=85','lan/aram.mjs?v=84','lan/aram-sky.svg?v=84','lan/challenge-coast.svg','lan/icon180.png','lan/icon192.png','lan/icon512.png']
+const cache='pyo-dk27-shell-93'
+const assets=['./','index.html','manifest.webmanifest','style.css?v=50','lan/protected.mjs','lan/group-store.mjs','lan/unlock.mjs?v=93','app.bundle.js?v=93','lan/install.js?v=83','lan/app.css?v=92','lan/aram.css?v=85','lan/aram-ui.mjs?v=85','lan/aram.mjs?v=84','lan/aram-sky.svg?v=84','lan/challenge-coast.svg','lan/icon180.png','lan/icon192.png','lan/icon512.png']
 const url=x=>new URL(x,self.registration.scope).href
 const allowed=new Set(assets.map(url))
 self.addEventListener('install',e=>e.waitUntil(caches.open(cache).then(c=>c.addAll(assets.map(url))).then(()=>self.skipWaiting())))

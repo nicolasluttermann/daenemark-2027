@@ -37,7 +37,7 @@ async function unlock(groupKey, restore=false) {
     style.setProperty('--room-picture','url("'+media['haus-raum-klein']+'")')
     style.setProperty('--house-picture','url("'+media.haus+'")')
     $('.crew-hero').classList.remove('gone')
-    await import('../app.bundle.js?v=92')
+    await import('../app.bundle.js?v=93')
     msg.textContent=''
     window.dispatchEvent(new Event('dk-ready'))
   } catch(e) {

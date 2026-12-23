@@ -7,7 +7,13 @@ test('Profilvorgaben in Quelle und Website stimmen überein',()=>{
   for(const path of ['_quellcode/app.js','app.bundle.js']){
     const code=readFileSync(path,'utf8')
     assert.match(code,/const BASE_NAMES = group\.names;/)
-    assert.match(code,/const DEFAULT_MAIN = group\.champions;/)
+    assert.match(code,/const DEFAULT_MAIN = \{ \.\.\.group\.champions \};/)
+    const setup=code.slice(code.indexOf('const championByPortrait ='),code.indexOf('const PROFILE_POOL ='))
+    const defaults=new Function('group',setup+';return DEFAULT_MAIN')
+    const champions=Object.freeze({First:null,Second:null,Third:'Rumble'})
+    const portraits={Second:'p3',Third:'p0',First:'p2'}
+    assert.deepEqual(defaults({champions,portraits}),{First:'Braum',Second:'Malzahar',Third:'Rumble'})
+    assert.equal(defaults({champions:{First:'Lux'},portraits}).First,'Lux')
     assert.match(code,/mainAccounts\(S\.fun\.riot, group\.ids\)/)
     assert.doesNotMatch(code,/GUEST_KEY|guestBtn|\.webp\?v=91/)
     assert.match(code,/S\.fun\.mains\[n\]\) \|\| defMain\(n\)/)

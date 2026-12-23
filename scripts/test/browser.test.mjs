@@ -129,6 +129,8 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
      for(let i=0;i<32 && !window.DK_GROUP;i++)await fetch('./sync-test')
    })
    window.addEventListener('dk-ready',async()=>{
+    const profileMains={Sally:'Braum',Jens:'Malzahar'}
+    const hasChampion=(node,name)=>node?.style.backgroundImage.includes('/loading/'+profileMains[name]+'_0.jpg') && !node.classList.contains('pic')
     const mediaURL=name=>window.DK_GROUP.media[window.DK_GROUP.info.portraits[name]]
     if(gate){
       document.body.dataset.result=document.querySelectorAll('#names [data-n]').length===17 && document.querySelector('[data-guest]') && window.DK_GROUP.media.team.startsWith('blob:')?'gate-ok':'failed-open'
@@ -164,14 +166,17 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
       if(document.querySelectorAll('#names [data-n]').length!==17 ||
          !find('[data-n=Lenny] .art')?.style.backgroundImage.includes('Rumble_0.jpg') ||
          !find('[data-n=Juri] .art')?.style.backgroundImage.includes('Belveth_0.jpg') ||
-         !find('[data-n=Sally] .art')?.style.backgroundImage.includes(mediaURL('Sally')) ||
-         !find('[data-n=Jens] .art')?.style.backgroundImage.includes(mediaURL('Jens'))){
+         !hasChampion(find('[data-n=Sally] .art'),'Sally') ||
+         !hasChampion(find('[data-n=Jens] .art'),'Jens')){
         document.body.dataset.result='failed-new-players';return
       }
       for(const player of ['Juri','Sally','Jens']){
         find('[data-n='+player+']').click()
         if(!find('#psForm h2')?.textContent.includes(player) || !find('#psBack')){
           document.body.dataset.result='failed-first-login';return
+        }
+        if(profileMains[player] && !hasChampion(find('#psForm .ava'),player)){
+          document.body.dataset.result='failed-welcome-avatar';return
         }
         find('#psBack').click()
       }
@@ -381,7 +386,7 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
         for(const [name,id] of Object.entries(accounts)){
           const row=find('[data-row='+name+']')
           check(row.querySelector('.rid').textContent.includes(id))
-          check(row.querySelector('.ava.pic').style.backgroundImage.includes(mediaURL(name)))
+          check(hasChampion(row.querySelector('.ava'),name))
           row.querySelector('[data-acc]').click()
           check(find('#aMain').value===id)
           find('#aForm [data-close]').click()
@@ -453,7 +458,10 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
         check(document.querySelectorAll('.ar-account').length===17 && fits())
         const account=find('[data-ar-account=Lenny]')
         check(account.textContent.includes('DemoName#123')&&account.textContent.includes('DemoAlt#456'))
-        for(const [name,id] of Object.entries(accounts))check(find('[data-ar-account='+name+']').textContent.includes(id))
+        for(const [name,id] of Object.entries(accounts)){
+          const member=find('[data-ar-account='+name+']')
+          check(member.textContent.includes(id) && hasChampion(member.querySelector('.ava'),name))
+        }
         account.click()
         check(find('#aMain').value==='DemoName#123')
         find('#aForm [data-close]').click()
@@ -506,6 +514,12 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
         }
         find('#sampleSwitch').click()
         check(find('.sampleLabel')&&find(route==='power-ranking'?'.pr-pod':'[data-skill]'))
+        if(route==='power-ranking'){
+          for(const name of Object.keys(profileMains)){
+            const member=[...document.querySelectorAll('.pr-who')].find(row=>row.textContent.trim()===name)
+            check(hasChampion(member?.querySelector('.ava'),name))
+          }
+        }
         if(route==='spielerkarten'){
           check(find('[data-pc=juri] .pc-art')?.style.backgroundImage.includes(mediaURL('Juri')))
           location.hash='spieler/juri';await wait()
