@@ -50,7 +50,7 @@ export function extend(c){
  if(featVisible('milestones')&&['meilensteine','kalender','heute'].includes(r)){
   if(r==='meilensteine')v.replaceChildren()
   const line=(x,when)=>'<li><b>'+(x.at<=when?'✓ '+esc(x.title):'🔒 '+(admin?esc(x.title):'Noch gesperrt'))+'</b> · '+stamp(x.at)+(x.at<=when?'<p>'+esc(x.note)+' <a href="#'+x.link+'">'+esc(x.cta)+'</a></p>':'')+'</li>'
-  const banner=now>=c.T_LEAVE?'Danke, Houstrup! <a href="#statistik">Rückblick</a>':now>=c.T_ARRIVE?'<img src="img/pyo-dk2027-v4.webp?v=91" alt="pYo in Houstrup"><a href="#heute">Zum Tagesplan</a>':now>=Date.parse('2026-12-19T15:00:00+01:00')&&now<Date.parse('2026-12-19T18:00:00+01:00')?'Challenge-Start heute um 18 Uhr':now>=Date.parse('2027-03-28T15:00:00+02:00')&&now<Date.parse('2027-03-28T18:00:00+02:00')?'Die Challenge endet heute um 18 Uhr.':''
+  const banner=now>=c.T_LEAVE?'Danke, Houstrup! <a href="#statistik">Rückblick</a>':now>=c.T_ARRIVE?'<img src="'+window.DK_GROUP.media.team+'" alt="pYo in Houstrup"><a href="#heute">Zum Tagesplan</a>':now>=Date.parse('2026-12-19T15:00:00+01:00')&&now<Date.parse('2026-12-19T18:00:00+01:00')?'Challenge-Start heute um 18 Uhr':now>=Date.parse('2027-03-28T15:00:00+02:00')&&now<Date.parse('2027-03-28T18:00:00+02:00')?'Die Challenge endet heute um 18 Uhr.':''
   const a=add(box('Road to Houstrup · '+due.length+' / '+active.length+' <small data-tick></small>',banner+'<ol>'+active.map(x=>line(x,now)).join('')+'</ol>'+(admin?'<a href="#meilensteine">Stationen verwalten</a>':'')+'<p><a href="#technik">Technik</a> · <a href="#einkauf">Einkauf</a> · <a href="#haus">Haus</a></p>',r==='meilensteine'||!!banner),true)
   if(next){
    const tick=()=>{
@@ -85,7 +85,7 @@ export function extend(c){
   act(a,'read',()=>{write(key+'read',messages.map(x=>x.at));render(true)})
  }
  if(window.LAN_CONFIG?.personalApi)privateTools(c,add,{act,btn,box,safe,el,options,stamp})
- if(r==='haus')add(box('Sitzplan','<p>Sitzplatzvergabe gesperrt – Nicolas verteilt die Plätze</p><p>Zimmerwünsche und Fahrten benötigen ein verifiziertes Konto.</p>',true))
+ if(r==='haus')add(box('Sitzplan','<p>Sitzplatzvergabe gesperrt – Der Admin verteilt die Plätze</p><p>Zimmerwünsche und Fahrten benötigen ein verifiziertes Konto.</p>',true))
  if(r==='teams'&&admin)teamUI(c,add,key)
  if(r==='pickem'&&enabled('pick'))pickUI(c,add,setup)
  if(enabled('orga'))orga(c,add,key)

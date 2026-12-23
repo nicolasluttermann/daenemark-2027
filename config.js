@@ -16,5 +16,4 @@ window.LAN_CONFIG = {
     virtualGames: 100,
     minGames: 50                         // Mindestspiele je Queue für die Wertung
   },
-  passCheck: "ff396b271662df41eeaf70e19b1dec36ffcf17c05b1298ae216b017aef6f0feb"
 };

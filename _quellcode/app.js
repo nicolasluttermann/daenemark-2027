@@ -9,7 +9,8 @@ import * as Kitchen from '../lan/kitchen.mjs';
 import { extend, roadOpen } from '../lan/ui.mjs';
 import {splitCash,fewerTransfers} from '../lan/logic.mjs';
 const CFG = window.LAN_CONFIG || {};
-const BASE_NAMES = ['Dolze', 'Lasse', 'Menko', 'Faho', 'Jojo', 'Timmy', 'Matze', 'Mewes', 'Paul', 'Nils', 'Pascal', 'Tjorven', 'Maxi', 'Nicolas', 'Justus', 'Sammy', 'Jannes'];
+const {info:group, media} = window.DK_GROUP;
+const BASE_NAMES = group.names;
 const CHAMPS = ['Ahri', 'Jinx', 'Yasuo', 'Garen', 'Lux', 'Thresh', 'LeeSin', 'Ezreal', 'Darius', 'Teemo', 'Vi', 'Ekko', 'Katarina', 'Zed',
   'Jhin', 'Akali', 'MissFortune', 'Leona', 'Morgana', 'Caitlyn', 'Kaisa', 'Sett', 'Yone', 'Viego', 'Pyke', 'Senna', 'Aphelios', 'Gwen',
   'Vex', 'Nami', 'Braum', 'Blitzcrank', 'Annie', 'Malphite', 'Amumu', 'Draven', 'Riven', 'Vayne', 'Fiora', 'Kindred', 'Aatrox', 'Sylas',
@@ -21,12 +22,7 @@ const syncNames = () => {
 };
 const hashN = (n) => [...String(n)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 const CHAMP_LABEL = { LeeSin: 'Lee Sin', MissFortune: 'Miss Fortune', Kaisa: "Kai'Sa", Belveth: "Bel'Veth" };
-const DEFAULT_MAIN = {
-  Dolze: 'Riven', Lasse: 'Rumble', Menko: 'Syndra', Faho: 'Yone', Jojo: 'Kaisa',
-  Timmy: 'Soraka', Matze: 'Nocturne', Mewes: 'Taric', Paul: 'Thresh', Nils: 'Smolder',
-  Pascal: 'Tristana', Tjorven: 'Sion', Maxi: 'Thresh', Nicolas: 'Jhin',
-  Justus: 'Belveth', Sammy: null, Jannes: null,
-};
+const DEFAULT_MAIN = group.champions;
 const PROFILE_POOL = [...new Set([...CHAMPS,...Object.values(DEFAULT_MAIN).filter(Boolean)])];
 const COLORS = ['#0ac8b9', '#c8aa6e', '#e84057', '#5b8cff', '#9b6bff', '#3fd17a', '#ff8a3d', '#ff5fb7', '#46d3ff', '#e8d26b', '#b0e04a', '#ff6b6b', '#7ee0c3', '#d9a0ff'];
 const DD = 'https://ddragon.leagueoflegends.com/cdn/img/champion/';
@@ -61,8 +57,8 @@ const fullTs = (ts) => new Date(ts).toLocaleString('de-DE', { weekday: 'short', 
 // ---------- Helfer ----------
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const lsGet = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
-const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const lsGet = (k) => { try { return JSON.parse((k === 'dk27-auth' ? sessionStorage : localStorage).getItem(k)); } catch { return null; } };
+const lsSet = (k, v) => { try { (k === 'dk27-auth' ? sessionStorage : localStorage).setItem(k, JSON.stringify(v)); } catch {} };
 function sha256js(str) { // Fallback, falls crypto.subtle fehlt
   const K = [], H = []; let n = 2, c = 0;
   const frac = (x) => ((x - Math.floor(x)) * 4294967296) | 0;
@@ -84,12 +80,7 @@ const colorOf = (n) => { const i = NAMES.indexOf(n); return COLORS[(i >= 0 ? i :
 const defMain = (n) => Object.hasOwn(DEFAULT_MAIN, n) ? DEFAULT_MAIN[n] : CHAMPS[hashN(n) % CHAMPS.length];
 const mainOf = (n) => (S.fun.mains && S.fun.mains[n]) || defMain(n);
 const champName = (c) => (CH_NAMES && CH_NAMES[c]) || CHAMP_LABEL[c] || c;
-const teamArt = new Map([
-  ['Lasse', 'img/lasse-trikot.webp'],
-  ['Justus', 'img/justus-trikot.webp'],
-  ['Sammy', 'img/sammy-trikot.webp'],
-  ['Jannes', 'img/jannes-trikot.webp'],
-]);
+const teamArt = new Map(Object.entries(group.portraits).map(([name, id]) => [name, media[id]]));
 const mainArt = (n, kind='loading') => {
   const champ = mainOf(n);
   return champ ? `${DD}${kind}/${encodeURIComponent(champ)}_0.jpg` : teamArt.get(n) || '';
@@ -99,7 +90,7 @@ const ava = (n, cls = 'ava') => {
   return `<span class="${cls}${!art ? ' initial' : art === teamArt.get(n) ? ' pic' : ''}" style="--c:${colorOf(n)}${art ? `;background-image:url('${art}')` : ''}" data-i="${initial}">${art ? '' : `<span aria-hidden="true">${initial}</span>`}</span>`;
 };
 // Gruppenfoto (Anmeldeseite, Kalender, Ende des Intros). Zum Austauschen nur diese eine Datei ersetzen.
-const CREW_IMG = 'img/pyo-dk2027-v4.webp?v=91';
+const CREW_IMG = media.team;
 document.querySelectorAll('img.crew-src').forEach((im) => {
   im.onload = () => { (im.decode ? im.decode() : Promise.resolve()).catch(() => {}).then(() => im.closest('.crew-hero,.crew-ban').classList.add('on')); };
   im.onerror = () => im.closest('.crew-hero,.crew-ban').classList.add('gone');
@@ -136,15 +127,16 @@ const S = { me: null, normalView: true, key: null, store: null, events: [], comm
   full: lsGet('dk27-full') || false, day: null, logFilter: 'all', seatSel: null };
 
 // ---------- Login ----------
-async function checkKey(key) { return (await sha('check|' + key)) === CFG.passCheck; }
-
 async function boot() {
   setBg(true);
   await spCallback();
   const saved = lsGet('dk27-auth');
-  if (saved && saved.guest) { S.me = GUEST; S.guest = true; return start(); }
-  if (saved && saved.key && saved.name && await checkKey(saved.key)) { S.key = saved.key; S.me = saved.name; return start(); }
-  showLogin(saved && saved.key && await checkKey(saved.key) ? saved.key : null);
+  // Das Entschlüsseln des Gruppenverzeichnisses ist bereits erfolgt.
+  if (!saved?.key) return location.reload();
+  S.key = saved.key;
+  if (saved.guest) { S.me = GUEST; S.guest = true; return start(); }
+  if (saved.name) { S.me = saved.name; return start(); }
+  showLogin(saved.key);
 }
 
 function setBg(login) {
@@ -166,18 +158,12 @@ function showLogin(knownKey) {
     tiles();
   };
   if (knownKey) { S.key = knownKey; pick(); }
-  $('#pwForm').onsubmit = async (e) => {
-    e.preventDefault();
-    const pw = $('#pw').value.trim();
-    const key = await sha('dk27|' + pw);
-    if (!(await checkKey(key))) {
-      $('#pwErr').textContent = 'Falsches Passwort. Frag Nicolas.'; $('#pw').select(); return;
-    }
-    S.key = key; $('#pwErr').textContent = ''; pick();
-  };
-  $('#guestBtn').onclick = () => { lsSet('dk27-auth', { guest: true }); S.me = GUEST; S.guest = true; start(); };
   $('#names').onclick = (e) => {
-    if (e.target.closest('[data-guest]')) return $('#guestBtn').onclick();
+    if (e.target.closest('[data-guest]')) {
+      lsSet('dk27-auth', {key:S.key, guest:true});
+      location.reload();
+      return;
+    }
     if (e.target.closest('[data-new]')) return addPersonDlg((n) => { S.me = n; saveAuth(); start(); });
     const b = e.target.closest('[data-n]'); if (!b) return;
     const n = b.dataset.n;
@@ -188,48 +174,33 @@ function showLogin(knownKey) {
 }
 
 
-// ---------- Gastzugang (nur ansehen, ohne Passwort) ----------
-// Gäste lesen nie die echten Daten, sondern einen Spiegel unter lan/<GUEST_KEY>/meta/snap (JSON-Text),
-// den die Browser der Mitglieder nach Änderungen schreiben. Rangliste/Live schreiben die Riot-Skripte zusätzlich dorthin.
-// Kasse, Awards, Mitfahrer, Verlauf und Passwörter sind nicht im Spiegel.
+// Gastansicht nach der Gruppenanmeldung. Kein Schreiben und kein öffentlicher Datenspiegel.
 const GUEST = 'Gast';
-const GUEST_KEY = 'ac135ab4fc26386c1cedc9ffbca620edce665a927bfc3a0a42b557540c94e683'; // sha256('dk27-gast-spiegel')
 function guestStore(base) {
-  const subs = []; let snap = null;
-  base.onDoc('meta', 'snap', (x) => { try { snap = x && x.data ? JSON.parse(x.data) : {}; } catch { snap = {}; } subs.forEach((f) => f(snap)); }, () => {});
-  const sub = (f) => { subs.push(f); if (snap) f(snap); };
-  const deny = () => { setTimeout(() => toast('Als Gast kannst du nur ansehen.', true), 30); return Promise.reject(new Error('guest')); };
+  const deny = () => { toast('Als Gast kannst du nur ansehen.', true); return Promise.reject(new Error('guest')); };
   const t = {
-    mode: base.mode,
-    onEvents: (cb) => sub((s) => cb(s.events || [])), onComments: (cb) => sub((s) => cb(s.comments || [])), onLog: (cb) => cb([]),
-    onFun: (cb) => sub((s) => cb(s.fun || {})), onColl: (n, cb) => sub((s) => cb(s[n] || [])),
-    onDoc: (n, id, cb, err) => (id === 'stats' || id === 'live' || id === 'challenge' ? base.onDoc(n, id, cb, err) : id === 'pickem' || id === 'strikes' ? sub((s) => cb(s[id] || {})) : cb(null)),
+    mode:base.mode, onEvents:base.onEvents, onComments:base.onComments, onLog:cb=>cb([]),
+    onFun:(cb,err)=>base.onFun(f=>{
+      const safe = {...f}; delete safe.pw; delete safe.guest; cb(safe);
+    },err),
+    onColl:(n,cb,err)=>['shop','meals','gear'].includes(n) ? base.onColl(n,cb,err) : cb([]),
+    onDoc:(n,id,cb,err)=>n==='meta' && ['stats','live','challenge','pickem','strikes'].includes(id)
+      ? base.onDoc(n,id,cb,err) : cb(null),
   };
-  return new Proxy(t, { get: (o, k) => (k in o ? o[k] : deny) });
-}
-let mirT = null, mirLast = '';
-function mirror() {
-  if (S.guest || !S.loaded || !S.store) return;
-  clearTimeout(mirT);
-  mirT = setTimeout(async () => {
-    const fun = { ...S.fun }; delete fun.pw; delete fun.guest;
-    const data = JSON.stringify({ events: S.events, comments: S.comments, meals: S.meals, shop: S.shop, gear: S.gear, fun, pickem: S.pickem || {}, strikes: S.strikes || {} });
-    if (data === mirLast) return; mirLast = data;
-    try { await createStore(CFG.firebase, GUEST_KEY).put('meta', 'snap', { at: Date.now(), data }, null, false); } catch (e) { mirLast = ''; console.warn('Gast-Spiegel', e); }
-  }, 8000);
+  return new Proxy(t, {get:(o,k)=>k in o ? o[k] : deny});
 }
 function guestDlg() {
   openDlg(`<div class="dlg-form"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button>
     <h2>Gastzugang</h2><p class="muted">Du siehst die Seite als Gast und kannst nichts ändern.</p>
     <div class="dlg-actions"><span class="sp"></span><button type="button" class="btn gold" id="gOut">Mit Passwort anmelden</button></div></div>`);
   $('#dlgBody [data-close]').onclick = closeDlg;
-  $('#gOut').onclick = () => { lsSet('dk27-auth', null); location.hash = ''; location.reload(); };
+  $('#gOut').onclick = () => { sessionStorage.removeItem('dk27-auth'); location.hash = ''; location.reload(); };
 }
 
 // ---------- Start ----------
 function ensureStore() {
   if (S.store) return;
-  S.store = S.guest ? guestStore(createStore(CFG.firebase, GUEST_KEY)) : createStore(CFG.firebase, S.key);
+  S.store = S.guest ? guestStore(createStore(CFG.firebase, S.key)) : createStore(CFG.firebase, S.key);
 }
 function start(personalLogin = false) {
   S.app = true;
@@ -239,21 +210,21 @@ function start(personalLogin = false) {
   $('#demoBar').hidden = S.store.mode !== 'demo';
   const fail = (err) => { console.error(err); $('#offline').hidden = false; $('#offline').textContent = 'Datenbank nicht erreichbar (' + (err.code || err.message) + '). Bitte Seite neu laden.'; };
   const loadedTimer = setTimeout(() => { if (!S.loaded) { $('#offline').hidden = false; } }, 10000);
-  S.store.onEvents((l) => { S.events = l.sort((a, b) => a.s - b.s); S.loaded = true; mirror(); clearTimeout(loadedTimer); $('#offline').hidden = true; render(); }, fail);
-  S.store.onComments((l) => { S.comments = l.sort((a, b) => a.at - b.at); mirror(); render(true); }, fail);
+  S.store.onEvents((l) => { S.events = l.sort((a, b) => a.s - b.s); S.loaded = true; clearTimeout(loadedTimer); $('#offline').hidden = true; render(); }, fail);
+  S.store.onComments((l) => { S.comments = l.sort((a, b) => a.at - b.at); render(true); }, fail);
   S.store.onLog((l) => { S.log = l.filter((x) => !/^prop-/.test(x.action)); // Mitfahrer bleibt anonym, auch alte Einträge
     if (route() === 'verlauf') render(); else { const b = $('#view .hist-btn'); if (b) { b.remove(); histButton(route()); } } }, fail);
   S.store.onFun((f) => {
     const previous = S.fun?.jams?.[S.me]?.at;
-    S.fun = f || {}; syncNames(); pwGuard(); mirror(); header(); render(true);
+    S.fun = f || {}; syncNames(); pwGuard(); header(); render(true);
     if (S.fun.jams?.[S.me]?.at !== previous) spPoll();
   }, fail);
-  S.store.onColl('shop', (l) => { S.shop = l; mirror(); if (['einkauf', 'heute'].includes(route())) render(true); }, fail);
-  S.store.onColl('meals', (l) => { S.meals = l; mirror(); if (['essen', 'einkauf','heute'].includes(route())) render(true); }, fail);
-  S.store.onColl('gear', (l) => { S.gear = l; mirror(); S.gearLoaded = true; if (route() === 'technik') render(true); }, fail);
+  S.store.onColl('shop', (l) => { S.shop = l; if (['einkauf', 'heute'].includes(route())) render(true); }, fail);
+  S.store.onColl('meals', (l) => { S.meals = l; if (['essen', 'einkauf','heute'].includes(route())) render(true); }, fail);
+  S.store.onColl('gear', (l) => { S.gear = l; S.gearLoaded = true; if (route() === 'technik') render(true); }, fail);
   S.store.onColl('cash', (l) => { S.cash = l; if (route() === 'kasse') render(true); }, fail);
-  S.store.onDoc('meta', 'strikes', (x) => { S.strikes = x || {}; strikeHeader(); mirror(); const d = dlg(); if (d.open && $('#dlgBody .dlg-strike') && !($('#skText') && $('#skText').value) && document.activeElement !== $('#skWho')) sternDlg(); }, fail);
-  S.store.onDoc('meta', 'pickem', (x) => { S.pickem = x || {}; mirror(); if (route() === 'pickem' && !dlg().open && !S.pkDirty) render(true); }, fail);
+  S.store.onDoc('meta', 'strikes', (x) => { S.strikes = x || {}; strikeHeader(); const d = dlg(); if (d.open && $('#dlgBody .dlg-strike') && !($('#skText') && $('#skText').value) && document.activeElement !== $('#skWho')) sternDlg(); }, fail);
+  S.store.onDoc('meta', 'pickem', (x) => { S.pickem = x || {}; if (route() === 'pickem' && !dlg().open && !S.pkDirty) render(true); }, fail);
   S.store.onDoc('meta', 'votes', (x) => { S.votes = x || {}; propAuto(); propDot(); if (route() === 'mitfahrer' && !dlg().open) render(true); }, fail);
   S.store.onDoc('meta', 'klit', (x) => { S.klit = x || {}; if (route() === 'awards' && !dlg().open && !S.awDirty) render(true); }, fail);
   S.store.onDoc('meta', 'poll', (x) => { S.poll = x || {}; if (route() === 'awards' && !dlg().open && !S.awDirty) render(true); }, fail);
@@ -874,8 +845,8 @@ function logItem(l) {
 function viewHelp(v) {
   const topics = [
     ['Profil und Anmeldung', S.guest
-      ? 'Als Gast kannst du die öffentlichen Seiten ansehen. Zum Mitmachen meldest du dich mit dem Gruppenpasswort und deinem Profil an.'
-      : 'Über dein Bild oben rechts änderst du Champion, Rollen und Passwort oder meldest dich ab. Passwort vergessen? Nicolas kann es zurücksetzen.'],
+      ? 'Als Gast kannst du freigegebene Seiten ansehen. Zum Mitmachen meldest du dich mit dem Gruppenpasswort und deinem Profil an.'
+      : 'Über dein Bild oben rechts änderst du Champion, Rollen und Passwort oder meldest dich ab. Passwort vergessen? Der Admin kann es zurücksetzen.'],
     ['Kalender und Orga', 'Im <a href="#kalender">Kalender</a> läuft jeder Tag von 10 bis 4 Uhr. Zutaten aus dem <a href="#essen">Kochplan</a> erscheinen automatisch im <a href="#einkauf">Einkauf</a>.' +
       (S.guest ? '' : ' Tatsächliche Ausgaben trägst du in der <a href="#kasse">Kasse</a> ein.')],
     !S.guest && ['Mitfahrer und Spiele', 'Bei offenen <a href="#mitfahrer">Mitfahrer-Abstimmungen</a> kannst du deine Stimme im selben Browser zurücknehmen. Unter <a href="#spiele">Spiele</a> entfernt ein zweiter Klick deinen Daumen. „Bin dabei“ zeigt deinen Namen.'],
@@ -894,12 +865,12 @@ function viewHouse(v) {
   const facts = [['350 m²', 'Wohnfläche'], ['20', 'Schlafplätze'], ['7', 'Schlafzimmer'], ['3', 'Bäder + 2 Gäste-WCs'], ['4 km', 'zum Strand'], ['3 km', 'zum Supermarkt']];
   const fun = ['Glasfaser-Internet (kostenlos)', 'Poolbillard im Gemeinschaftsraum', 'Airhockey und Tischfußball im Spielraum', 'Tischtennis', 'Whirlpool für 2', 'Überdachte Badetonne für 6 (draußen)', 'Holzkohlegrill und überdachte Terrasse', 'Große Rasenfläche mit Schaukeln'];
   const basics = ['Spülmaschine, Mikrowelle, Kühlschrank', 'Extra Gefrierschrank (200 l)', 'Waschmaschine und Trockner', '2 Flachbild-TVs (dt. + dän. Programme)', 'Fußbodenheizung in den Bädern', 'Nichtraucherhaus', 'Kein Laden von E-Autos möglich', 'Schlüsselübergabe ab 15 Uhr'];
-  const addr = 'Houstrupvej 164, 6830 Nørre Nebel, Dänemark';
+  const addr = group.address;
   v.innerHTML = `
-  <section class="house-hero"><img src="img/haus-raum.jpg" alt="Der große Gemeinschaftsraum mit Sofa, Billardtisch und langen Tischen" loading="lazy">
+  <section class="house-hero"><img src="${media['haus-raum']}" alt="Der große Gemeinschaftsraum mit Sofa, Billardtisch und langen Tischen" loading="lazy">
     <div class="cap"><h1>Unser Haus 2027</h1><p>${esc(addr)}</p>
       <p class="links"><a class="btn gold" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addr)}" target="_blank" rel="noopener">Route öffnen</a>
-      <a class="btn ghost" href="https://esmark.de/ferienhaus-30439/" target="_blank" rel="noopener">Alle Fotos bei Esmark</a></p></div></section>
+      <a class="btn ghost" href="${esc(group.houseLink)}" target="_blank" rel="noopener">Alle Fotos bei Esmark</a></p></div></section>
   <section class="facts">${facts.map(([n, t]) => `<div><b>${n}</b><span>${t}</span></div>`).join('')}</section>
   <section class="two">
     <div class="panel"><h2>Freizeit</h2><ul class="ticks">${fun.map((x) => `<li>${x}</li>`).join('')}</ul></div>
@@ -911,21 +882,7 @@ function viewHouse(v) {
 }
 
 // ---------- Intro (lädt Karte erst bei Bedarf) ----------
-const greetings = new Map([
-  ['Nils', 'Ich habe auf der Website 2 Fußbilder für dich versteckt'],
-  ['Paul', 'Warst du heute schon getiltet?'],
-  ['Dolze', 'Heute schon mit Riven reingefahren?'],
-  ['Lasse', 'Heute schon am PC eingeschlafen?'],
-  ['Menko', 'Hast du schon mal einen Skillshot getroffen?'],
-  ['Faho', 'Vielleicht triffst du heute ja mal eine Yone-Ult.'],
-  ['Jojo', 'Du solltest mehr SoloQ spielen.'],
-  ['Matze', 'Boah geil, heute mal wieder drei Objectives wegsmiten.'],
-  ['Mewes', 'Ich will jeden Tag von dir mindestens 1x Taric sehen!!'],
-  ['Pascal', 'Boah geil, da ist ein gefeedeter Toplaner, da springe ich mit Tristana rein.'],
-  ['Tjorven', 'Ich schwöre, dass ich meinem Gegenspieler heute keinen Krebs wünsche.'],
-  ['Maxi', "Für jeden daneben gesetzten Hook musst du n' Holsten wegknallen!!"],
-  ['Justus', 'DU GRÜßT DICH JETZT VERDAMMTE SCHEIßE ERSTMAL, HAST DU MICH VERSTANDEN?'],
-]);
+const greetings = new Map(group.lines);
 function welcomePlayer(name) {
   if (!name || S.guest || S.me !== name || !S.app) return;
   if (dlg().open) {
@@ -955,7 +912,7 @@ function loadIntro() {
     const sc = document.createElement('script');
     const fail = () => { clearTimeout(timeout); sc.remove(); introScript = null; reject(Error('Intro')); };
     const timeout = setTimeout(fail, 15000);
-    sc.src = 'intro.bundle.js?v=19';
+    sc.src = 'intro.bundle.js?v=20';
     sc.onload = () => { clearTimeout(timeout); if (window.dkIntro) resolve(); else fail(); };
     sc.onerror = fail;
     document.head.appendChild(sc);
@@ -981,7 +938,7 @@ async function showIntro(welcomeName = null, replay = false) {
   try {
     // When preloaded, stay inside the tap event for media playback.
     if (!window.dkIntro) await loadIntro();
-    await window.dkIntro({ img:'img/zukunft-2027.jpg', crew:CREW_IMG, countdown:countdown(),
+    await window.dkIntro({ img:media['zukunft-2027'], crew:CREW_IMG, countdown:countdown(),
       member:!S.guest, onClose, replay, seen });
   } catch {
     $('#intro')?.remove();
@@ -1111,7 +1068,7 @@ function bindKl() {
 }
 
 // ---------- Titel (anonyme Abstimmung, früher Awards) ----------
-const ADMIN = 'Nicolas';
+const ADMIN = group.roles.admin;
 const AWARDS = [['mvp', 'MVP der LAN'], ['underrated', 'Underratedster Spieler'], ['carry', 'Carried jedes Game'], ['bank', 'Ist eine Bank'], ['tilt', 'Größter Tilter'], ['shotcaller', 'Bester Shotcaller'], ['inter', 'Inter der Woche'], ['clutch', 'Clutch-König'], ['flame', 'Meister des Voice-Flames'], ['excuse', 'Beste Ausreden nach dem Game'], ['stern', 'Stern-Marke-König'], ['koch', 'Bester Koch'], ['nacht', 'Geht nie ins Bett']];
 const poll = () => S.poll || {};
 const awardCats = () => (Array.isArray(poll().cats) && poll().cats.length ? poll().cats : AWARDS.map(([id, t]) => ({ id, t })));
@@ -1329,7 +1286,7 @@ function pwLoginDlg(n) {
     <input id="plPw" name="password" type="password" autocomplete="current-password" required aria-label="Passwort">
     <label class="pw-show"><input type="checkbox" data-pwshow> Passwort anzeigen</label>
     <p class="err" id="plErr" role="alert"></p>
-    <div class="dlg-actions"><span class="muted small">Vergessen? Nicolas kann es zurücksetzen.</span><span class="sp"></span><button class="btn gold" type="submit">Anmelden</button></div></form>`);
+    <div class="dlg-actions"><span class="muted small">Vergessen? Der Admin kann es zurücksetzen.</span><span class="sp"></span><button class="btn gold" type="submit">Anmelden</button></div></form>`);
   $('#dlgBody [data-close]').onclick = closeDlg;
   setTimeout(() => $('#plPw') && $('#plPw').focus(), 50);
   $('#plForm').onsubmit = async (e) => {
@@ -1397,7 +1354,7 @@ function profileDlg() {
   $('#ppEdit').onclick = () => playerProfileDlg(S.me);
   if ($('#admLink')) $('#admLink').onclick = closeDlg;
   if (!CH_LIST) loadChamps().then(() => { if (dlg().open && $('#chSearch') && !$('#chSearch').value) profileDlg(); });
-  $('#logout').onclick = () => { lsSet('dk27-auth', { key: S.key, name: null }); location.hash = ''; location.reload(); };
+  $('#logout').onclick = () => { sessionStorage.removeItem('dk27-auth'); location.hash = ''; location.reload(); };
 }
 
 
@@ -1478,7 +1435,7 @@ function ballotPatch(x, id, me, access, token, previous, action, doc) {
   return {props:{[id]:{voted:{[me]:!undo},ballots:{[token]:undo?null:action}}}};
 }
 // Abgeschlossene Sonntagsrunde. Nur die drei ältesten noch vorhandenen
-// Vorschläge von Nicolas zum Stichtag, auch wenn noch Stimmen fehlen.
+// Vorschläge vom Admin zum Stichtag, auch wenn noch Stimmen fehlen.
 const RIDE_BATCH_END = Date.parse('2026-12-20T18:00:00+01:00');
 function rideClosed(id, doc = S.votes) {
   return Object.entries(doc?.props || {})
@@ -1492,7 +1449,7 @@ const RIDE_ROLLOUT = Date.parse('2026-12-21T00:00:00+01:00');
 function rideDeadline(p) {
   if (Number.isFinite(p.deadline) && p.deadline > 0) return p.deadline;
   // Offener Vorschlag aus der ersten Woche. Ältere Stimmen bleiben unverändert.
-  if (p.by === 'Mewes' && p.at > 0 && p.at < RIDE_ROLLOUT) return MEWES_END;
+  if (p.by === group.roles.legacyRide && p.at > 0 && p.at < RIDE_ROLLOUT) return MEWES_END;
   // Auch Vorschläge aus einem noch offenen Tab der alten Version begrenzen.
   return p.at >= RIDE_ROLLOUT ? Number(p.at) + RIDE_DURATION : 0;
 }
@@ -1735,7 +1692,7 @@ function homeTasks() {
   if (S.guest) return '';
   const saved = lsGet(todoKey()) || {};
   const items = [
-    ['site','Seite testen und Nicolas Feedback geben',''],
+    ['site','Seite testen und dem Admin Feedback geben',''],
     ['calendar','Aktivitäten planen','<a href="#kalender">Kalender ansehen</a>'],
     ['spotify','Jam testen','<button type="button" data-open-jam>Spotify öffnen</button>']
   ];
@@ -1888,7 +1845,7 @@ const TIER_C = { IRON: '#8a7f78', BRONZE: '#b0703f', SILVER: '#a8b4bd', GOLD: '#
 const DIVS = { IV: 0, III: 1, II: 2, I: 3 };
 const rankVal = (r) => { if (!r || !r.tier) return null; const t = TIERS.indexOf(r.tier); return t >= 7 ? 2800 + (r.lp || 0) : t * 400 + (DIVS[r.rank] || 0) * 100 + (r.lp || 0); };
 const rankTxt = (r) => (!r || !r.tier ? 'Unranked' : TIER_DE[r.tier] + (TIERS.indexOf(r.tier) >= 7 ? '' : ' ' + r.rank) + ' · ' + (r.lp || 0) + ' LP');
-const riotOf = (n) => mainAccounts(S.fun.riot)[n] || '';
+const riotOf = (n) => mainAccounts(S.fun.riot, group.ids)[n] || '';
 const REGION = () => (S.fun.region || 'euw');
 const opgg = (id) => `https://op.gg/lol/summoners/${REGION()}/${encodeURIComponent(id.replace('#', '-'))}`;
 const ugg = (id) => `https://u.gg/lol/profile/${REGION() === 'euw' ? 'euw1' : REGION()}/${encodeURIComponent(id.replace('#', '-').toLowerCase())}/overview`;
@@ -2722,7 +2679,7 @@ function chDlg(n) {
 }
 
 // ---------- Community-Grundlage: Event, Funktionsschalter, Profile ----------
-// Vertrauensmodell (von Nicolas so gewählt): wie der Rest der Seite prüft die Seite selbst, wer was darf.
+// Vertrauensmodell (vom Admin so gewählt): wie der Rest der Seite prüft die Seite selbst, wer was darf.
 // Firestore kennt nur das Gruppenpasswort, nicht die einzelne Person.
 S.ev = EV.eventCfg(null); S.prof = {};
 const isAdmin = () => S.me === ADMIN && !S.guest && !S.normalView;
@@ -2887,7 +2844,7 @@ async function publishRound(k, rid, auto) {
   return { done, e };
 }
 
-// ---------- Kartenfotos der Gruppe und öffentliche Team-Porträts ----------
+// ---------- Kartenfotos der Gruppe und geschützte Team-Porträts ----------
 const picLoad = {};
 function dataToUrl(d) {
   try { const [h, b] = d.split(','); const bin = atob(b), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return URL.createObjectURL(new Blob([u], { type: h.slice(5).split(';')[0] })); } catch { return d; }
@@ -2895,15 +2852,15 @@ function dataToUrl(d) {
 // Das private Kartenfoto bleibt im bestehenden Speicher. Für den alten Stand
 // verwenden wir den Ausschnitt aus dem bereits geladenen Teamfoto lokal.
 const TEAM_PORTRAIT_AT = Date.parse('2026-12-20T13:51:00Z');
-// Öffentliches Team-Motiv nur als Vorgabe. Ein selbst gewähltes oder
+// Geschütztes Team-Motiv nur als Vorgabe. Ein selbst gewähltes oder
 // ausdrücklich entferntes Kartenfoto hat auch nach dem Neuladen Vorrang.
 async function profilePic(id, record) {
   const name = nameOf(id);
-  // Lasses altes Standardfoto ablösen. Eigene Fotos und Löschungen bleiben erhalten.
-  const oldTeamPhoto = name === 'Lasse' && record?.by !== name && record?.d !== null &&
+  // Altes Standardfoto ablösen. Eigene Fotos und Löschungen bleiben erhalten.
+  const oldTeamPhoto = name === group.roles.updatedPhoto && record?.by !== name && record?.d !== null &&
     !(record?.at >= Date.parse('2026-12-22T22:00:00Z'));
   if (teamArt.has(name) && (record == null || oldTeamPhoto)) return teamArt.get(name);
-  if (id === idOf('Timmy') && !(record?.at >= TEAM_PORTRAIT_AT) && record?.d !== null) {
+  if (id === idOf(group.roles.cropPhoto) && !(record?.at >= TEAM_PORTRAIT_AT) && record?.d !== null) {
     const im = $('#crewBan .crew-src');
     try {
       if (!im.complete) await im.decode();
@@ -3243,7 +3200,7 @@ function viewPower(v) {
   v.innerHTML = `<section class="page-head"><h1>Power Rankings</h1></section>
     ${previewBar('power')}${previewTools('pr')}
     ${cur ? prBallot(cur, !!prevR) : ''}
-    ${closed.map((r) => `<section class="frame pr-wait"><span class="pk-lbl">${esc(r.name)}</span><p>Abgeschlossen · ${r.auto ? 'Ergebnis, sobald alle genug Bewertungen haben.' : 'Freigabe durch Nicolas ausstehend.'}</p></section>`).join('')}
+    ${closed.map((r) => `<section class="frame pr-wait"><span class="pk-lbl">${esc(r.name)}</span><p>Abgeschlossen · ${r.auto ? 'Ergebnis, sobald alle genug Bewertungen haben.' : 'Freigabe durch den Admin ausstehend.'}</p></section>`).join('')}
     ${!cur && next ? `<section class="frame pr-next"><span class="pk-lbl">Nächste Runde</span><h2>${esc(next.name)}</h2><p>Startet ${fmtDT(next.open)}${next.open > Date.now() ? ` · noch ${openCd(next.open)}` : ''}</p></section>` : ''}
     ${selId ? prResultsHtml(pubs, selId) : !cur && !next && !closed.length ? '<section class="frame empty-note">Noch kein Ranking ausgewertet. Bis dahin hält sich jeder für Platz 1.</section>' : ''}
     ${prInfo()}
@@ -3427,7 +3384,7 @@ function picDlg(n) {
   if (n !== S.me && !isAdmin()) return;
   const id = idOf(n), cur = S.pics[id];
   openDlg(`<div class="dlg-form pic-dlg"><button class="x" type="button" data-close aria-label="Schließen">${ICON.x}</button><h2>Kartenfoto · ${esc(n)}</h2>
-    <p class="muted small">${cur && cur === teamArt.get(n) ? 'Aktuell ist das öffentliche Team-Porträt zu sehen. ' : ''}Hier hochgeladene Fotos sind nur für die Gruppe sichtbar.</p>
+    <p class="muted small">${cur && cur === teamArt.get(n) ? 'Aktuell ist das geschützte Team-Porträt zu sehen. ' : ''}Hier hochgeladene Fotos sind nur für die Gruppe sichtbar.</p>
     <div class="pic-crop"><canvas id="picCv" width="480" height="640" aria-label="Bildausschnitt, zum Verschieben ziehen"></canvas></div>
     <label for="picZoom">Zoom</label><input type="range" id="picZoom" min="1" max="4" step="0.01" value="1">
     <p class="err" id="picErr"></p>
@@ -3457,7 +3414,7 @@ function picDlg(n) {
     try { await S.store.put('meta', 'pic-' + id, { d, at: Date.now(), by: S.me }, { who: S.me, action: 'pic', text: `hat das Kartenfoto von ${n} geändert` }, false); S.pics[id] = dataToUrl(d); closeDlg(); toast('Foto gespeichert.'); render(true); }
     catch { $('#picErr').textContent = 'Speichern fehlgeschlagen.'; $('#picOk').disabled = false; }
   };
-  if ($('#picDel')) $('#picDel').onclick = () => confirmDlg('Foto entfernen?', teamArt.has(n) ? `Die Karte zeigt dann ${mainOf(n) ? 'den Champion' : 'Initialen'}. Das öffentliche Team-Porträt bleibt unverändert.` : 'Die Karte zeigt dann wieder Initialen. Du kannst jederzeit ein neues Foto hochladen.', 'Entfernen', async () => {
+  if ($('#picDel')) $('#picDel').onclick = () => confirmDlg('Foto entfernen?', teamArt.has(n) ? `Die Karte zeigt dann ${mainOf(n) ? 'den Champion' : 'Initialen'}. Das geschützte Team-Porträt bleibt unverändert.` : 'Die Karte zeigt dann wieder Initialen. Du kannst jederzeit ein neues Foto hochladen.', 'Entfernen', async () => {
     try { await S.store.put('meta', 'pic-' + id, { d: null, at: Date.now(), by: S.me }, { who: S.me, action: 'pic', text: `hat das Kartenfoto von ${n} entfernt` }, false); S.pics[id] = null; closeDlg(); toast('Foto entfernt.'); render(true); }
     catch { toast('Entfernen fehlgeschlagen.', true); }
   }, () => picDlg(n));
@@ -4028,7 +3985,7 @@ function switchView(){
   closeDlg();header()
   if(route()==='admin'&&S.normalView)location.hash='#community'
   else render()
-  toast(S.normalView?'Spieleransicht · du bleibst Nicolas':'Admin-Modus aktiv')
+  toast(S.normalView?'Spieleransicht · du bleibst angemeldet':'Admin-Modus aktiv')
 }
 function gameLink(s){
   if(!s)return ''

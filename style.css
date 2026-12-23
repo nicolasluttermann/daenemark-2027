@@ -13,7 +13,7 @@ svg{width:1em;height:1em;vertical-align:-.15em;flex:none}
 .scroll{overflow-x:auto;scrollbar-width:none}
 
 #bg{position:fixed;inset:0;z-index:-1;overflow:hidden}
-.bg-house{position:absolute;inset:0;background:url(img/haus-raum-klein.jpg) center/cover;opacity:.14;filter:saturate(.4) blur(2px)}
+.bg-house{position:absolute;inset:0;background:var(--room-picture,none) center/cover;opacity:.14;filter:saturate(.4) blur(2px)}
 .bg-splash{position:absolute;inset:0;background:center 20%/cover no-repeat;opacity:.45;animation:drift 40s ease-in-out infinite alternate}
 .bg-shade{position:absolute;inset:0;background:radial-gradient(120% 80% at 50% 0%,rgba(1,10,19,.2),rgba(1,10,19,.92) 70%),linear-gradient(180deg,rgba(1,10,19,.3),var(--bg) 95%)}
 @keyframes drift{to{transform:scale(1.08) translateX(-2%)}}

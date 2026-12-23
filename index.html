@@ -7,26 +7,26 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="lan/icon180.png">
 <script defer src="lan/install.js?v=83"></script>
-<meta name="claude:search" content="Planungsseite für eine LAN-Woche im Ferienhaus: ein dunkler Wochenkalender im Gaming-Look mit Kommentaren, Daumen und Änderungsverlauf, dazu Kochplan, Einkaufsliste, League-Rangliste, Team-Generator, Infoseite zum Haus.">
+<meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#010a13">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2l3.6 9.4L29 12l-7.4 6 2.6 10L16 22.4 7.8 28l2.6-10L3 12l9.4-.6z' fill='%23c8aa6e'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=49">
-<link rel="stylesheet" href="lan/app.css?v=88">
+<link rel="stylesheet" href="style.css?v=50">
+<link rel="stylesheet" href="lan/app.css?v=92">
 <link rel="stylesheet" href="lan/aram.css?v=85">
 </head>
 <body>
 <div id="bg" aria-hidden="true"></div>
 
-<section id="login" hidden>
-  <div class="crew-hero" aria-hidden="true"><img class="crew-src" alt="" decoding="async"></div>
+<section id="login">
+  <div class="crew-hero gone" aria-hidden="true"><img class="crew-src" alt="" decoding="async"></div>
   <div class="login-card">
-    <p class="kicker">Houstrup · Westjütland</p>
+    <p class="kicker">pYo · Private Gruppe</p>
     <h1>Dänemark <span>2027</span></h1>
-    <p class="sub">LAN-Woche · 29.03. – 05.04.2027 · <b class="pyo" title="pretty young omas">pYo</b></p>
+    <p class="sub">Mit dem Gruppenpasswort geht’s zur Profilauswahl.</p>
     <form id="pwForm" autocomplete="on">
       <label for="pw">Gruppenpasswort</label>
       <div class="row">
@@ -35,7 +35,6 @@
         <button class="btn gold" type="submit">Weiter</button>
       </div>
       <p id="pwErr" class="err" role="alert"></p>
-      <button type="button" class="link guest-link" id="guestBtn">Als Gast ansehen</button>
     </form>
     <div id="pick" hidden>
       <h2>Wer bist du?</h2>
@@ -83,7 +82,7 @@
 <dialog id="dlg"><div id="dlgBody"></div></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script src="config.js?v=4"></script>
-<script type="module" src="app.bundle.js?v=91"></script>
+<script src="config.js?v=5"></script>
+<script type="module" src="lan/unlock.mjs?v=92"></script>
 </body>
 </html>

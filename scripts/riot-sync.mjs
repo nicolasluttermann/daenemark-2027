@@ -1,3 +1,6 @@
+import { readChunk } from '../lan/group-store.mjs';
+import { openIndex } from '../lan/protected.mjs';
+import { retireMirror } from './retire-public-mirror.mjs';
 // Holt Ranglisten-Daten von der Riot-API und schreibt sie nach Firestore (lan/<KEY>/meta/stats).
 // Läuft als GitHub Action. Benötigte Secrets: RIOT_KEY und LAN_PASSWORD (das Gruppenpasswort). FB_PROJECT/FB_API_KEY kommen aus config.js.
 import { readFileSync } from 'node:fs';
@@ -45,15 +48,13 @@ const enc = (x) => {
 async function getDoc(id) {
   const r = await fetch(`${FS}/${id}?key=${FBKEY}`);
   if (r.status === 404) return {};
-  if (!r.ok) throw new Error(`Firestore ${id}: ${r.status} ${await r.text()}`);
+  if (!r.ok) throw new Error(`Firestore ${id}: ${r.status}`);
   const j = await r.json(); return dec({ mapValue: { fields: j.fields || {} } });
 }
-// Gäste lesen eine Kopie unter lan/<GUEST_KEY> (sha256('dk27-gast-spiegel'))
-const GFS = FS.replace(KEY, 'ac135ab4fc26386c1cedc9ffbca620edce665a927bfc3a0a42b557540c94e683');
-async function putDoc(id, data, base = FS) {
-  if (base === FS && id !== 'fun') await putDoc(id, data, GFS).catch((e) => console.log('Gast-Kopie:', e.message));
-  const r = await fetch(`${base}/${id}?key=${FBKEY}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ fields: enc(data).mapValue.fields }) });
-  if (!r.ok) throw new Error(`Firestore schreiben: ${r.status} ${await r.text()}`);
+// Nur noch in die private Sammlung schreiben.
+async function putDoc(id, data) {
+  const r = await fetch(`${FS}/${id}?key=${FBKEY}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ fields: enc(data).mapValue.fields }) });
+  if (!r.ok) throw new Error(`Firestore schreiben: ${r.status}`);
 }
 
 // ---------- Riot mit einfacher Drosselung (Personal Key: 100 Anfragen / 2 Min.) ----------
@@ -66,7 +67,7 @@ async function riot(host, path) {
     if (r.status === 429) { const s = +(r.headers.get('retry-after') || 10); console.log('Rate-Limit, warte', s, 's'); await new Promise((x) => setTimeout(x, s * 1000)); continue; }
     if (r.status === 404) return null;
     if (r.status === 401 || r.status === 403) throw new Error('Riot-Key ungültig oder abgelaufen (' + r.status + ')');
-    if (!r.ok) throw new Error(`Riot ${path}: ${r.status}`);
+    if (!r.ok) throw new Error(`Riot: ${r.status}`);
     return r.json();
   }
   throw new Error('Riot: zu viele Rate-Limits');
@@ -76,13 +77,16 @@ const mcache = new Map();
 async function getMatch(id) { if (!mcache.has(id)) mcache.set(id, await riot(REGIONAL, `/lol/match/v5/matches/${id}`)); return mcache.get(id); }
 const val = (q) => { if (!q || !q.tier) return null; const T = ['IRON', 'BRONZE', 'SILVER', 'GOLD', 'PLATINUM', 'EMERALD', 'DIAMOND', 'MASTER', 'GRANDMASTER', 'CHALLENGER']; const t = T.indexOf(q.tier); return t >= 7 ? 2800 + q.lp : t * 400 + ({ IV: 0, III: 1, II: 2, I: 3 }[q.rank] || 0) * 100 + q.lp; };
 
+const {info} = await openIndex(KEY,await readChunk({projectId:PROJECT,apiKey:FBKEY},KEY,'index'));
+// Alte, noch offene Browsertabs können während des Übergangs erneut eine Gastkopie anlegen.
+await retireMirror().catch(()=>console.warn('Gastkopien beim nächsten Abgleich erneut prüfen.'));
 const fun = await getDoc('fun');
 const old = await getDoc('stats');
 // vor der LAN reicht alle 2 Stunden
 if (phase === 'pre' && old.updatedAt && now - old.updatedAt < 2 * 3600e3 && process.env.GITHUB_EVENT_NAME === 'schedule') { console.log('Vor der LAN: letzter Abgleich ist jünger als 2 h.'); process.exit(0); }
 const ok = (v) => typeof v === 'string' && v.includes('#');
 const accts = []; // [Name, Riot-ID, Hauptaccount?]
-for (const [name, rid] of Object.entries(mainAccounts(fun.riot))) if (ok(rid)) accts.push([name, rid, true]);
+for (const [name, rid] of Object.entries(mainAccounts(fun.riot, info.ids))) if (ok(rid)) accts.push([name, rid, true]);
 for (const [name, list] of Object.entries(fun.alts || {})) for (const rid of list || []) if (ok(rid) && !accts.some((x) => x[1] === rid)) accts.push([name, rid, false]);
 // Caches sind nach Riot-ID geschlüsselt
 let refetch = 0;
@@ -103,7 +107,7 @@ for (const [name, rid, isMain] of accts) {
     let pu = puuid[rid];
     if (!pu) {
       const acc = await riot(REGIONAL, `/riot/account/v1/accounts/by-riot-id/${encodeURIComponent(gn)}/${encodeURIComponent(tag)}`);
-      if (!acc) { console.log(name, ': Riot-ID nicht gefunden', rid); accounts[rid] = { owner: name, main: isMain, error: 'Riot-ID nicht gefunden' }; continue; }
+      if (!acc) { console.log('Riot-ID nicht gefunden'); accounts[rid] = { owner: name, main: isMain, error: 'Riot-ID nicht gefunden' }; continue; }
       pu = puuid[rid] = acc.puuid;
     }
     const entries = await riot(PLATFORM, `/lol/league/v4/entries/by-puuid/${pu}`) || [];
@@ -139,10 +143,10 @@ for (const [name, rid, isMain] of accts) {
     for (const [c, w, k, d, a] of Object.values(mine)) { const x = champs[c] || (champs[c] = { g: 0, w: 0, k: 0, d: 0, a: 0 }); x.g++; x.w += w; x.k += k; x.d += d; x.a += a; }
     const diff = (n, b) => (n != null && b != null ? n - b : 0);
     accounts[rid] = { owner: name, main: isMain, riot: rid, solo, flex, champs, gainSolo: phase === 'lan' ? diff(val(solo), base[rid].solo) : 0, gainFlex: phase === 'lan' ? diff(val(flex), base[rid].flex) : 0 };
-    console.log(name, rid, isMain ? '(Haupt)' : '(Zweit)', solo ? `${solo.tier} ${solo.rank} ${solo.lp}` : 'unranked', Object.keys(mine).length, 'Spiele');
+    console.log('Konto abgeglichen.');
   } catch (e) {
     if (/ungültig/.test(e.message)) throw e;
-    console.log(name, rid, 'Fehler:', e.message); accounts[rid] = { owner: name, main: isMain, error: e.message };
+    console.log('Fehler beim Kontoabgleich'); accounts[rid] = { owner: name, main: isMain, error: e.message };
   }
 }
 for (const [name, rid, isMain] of accts) if (isMain && accounts[rid]) players[name] = accounts[rid];

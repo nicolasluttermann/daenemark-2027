@@ -2,8 +2,9 @@
 
 Planungs-Website für die LAN-Woche (29.03.–05.04.2027). Läuft auf GitHub Pages, Daten in Firebase Firestore (Projekt `daenemark-2027`).
 
-- `config.js`: Firebase-Verbindung und Prüfwert des Gruppenpassworts (neuen Wert mit `passwort.html` erzeugen; neues Passwort = leerer Kalender).
-- `firestore.rules`: Sicherheitsregeln (in der Firebase-Konsole hinterlegt).
+- `config.js` enthält die öffentlichen Dienstkonfigurationen. Bilder, Intro und Profilvorgaben liegen verschlüsselt in separaten Dokumenten der bestehenden Firestore-Gruppe. Die Anmeldung gilt für den aktuellen Tab. Auch die Gastansicht setzt das Gruppenpasswort voraus.
+- Bei einem Passwortwechsel auch Firestore-Daten migrieren, Gruppeninhalte neu verschlüsseln und das Secret aktualisieren. Die einmalige Übernahme aus der früheren Website prüft alle Medien nach dem Speichern. Es werden keine Originale in den aktuellen Projektstand aufgenommen.
+- `firestore.rules` muss separat in Firebase veröffentlicht werden. Der frühere Gastbereich ist dort gesperrt. `scripts/retire-public-mirror.mjs` leert ausschließlich die vier alten Kopien. Die Gruppenmitglieder teilen sich den Datenzugang. Die Gastansicht ist innerhalb der Gruppe eine Einschränkung der Bedienoberfläche.
 - `_quellcode/`: Quellcode; `app.bundle.js` entsteht mit `esbuild _quellcode/app.js --bundle --minify --format=esm --outfile=app.bundle.js` (braucht `npm i firebase esbuild`).
 
 League of Legends und alle Champion-Bilder gehören Riot Games. Diese Seite ist nicht von Riot Games unterstützt.
@@ -23,7 +24,7 @@ League of Legends und alle Champion-Bilder gehören Riot Games. Diese Seite ist 
 
 ## Community: Power Rankings und Spielerkarten
 - Rechenlogik: `_quellcode/community.mjs` (Borda-Wertung, Rundenstatus, Kartenwerte, OVR, Stufen), Oberfläche in `_quellcode/app.js`.
-- Schalter und Admin: `#admin` (nur Nicolas). Runden legt der Admin unten auf `#power-ranking` bzw. `#spielerkarten` an: Entwurf → Planen → öffnet/schließt sich zur eingestellten Zeit → Prüfen und veröffentlichen (oder automatisch) → Archivieren. Eine gestartete Runde schaltet den Bereich für alle frei.
+- Schalter und Admin: `#admin` (nur für den Admin). Runden legt der Admin unten auf `#power-ranking` bzw. `#spielerkarten` an: Entwurf → Planen → öffnet/schließt sich zur eingestellten Zeit → Prüfen und veröffentlichen (oder automatisch) → Archivieren. Eine gestartete Runde schaltet den Bereich für alle frei.
 - Daten (Sammlung `meta`): `pr` und `cards` (Runden, veröffentlichte Ergebnisse), `prb-<runde>-<id>` (Stimmzettel einer Person), `cr-<runde>-<id>` (Kartenbewertungen einer Person), `pic-<id>` (Kartenfoto als Bild-Text, nur für Mitglieder).
 - Kartenwerte zentral: `config.js` → optional `cards: { min, cap, weights: { MECH: 20, … }, tiers: [...] }`; sonst gelten die Werte in `community.mjs`.
 - Vertraulichkeit: Die Seite zeigt nie einzelne Stimmen. Firestore prüft aber nur das Gruppenpasswort, nicht die Person. Wer das Passwort kennt, kann Rohdaten technisch auslesen.
@@ -41,6 +42,6 @@ League of Legends und alle Champion-Bilder gehören Riot Games. Diese Seite ist 
 - Daten in einem Dokument `meta/bank`: `mk` (Märkte), `bets` (je Markt und Person eine aktive Auswahl), `acc` (Startgutschrift 10.000, genau einmal), `jr` (Buchungsjournal als Text, nur anhängen), `sugg` (Vorschläge). Kontostände werden immer daraus abgeleitet.
 - Jede Buchung läuft als Firestore-Transaktion mit Vorgangs-ID: doppelte Klicks oder Wiederholungen buchen nie doppelt, zwei Tabs können nicht überziehen.
 - Tippschluss: Es zählt der Server-Zeitstempel. Kommt eine Änderung erst nach dem Schluss an, gilt die letzte rechtzeitige Version.
-- Ablauf für Nicolas: Markt anlegen (Entwurf) → Planen → nach Tippschluss „Abrechnen“ (Antwort, Begründung, Prüfsumme bestätigen). Ohne Gewinner, bei einseitigem oder leerem Pool wird automatisch storniert. Korrektur nur als Gegenbuchung; würde ein Konto ins Minus rutschen, wird blockiert und markiert.
+- Ablauf für den Admin: Markt anlegen (Entwurf) → Planen → nach Tippschluss „Abrechnen“ (Antwort, Begründung, Prüfsumme bestätigen). Ohne Gewinner, bei einseitigem oder leerem Pool wird automatisch storniert. Korrektur nur als Gegenbuchung; würde ein Konto ins Minus rutschen, wird blockiert und markiert.
 - Sobald ein Markt geplant ist, ist die Börse für alle sichtbar. Ganz aus: alle Märkte stornieren bzw. als Entwurf lassen und den Schalter in `#admin` aus.
 - Vertraulichkeit wie oben: Die Seite zeigt keine fremden Einsätze, technisch sind sie hinter dem Gruppenpasswort aber lesbar.

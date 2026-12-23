@@ -36,15 +36,14 @@ const enc = (x) => {
   return { mapValue: { fields: Object.fromEntries(Object.entries(x).map(([k, v]) => [k, enc(v)])) } };
 };
 const getDoc = async (id) => { const r = await fetch(`${FS}/${id}?key=${FBKEY}`); if (!r.ok) return {}; const j = await r.json(); return dec({ mapValue: { fields: j.fields || {} } }); };
-const GFS = FS.replace(KEY, 'ac135ab4fc26386c1cedc9ffbca620edce665a927bfc3a0a42b557540c94e683'); // Kopie für Gäste
-const putDoc = async (id, data, base = FS) => { if (base === FS) await putDoc(id, data, GFS); const r = await fetch(`${base}/${id}?key=${FBKEY}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ fields: enc(data).mapValue.fields }) }); if (!r.ok) console.log('Firestore', r.status, await r.text()); };
+const putDoc = async (id, data) => { const r = await fetch(`${FS}/${id}?key=${FBKEY}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ fields: enc(data).mapValue.fields }) }); if (!r.ok) console.log('Firestore', r.status); };
 
 let champs = {};
 for (let i = 0; i < 3 && !Object.keys(champs).length; i++) {
   try {
     const ver = (await (await fetch('https://ddragon.leagueoflegends.com/api/versions.json')).json())[0];
     champs = Object.fromEntries(Object.values((await (await fetch(`https://ddragon.leagueoflegends.com/cdn/${ver}/data/en_US/champion.json`)).json()).data).map((c) => [Number(c.key), c.id]));
-  } catch (e) { console.log('Champion-Liste nicht geladen:', err(e)); await sleep(10000); }
+  } catch (e) { console.log('Champion-Liste nicht geladen:', e.name); await sleep(10000); }
 }
 
 let last = '', prevGames = {};
@@ -54,9 +53,9 @@ async function syncDue() {
   const now = Date.now(), ids = [...new Set(due.filter((d) => d[0] <= now).map((d) => d[1]))];
   if (!ids.length) return;
   for (let i = due.length - 1; i >= 0; i--) if (due[i][0] <= now) due.splice(i, 1);
-  console.log(new Date().toISOString(), 'Abgleich nach Spielende:', ids.join(', '));
+  console.log(new Date().toISOString(), 'Abgleich nach Spielende:', ids.length);
   try { const r = await run('node', [new URL('./riot-sync.mjs', import.meta.url).pathname], { env: { ...process.env, ONLY: ids.join(','), GITHUB_EVENT_NAME: 'live' }, timeout: 240000 }); process.stdout.write(r.stdout); }
-  catch (e) { console.log('Abgleich fehlgeschlagen:', e.message.slice(0, 300)); }
+  catch (e) { console.log('Abgleich fehlgeschlagen:', e.name); }
 }
 while (Date.now() - START < RUN_MS) {
   const t0 = Date.now();
@@ -85,9 +84,9 @@ while (Date.now() - START < RUN_MS) {
   const sig = JSON.stringify(Object.keys(games).sort());
   await putDoc('live', { at: Date.now(), games });
   await syncDue();
-  if (sig !== last) console.log(new Date().toISOString(), 'im Spiel:', Object.keys(games).join(', ') || 'niemand');
+  if (sig !== last) console.log(new Date().toISOString(), 'im Spiel:', Object.keys(games).length);
   last = sig;
-  } catch (e) { console.log(new Date().toISOString(), 'Netzwerkfehler, nächster Versuch in einer Minute:', err(e)); }
+  } catch (e) { console.log(new Date().toISOString(), 'Netzwerkfehler, nächster Versuch in einer Minute:', e.name); }
   await sleep(Math.max(0, EVERY - (Date.now() - t0)));
 }
-try { await putDoc('live', { at: Date.now(), games: {} }); } catch (e) { console.log('Abschluss nicht geschrieben:', err(e)); }
+try { await putDoc('live', { at: Date.now(), games: {} }); } catch (e) { console.log('Abschluss nicht geschrieben:', e.name); }

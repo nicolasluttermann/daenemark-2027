@@ -210,7 +210,7 @@ dialog:has(.arrival){width:min(440px,calc(100% - 28px));border-radius:20px;overf
 #introReplay:hover,#introReplay:focus-visible{background:#12354b;border-color:#fff2c3}
 #introReplay[aria-busy=true]{cursor:progress;opacity:.76}
 #intro .in-choice{position:absolute;z-index:430;inset:0;display:grid;place-items:center;
- background:linear-gradient(#04132544,#04132598),url('../img/houstrup/haus.webp') center/cover}
+ background:linear-gradient(#04132544,#04132598),var(--house-picture,none) center/cover}
 #intro .in-choice button{min-height:48px;display:flex;align-items:center;gap:9px;max-width:calc(100vw - 28px);line-height:1.45;white-space:normal}
 @media(max-width:899px){
  #introReplay{bottom:4%;font-size:13px}

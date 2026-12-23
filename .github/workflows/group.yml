@@ -1,0 +1,41 @@
+name: Geschützter Gruppenbereich
+on:
+  push:
+    branches: [dk2027/gruppenzugang-92, main]
+    paths: ['scripts/import-group.mjs', 'scripts/retire-public-mirror.mjs', '.github/workflows/group.yml']
+permissions:
+  contents: read
+jobs:
+  transfer:
+    if: github.ref == 'refs/heads/dk2027/gruppenzugang-92'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          path: existing
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Übernahme in die vorhandene private Sammlung prüfen
+        run: node scripts/import-group.mjs
+        env:
+          SOURCE_SITE: existing
+          LAN_PASSWORD: ${{ secrets.LAN_PASSWORD }}
+  close:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: node scripts/retire-public-mirror.mjs

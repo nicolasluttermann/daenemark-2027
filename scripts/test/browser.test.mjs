@@ -1,3 +1,4 @@
+import {derive,seal} from '../../lan/protected.mjs'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {createServer} from 'node:http'
@@ -7,18 +8,44 @@ import {promisify} from 'node:util'
 import {createHash,pbkdf2Sync} from 'node:crypto'
 import {existsSync} from 'node:fs'
 const chrome=['/usr/bin/google-chrome','/usr/lib/chromium/chromium'].find(p=>existsSync(p))
-test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung, Hausflug, Mitfahrer, Navigation, Kochplan, Spiele, Rollen, Vorschau und Gast',{skip:!chrome,timeout:60000},async()=>{
+test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung, Hausflug, Mitfahrer, Navigation, Kochplan, Spiele, Rollen, Vorschau und Gast',{skip:!chrome,timeout:110000},async()=>{
  const root='/daenemark-2027/'
- const files=['intro.bundle.js','app.bundle.js','style.css','index.html','lan/app.css','lan/aram.css','lan/aram.mjs','lan/aram-ui.mjs','lan/install.js','manifest.webmanifest','sw.js']
- const hash=createHash('sha256').update('check|demo').digest('hex')
+ const files=['lan/group-store.mjs','lan/unlock.mjs','lan/protected.mjs','intro.bundle.js','app.bundle.js','style.css','index.html','lan/app.css','lan/aram.css','lan/aram.mjs','lan/aram-ui.mjs','lan/install.js','manifest.webmanifest','sw.js']
+ const hash=createHash('sha256').update('dk27|demo').digest('hex')
+ const salt=crypto.getRandomValues(new Uint8Array(16))
+ const key=await derive(hash,salt)
+ const svg=(w,h)=>Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="teal"/></svg>`)
+ const names=["Dany", "Lenny", "Miles", "Finn", "Jana", "Teddy", "Mara", "Micha", "Pia", "Nora", "Pep", "Theo", "Matti", "NicoTest", "Juri", "Sally", "Jens"]
+ const champions={...Object.fromEntries(names.map(n=>[n,'Lux'])),Lenny:'Rumble',Juri:'Belveth',Sally:null,Jens:null}
+ const pictures=['team','p0','p1','p2','p3','haus-raum','haus-raum-klein','himmel','boden','birken','haus','zukunft-2027']
+ const assets=pictures.map((name,i)=>[name,'image/svg+xml',i===0?svg(1672,941):svg(480,640)])
+ assets.push(['music','audio/mpeg',Buffer.from([1,2,3])])
+ const info={names,champions,portraits:{Lenny:'p0',Juri:'p1',Sally:'p2',Jens:'p3'},ids:{Sally:'DemoOne#EUW',Jens:'DemoTwo#EUW'},
+   roles:{admin:'NicoTest',legacyRide:'Micha',updatedPhoto:'Lenny',cropPhoto:'Teddy'},
+   lines:[['Pia','Hallo Testperson!']],address:'Test',houseLink:'https://example.org/',house:[55.7,8.2],
+   parts:{t:assets.map(([name,type,bytes])=>[name,type,bytes.length])}}
+ const encrypted=await seal(key,'t',Buffer.concat(assets.map(a=>a[2])))
+ const header=Buffer.concat([salt,await seal(key,'index',Buffer.from(JSON.stringify(info)))])
  const server=createServer(async(req,res)=>{
   const path=new URL(req.url,'http://localhost').pathname.slice(root.length)||'index.html'
   const type=path.endsWith('.js')||path.endsWith('.mjs')?'text/javascript':path.endsWith('.css')?'text/css':'text/html'
+  if(path==='mock/index'||path==='mock/t-0'){
+    const bytes=path==='mock/index'?header:encrypted
+    return res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify({fields:{payload:{bytesValue:Buffer.from(bytes).toString('base64')}}}))
+  }
   if(path==='sync-test')return setTimeout(()=>res.writeHead(200,{'Cache-Control':'no-store'}).end('ok'),125)
   if(path==='config.js')return res.writeHead(200,{'Content-Type':type}).end(`
    localStorage.setItem('dk27-intro','1')
-   window.LAN_CONFIG={passCheck:'${hash}'}
-   localStorage.setItem('dk27-auth',JSON.stringify(location.search==='?guest'?{guest:true}:{key:'demo',name:'Nicolas',pwv:'fixture'}))
+   window.LAN_CONFIG={firebase:{}}
+   const realFetch=window.fetch.bind(window)
+   window.fetch=(url,options)=>{
+     if(typeof url==='string' && url.startsWith('https://firestore.googleapis.com/')){
+       const id=new URL(url).pathname.split('/meta/group92-')[1]
+       return realFetch('./mock/'+id,options)
+     }
+     return realFetch(url,options)
+   }
+   sessionStorage.setItem('dk27-auth',JSON.stringify(location.search==='?guest'?{guest:true,key:'${hash}'}:{key:'${hash}',name:'NicoTest',pwv:'fixture'}))
    const mobile=location.search==='?mobile'
    if(mobile){
      Object.defineProperty(navigator,'maxTouchPoints',{value:5})
@@ -27,17 +54,17 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
      window.matchMedia=q=>q.includes('prefers-reduced-motion')?{matches:true}:realMatch(q)
    }
    const welcome=location.search==='?welcome'
-   if(welcome) localStorage.setItem('dk27-auth',JSON.stringify({key:'demo'}))
+   if(welcome) sessionStorage.setItem('dk27-auth',JSON.stringify({key:'${hash}'}))
    const oldKey='a'.repeat(24), otherKey='b'.repeat(24)
    const past=Date.parse('2026-12-18T10:00:00+01:00')
-   const sample={name:'Testperson',by:'Paul',at:past,state:'open',voted:{Nicolas:true,Paul:true},ballots:{[oldKey]:'y',[otherKey]:'n'}}
-   const nomination={...sample,by:'Nicolas'}
+   const sample={name:'Testperson',by:'Pia',at:past,state:'open',voted:{NicoTest:true,Pia:true},ballots:{[oldKey]:'y',[otherKey]:'n'}}
+   const nomination={...sample,by:'NicoTest'}
    const decisions={
      fourth:{...nomination,name:'Später',at:past+4},
      second:{...nomination,name:'Zwei',at:past+2},
      gone:{...nomination,name:'Zurückgezogen',state:'gone',at:past},
-     mewes:{...sample,name:'Mitfahrt',by:'Mewes',at:Date.parse('2026-12-20T13:00Z')},
-     first:{...nomination,name:'Justus',at:past+1,ballots:{[oldKey]:'y',[otherKey]:null}},
+     micha:{...sample,name:'Mitfahrt',by:'Micha',at:Date.parse('2026-12-20T13:00Z')},
+     first:{...nomination,name:'Juri',at:past+1,ballots:{[oldKey]:'y',[otherKey]:null}},
      third:{...nomination,name:'Drei',at:past+3,ballots:{[oldKey]:'a'}}
    }
    localStorage.setItem('dk27-pv',JSON.stringify({old:oldKey,extra:'keep'}))
@@ -46,7 +73,7 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
    if(qualify){
      Date.now=()=>Date.parse('2027-01-08T11:00Z')
      challenge.updatedAt=Date.now()
-     for(const [name,played,wins] of [['Lasse',41,20],['Nicolas',9,8],['Timmy',4,4],['Matze',0,0]]){
+     for(const [name,played,wins] of [['Lenny',41,20],['NicoTest',9,8],['Teddy',4,4],['Mara',0,0]]){
        challenge.main[name]=name
        challenge.p[name]={m:Array.from({length:played},(_,i)=>
          [name+i,'s',Date.parse('2027-01-01T10:00Z')/1000+i*1800,+(i<wins),'Sion',2,1,3].join(',')).join(';')}
@@ -64,16 +91,43 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
        }
        return Response.json({is_playing:true,item:track('Einzeltitel')})
      }
-     for(const [name,solo,flex] of [['Lasse',34,8],['Timmy',34,40],['Nils',26,30],['Jojo',23,46],['Paul',49,49]]){
+     for(const [name,solo,flex] of [['Lenny',34,8],['Teddy',34,40],['Nora',26,30],['Jana',23,46],['Pia',49,49]]){
        challenge.main[name]=name
-       const matches=q=>Array.from({length:name==='Paul'?49:50},(_,i)=>
+       const matches=q=>Array.from({length:name==='Pia'?49:50},(_,i)=>
          [name+q+i,q,Date.parse('2026-12-20T01:00Z')/1000+i*1800,+(i<(q==='s'?solo:flex)),'Sion',2,1,3].join(','))
        challenge.p[name]={m:[...matches('s'),...matches('f')].join(';')}
      }
    }
-   localStorage.setItem('dk27-demo',JSON.stringify({fun:welcome?{people:['Justus','Sammy','Jannes'],pw:{Paul:{s:'fixture',h:'${pbkdf2Sync("demo-pass","fixture",150000,32,"sha256").toString("hex")}'}}}:location.search==='?admin'?{pw:{Nicolas:{h:'fixture'}},riot:{Lasse:'DemoName#123'},alts:{Lasse:['DemoAlt#456']}}:{},meta:{'pic-lasse':{d:'old',at:1,by:'Nicolas'},challenge,votes:{props:{...decisions,old:sample,missing:{...sample,name:'Andere Person'}}}}}))
+   localStorage.setItem('dk27-demo',JSON.stringify({fun:welcome?{people:['Juri','Sally','Jens'],pw:{Pia:{s:'fixture',h:'${pbkdf2Sync("demo-pass","fixture",150000,32,"sha256").toString("hex")}'}}}:location.search==='?admin'?{pw:{NicoTest:{h:'fixture'}},riot:{Lenny:'DemoName#123'},alts:{Lenny:['DemoAlt#456']}}:{},meta:{'pic-lenny':{d:'old',at:1,by:'NicoTest'},challenge,votes:{props:{...decisions,old:sample,missing:{...sample,name:'Andere Person'}}}}}))
    window.addEventListener('error',e=>document.title='error '+e.message)
+   const gate=location.search==='?gate'
+   if(gate){
+     sessionStorage.removeItem('dk27-auth')
+     localStorage.setItem('dk27-auth',JSON.stringify({guest:true}))
+   }
    window.addEventListener('load',async()=>{
+     const find=q=>document.querySelector(q)
+     if(gate){
+       if(window.DK_GROUP || !find('#pw')?.offsetWidth || find('[data-guest], #guestBtn, .crew-src[src]') || !find('#app').hidden || localStorage.getItem('dk27-auth')){
+         document.body.dataset.result='failed-locked';return
+       }
+       find('#pw').value='false'
+       find('#pwForm').requestSubmit()
+       for(let i=0;i<32 && !find('#pwErr').textContent.includes('Falsch');i++)await fetch('./sync-test')
+       if(window.DK_GROUP || find('.crew-src[src]') || !find('#pwErr').textContent.includes('Falsch')){
+         document.body.dataset.result='failed-wrong';return
+       }
+       find('#pw').value='demo'
+       find('#pwForm').requestSubmit()
+     }
+     for(let i=0;i<32 && !window.DK_GROUP;i++)await fetch('./sync-test')
+   })
+   window.addEventListener('dk-ready',async()=>{
+    const mediaURL=name=>window.DK_GROUP.media[window.DK_GROUP.info.portraits[name]]
+    if(gate){
+      document.body.dataset.result=document.querySelectorAll('#names [data-n]').length===17 && document.querySelector('[data-guest]') && window.DK_GROUP.media.team.startsWith('blob:')?'gate-ok':'failed-open'
+      return
+    }
     const wait=()=>new Promise(r=>setTimeout(r,300))
     await wait()
     if(mobile){
@@ -85,7 +139,7 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
       find('.in-choice button').click()
       if(!await until('.in-house') || find('.in-choice')){document.body.dataset.result='failed-mobile-play';return}
       find('.in-skip').click();await wait();await wait()
-      if(find('#intro') || find('.arrival') || !localStorage.getItem('dk27-flight-mobile-v1-Nicolas')){
+      if(find('#intro') || find('.arrival') || !localStorage.getItem('dk27-flight-mobile-v1-NicoTest')){
         document.body.dataset.result='failed-mobile-skip';return
       }
       location.hash='heute';await wait()
@@ -102,20 +156,20 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
       const find=q=>document.querySelector(q)
       Object.defineProperty(navigator,'geolocation',{value:null,configurable:true})
       if(document.querySelectorAll('#names [data-n]').length!==17 ||
-         !find('[data-n=Lasse] .art')?.style.backgroundImage.includes('Rumble_0.jpg') ||
-         !find('[data-n=Justus] .art')?.style.backgroundImage.includes('Belveth_0.jpg') ||
-         !find('[data-n=Sammy] .art')?.style.backgroundImage.includes('sammy-trikot.webp') ||
-         !find('[data-n=Jannes] .art')?.style.backgroundImage.includes('jannes-trikot.webp')){
+         !find('[data-n=Lenny] .art')?.style.backgroundImage.includes('Rumble_0.jpg') ||
+         !find('[data-n=Juri] .art')?.style.backgroundImage.includes('Belveth_0.jpg') ||
+         !find('[data-n=Sally] .art')?.style.backgroundImage.includes(mediaURL('Sally')) ||
+         !find('[data-n=Jens] .art')?.style.backgroundImage.includes(mediaURL('Jens'))){
         document.body.dataset.result='failed-new-players';return
       }
-      for(const player of ['Justus','Sammy','Jannes']){
+      for(const player of ['Juri','Sally','Jens']){
         find('[data-n='+player+']').click()
         if(!find('#psForm h2')?.textContent.includes(player) || !find('#psBack')){
           document.body.dataset.result='failed-first-login';return
         }
         find('#psBack').click()
       }
-      find('[data-n=Paul]').click()
+      find('[data-n=Pia]').click()
       find('#plPw').value='demo-pass'
       find('#plForm').requestSubmit()
       // Virtual time runs faster than the separate Web Crypto worker.
@@ -123,7 +177,7 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
       if(!find('.in-skip') || find('.arrival')){document.body.dataset.result=find('.arrival')?'failed-early':find('#plErr')?.textContent?'failed-login':find('dialog[open]')?'failed-pending':'failed-no-intro';return}
       find('.in-skip').click()
       await wait();await wait()
-      if(find('.arrival p')?.textContent!=='Warst du heute schon getiltet?' || find('#intro')){document.body.dataset.result='failed-popup';return}
+      if(find('.arrival p')?.textContent!=='Hallo Testperson!' || find('#intro')){document.body.dataset.result='failed-popup';return}
       find('#arrivalGo').click()
       location.hash='mitfahrer';await wait()
       if(!find('.prop.open') || !find('.prop.yes') || find('.prop-tally,.vote-progress') || !find('#viewSwitch').hidden) {
@@ -140,8 +194,8 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
       let roomFrames=0, crewFirst=0, flightStart=0, mapStart=performance.now()
       const drawImage=CanvasRenderingContext2D.prototype.drawImage
       CanvasRenderingContext2D.prototype.drawImage=function(image,...rest){
-        if(image.src?.endsWith('/img/haus-raum.jpg'))roomFrames++
-        if(image.src?.endsWith('/img/pyo-dk2027-v4.webp?v=91') && !crewFirst)crewFirst=performance.now()
+        if(image.src===window.DK_GROUP.media['haus-raum'])roomFrames++
+        if(image.src===window.DK_GROUP.media.team && !crewFirst)crewFirst=performance.now()
         return drawImage.call(this,image,...rest)
       }
       let songStart, revealAt, plays=0, paused=false, position=0
@@ -191,7 +245,7 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
           if(!arrived)arrived=performance.now()
           const elapsed=performance.now()-arrived
           const song=document.querySelector('#intro audio')
-          if(!song?.src.endsWith('/audio/DK2027-Krieger-Intro.mp3?v=2') || document.querySelector('#intro iframe')){document.body.dataset.result='failed-player';return}
+          if(song?.src!==window.DK_GROUP.media.music || document.querySelector('#intro iframe')){document.body.dataset.result='failed-player';return}
           const prop=document.querySelector('.crew-prop')
           if(!prop || !prop.style.width){if(elapsed>10800){document.body.dataset.result='missed-contact';return}continue}
           const photo=document.querySelector('#inCrewPic img')
@@ -241,7 +295,7 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
         const leads=Array.from(document.querySelectorAll('.home-ch li b'),b=>b.textContent).join()
         find('.home-ch-link').click();await wait()
         check(find('.ch-title h2').textContent==='Vorläufige Rangliste')
-        check(leads==='Nicolas,Timmy,Lasse' && Array.from(document.querySelectorAll('.ch-row'),x=>x.dataset.chp).join()===leads)
+        check(leads==='NicoTest,Teddy,Lenny' && Array.from(document.querySelectorAll('.ch-row'),x=>x.dataset.chp).join()===leads)
         check(find('.ch-own strong').textContent==='Noch 41 Spiele' && !find('.ch-row.g1'))
         check(find('.ch-me .ch-meter i').style.width==='18%' && fitBoard())
         if(innerWidth<=740){
@@ -256,7 +310,7 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
         check(find('dialog[open] .ch-formula') && find('.ch-ex tbody').rows.length===3)
         find('.ch-how [data-close]').click()
         find('.ch-wait summary').click()
-        check(find('.ch-wait[open] [data-chp=Matze]'))
+        check(find('.ch-wait[open] [data-chp=Mara]'))
         find('.ch-hof summary').click()
         check(document.querySelectorAll('.ch-hof[open] .ch-aw').length===9 && fitBoard())
         find('[data-chq=f]').click()
@@ -267,9 +321,9 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
         find('.league-jump').click();await wait()
         check(location.hash==='#statistik/ch/solo' && find('[data-q=solo][aria-pressed=true]'))
         check(find('.league-numbers .ar-kpis dd').textContent==='54' && fitStats())
-        check(find('.rk-list .ar-row').dataset.p==='Lasse')
+        check(find('.rk-list .ar-row').dataset.p==='Lenny')
         find('#rkSort').value='rate';find('#rkSort').onchange()
-        check(find('.rk-list .ar-row').dataset.p==='Timmy' && fitStats())
+        check(find('.rk-list .ar-row').dataset.p==='Teddy' && fitStats())
         find('.rk-list .ar-row').click()
         check(find('dialog[open] .st-dlg .ar-kpis') && find('.rk-form-label .league-form'))
         find('.st-dlg [data-close]').click()
@@ -290,7 +344,7 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
     }
     try{
      const toggle=document.querySelector('#viewSwitch')
-     check(document.querySelector('#meName').textContent==='Nicolas')
+     check(document.querySelector('#meName').textContent==='NicoTest')
      check(document.querySelector('#aramLink').hidden)
      check(!toggle.hidden && toggle.textContent==='Spieleransicht' && toggle.getAttribute('aria-pressed')==='true')
      check(location.hash==='#community' && !document.querySelector('.adm'))
@@ -302,17 +356,17 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
      check(document.querySelector('.adm'))
      check(document.querySelector('[data-extra]'))
      const banners=[...document.querySelectorAll('img.crew-src')]
-     check(banners.length===2 && banners.every(x=>x.src.endsWith('/img/pyo-dk2027-v4.webp?v=91')))
-     const portraits=['Justus','Sammy','Jannes','Lasse']
-     const accounts={Sammy:'Proteintoaster#EUW',Jannes:'JumpFroggi#EUW'}
-     for(const name of portraits)check(document.querySelector('[data-pic='+name+']')?.closest('li').querySelector('.ava.pic')?.style.backgroundImage.includes(name.toLowerCase()+'-trikot.webp'))
+     check(banners.length===2 && banners.every(x=>x.src===window.DK_GROUP.media.team))
+     const portraits=['Juri','Sally','Jens','Lenny']
+     const accounts={Sally:'DemoOne#EUW',Jens:'DemoTwo#EUW'}
+     for(const name of portraits)check(document.querySelector('[data-pic='+name+']')?.closest('li').querySelector('.ava.pic')?.style.backgroundImage.includes(mediaURL(name)))
      for(const route of ['heute','duell','meilensteine','pickem','awards','kalender','programm','haus','hilfe','technik','kasse','rangliste','community','teams','statistik','aram','power-ranking','spielerkarten','essen','einkauf','mitfahrer','spiele','wrapped']){
       document.body.dataset.result='checking-'+route
       location.hash=route;await wait();check(document.querySelector('#view').innerText.length>10)
       if(route==='teams'){
        const rows=document.querySelectorAll('.lan-person')
        check(rows.length===17)
-       for(const n of ['Justus','Sammy','Jannes'])check([...rows].filter(x=>x.textContent.includes(n)).length===1)
+       for(const n of ['Juri','Sally','Jens'])check([...rows].filter(x=>x.textContent.includes(n)).length===1)
        rows.forEach(x=>{x.querySelector('input').checked=true;x.querySelector('select').value='fill'})
        document.querySelector('[data-do=roll]').click();check(document.querySelector('[data-do=begin]'))
       }
@@ -321,7 +375,7 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
         for(const [name,id] of Object.entries(accounts)){
           const row=find('[data-row='+name+']')
           check(row.querySelector('.rid').textContent.includes(id))
-          check(row.querySelector('.ava.pic').style.backgroundImage.includes(name.toLowerCase()+'-trikot.webp'))
+          check(row.querySelector('.ava.pic').style.backgroundImage.includes(mediaURL(name)))
           row.querySelector('[data-acc]').click()
           check(find('#aMain').value===id)
           find('#aForm [data-close]').click()
@@ -342,13 +396,13 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
       if(route==='heute'){
         check(!find('[data-home-task=vote]'))
         const leaders=()=>Array.from(document.querySelectorAll('.home-ch li'),row=>row.dataset.place+' '+row.querySelector('b').textContent).join(',')
-        check(leaders()==='1 Lasse,1 Timmy,3 Nils')
+        check(leaders()==='1 Lenny,1 Teddy,3 Nora')
         check(find('.home-ch-score').textContent.includes('56,00'))
         check(find('.home-ch').scrollWidth<=find('.home-ch').clientWidth+1)
         find('[data-home-q=f]').click()
-        check(leaders()==='1 Jojo,2 Timmy,3 Nils')
+        check(leaders()==='1 Jana,2 Teddy,3 Nora')
         find('.home-ch-link').click();await wait()
-        check(location.hash==='#challenge' && find('.on[data-chq=f]') && find('.ch-row').dataset.chp==='Jojo')
+        check(location.hash==='#challenge' && find('.on[data-chq=f]') && find('.ch-row').dataset.chp==='Jana')
         location.hash='heute';await wait()
         check(find('[data-home-q=f]').getAttribute('aria-pressed')==='true')
         find('[data-home-q=s]').click()
@@ -391,7 +445,7 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
         check(document.querySelectorAll('.ar-row').length===17 && fits())
         find('.ar-accounts summary').click()
         check(document.querySelectorAll('.ar-account').length===17 && fits())
-        const account=find('[data-ar-account=Lasse]')
+        const account=find('[data-ar-account=Lenny]')
         check(account.textContent.includes('DemoName#123')&&account.textContent.includes('DemoAlt#456'))
         for(const [name,id] of Object.entries(accounts))check(find('[data-ar-account='+name+']').textContent.includes(id))
         account.click()
@@ -403,16 +457,16 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
         const initial=find('.ar-kpis dd').textContent
         find('.ar-scope [value=lan]').click()
         check(find('.ar-kpis dd').textContent!==initial && fits())
-        find('.ar-row[data-player=Justus]').click()
-        check(find('.ar-identity h2').textContent==='Justus' && fits())
+        find('.ar-row[data-player=Juri]').click()
+        check(find('.ar-identity h2').textContent==='Juri' && fits())
         const options=find('[data-filter=focus]').options
         choose('[data-filter=focus]',options[1].value)
         check(find('.ar-match') && document.querySelectorAll('.ar-values dd').length>=30)
         find('.ar-action').click()
         check(find('.ar-vs') && fits())
-        choose('[data-filter=b]','Sammy')
+        choose('[data-filter=b]','Sally')
         find('[data-swap]').click()
-        check(find('[data-filter=a]').value==='Sammy')
+        check(find('[data-filter=a]').value==='Sally')
         find('.ar-scope [value=challenge]').click()
         find('.ar-mode [value=against]').click()
         check(find('.ar-mode [value=against]').getAttribute('aria-pressed')==='true' && fits())
@@ -435,21 +489,21 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
             await new Promise((resolve,reject)=>{
               portrait.onload=resolve
               portrait.onerror=()=>reject(new Error('Foto fehlt: '+id))
-              portrait.src='img/'+id+'-trikot.webp'
+              portrait.src=mediaURL(name)
             })
             check(portrait.naturalWidth===480 && portrait.naturalHeight===640)
-            check(find('[data-pc='+id+'] .pc-art')?.style.backgroundImage.includes(id+'-trikot.webp'))
+            check(find('[data-pc='+id+'] .pc-art')?.style.backgroundImage.includes(mediaURL(name)))
           }))
-          const pic=find('[data-pc=timmy] .pc-art')
+          const pic=find('[data-pc=teddy] .pc-art')
           check(pic?.style.backgroundImage.includes('data:image/png'))
-          check(!find('[data-pc=paul] .pc-art')?.style.backgroundImage)
+          check(!find('[data-pc=pia] .pc-art')?.style.backgroundImage)
         }
         find('#sampleSwitch').click()
         check(find('.sampleLabel')&&find(route==='power-ranking'?'.pr-pod':'[data-skill]'))
         if(route==='spielerkarten'){
-          check(find('[data-pc=justus] .pc-art')?.style.backgroundImage.includes('justus-trikot.webp'))
-          location.hash='spieler/justus';await wait()
-          check(find('.pd-card .pc-art')?.style.backgroundImage.includes('justus-trikot.webp'))
+          check(find('[data-pc=juri] .pc-art')?.style.backgroundImage.includes(mediaURL('Juri')))
+          location.hash='spieler/juri';await wait()
+          check(find('.pd-card .pc-art')?.style.backgroundImage.includes(mediaURL('Juri')))
           find('#pdPng').click();await wait()
           check(find('.png-prev')?.src.startsWith('data:image/png'))
           find('.png-dlg [data-close]').click()
@@ -469,8 +523,8 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
         Date.now=()=>Date.parse('2026-12-20T19:00Z')
         find('#viewSwitch').click();find('#viewSwitch').click()
         const end=Date.parse('2027-01-03T17:00Z')
-        check(+find('[data-prop=mewes] .ride-clock .ocd')?.dataset.ot===end)
-        check(find('[data-prop=mewes] time')?.textContent.includes('18:00'))
+        check(+find('[data-prop=micha] .ride-clock .ocd')?.dataset.ot===end)
+        check(find('[data-prop=micha] time')?.textContent.includes('18:00'))
         const read=()=>JSON.parse(localStorage.getItem('dk27-demo')).meta.votes.props
         const undo=()=>find('[data-id=old][data-pv=undo]')
         for(const [id,status] of [['first','yes'],['second','no'],['third','yes']]){
@@ -496,23 +550,23 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
         undo().click();find('#cNo').click()
         check(read().old.ballots[oldKey]==='y')
         undo().click();find('#cOk').click();await wait()
-        check(!read().old.voted.Nicolas && read().old.ballots[oldKey]===null)
-        check(read().old.voted.Paul && read().old.ballots[otherKey]==='n')
+        check(!read().old.voted.NicoTest && read().old.ballots[oldKey]===null)
+        check(read().old.voted.Pia && read().old.ballots[otherKey]==='n')
         check(read().missing.ballots[oldKey]==='y' && JSON.parse(localStorage.getItem('dk27-pv')).extra==='keep')
         find('[data-id=old][data-pv=y]').click();await wait()
         check(find('[data-id=old][data-pv=y].on'))
         find('[data-id=old][data-pv=y]').click();find('#cOk').click();await wait()
-        check(!read().old.voted.Nicolas && read().old.ballots[otherKey]==='n')
+        check(!read().old.voted.NicoTest && read().old.ballots[otherKey]==='n')
         find('#pNew').click();find('#prName').value='Neu';find('#prForm').requestSubmit();await wait()
         const fresh=Object.keys(read()).find(id=>read()[id].name==='Neu')
         check(find('[data-id='+fresh+'][data-pv=y].on'))
         find('[data-id='+fresh+'][data-pv=undo]').click();find('#cOk').click();await wait()
-        check(!read()[fresh].voted.Nicolas)
+        check(!read()[fresh].voted.NicoTest)
         check(read()[fresh].deadline-read()[fresh].at===14*86400e3)
         check(+find('[data-prop='+fresh+'] .ocd').dataset.ot===read()[fresh].deadline)
         Date.now=()=>end
-        for(let i=0;i<5 && find('[data-prop=mewes].open');i++)await wait()
-        check(find('[data-prop=mewes].no') && !find('[data-id=mewes]'))
+        for(let i=0;i<5 && find('[data-prop=micha].open');i++)await wait()
+        check(find('[data-prop=micha].no') && !find('[data-id=micha]'))
         check(find('[data-prop='+fresh+'].open'))
         Date.now=realNow
         for(const k in decisions)check(JSON.stringify(read()[k])===JSON.stringify(decisions[k]))
@@ -530,18 +584,15 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
      if(!document.title.startsWith('error'))document.body.dataset.result='admin-ok'
     }catch(e){document.body.dataset.result='failed-'+location.hash;document.title=String(e.stack).split('\\n').slice(0,4).join(' ')}
    })`)
-  if(path==='audio/DK2027-Krieger-Intro.mp3')return res.writeHead(200,{'Content-Type':'audio/mpeg'}).end(await readFile(path))
-  if(path==='img/haus-raum.jpg')return res.writeHead(200,{'Content-Type':'image/jpeg'}).end(await readFile(path))
   if(path==='lan/aram-sky.svg')return res.writeHead(200,{'Content-Type':'image/svg+xml'}).end(await readFile(path))
   if(path==='lan/challenge-coast.svg')return res.writeHead(200,{'Content-Type':'image/svg+xml'}).end(await readFile(path))
   if(path==='leaflet.css')return res.writeHead(200,{'Content-Type':'text/css'}).end('')
-  if(['img/pyo-dk2027-v4.webp','img/justus-trikot.webp','img/sammy-trikot.webp','img/jannes-trikot.webp','img/lasse-trikot.webp'].includes(path))return res.writeHead(200,{'Content-Type':'image/webp'}).end(await readFile(path))
   if(!files.includes(path))return res.writeHead(404).end()
-  res.writeHead(200,{'Content-Type':type,'Content-Security-Policy':"default-src 'self' data: 'unsafe-inline'"}).end(await readFile(path))
+  res.writeHead(200,{'Content-Type':type,'Content-Security-Policy':"default-src 'self' data: blob: 'unsafe-inline'"}).end(await readFile(path))
  })
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
  try{
-  for(const [user,size] of [['mobile','390,844'],['admin','390,844'],['admin','1440,960'],['guest','390,844'],['qualify','320,720'],['qualify','768,900'],['qualify','1440,960'],['welcome','390,844'],['flight','390,844'],['flight','680,840'],['flight','800,800'],['flight','1440,960']]){
+  for(const [user,size] of [['gate','390,844'],['mobile','390,844'],['admin','390,844'],['admin','1440,960'],['guest','390,844'],['qualify','320,720'],['qualify','768,900'],['qualify','1440,960'],['welcome','390,844'],['flight','390,844'],['flight','680,840'],['flight','800,800'],['flight','1440,960']]){
    const {stdout}=await promisify(execFile)(chrome,['--headless','--disable-gpu','--disable-background-networking','--no-first-run','--window-size='+size,'--virtual-time-budget=50000','--dump-dom','http://127.0.0.1:'+server.address().port+root+'?'+user+'#admin'],{timeout:25000,maxBuffer:4000000})
    assert.equal(stdout.match(/data-result="([^"]+)"/)?.[1],user+'-ok',size+' '+stdout.match(/<title>(.*?)<\/title>/)?.[1])
   }

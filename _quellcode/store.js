@@ -1,7 +1,7 @@
 // Datenhaltung: Firebase Firestore (echt) oder localStorage (Demo-Modus)
 import { initializeApp } from 'firebase/app';
 import {
-  initializeFirestore, persistentLocalCache, collection, doc, onSnapshot, query, orderBy, limit,
+  initializeFirestore, collection, doc, onSnapshot, query, orderBy, limit,
   runTransaction, updateDoc, setDoc, deleteDoc, arrayUnion, arrayRemove, increment, deleteField, writeBatch,
   getDoc, serverTimestamp
 } from 'firebase/firestore';
@@ -19,11 +19,10 @@ const rid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 // ---------- Firestore ----------
 let DB = null;
 function firestoreStore(cfg, key) {
-  // eine Datenbank-Verbindung für alle Schlüssel (Gruppe und Gast-Kopie)
+  // Nach dem Abmelden soll kein neuer dauerhafter Klartext-Cache zurückbleiben.
   if (!DB) {
     const app = initializeApp(cfg);
-    try { DB = initializeFirestore(app, { localCache: persistentLocalCache() }); }
-    catch { DB = initializeFirestore(app, {}); }
+    DB = initializeFirestore(app, {});
   }
   const db = DB;
   const base = ['lan', key];

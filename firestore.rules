@@ -5,9 +5,11 @@ service cloud.firestore {
     // Wer das Passwort nicht kennt, kennt den Schlüssel nicht und findet nichts:
     // Das Auflisten von "lan" ist nicht erlaubt.
     match /lan/{key}/{coll}/{docId} {
-      allow read, delete: if key.size() == 64
+      allow read, delete: if key.matches('[a-f0-9]{64}')
+        && key != 'ac135ab4fc26386c1cedc9ffbca620edce665a927bfc3a0a42b557540c94e683'
         && coll in ['events', 'comments', 'log', 'meta', 'shop', 'meals', 'gear', 'cash'];
-      allow create, update: if key.size() == 64
+      allow create, update: if key.matches('[a-f0-9]{64}')
+        && key != 'ac135ab4fc26386c1cedc9ffbca620edce665a927bfc3a0a42b557540c94e683'
         && coll in ['events', 'comments', 'log', 'meta', 'shop', 'meals', 'gear', 'cash']
         && request.resource.data.size() < 20;
     }

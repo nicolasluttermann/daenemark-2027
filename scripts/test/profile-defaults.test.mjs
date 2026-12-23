@@ -4,27 +4,37 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 
 test('Profilvorgaben in Quelle und Website stimmen überein',()=>{
-  const expected={
-    Dolze:'Riven', Lasse:'Rumble', Menko:'Syndra', Faho:'Yone', Jojo:'Kaisa',
-    Timmy:'Soraka', Matze:'Nocturne', Mewes:'Taric', Paul:'Thresh', Nils:'Smolder',
-    Pascal:'Tristana', Tjorven:'Sion', Maxi:'Thresh', Nicolas:'Jhin',
-    Justus:'Belveth', Sammy:null, Jannes:null
-  }
   for(const path of ['_quellcode/app.js','app.bundle.js']){
     const code=readFileSync(path,'utf8')
-    const names=[...code.match(/const BASE_NAMES = \[([^\]]+)\]/)[1].matchAll(/'([^']+)'/g)].map(m=>m[1])
-    const defaults=Object.fromEntries([...code.match(/const DEFAULT_MAIN = \{([^}]+)\}/)[1].matchAll(/(\w+): (?:'([^']+)'|null)/g)].map(m=>[m[1],m[2]??null]))
-    assert.deepEqual(names,Object.keys(expected))
-    assert.deepEqual(defaults,expected)
+    assert.match(code,/const BASE_NAMES = group\.names;/)
+    assert.match(code,/const DEFAULT_MAIN = group\.champions;/)
+    assert.match(code,/mainAccounts\(S\.fun\.riot, group\.ids\)/)
+    assert.doesNotMatch(code,/GUEST_KEY|guestBtn|\.webp\?v=91/)
     assert.match(code,/S\.fun\.mains\[n\]\) \|\| defMain\(n\)/)
   }
 })
 
 test('Riot · Vorgaben für die beiden Neuzugänge, eigene Änderungen und Löschungen',()=>{
-  const initial={Sammy:'Proteintoaster#EUW',Jannes:'JumpFroggi#EUW'}
-  assert.deepEqual(mainAccounts(),initial)
-  const saved=Object.freeze({Sammy:'Testkonto#123',Jannes:'',Lasse:'DemoName#123'})
-  assert.deepEqual(mainAccounts(saved),saved)
-  assert.deepEqual(mainAccounts({Lasse:saved.Lasse}),{...initial,Lasse:saved.Lasse})
+  const initial={Sally:'DemoOne#EUW',Jens:'DemoTwo#EUW'}
+  assert.deepEqual(mainAccounts(undefined,initial),initial)
+  const saved=Object.freeze({Sally:'Testkonto#123',Jens:'',Lenny:'DemoName#123'})
+  assert.deepEqual(mainAccounts(saved,initial),saved)
+  assert.deepEqual(mainAccounts({Lenny:saved.Lenny},initial),{...initial,Lenny:saved.Lenny})
   assert.ok(readFileSync('app.bundle.js','utf8').includes(mainAccounts.toString()))
+})
+
+import {derive,seal,openIndex,openPart} from '../../lan/protected.mjs'
+test('Gruppenzugang · falscher Schlüssel, veränderte und vertauschte Dateien',async()=>{
+  const salt=crypto.getRandomValues(new Uint8Array(16))
+  const key=await derive('fixture',salt)
+  const data=Buffer.from('{"name":"Test"}')
+  const header=Buffer.concat([salt,await seal(key,'index',data)])
+  await assert.rejects(openIndex('wrong',header),{name:'OperationError'})
+  const result=await openIndex('fixture',header)
+  assert.equal(result.info.name,'Test')
+  const bytes=await seal(key,'a',data)
+  assert.deepEqual(Buffer.from(await openPart(result.key,'a',bytes)),data)
+  await assert.rejects(openPart(result.key,'b',bytes),{name:'OperationError'})
+  bytes[bytes.length-1]^=1
+  await assert.rejects(openPart(result.key,'a',bytes),{name:'OperationError'})
 })

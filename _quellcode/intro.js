@@ -1,31 +1,18 @@
-// Intro: Karte vom Standort zum Haus, Kamerafahrt, danach Zukunftsbild mit „Warriors“
+// Intro: Karte von Kiel zum Haus, Kamerafahrt, danach Zukunftsbild mit „Warriors“
 import L from 'leaflet';
 
-const HOUSE = [55.78919, 8.24104];
+const HOUSE = window.DK_GROUP.info.house;
 const KIEL = [54.3233, 10.1228];
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-function locate(timeout = 5000) {
-  return new Promise((res) => {
-    try {
-      if (!navigator.geolocation) return res(null);
-      const t = setTimeout(() => res(null), timeout);
-      navigator.geolocation.getCurrentPosition((p) => { clearTimeout(t); res([p.coords.latitude, p.coords.longitude]); }, () => { clearTimeout(t); res(null); }, { timeout: Math.min(timeout,4500), maximumAge: 6e5 });
-    } catch { res(null); }
+// Gemeinsame Fluglinie ab Kiel. Weder GPS-Abfrage noch externer Routendienst.
+function flightArc(start,end) {
+  const pts=Array.from({length:81},(_,i)=>{
+    const t=i/80, bend=4*t*(1-t);
+    return [start[0]+(end[0]-start[0])*t+.094*bend,
+            start[1]+(end[1]-start[1])*t+.126*bend];
   });
-}
-async function route(a, timeout = 6000) {
-  // Start auf ca. 1 km gerundet, damit der genaue Standort nicht beim Routendienst landet
-  const r2 = (x) => Math.round(x * 100) / 100;
-  try {
-    const ctl = new AbortController(); setTimeout(() => ctl.abort(), timeout);
-    const j = await (await fetch(`https://router.project-osrm.org/route/v1/driving/${r2(a[1])},${r2(a[0])};${HOUSE[1]},${HOUSE[0]}?overview=full&geometries=geojson`, { signal: ctl.signal })).json();
-    const rt = j.routes && j.routes[0]; if (!rt) throw 0;
-    return { pts: rt.geometry.coordinates.map(([x, y]) => [y, x]), km: rt.distance / 1000, min: rt.duration / 60 };
-  } catch {
-    const pts = []; for (let i = 0; i <= 60; i++) { const t = i / 60; pts.push([a[0] + (HOUSE[0] - a[0]) * t, a[1] + (HOUSE[1] - a[1]) * t]); }
-    return { pts, km: null, min: null };
-  }
+  return {pts};
 }
 const VOCAL_MS=22000, APPROACH_MS=9850, ARRIVAL_MS=550, DISSOLVE_MS=4000, AUDIO_MS=36000;
 const OVERVIEW_MS=2400, ROUTE_END_MS=5900;
@@ -122,7 +109,6 @@ function soundtrack(el) {
     }
   };
 }
-const fmtMin = (m) => { const h = Math.floor(m / 60), r = Math.round(m % 60); return h ? `${h} Std ${r} Min` : `${r} Min`; };
 
 function css() {
   return new Promise((res) => {
@@ -152,7 +138,7 @@ function houstrupScene(){
     gl?.getExtension('WEBGL_lose_context')?.loseContext();gl=null;
   }
   Promise.all(['haus','himmel','boden','birken'].map(name=>{
-    const im=new Image();im.decoding='async';im.src='img/houstrup/'+name+'.webp';
+    const im=new Image();im.decoding='async';im.src=window.DK_GROUP.media[name];
     return im.decode().then(()=>im);
   })).then(images=>{
     if(disposed)return;
@@ -704,12 +690,12 @@ export async function dkIntro({ img, crew, countdown, onClose, member=false, rep
   const el = document.createElement('div'); el.id = 'intro';
   el.innerHTML = `<div class="in-map" id="inMap"></div>
     <div class="in-top"><span class="in-logo">DK <b>27</b></span><button type="button" id="inPlay" hidden>▶ Ton an</button><button type="button" class="in-skip" data-x>Überspringen ✕</button></div>
-    <div class="in-card" id="inCard"><small>Unterwegs nach</small><b>Nørre Nebel</b><span id="inInfo">Standort wird gesucht …</span></div>
+    <div class="in-card" id="inCard"><small>Unterwegs nach</small><b>Nørre Nebel</b><span id="inInfo">Abflug in Kiel</span></div>
     <div class="in-final" id="inFinal"><div class="in-img" style="background-image:url('${img}')"></div><div class="in-shade"></div>
       <div class="in-txt"><small>Ostern 2027 · Westjütland</small><h1>Dänemark <span>2027</span></h1>${countdown || ''}<button type="button" class="btn gold" data-x>Zur Seite</button></div>
       ${crewEl ? `<div class="in-crew" id="inCrew"><div class="in-crew-bg" style="background-image:url('${crew}')"></div><div class="in-crew-body"><div class="in-crew-pic" id="inCrewPic"></div><div class="in-crew-shade"></div>
         <div class="in-txt2"><small>29.03. – 05.04.2027 · Houstrup · Westjütland</small>${countdown || ''}<button type="button" class="btn gold" data-x>Zur Seite</button></div></div></div>` : ''}</div>
-    <audio preload="auto" src="audio/DK2027-Krieger-Intro.mp3?v=2"></audio>`;
+    <audio preload="auto" src="${window.DK_GROUP.media.music}"></audio>`;
   document.body.appendChild(el);
   let done = false, map, frameId, stopGag;
   const timers = [];
@@ -817,7 +803,7 @@ export async function dkIntro({ img, crew, countdown, onClose, member=false, rep
   }
   function begin(){
     if(done)return;
-    // A real tap can start sound before stylesheet, location or routing awaits.
+    // A real tap can start sound before the stylesheet has loaded.
     if(replay)clock.start();
     prepareScene();
     startJourney().catch(finish);
@@ -846,14 +832,13 @@ export async function dkIntro({ img, crew, countdown, onClose, member=false, rep
     const line = L.polyline([], { color: '#c8aa6e', weight: 3.5, opacity: 1 }).addTo(map);
     timers.push(setTimeout(() => map?.invalidateSize(), 50));
     const house = L.marker(HOUSE, { icon: L.divIcon({ className: 'in-house', html: '<i></i><span>Unser Haus</span>', iconSize: [24, 24], iconAnchor: [12, 12] }) }).addTo(map);
-    const me = await locate(replay ? 2000 : 5000); if (done) return;
-    const start = me || KIEL;
+    const start = KIEL;
     clock.start();
-    const origin=L.marker(start, { icon: L.divIcon({ className: 'in-me', html: `<i></i><span>${me ? 'Du' : 'Kiel'}</span>`, iconSize: [18, 18], iconAnchor: [9, 9] }) }).addTo(map);
+    const origin=L.marker(start, { icon: L.divIcon({ className: 'in-me', html: `<i></i><span>Kiel</span>`, iconSize: [18, 18], iconAnchor: [9, 9] }) }).addTo(map);
     map.flyToBounds(L.latLngBounds([start, HOUSE]), { padding: [60, 85], maxZoom:7.5, duration: OVERVIEW_MS/1000 });
-    const [r] = await Promise.all([route(start,replay ? 3200 : 6000),wait(OVERVIEW_MS+50)]); if (done) return;
-    document.getElementById('inInfo').textContent = r.km ? `${Math.round(r.km)} km · ${fmtMin(r.min)} Fahrt` : (me ? 'Luftlinie zu unserem Haus' : 'Auf nach Westjütland');
-
+    const r=flightArc(start,HOUSE);
+    await wait(OVERVIEW_MS+50); if (done) return;
+    document.getElementById('inInfo').textContent = 'Auf nach Westjütland';
     // Use distance rather than vertex count, including on winding stretches.
     const n=r.pts.length, distance=[0];
     for(let i=1;i<n;i++)distance.push(distance[i-1]+L.latLng(r.pts[i-1]).distanceTo(r.pts[i]));

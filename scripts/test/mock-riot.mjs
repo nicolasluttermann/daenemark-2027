@@ -16,6 +16,7 @@ globalThis.fetch = async (url, opt = {}) => {
     const m = u.pathname.match(/\/lan\/([^/]+)\/meta\/([^/]+)$/); if (!m) throw new Error('Mock: unbekannter Firestore-Pfad ' + u.pathname);
     const key = m[1] + '/' + m[2];
     if ((opt.method || 'GET') === 'PATCH') { db[key] = dec({ mapValue: { fields: JSON.parse(opt.body).fields } }); writeFileSync(STATE, JSON.stringify(db)); return json({}); }
+    if (m[2]==='group92-index' && m[1]===process.env.LAN_KEY) return json({fields:{payload:{bytesValue:SC.index}}});
     if (m[2] === 'fun') return json({ fields: enc(SC.fun).mapValue.fields });
     // gleichzeitiger zweiter Abgleich: beim zweiten Lesen von challenge liegt ein zusätzliches Spiel vor
     if (m[2] === 'challenge' && SC.concurrent && db[key]) { SC._reads = (SC._reads || 0) + 1; if (SC._reads === 2) { const d = JSON.parse(JSON.stringify(db[key])); for (const [rid, add] of Object.entries(SC.concurrent)) d.p[rid].m += (d.p[rid].m ? ';' : '') + add; return json({ fields: enc(d).mapValue.fields }); } }
