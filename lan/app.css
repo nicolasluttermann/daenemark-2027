@@ -183,6 +183,16 @@ dialog:has(.arrival){width:min(440px,calc(100% - 28px));border-radius:20px;overf
 #intro .in-map :is(.in-house,.in-me){transition:opacity .28s ease}
 #intro.inbound .in-map :is(.in-house,.in-me){opacity:0!important}
 #intro .in-map.leaflet-container{background:#102434}
+#intro .in-map .leaflet-control-attribution{color:#d8e6e9;background:#071729e6}
+#intro .in-map .leaflet-control-attribution a{color:#a7eceb}
+#intro .in-map.in-coast{
+  background-color:#061b30;
+  background-image:linear-gradient(#8bb9c315 1px,transparent 1px),linear-gradient(90deg,#8bb9c315 1px,transparent 1px),radial-gradient(ellipse at center,#164257,transparent 78%);
+  background-size:48px 48px,48px 48px,100% 100%}
+#intro .in-map.in-coast::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:250;
+  background:repeating-radial-gradient(circle at center,transparent 0 57px,#a0f4e62b 58px,transparent 59px 94px);
+  opacity:0;transition:opacity 1.4s ease}
+#intro.inbound .in-map.in-coast::after{opacity:1}
 #intro .in-flight{will-change:opacity}
 
 /* The map is stationary and centred on the house throughout this single pulse. */

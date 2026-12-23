@@ -917,7 +917,7 @@ function loadIntro() {
     const sc = document.createElement('script');
     const fail = () => { clearTimeout(timeout); sc.remove(); introScript = null; reject(Error('Intro')); };
     const timeout = setTimeout(fail, 15000);
-    sc.src = 'intro.bundle.js?v=20';
+    sc.src = 'intro.bundle.js?v=21';
     sc.onload = () => { clearTimeout(timeout); if (window.dkIntro) resolve(); else fail(); };
     sc.onerror = fail;
     document.head.appendChild(sc);

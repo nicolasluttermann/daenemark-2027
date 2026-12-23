@@ -202,6 +202,20 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
       window.requestAnimationFrame=fn=>setTimeout(()=>fn(performance.now()),90)
       window.cancelAnimationFrame=clearTimeout
       const missing=innerWidth===800, block=innerWidth<600
+      // Eine 403-Antwort kann eine gültige Bilddatei enthalten. Sie darf nie im Intro landen.
+      const refused=innerWidth===680, offline=innerWidth===800
+      const tileImage=document.createElement('canvas')
+      tileImage.width=tileImage.height=256
+      const png=Uint8Array.from(atob(tileImage.toDataURL().split(',')[1]),c=>c.charCodeAt(0))
+      const appFetch=window.fetch
+      let tileRequests=0, policyOK=true, checkedMap=false
+      window.fetch=async (url,options)=>{
+        if(!String(url).startsWith('https://tile.openstreetmap.org/'))return appFetch(url,options)
+        tileRequests++
+        policyOK=policyOK && options?.referrerPolicy==='strict-origin-when-cross-origin' && options?.credentials==='omit' && !options?.cache
+        if(offline)throw new TypeError('offline')
+        return new Response(png,{status:refused?403:200,headers:{'content-type':'image/png'}})
+      }
       let roomFrames=0, crewFirst=0, flightStart=0, mapStart=performance.now()
       const drawImage=CanvasRenderingContext2D.prototype.drawImage
       CanvasRenderingContext2D.prototype.drawImage=function(image,...rest){
@@ -229,6 +243,17 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
         await wait()
         if(block && !retried && document.querySelector('#inPlay')?.offsetWidth){
           document.querySelector('#inPlay').click();retried=true
+        }
+        if(!checkedMap && performance.now()-mapStart>=4000){
+          const coast=document.querySelector('#inMap.in-coast')
+          const loaded=document.querySelector('#inMap img.leaflet-tile-loaded')
+          const expectsCoast=refused||offline
+          if(!tileRequests || !policyOK || document.querySelector('meta[name=referrer]')?.content!=='no-referrer' ||
+             (expectsCoast ? (!coast || coast.querySelector('img.leaflet-tile') || !coast.querySelector('path')) : (coast || !loaded?.naturalWidth))){
+            document.body.dataset.result='failed-map-'+[tileRequests,policyOK,!!coast,!!loaded].join('-')
+            return
+          }
+          checkedMap=true
         }
         const canvas=document.querySelector('.in-flight')
         const pin=document.querySelector('.in-destination')

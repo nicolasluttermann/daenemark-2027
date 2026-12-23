@@ -110,6 +110,81 @@ function soundtrack(el) {
   };
 }
 
+// Schematische Küste für den Flug, wenn der Kartenanbieter nicht erreichbar ist.
+// Die Linie, die Kamera und die Uhr für den Musikeinsatz laufen unverändert weiter.
+function drawLocalCoast(map) {
+  map.getContainer().classList.add('in-coast');
+  const land = [
+    [[51,3],[53.4,6],[53.7,8],[53.9,8.7],[54.32,8.6],[54.55,9],[54.9,8.65],
+      [55.35,8.67],[55.49,8.34],[55.55,8.09],[56.05,8.16],[56.53,8.12],
+      [57.1,8.63],[57.21,9.54],[57.58,10.06],[57.73,10.64],[57.28,10.51],
+      [56.56,10.26],[56.46,10.95],[56.1,10.74],[56.17,10.19],[55.82,10.04],
+      [55.62,9.73],[55.51,9.46],[55.17,9.65],[54.88,9.49],[54.73,9.99],
+      [54.51,10.03],[54.35,10.14],[54.4,10.76],[54.2,11.06],[53.97,10.83],
+      [54.17,12.1],[54.43,13.4],[54,14.4],[54.3,17],[52,20],[47,20],[47,3]],
+    [[55.53,9.73],[55.62,10.34],[55.46,10.79],[55.12,10.77],[55.05,10.26],[55.31,9.85]],
+    [[55.7,10.92],[55.97,11.65],[55.81,12.04],[56.12,12.33],[55.68,12.61],
+      [55.28,12.4],[54.98,12.12],[55.14,11.7],[55.21,11.26]],
+    [[54.91,11],[54.98,11.85],[54.77,12.18],[54.65,11.47]],
+    [[55.4,12.83],[56.18,12.56],[56.7,12.66],[57.61,11.8],[58.7,11.2],
+      [62,11.2],[62,21],[56.2,16],[55.53,14.35],[55.38,13.52]]
+  ];
+  for (const shape of land) {
+    L.polygon(shape,{interactive:false,weight:1.5,color:'#5babb2',opacity:.68,
+      fillColor:'#266265',fillOpacity:.46}).addTo(map).bringToBack();
+  }
+}
+
+function addFlightMap(map) {
+  // Fehlerseiten können selbst PNGs sein. Nur erfolgreiche Bildantworten anzeigen.
+  const pending=new WeakMap();
+  const tiles=new L.GridLayer({
+    maxZoom:19, updateWhenIdle:true, updateWhenZooming:false, keepBuffer:1,
+    attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>-Mitwirkende'
+  });
+  const fallback=()=>{
+    if(!map.hasLayer(tiles))return;
+    map.removeLayer(tiles);
+    drawLocalCoast(map);
+  };
+  tiles.on('tileunload',({tile})=>pending.get(tile)?.abort());
+  tiles.createTile=({z,x,y},done)=>{
+    const tile=document.createElement('img');
+    tile.alt='';
+    const controller=new AbortController();
+    const {signal}=controller;
+    pending.set(tile,controller);
+    const timeout=setTimeout(fallback,5000);
+    signal.addEventListener('abort',()=>clearTimeout(timeout),{once:true});
+    const load=async()=>{
+      let url;
+      try {
+        // Nur für die öffentlichen Kartenausschnitte die Herkunfts-Domain senden.
+        const res=await fetch(`https://tile.openstreetmap.org/${z}/${x}/${y}.png`,{
+          referrerPolicy:'strict-origin-when-cross-origin',credentials:'omit',signal
+        });
+        if(!res.ok || !res.headers.get('content-type')?.startsWith('image/png'))throw Error('Karte nicht verfügbar');
+        const image=await res.blob();
+        if(signal.aborted)return;
+        url=URL.createObjectURL(image);
+        tile.src=url;
+        await tile.decode();
+        if(!signal.aborted)done(null,tile);
+      } catch {
+        if(!signal.aborted)fallback();
+      } finally {
+        clearTimeout(timeout);
+        pending.delete(tile);
+        if(url)URL.revokeObjectURL(url);
+      }
+    };
+    load();
+    return tile;
+  };
+  tiles.addTo(map);
+}
+
+
 function css() {
   return new Promise((res) => {
     if (document.getElementById('lfcss')) return res();
@@ -827,7 +902,7 @@ export async function dkIntro({ img, crew, countdown, onClose, member=false, rep
     await styles;
     if(done)return;
     map = L.map('inMap', { zoomControl: false, attributionControl: true, zoomSnap: 0.1, scrollWheelZoom: false, dragging: false, doubleClickZoom: false, touchZoom: false, keyboard: false }).setView([55,9], 4);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap-Mitwirkende' }).addTo(map);
+    addFlightMap(map);
     const glow = L.polyline([], { color: '#0ac8b9', weight: 9, opacity: 0.25 }).addTo(map);
     const line = L.polyline([], { color: '#c8aa6e', weight: 3.5, opacity: 1 }).addTo(map);
     timers.push(setTimeout(() => map?.invalidateSize(), 50));
