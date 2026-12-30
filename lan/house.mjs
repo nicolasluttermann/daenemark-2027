@@ -1,5 +1,5 @@
-import {calculate,cents,emptyLedger,excelSheets,labels,statement} from './house-math.mjs?v=95'
-import {ledgerID,readLedger,saveLedger} from './house-store.mjs?v=95'
+import {rentTotals,setRentPlan,dueLabel,calculate,cents,emptyLedger,excelSheets,labels,statement} from './house-math.mjs?v=96'
+import {ledgerID,readLedger,saveLedger} from './house-store.mjs?v=96'
 import {workbook} from './house-xlsx.mjs?v=95'
 
 const number=c=>c==null?'':(c/100).toFixed(2).replace('.',',')
@@ -128,11 +128,66 @@ export function mountHouse({view,costs,store,isAdmin,names,esc,ava,eur,openDlg,c
     }
     return f
   }
+  function rentPanel(){
+    const plan=data.rentPlan
+    if(!plan)return ''
+    const {total,paid,open}=rentTotals(plan),day=today()
+    return `<section class="hk-box hk-rent" aria-label="Mietraten">
+      <div class="hk-row"><h2>Mietraten</h2>${button('rates','Raten bearbeiten')}</div>
+      <div class="hk-rate-grid">
+        <div class="hk-rate-summary">
+          <small>Gesamtmiete</small><strong>${eur(total)}</strong>
+          <progress aria-label="Bezahlter Anteil der Miete" value="${paid}" max="${total}"></progress>
+          <small>${open?eur(open)+' offen':'Miete vollständig bezahlt'}</small>
+        </div>
+        ${plan.map((p,i)=>`<div class="hk-rate">
+          <div class="hk-row"><small>${i+1}. Rate</small>
+            <b class="${p.paidOn?'aqua':p.due<=day?'warn':'hk-due'}">${p.paidOn?'✓ Bezahlt':dueLabel(p.due,day)}</b></div>
+          <strong>${eur(p.amount)}</strong>
+          <span>${p.paidOn?'Abgebucht am '+date(p.paidOn):'Fällig bis '+date(p.due)}</span>
+          ${p.paidOn?'':button('paid-'+i,'Als bezahlt markieren')}
+        </div>`).join('')}
+      </div>
+      <p class="hk-sub">Beide Raten sind bereits im Budget berücksichtigt.</p>
+    </section>`
+  }
+  function rates(){
+    const plan=data.rentPlan||[{},{}]
+    const f=dialog('Mietraten',`
+      ${plan.map((p,i)=>`<fieldset class="hk-rate-form"><legend>${i+1}. Rate</legend>
+        ${cashInput('rate'+i,'Betrag',p.amount,true)}
+        <div class="hk-cols">
+          <label>Fällig bis<input type="date" name="due${i}" value="${p.due||''}"></label>
+          <label>Abgebucht am<input type="date" name="paidOn${i}" max="${today()}" value="${p.paidOn||''}"></label>
+        </div></fieldset>`).join('')}
+      <p class="hk-sub">Bei offenen Raten „Abgebucht am“ leer lassen. Die Summe beider Raten ersetzt die bisherige Miete.</p>
+      <div class="hk-line hk-bold"><span>Gesamtmiete</span><b id="hkRateSum"></b></div>`,'Speichern',(d,values)=>{
+      setRentPlan(d,plan.map((_,i)=>({amount:cents(values.get('rate'+i)),
+        due:values.get('due'+i)||null,paidOn:values.get('paidOn'+i)||null})))
+    })
+    f.oninput=()=>{
+      const out=f.querySelector('#hkRateSum')
+      try{out.textContent=eur(cents(f.elements.rate0.value)+cents(f.elements.rate1.value))}
+      catch{out.textContent='–'}
+    }
+    f.oninput()
+  }
+  function markPaid(i){
+    const p=data.rentPlan[i]
+    if(!p||p.paidOn)return
+    const day=today()
+    dialog((i+1)+'. Rate als bezahlt markieren',`
+      ${line('Betrag',p.amount,true)}
+      <label>Abgebucht am<input type="date" name="paidOn" required value="${day}" max="${day}"></label>
+      <p class="hk-sub">Hier bestätigst du eine bereits erfolgte Abbuchung. Die Website löst keine Zahlung aus.</p>`,
+      'Als bezahlt speichern',(d,values)=>{d.rentPlan[i].paidOn=values.get('paidOn')})
+  }
+
   function settings(){
     const people=data.people.slice()
     for(const name of names())if(!people.some(p=>p.name===name))people.push({name,nights:null,extra:null})
     const f=dialog('Hauskosten & Nächte',`
-      <div class="hk-cols">${cashInput('rent','Miete',data.rent)}${cashInput('utilities','Nebenkosten',data.utilities)}</div>
+      <div class="hk-cols">${data.rentPlan?`<label>Miete aus Raten (€)<input readonly value="${number(data.rent)}"></label>`:cashInput('rent','Miete',data.rent)}${cashInput('utilities','Nebenkosten',data.utilities)}</div>
       <p class="hk-sub">Leer bedeutet noch offen. Wenn nichts anfällt, trage 0 ein.</p>
       <label class="hk-split">Verteilung für Miete und Nebenkosten
         <output></output><input type="range" min="0" max="100" step="1" name="base" value="${data.base}"></label>
@@ -141,7 +196,7 @@ export function mountHouse({view,costs,store,isAdmin,names,esc,ava,eur,openDlg,c
       <div class="hk-nights">${people.map((p,i)=>select('n'+i,esc(p.name),
         '<option value="">Offen</option>'+Array.from({length:8},(_,n)=>`<option value="${n}" ${n===p.nights?'selected':''}>${n}</option>`).join(''))).join('')}</div>
       <p class="hk-sub">Änderungen an den Kosten oder Nächten setzen die Prüfhäkchen zurück.</p>`,'Übernehmen',(d,values)=>{
-        d.rent=cents(values.get('rent'),true)
+        if(!d.rentPlan)d.rent=cents(values.get('rent'),true)
         d.utilities=cents(values.get('utilities'),true)
         d.base=Number(values.get('base'))
         d.people=people.map((p,i)=>({...p,nights:values.get('n'+i)===''?null:Number(values.get('n'+i))}))
@@ -314,6 +369,7 @@ export function mountHouse({view,costs,store,isAdmin,names,esc,ava,eur,openDlg,c
         <div class="hk-row"><h2>Gemeinsamer Topf</h2>${admin?button('setup','Kosten & Nächte',ready?'ghost':'gold'):''}</div>
         ${line('Einzahlungen',r.paid)}
         ${line('− Miete',admin?data.rent:r.rent)}
+        ${admin&&!data.rentPlan?button('rates','Miete in zwei Raten'):''}
         ${line('− Nebenkosten',admin?data.utilities:r.utilities)}
         ${line('− Einkäufe',r.shopping)}
         ${line('− Aus dem Rest ausgezahlt',r.extraPaid)}
@@ -321,11 +377,12 @@ export function mountHouse({view,costs,store,isAdmin,names,esc,ava,eur,openDlg,c
         <p class="hk-sub">${r.base} % gleich · ${100-r.base} % nach Nächten · ${r.count} Personen</p>
       </section>
     </div>
+    ${admin?rentPanel():''}
     ${pending?`<div class="hk-notice">Noch offen · ${esc(pending)}. Unter „Kosten & Nächte“ ergänzen. Leere Kosten zählen vorläufig als 0 €.</div>`:''}
     ${admin&&names().some(n=>!r.rows.some(p=>p.name===n))?'<div class="hk-notice">Neue Personen verfügbar. Bitte unter „Kosten & Nächte“ ergänzen.</div>':''}
     <details class="hk-info"><summary>So rechnet das Budget · ${eur(r.advanceDue)} offene Auslagen</summary>
       <p>Nur Miete und Nebenkosten werden auf Personen verteilt. Einkäufe reduzieren den gemeinsamen Rest einmal. Wer privat bezahlt hat, bekommt die volle Auslage gutgeschrieben. Rückzahlungen decken zuerst diese Auslage.</p>
-      ${line('Tatsächlich im Topf nach Hauskosten und Einkäufen',r.cash)}
+      ${line('Nach Abzug aller Hauskosten und Einkäufe',r.cash)}
       ${line('− Offene Auslagen',r.advanceDue)}
       ${line('− Weitere geplante Rückzahlungen',r.back-r.advanceDue)}
       ${line('Frei nach Planung',r.available,true)}
@@ -349,6 +406,8 @@ export function mountHouse({view,costs,store,isAdmin,names,esc,ava,eur,openDlg,c
     const [key,index]=action.split('-')
     if(key==='person')return detail(Number(index))
     if(!editable()||!data)return
+    if(key==='rates')rates()
+    if(key==='paid')markPaid(Number(index))
     if(key==='setup')settings()
     if(key==='share')share()
     if(key==='xlsx')download()

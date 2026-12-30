@@ -1219,7 +1219,7 @@ return {extend,roadOpen,splitCash,fewerTransfers}})();
 function mainAccounts(saved, defaults) {
   return { ...defaults, ...saved };
 }
-import {mountHouse} from './lan/house.mjs?v=95';
+import {mountHouse} from './lan/house.mjs?v=96';
 let houseController;
 const CFG = window.LAN_CONFIG || {};
 const {info:group, media} = window.DK_GROUP;

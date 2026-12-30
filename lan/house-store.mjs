@@ -1,4 +1,4 @@
-import {summary,validate} from './house-math.mjs?v=95'
+import {summary,validate} from './house-math.mjs?v=96'
 
 export const ledgerID='houseCosts'
 // Die Rollen steuern die Anzeige in der App. Die Datenbank hat einen gemeinsamen Gruppenzugang.

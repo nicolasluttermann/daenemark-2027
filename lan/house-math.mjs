@@ -13,7 +13,38 @@ export function cents(input,optional=false){
 export function emptyLedger(names){
   return {rent:null,utilities:null,base:50,people:[...new Set(names)].map(name=>({name,nights:null,extra:null})),entries:[],checked:[],shared:false}
 }
+// Der Ratenplan dokumentiert die Zahlung an den Vermieter. In das
+// Budget und die Verteilung fließt ausschließlich die Gesamtmiete ein.
+const realDay=s=>typeof s==='string' && /^\d{4}-\d\d-\d\d$/.test(s) &&
+  Number.isFinite(Date.parse(s)) && new Date(s).toISOString().slice(0,10)===s
+export function rentTotals(plan){
+  if(!Array.isArray(plan)||plan.length!==2||plan.some(p=>
+    !Number.isSafeInteger(p?.amount)||p.amount<=0||
+    (p.due!==null&&!realDay(p.due))||(p.paidOn!==null&&!realDay(p.paidOn))||
+    !(p.paidOn||p.due)))
+    throw Error('Bitte je Rate einen positiven Betrag und einen Zahlungs- oder Fälligkeitstag eintragen.')
+  const total=plan.reduce((sum,p)=>sum+p.amount,0)
+  if(total>999999999)throw Error('Bitte die Gesamtmiete prüfen.')
+  const paid=plan.reduce((sum,p)=>sum+(p.paidOn?p.amount:0),0)
+  return {total,paid,open:total-paid}
+}
+export function setRentPlan(data,plan){
+  const {total}=rentTotals(plan)
+  if(data.rent!==total)data.checked=[]
+  data.rent=total
+  data.rentPlan=plan
+}
+export function dueLabel(due,today){
+  const days=(Date.parse(due)-Date.parse(today))/86400000
+  if(days<0)return 'Überfällig'
+  if(days===0)return 'Heute fällig'
+  return days===1?'Morgen fällig':'Noch '+days+' Tage'
+}
+
+
 export function validate(data){
+  if(data.rentPlan!=null && rentTotals(data.rentPlan).total!==data.rent)
+    throw Error('Gesamtmiete und Raten stimmen nicht überein. Bitte die Raten prüfen.')
   const {rent,utilities,base,people,entries,checked,shared}=data
   const valid=(n,max)=>Number.isInteger(n)&&n>=0&&n<=max
   const names=new Set(people.map(p=>p.name))
@@ -126,6 +157,11 @@ export function excelSheets(data){
     {name:'Buchungen',widths:[18,20,25,18,62],currency:[3],rows:[
       ['Datum','Buchung','Person','Betrag','Notiz'],
       ...data.entries.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(e=>[e.date,labels[e.kind],e.person||'Gemeinsamer Topf',e.amount,e.note])
-    ]}
+    ]},
+    ...(data.rentPlan?[{name:'Mietraten',widths:[15,19,19,19,18],currency:[1],rows:[
+      ['Rate','Betrag','Fällig bis','Abgebucht am','Status'],
+      ...data.rentPlan.map((p,i)=>[i+1,p.amount,p.due||'',p.paidOn||'',p.paidOn?'Bezahlt':'Offen']),
+      ['Gesamt',data.rent,'','',''],['Bezahlt',rentTotals(data.rentPlan).paid,'','',''],['Offen',rentTotals(data.rentPlan).open,'','','']
+    ]}]:[])
   ]
 }

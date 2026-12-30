@@ -8,7 +8,7 @@ import * as Kitchen from '../lan/kitchen.mjs';
 
 import { extend, roadOpen } from '../lan/ui.mjs';
 import {splitCash,fewerTransfers} from '../lan/logic.mjs';
-import {mountHouse} from '../lan/house.mjs?v=95';
+import {mountHouse} from '../lan/house.mjs?v=96';
 let houseController;
 const CFG = window.LAN_CONFIG || {};
 const {info:group, media} = window.DK_GROUP;

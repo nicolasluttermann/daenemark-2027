@@ -200,3 +200,48 @@ test('Haus · privater Direktlink, Freigabe und Widerruf in der Spieleransicht',
     owner.destroy()
   }finally{if(old)globalThis.document=old;else delete globalThis.document}
 })
+
+import {setRentPlan,rentTotals,dueLabel} from '../../lan/house-math.mjs'
+const twoRates=()=>[{amount:15000,due:null,paidOn:'2026-09-11'},{amount:25000,due:'2027-01-21',paidOn:null}]
+test('Haus · Die Miete zählt genau einmal, der Zahlungsstatus ändert keine Personensalden',()=>{
+  const d=make()
+  add(d,'payment',40000,0)
+  add(d,'shopping',1250)
+  d.checked=['Test0']
+  const before=calculate(d)
+  setRentPlan(d,twoRates())
+  assert.deepEqual(calculate(d),before)
+  assert.deepEqual(d.checked,['Test0'])
+  assert.deepEqual(rentTotals(d.rentPlan),{total:40000,paid:15000,open:25000})
+  const sheet=excelSheets(d).find(s=>s.name==='Mietraten')
+  assert.equal(sheet.rows[1][3],'2026-09-11')
+  assert.equal(sheet.rows[2][2],'2027-01-21')
+  assert.equal(sheet.rows.at(-1)[1],25000)
+  d.rentPlan[1].paidOn='2027-01-19'
+  assert.deepEqual(rentTotals(d.rentPlan),{total:40000,paid:40000,open:0})
+  assert.deepEqual(calculate(d),before)
+  assert.equal(d.entries.length,2)
+  assert.equal(excelSheets(d).at(-1).rows.at(-1)[1],0)
+  assert.doesNotMatch(JSON.stringify(summary(d)),/paidOn|rentPlan|2026-09-11/)
+})
+test('Haus · Raten übernehmen, fehlende Termine und widersprüchliche Summen erkennen',()=>{
+  const d=make([7,3],null,null)
+  d.checked=['Test0']
+  setRentPlan(d,twoRates())
+  assert.equal(d.rent,40000)
+  assert.deepEqual(d.checked,[])
+  assert.equal(calculate(d).afterHouse,-40000)
+  d.rent++
+  assert.throws(()=>calculate(d),/stimmen nicht/)
+  for(const entry of [{due:null},{due:'2027-02-31'},{amount:-1},{amount:0},{paidOn:'2027-02-29'}]){
+    const p=twoRates()
+    Object.assign(p[1],entry)
+    assert.throws(()=>rentTotals(p))
+  }
+})
+test('Haus · Fälligkeit am Kalendertag auch um die Zeitumstellung',()=>{
+  assert.equal(dueLabel('2027-03-29','2027-03-27'),'Noch 2 Tage')
+  assert.equal(dueLabel('2027-03-29','2027-03-28'),'Morgen fällig')
+  assert.equal(dueLabel('2027-03-29','2027-03-29'),'Heute fällig')
+  assert.equal(dueLabel('2027-03-29','2027-03-30'),'Überfällig')
+})
