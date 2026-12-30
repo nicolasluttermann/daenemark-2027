@@ -10,7 +10,7 @@ import {existsSync} from 'node:fs'
 const chrome=['/usr/bin/google-chrome','/usr/lib/chromium/chromium'].find(p=>existsSync(p))
 test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung, Hausflug, Mitfahrer, Navigation, Kochplan, Spiele, Rollen, Vorschau und Gast',{skip:!chrome,timeout:110000},async()=>{
  const root='/daenemark-2027/'
- const files=['lan/group-store.mjs','lan/unlock.mjs','lan/protected.mjs','intro.bundle.js','app.bundle.js','style.css','index.html','lan/app.css','lan/aram.css','lan/aram.mjs','lan/aram-ui.mjs','lan/install.js','manifest.webmanifest','sw.js']
+ const files=['lan/house.css','lan/house.mjs','lan/house-math.mjs','lan/house-store.mjs','lan/house-xlsx.mjs','lan/group-store.mjs','lan/unlock.mjs','lan/protected.mjs','intro.bundle.js','app.bundle.js','style.css','index.html','lan/app.css','lan/aram.css','lan/aram.mjs','lan/aram-ui.mjs','lan/install.js','manifest.webmanifest','sw.js']
  const hash=createHash('sha256').update('dk27|demo').digest('hex')
  const salt=crypto.getRandomValues(new Uint8Array(16))
  const key=await derive(hash,salt)
@@ -319,6 +319,8 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
     }
     if(location.search==='?guest'){
       if(document.querySelector('#aramLink').hidden && document.querySelector('.home-ch-link') && !document.querySelector('.home-ch li') && !document.querySelector('.arrival-tasks') && !document.querySelector('.lan-wrap')&&location.hash==='#heute')document.body.dataset.result='guest-ok'
+      location.hash='haus/kosten';await wait()
+      if(document.querySelector('#houseLedger,.hk-tabs')||!document.querySelector('.house-hero'))document.body.dataset.result='failed-guest-house'
       return
     }
     const check=cond=>{if(!cond)throw Error(location.hash)}
@@ -407,6 +409,59 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
        document.querySelector('[data-do=roll]').click();check(document.querySelector('[data-do=begin]'))
       }
       const find=q=>document.querySelector(q)
+      if(route==='haus'){
+        const hk=id=>find('[data-hk="'+id+'"]')
+        const input=(key,value)=>{find('.hk-form [name="'+key+'"]').value=value}
+        const save=async()=>{
+          find('.hk-form').requestSubmit();await wait()
+          check(!find('#dlg').open)
+        }
+        check(find('.house-hero')&&find('.hk-tabs'))
+        find('.hk-tabs a[href="#haus/kosten"]').click();await wait()
+        check(hk('setup')&&!find('.house-hero')&&find('#hkRest').textContent.startsWith('0,00'))
+        hk('setup').click()
+        check(find('.hk-form [name=rent]').value===''&&find('.hk-form [name=n0]').value==='')
+        input('rent','1.600');input('utilities','100')
+        hk('full').click()
+        await save()
+        hk('payment').click()
+        input('amount','2300');input('note','AdminTestNotiz');input('person','Dany')
+        await save()
+        check(find('#hkRest').textContent.startsWith('600,00'))
+        hk('shopping').click();input('amount','200');await save()
+        check(find('#hkRest').textContent.startsWith('400,00'))
+        hk('person-0').click();hk('plan').click();input('extra','40');await save()
+        hk('person-0').click();hk('return').click()
+        check(find('.hk-form [name=amount]').value==='40,00')
+        input('amount','25');await save()
+        check(find('#hkRest').textContent.startsWith('375,00'))
+        hk('person-0').click();hk('text').click()
+        check(find('.hk-form textarea').value.includes('15,00')&&!find('.hk-form textarea').value.includes('AdminTestNotiz'))
+        find('.hk-form [data-dismiss]').click()
+        hk('person-0').click();hk('return').click();await save()
+        hk('mark-0').click();await save()
+        check(hk('mark-0').getAttribute('aria-checked')==='true')
+        hk('bookings').click();check(find('.hk-list').textContent.includes('AdminTestNotiz'))
+        hk('edit-1').click();input('amount','150');await save()
+        check(find('#hkRest').textContent.startsWith('410,00'))
+        hk('people').click()
+        check([...document.querySelectorAll('#houseLedger,.hk-person-main,.hk-top,.hk-list')].every(x=>x.scrollWidth<=x.clientWidth+1))
+        find('#viewSwitch').click();await wait()
+        check(!find('#houseLedger')&&!find('.hk-tabs:not([hidden])')&&find('.house-hero'))
+        find('#viewSwitch').click();await wait()
+        hk('share').click();await save()
+        find('#viewSwitch').click();await wait()
+        check(find('#houseLedger')&&!hk('payment')&&!hk('setup')&&!hk('bookings')&&!hk('xlsx')&&hk('person-0'))
+        hk('person-0').click()
+        check(!hk('plan')&&!find('#dlg').textContent.includes('AdminTestNotiz'))
+        find('.hk-form [data-dismiss]').click()
+        find('#viewSwitch').click();await wait()
+        hk('share').click();await save()
+        check(!JSON.parse(localStorage.getItem('dk27-demo')).meta.houseCosts.overview)
+        find('.hk-tabs a[href="#haus"]').click();await wait()
+        check(find('.house-hero')&&!find('#houseLedger'))
+      }
+
       if(route==='rangliste'){
         for(const [name,id] of Object.entries(accounts)){
           const row=find('[data-row='+name+']')

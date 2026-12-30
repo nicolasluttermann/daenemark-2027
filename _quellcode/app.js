@@ -8,6 +8,8 @@ import * as Kitchen from '../lan/kitchen.mjs';
 
 import { extend, roadOpen } from '../lan/ui.mjs';
 import {splitCash,fewerTransfers} from '../lan/logic.mjs';
+import {mountHouse} from '../lan/house.mjs?v=95';
+let houseController;
 const CFG = window.LAN_CONFIG || {};
 const {info:group, media} = window.DK_GROUP;
 const BASE_NAMES = group.names;
@@ -481,7 +483,10 @@ function render(soft) {
   navFeat();
   if (!soft) navClose();
   $('#crewBan').hidden = r !== 'kalender' && r !== 'heute';
-  if (soft && (r === 'haus')) return;
+  if (r === 'haus' && houseController?.keep(routeArg() === 'kosten')) return;
+  houseController?.destroy();
+  houseController = null;
+  if (soft && r === 'haus' && S.guest) return;
   const v = $('#view');
   v.dataset.page = r;
   v.onclick = null;
@@ -489,6 +494,10 @@ function render(soft) {
   const sc = keepScroll ? [keepScroll.scrollLeft, keepScroll.scrollTop] : null;
   ({ heute: viewToday, kalender: viewCal, programm: viewList, essen: viewMeals, einkauf: viewShop, technik: viewGear, kasse: viewCash, rangliste: viewRank, challenge: viewChallenge, statistik: viewStats, aram: viewChaos, teams: viewTeams, verlauf: viewLog, awards: viewAwards, pickem: viewPicks, haus: viewHouse, mitfahrer: viewProps, hilfe: viewHelp, community: viewCommunity, admin: viewAdmin, 'power-ranking': viewPower, spielerkarten: (x) => (routeArg() === 'bewerten' ? viewRate(x) : viewCards(x)), spieler: viewPlayer, duell: viewDuel, spiele: viewGames, wrapped: viewWrapped, prognosen: viewCommunity, meilensteine: (x) => lockedView(x, 'milestones') }[r] || viewCal)(v);
   if (!S.guest) extend({v,r,S,names:NAMES,admin:isAdmin(),idOf,profOf,scoreOf,cardData,h2hGames,CM,EV,esc,toast,render,featOn,featVisible,T_ARRIVE,T_LEAVE});
+  if (r === 'haus' && !S.guest) {
+    houseController = mountHouse({view:v,costs:routeArg()==='kosten',store:S.store,isAdmin,
+      names:()=>NAMES,esc,ava,eur,openDlg,closeDlg,toast,today:()=>ymd(Date.now())});
+  }
   const ns = v.querySelector('.cal-scroll'); if (ns && sc) { ns.scrollLeft = sc[0]; ns.scrollTop = sc[1]; }
   histButton(r);
   if ($('#dlg').open && $('#dlg').dataset.ev) refreshEventDlg();
