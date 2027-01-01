@@ -94,6 +94,9 @@ let refetch = 0;
 const chOld = await getDoc('challenge');
 const chOn = !chOld.frozen && now >= CH.start - 3600e3 && now < CH.freeze + 7 * 864e5;
 const chP = chOld.p || {};
+// Die letzten 20 Spiele reichen für den LP-Verlauf eines Zweitaccounts nicht.
+// Eigener Speicher, damit diese Spiele nie in die pYo-Wertung geraten.
+const lpGames = phase === 'pre' ? old.lpGames || {} : {};
 const rk = (q) => (q ? { tier: q.tier, rank: q.rank, lp: q.lp } : null);
 const puuid = old.puuid || {}, base = old.base || {}, matches = old.matches || {}, hist = old.hist || {}, accounts = {}, players = {};
 if (old.phase === 'pre' && phase === 'lan') console.log('LAN beginnt: Basiswerte werden eingefroren.');
@@ -114,14 +117,16 @@ for (const [name, rid, isMain] of accts) {
     const pick = (q) => { const e = entries.find((x) => x.queueType === q); return e ? { tier: e.tier, rank: e.rank, lp: e.leaguePoints, w: e.wins, l: e.losses } : null; };
     const solo = pick('RANKED_SOLO_5x5'), flex = pick('RANKED_FLEX_SR');
     if (isMain && chOn) await challengeSync(name, rid, pu, solo, flex);
+    if (!isMain && chOn && phase === 'pre') await challengeSync(name, rid, pu, solo, flex, lpGames);
     // Basis: vor der LAN laufend aktualisiert, ab LAN-Start eingefroren (neue Accounts bekommen ihren ersten Wert)
     if (phase === 'pre' || !base[rid]) base[rid] = { solo: val(solo), flex: val(flex) };
     // LP-Verlauf für den Graphen: ein Punkt pro Änderung (Zeit, LP-Wert und Anzahl Spiele je Queue), ab LAN-Start neu
     const pt = { t: now, s: val(solo), sg: solo ? solo.w + solo.l : 0, f: val(flex), fg: flex ? flex.w + flex.l : 0 };
-    let h = (old.phase === 'pre' && phase === 'lan') ? [] : (hist[rid] || []);
+    // Den letzten Stand vor der Anreise als Basis des ersten LAN-Spiels mitnehmen.
+    const h = (old.phase === 'pre' && phase === 'lan') ? (hist[rid] || []).slice(-1) : (hist[rid] || []);
     const lp = h[h.length - 1];
     if (!lp || lp.s !== pt.s || lp.sg !== pt.sg || lp.f !== pt.f || lp.fg !== pt.fg) h.push(pt);
-    hist[rid] = h.slice(phase === 'lan' ? -400 : -300);
+    hist[rid] = trimHistory(h, phase === 'lan' ? LAN_START : CH.start, phase === 'lan' ? 400 : 300);
     const q = phase === 'lan' ? `startTime=${Math.floor(LAN_START / 1000)}&type=ranked&count=100` : 'type=ranked&count=20';
     const ids = await riot(REGIONAL, `/lol/match/v5/matches/by-puuid/${pu}/ids?${q}`) || [];
     const prev = matches[rid] || {}, mine = {};
@@ -155,15 +160,35 @@ for (const k of Object.keys(puuid)) if (!live.has(k)) { delete puuid[k]; delete 
 for (const k of Object.keys(hist)) if (!live.has(k)) delete hist[k];
 for (const k of Object.keys(matches)) if (!live.has(k)) delete matches[k];
 for (const k of Object.keys(base)) if (!live.has(k)) delete base[k];
-await putDoc('stats', { updatedAt: Date.now(), phase, players, accounts, base, puuid, matches, hist });
+const secondary = new Set(accts.filter(a => !a[2]).map(a => a[1]));
+for (const k of Object.keys(lpGames)) if (!secondary.has(k)) delete lpGames[k];
+await putDoc('stats', { updatedAt: Date.now(), phase, players, accounts, base, puuid, matches, hist, lpGames });
 if (chOn) await challengeSave();
 console.log('Fertig,', calls, 'Riot-Anfragen.');
+
+// Bei sehr langen Verläufen ältere Zwischenpunkte zusammenfassen. Basis, erste
+// Schritte am Stichtag, Zähler-Resets und Nachträge ohne Spiel bleiben erhalten.
+function trimHistory(h, start, limit) {
+  while (h.length > limit && h[1].t < start) h.shift();
+  if (h.length <= limit) return h;
+  const regular = (a,b) => ['s','f'].every(q =>
+    (a[q] == null) === (b[q] == null) &&
+    (b[q+'g'] > a[q+'g'] || (b[q+'g'] === a[q+'g'] && b[q] === a[q])));
+  let excess = h.length - limit;
+  return h.filter((p, i) => {
+    if (excess && i > 2 && i < h.length - 2 && regular(h[i-1],p) && regular(p,h[i+1])) {
+      excess--;
+      return false;
+    }
+    return true;
+  });
+}
 
 // ---------- pYo-Score-Challenge ----------
 // Holt alle Ranked-Match-IDs im Zeitraum (seitenweise, neueste zuerst) und speichert neue gültige Solo/Flex-Spiele.
 // Normalerweise reicht es, bis zur ersten Seite zu blättern, die schon komplett bekannt ist; einmal am Tag (oder mit FULL=1) wird die ganze Liste geprüft.
-async function challengeSync(name, rid, pu, solo, flex) {
-  const e = chP[rid] || (chP[rid] = { o: name, m: '', x: '' });
+async function challengeSync(name, rid, pu, solo, flex, target = chP) {
+  const e = target[rid] || (target[rid] = { o: name, m: '', x: '' });
   e.o = name;
   const known = decode(e.m), have = new Set(known.map((m) => m.id)), skip = new Set(String(e.x || '').split(',').filter(Boolean));
   const full = !!process.env.FULL || !e.full || now - e.full > 20 * 3600e3;
@@ -185,10 +210,13 @@ async function challengeSync(name, rid, pu, solo, flex) {
     }
   } finally {
     // auch bei einem Fehler mittendrin das bis dahin Geholte behalten
-    e.m = encode(merge(known, add));
+    const games = merge(known, add);
+    // Für Zweitaccounts genügen ID, Queue, Start und Dauer.
+    e.m = target === chP ? encode(games) : games.map(m => [m.id,m.q,m.t/1000,'','','','','',m.dur].join(',')).join(';');
     e.x = [...skip].join(',');
   }
   if (full) e.full = now;
+  if (target !== chP) return;
   // Rang: aktueller Stand bis zum Ende, Höchststand (für „Elo-König“) bleibt über den Saisonwechsel erhalten
   if (now >= CH.start && now < CH.end) {
     e.cur = { s: rk(solo), f: rk(flex), t: now };

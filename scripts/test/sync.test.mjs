@@ -101,3 +101,26 @@ test('Nach dem Ende: Nachtrag laufender Spiele, dann eingefroren', () => {
   run(S.freeze + 5 * 3600e3, { 'P-NICO': [lg('PLATINUM', 'I', 0, 60, 40)] }, { matches: Object.fromEntries([match(420, S.end - 30e3, true)]) });
   assert.equal(ch().updatedAt, frozenAt, 'eingefroren: keine Änderungen mehr');
 });
+
+test('Zweitaccount behält mehr als 20 Spiele getrennt von der Challenge und die erste LAN-Basis', () => {
+  writeFileSync(join(dir,'db.json'), '{}');
+  base.fun.alts = { NicoTest: ['Alt#EUW'] };
+  base.puuid['Alt#EUW'] = 'P-ALT';
+  const extra = Object.fromEntries(Array.from({length: 24}, (_,i) => {
+    const [id,m] = match(i%2 ? 420 : 440, T0 + (i+1)*3600e3, true);
+    m.info.participants = [{ ...m.info.participants[0], puuid: 'P-ALT' }];
+    return [id,m];
+  }));
+  const read = () => JSON.parse(readFileSync(join(dir,'db.json')))[KEY+'/stats'];
+  const rank = { 'P-ALT': [lg('GOLD','II',60,50,40)] };
+  for (const days of [5,6]) run(T0 + days*864e5, rank, {matches: extra, full:true});
+  const games = C.decode(read().lpGames['Alt#EUW'].m);
+  assert.equal(games.length,24);
+  assert.equal(games.filter(m=>m.q==='f').length,12);
+  assert.equal(games[0].dur,1700);
+  assert.equal(ch().p['Alt#EUW'],undefined);
+  assert.equal(ch().main.NicoTest,'Nico#EUW');
+  run(Date.parse('2027-03-29T15:00Z'), {'P-ALT':[lg('GOLD','II',79,51,40)]});
+  assert.deepEqual(read().hist['Alt#EUW'].map(p=>p.s), [1460,1479]);
+  assert.deepEqual(read().lpGames,{});
+});

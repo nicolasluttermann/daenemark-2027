@@ -10,7 +10,7 @@ import {existsSync} from 'node:fs'
 const chrome=['/usr/bin/google-chrome','/usr/lib/chromium/chromium'].find(p=>existsSync(p))
 test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung, Hausflug, Mitfahrer, Navigation, Kochplan, Spiele, Rollen, Vorschau und Gast',{skip:!chrome,timeout:110000},async()=>{
  const root='/daenemark-2027/'
- const files=['lan/house.css','lan/house.mjs','lan/house-math.mjs','lan/house-store.mjs','lan/house-xlsx.mjs','lan/group-store.mjs','lan/unlock.mjs','lan/protected.mjs','intro.bundle.js','app.bundle.js','style.css','index.html','lan/app.css','lan/aram.css','lan/aram.mjs','lan/aram-ui.mjs','lan/install.js','manifest.webmanifest','sw.js']
+ const files=['lan/lp.mjs','lan/house.css','lan/house.mjs','lan/house-math.mjs','lan/house-store.mjs','lan/house-xlsx.mjs','lan/group-store.mjs','lan/unlock.mjs','lan/protected.mjs','intro.bundle.js','app.bundle.js','style.css','index.html','lan/app.css','lan/aram.css','lan/aram.mjs','lan/aram-ui.mjs','lan/install.js','manifest.webmanifest','sw.js']
  const hash=createHash('sha256').update('dk27|demo').digest('hex')
  const salt=crypto.getRandomValues(new Uint8Array(16))
  const key=await derive(hash,salt)
@@ -104,7 +104,10 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
        challenge.p[name]={m:[...matches('s'),...matches('f')].join(';')}
      }
    }
-   localStorage.setItem('dk27-demo',JSON.stringify({fun:welcome?{people:['Juri','Sally','Jens'],pw:{Pia:{s:'fixture',h:'${pbkdf2Sync("demo-pass","fixture",150000,32,"sha256").toString("hex")}'}}}:location.search==='?admin'?{pw:{NicoTest:{h:'fixture'}},riot:{Lenny:'DemoName#123'},alts:{Lenny:['DemoAlt#456']}}:{},meta:{'pic-lenny':{d:'old',at:1,by:'NicoTest'},challenge,votes:{props:{...decisions,old:sample,missing:{...sample,name:'Andere Person'}}}}}))
+   const lpStart=Date.parse('2026-12-20T09:00Z')
+   const lpHistory=(s,f)=>[{t:lpStart,s:1200,sg:10,f:1500,fg:14},{t:lpStart+7200000,s:1200+s,sg:11,f:1500+f,fg:15}]
+   const rankDemo=location.search==='?admin'?{stats:{phase:'pre',hist:{'DemoName#123':lpHistory(21,-17),'DemoAlt#456':lpHistory(-15,23)}}}:{}
+   localStorage.setItem('dk27-demo',JSON.stringify({fun:welcome?{people:['Juri','Sally','Jens'],pw:{Pia:{s:'fixture',h:'${pbkdf2Sync("demo-pass","fixture",150000,32,"sha256").toString("hex")}'}}}:location.search==='?admin'?{pw:{NicoTest:{h:'fixture'}},riot:{Lenny:'DemoName#123'},alts:{Lenny:['DemoAlt#456']}}:{},meta:{...rankDemo,'pic-lenny':{d:'old',at:1,by:'NicoTest'},challenge,votes:{props:{...decisions,old:sample,missing:{...sample,name:'Andere Person'}}}}}))
    window.addEventListener('error',e=>document.title='error '+e.message)
    const gate=location.search==='?gate'
    if(gate){
@@ -477,6 +480,28 @@ test('Browser · Spieleransicht als Standard, Musikeinsatz, To-dos, Begrüßung,
       }
 
       if(route==='rangliste'){
+        const checkLP=(text,games)=>{
+          const btn=find('.legend [data-hi=Lenny]')
+          check(btn.querySelector('b').textContent===text && btn.querySelector('small').textContent===games+' Sp.')
+          check(find('[data-row=Lenny] [data-lp-total]').textContent.includes(text+' LP'))
+        }
+        checkLP('+4',2)
+        find('#altTg').click();await wait()
+        checkLP('+12',4)
+        find('[data-cm=solo]').click();await wait()
+        checkLP('+6',2)
+        find('[data-cx=time]').click();await wait()
+        checkLP('+6',2)
+        find('[data-cm=flex]').click();await wait()
+        checkLP('+6',2)
+        find('[data-row=Lenny]').click();await wait()
+        check(find('.rr-more table').textContent.includes('DemoAlt#456'))
+        find('[data-row=Lenny]').click();await wait()
+        find('#altTg').click();await wait()
+        checkLP('−17',1)
+        find('[data-cm=all]').click();await wait()
+        find('[data-cx=games]').click();await wait()
+        checkLP('+4',2)
         for(const [name,id] of Object.entries(accounts)){
           const row=find('[data-row='+name+']')
           check(row.querySelector('.rid').textContent.includes(id))

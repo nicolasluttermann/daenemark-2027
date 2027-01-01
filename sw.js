@@ -1,5 +1,5 @@
-const cache='pyo-dk27-shell-96'
-const assets=['./','index.html','manifest.webmanifest','style.css?v=50','lan/protected.mjs','lan/group-store.mjs','lan/unlock.mjs?v=96','app.bundle.js?v=96','lan/house.css?v=96','lan/house.mjs?v=96','lan/house-math.mjs?v=96','lan/house-store.mjs?v=96','lan/house-xlsx.mjs?v=95','lan/install.js?v=83','lan/app.css?v=94','lan/aram.css?v=85','lan/aram-ui.mjs?v=85','lan/aram.mjs?v=84','lan/aram-sky.svg?v=84','lan/challenge-coast.svg','lan/icon180.png','lan/icon192.png','lan/icon512.png']
+const cache='pyo-dk27-shell-97'
+const assets=['./','index.html','manifest.webmanifest','style.css?v=50','lan/protected.mjs','lan/group-store.mjs','lan/unlock.mjs?v=97','app.bundle.js?v=97','lan/lp.mjs?v=97','lan/house.css?v=96','lan/house.mjs?v=96','lan/house-math.mjs?v=96','lan/house-store.mjs?v=96','lan/house-xlsx.mjs?v=95','lan/install.js?v=83','lan/app.css?v=94','lan/aram.css?v=85','lan/aram-ui.mjs?v=85','lan/aram.mjs?v=84','lan/aram-sky.svg?v=84','lan/challenge-coast.svg','lan/icon180.png','lan/icon192.png','lan/icon512.png']
 const url=x=>new URL(x,self.registration.scope).href
 const allowed=new Set(assets.map(url))
 self.addEventListener('install',e=>e.waitUntil(caches.open(cache).then(c=>c.addAll(assets.map(url))).then(()=>self.skipWaiting())))
